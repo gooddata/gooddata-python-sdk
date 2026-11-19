@@ -151,7 +151,8 @@ interleaves when K > 1, and per-item latencies rise, so they stop being clean si
 | `--html PATH` | Write a self-contained HTML report to this path (same output as `gd-eval report`). |
 | `--redact` | Make the HTML customer-safe. See `gd-eval report`. |
 | `--quiet` | Suppress per-item progress. Per-model result tables and the comparison summary are still printed. |
-| `--preserve-failed` | Keep failed conversations on the server instead of deleting them, so they can be inspected afterwards. Applies to the single-turn chat path; agentic kinds manage their own conversation lifecycle. |
+| `--preserve-failed` | Keep failed conversations on the server instead of deleting them, so they can be inspected afterwards. Applies to the single-turn chat path only; to keep agentic conversations, use `--keep-conversations`. |
+| `--keep-conversations` | Keep every conversation on the server, passed or failed, single-turn and agentic, so the AI Interaction Intelligence endpoints can be queried after the run. Applies to this run only. Off by default; `GOODDATA_EVAL_KEEP_CONVERSATIONS=1` turns it on for every run in the process. |
 | `--timers` | Print per-turn `[timer]` diagnostics — GoodData response, judge, and simulated-user seconds as they happen. Off by default: an 18-item `--runs 2` run emits ~72 lines and buries the progress output. The same measurements are always in the JSON report's `latency_breakdown_s`, so this only adds a live view. Also settable via `GD_EVAL_TIMERS=1`. |
 
 #### Langfuse sink
