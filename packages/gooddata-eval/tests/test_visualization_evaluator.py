@@ -624,6 +624,32 @@ def test_a_chart_only_in_the_tool_arguments_fails_when_the_part_is_required():
     assert unasked.passed and "part_present" not in unasked.detail
 
 
+def _fallback_of_a_rejected_call() -> ChatResult:
+    """The parser's fallback chart, built from a call the backend rejected as unbuildable."""
+    rejected_call = ToolCallEvent(
+        function_name="create_adhoc_visualization",
+        function_arguments=json.dumps({"visualization": _expected()}),
+        result=json.dumps({"status": "error", "message": "... is not comparable to the dimensionality ..."}),
+    )
+    return ChatResult.model_validate(
+        {
+            "createdVisualizations": {"objects": [{**_expected(), "id": ADHOC_VIZ_ID}], "reasoning": ""},
+            "toolCallEvents": [rejected_call.model_dump(by_alias=True)],
+        }
+    )
+
+
+def test_a_rejected_definition_scores_no_chart_only_when_the_item_asks():
+    ev = get_evaluator("visualization")
+    strict = ev.evaluate(
+        _item_with({"visualization": _expected(), "rejected_definition_is_no_chart": True}),
+        _fallback_of_a_rejected_call(),
+    )
+    assert not strict.passed and strict.detail["visualization_created"] is False
+    default = ev.evaluate(_item(_expected()), _fallback_of_a_rejected_call())
+    assert default.passed
+
+
 def test_a_format_intent_is_read_from_the_chart_tool_call():
     ev = get_evaluator("visualization")
     args = {
@@ -693,6 +719,11 @@ def test_an_optional_chart_cannot_also_rule_the_chart_out():
         ({"visualization": _expected(), "visualization_optional": 1}, "visualization_optional must be true or false"),
         ({"visualization": _expected(), "requires_visualization_part": "yes"}, "requires_visualization_part must be"),
         ({"expects_visualization": False, "requires_visualization_part": True}, "cannot state format_intents"),
+        (
+            {"visualization": _expected(), "rejected_definition_is_no_chart": "yes"},
+            "rejected_definition_is_no_chart must be",
+        ),
+        ({"expects_visualization": False, "rejected_definition_is_no_chart": True}, "cannot state format_intents"),
         (
             {"expects_visualization": False, "format_intents": {"metric/revenue": None}},
             "cannot state format_intents",

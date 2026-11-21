@@ -16,6 +16,7 @@ from gooddata_eval.core.chat.sse_client import (
     TurnIncompleteError,
     parse_sse_lines,
 )
+from gooddata_eval.core.evaluators.visualization import ExpectationOptions, answer_chart
 from gooddata_eval.core.langfuse.experiment import experiment_id_for
 from gooddata_eval.core.langfuse.item_scope import (
     ItemTraceScope,
@@ -373,7 +374,7 @@ def test_parse_sse_lines_falls_back_to_adhoc_viz_when_multipart_viz_is_null():
         # agent calls create_adhoc_visualization — stash the viz
         f'data: {{"item": {{"role": "assistant", "content": {{"type": "toolCall", "callId": "c1", "name": "create_adhoc_visualization", "arguments": {{"visualization": {json.dumps(viz_def)}}}}}}}}}',
         # data source fails
-        'data: {"item": {"role": "tool", "content": {"type": "toolResult", "callId": "c1", "result": "{"status": "error", "message": "Data source does not exist"}"}}}',
+        'data: {"item": {"role": "tool", "content": {"type": "toolResult", "callId": "c1", "result": "{\\"status\\": \\"error\\", \\"message\\": \\"Data source does not exist\\"}"}}}',
         # final multipart — visualization is null
         'data: {"item": {"role": "assistant", "content": {"type": "multipart", "parts": [{"type": "text", "text": "Could not create"}, {"type": "visualization", "visualization": null}]}}}',
     ]
@@ -381,6 +382,163 @@ def test_parse_sse_lines_falls_back_to_adhoc_viz_when_multipart_viz_is_null():
     assert result.created_visualizations is not None
     assert result.created_visualizations.objects[0].type == "line_chart"
     assert result.created_visualizations.objects[0].metrics == ["m"]
+
+
+def _sse_item(role: str, content: dict[str, Any]) -> str:
+    return "data: " + json.dumps({"item": {"role": role, "content": content}})
+
+
+def _adhoc_call(call_id: str, viz: dict[str, Any], *, lookup: bool = False) -> str:
+    arguments: dict[str, Any] = {"visualization": viz}
+    if lookup:
+        arguments["show_to_user"] = False
+    return _sse_item(
+        "assistant",
+        {"type": "toolCall", "callId": call_id, "name": "create_adhoc_visualization", "arguments": arguments},
+    )
+
+
+def _adhoc_result(call_id: str, result: dict[str, Any]) -> str:
+    return _sse_item("tool", {"type": "toolResult", "callId": call_id, "result": json.dumps(result)})
+
+
+_NOT_COMPARABLE = {
+    "status": "error",
+    "message": "Aggregation dimension='[attribute/region]' is not comparable to the "
+    "dimensionality='[dataset/fact_sales_daily_preaggregated]' of the subtree",
+}
+_NO_WITNESS = {"status": "error", "message": "Attribute 'label/store_name' has no witness in the subtree"}
+_ENVIRONMENT_ERROR = {"status": "error", "message": "Data source does not exist"}
+_TEXT_ONLY_ANSWER = _sse_item(
+    "assistant", {"type": "multipart", "parts": [{"type": "text", "text": "Here is the data."}]}
+)
+_STRICT = ExpectationOptions(rejected_definition_is_no_chart=True)
+
+
+def _viz(metric: str) -> dict[str, Any]:
+    return {
+        "type": "bar_chart",
+        "query": {"fields": {"m": {"using": metric}, "d": {"using": "label/region"}}, "filter_by": {}},
+        "metrics": ["m"],
+        "view_by": ["d"],
+    }
+
+
+def _scored_metric(lines: list[str], options: ExpectationOptions) -> str | None:
+    chart = answer_chart(parse_sse_lines(lines), options)
+    return None if chart is None else chart.query.fields["m"].using
+
+
+def test_by_default_the_last_call_is_scored_even_when_the_backend_rejected_it():
+    """Without the key, scoring is unchanged: the last call's arguments, whatever happened to them."""
+    lines = [_adhoc_call("c1", _viz("metric/revenue_share")), _adhoc_result("c1", _NOT_COMPARABLE), _TEXT_ONLY_ANSWER]
+
+    assert _scored_metric(lines, ExpectationOptions()) == "metric/revenue_share"
+
+
+@pytest.mark.parametrize("rejection", [_NOT_COMPARABLE, _NO_WITNESS], ids=["not-comparable", "no-witness"])
+def test_a_rejected_definition_is_no_chart(rejection):
+    lines = [_adhoc_call("c1", _viz("metric/revenue_share")), _adhoc_result("c1", rejection), _TEXT_ONLY_ANSWER]
+
+    assert _scored_metric(lines, _STRICT) is None
+
+
+def test_two_rejections_are_no_chart():
+    lines = [
+        _adhoc_call("c1", _viz("metric/revenue_share")),
+        _adhoc_result("c1", _NOT_COMPARABLE),
+        _adhoc_call("c2", _viz("metric/margin_share")),
+        _adhoc_result("c2", _NO_WITNESS),
+        _TEXT_ONLY_ANSWER,
+    ]
+
+    assert _scored_metric(lines, _STRICT) is None
+
+
+def test_an_earlier_accepted_call_is_never_scored_after_a_rejected_last_call():
+    lines = [
+        _adhoc_call("c1", _viz("metric/order_count")),
+        _adhoc_result("c1", {"status": "success", "ref": "viz-1"}),
+        _adhoc_call("c2", _viz("metric/revenue_share")),
+        _adhoc_result("c2", _NOT_COMPARABLE),
+        _TEXT_ONLY_ANSWER,
+    ]
+
+    assert _scored_metric(lines, _STRICT) is None
+
+
+def test_a_definition_an_environment_error_stopped_is_still_scored():
+    """An error about the environment, not the definition, leaves the arguments as the answer."""
+    lines = [
+        _adhoc_call("c1", _viz("metric/revenue_share")),
+        _adhoc_result("c1", _ENVIRONMENT_ERROR),
+        _TEXT_ONLY_ANSWER,
+    ]
+
+    assert _scored_metric(lines, _STRICT) == "metric/revenue_share"
+
+
+def test_a_lookup_after_the_real_chart_is_skipped():
+    """c1 is the requested chart, stopped by the environment; c2 is a lookup. c1 is the answer."""
+    lines = [
+        _adhoc_call("c1", _viz("metric/revenue_share")),
+        _adhoc_result("c1", _ENVIRONMENT_ERROR),
+        _adhoc_call("c2", _viz("metric/latest_date"), lookup=True),
+        _adhoc_result("c2", {"status": "success", "ref": "viz-lookup"}),
+        _TEXT_ONLY_ANSWER,
+    ]
+
+    assert _scored_metric(lines, ExpectationOptions()) == "metric/latest_date"
+    assert _scored_metric(lines, _STRICT) == "metric/revenue_share"
+
+
+def test_a_lookup_after_a_rejected_chart_does_not_hide_the_rejection():
+    lines = [
+        _adhoc_call("c1", _viz("metric/revenue_share")),
+        _adhoc_result("c1", _NOT_COMPARABLE),
+        _adhoc_call("c2", _viz("metric/latest_date"), lookup=True),
+        _adhoc_result("c2", {"status": "success", "ref": "viz-lookup"}),
+        _TEXT_ONLY_ANSWER,
+    ]
+
+    assert _scored_metric(lines, _STRICT) is None
+
+
+def test_only_lookups_are_no_chart():
+    lines = [
+        _adhoc_call("c1", _viz("metric/latest_date"), lookup=True),
+        _adhoc_result("c1", {"status": "success", "ref": "viz-lookup"}),
+        _TEXT_ONLY_ANSWER,
+    ]
+
+    assert _scored_metric(lines, _STRICT) is None
+
+
+def test_out_of_order_results_are_matched_by_call_id():
+    """Parallel calls whose results arrive in reverse order: the last call's own result decides."""
+    lines = [
+        _adhoc_call("c1", _viz("metric/order_count")),
+        _adhoc_call("c2", _viz("metric/revenue_share")),
+        _adhoc_result("c2", _NOT_COMPARABLE),
+        _adhoc_result("c1", {"status": "success", "ref": "viz-1"}),
+        _TEXT_ONLY_ANSWER,
+    ]
+
+    assert _scored_metric(lines, _STRICT) is None
+
+
+def test_a_chart_part_is_scored_whatever_the_tool_calls_say():
+    """The key changes only the fallback: a chart the answer carries is the chart."""
+    part = _sse_item(
+        "assistant",
+        {
+            "type": "multipart",
+            "parts": [{"type": "visualization", "visualization": {**_viz("metric/revenue_share"), "id": "viz-1"}}],
+        },
+    )
+    lines = [_adhoc_call("c1", _viz("metric/order_count")), _adhoc_result("c1", _NOT_COMPARABLE), part]
+
+    assert _scored_metric(lines, _STRICT) == "metric/revenue_share"
 
 
 def test_parse_sse_lines_adhoc_fallback_synthesizes_id_when_args_have_none(caplog):

@@ -47,6 +47,7 @@ from gooddata_eval.core.evaluators.visualization import (
     ExpectationOptions,
     _check_visualization_skill_activated,
     _evaluate_against_candidates,
+    answer_chart,
     check_context_date_filter,
     evaluation_result_detail,
     with_execution,
@@ -281,7 +282,9 @@ def _execute_single_run(
         reasoning_steps.extend(current_result.reasoning_steps or [])
         response_id = current_result.response_id or response_id
 
-        viz_produced = bool(current_result.created_visualizations and current_result.created_visualizations.objects)
+        # Read through the item's options: a turn whose only chart the backend rejected has none
+        # under `rejected_definition_is_no_chart`, so the run goes on to a simulated reply.
+        viz_produced = answer_chart(current_result, options) is not None
         if viz_produced:
             exit_reason = LoopExit.SUCCESS
             break
@@ -321,9 +324,7 @@ def _execute_single_run(
             break
 
     skill_activated = _check_visualization_skill_activated(all_tool_call_events)
-    actual_output: CreatedVisualization | None = None
-    if current_result.created_visualizations and current_result.created_visualizations.objects:
-        actual_output = current_result.created_visualizations.objects[0]
+    actual_output: CreatedVisualization | None = answer_chart(current_result, options)
 
     eval_result, best_expected = _evaluate_against_candidates(
         expected_outputs,
