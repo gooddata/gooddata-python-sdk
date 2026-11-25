@@ -70,6 +70,7 @@ _KNOWN_PART_TYPES: frozenset[str] = frozenset(
         "dashboard",
         "dashboardPatch",
         "document",
+        "report",
         "kda",
         "whatIf",
         "searchResults",
@@ -77,6 +78,9 @@ _KNOWN_PART_TYPES: frozenset[str] = frozenset(
         "clarifyingQuestions",
     }
 )
+
+# The part types ``_handle_multipart`` leaves in ``unhandled_parts``: every known type but the four it routes.
+UNHANDLED_PART_TYPES: frozenset[str] = _KNOWN_PART_TYPES - {"text", "visualization", "alertProposal", "searchResults"}
 
 
 class ChatError(RuntimeError):

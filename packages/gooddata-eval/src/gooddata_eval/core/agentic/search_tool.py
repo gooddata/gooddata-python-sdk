@@ -91,6 +91,10 @@ SEARCH_CONDITIONAL_SCORES = (
     "search_answer",
     "search_limit",
     "search_no_raw_ids",
+    "search_user_requested",
+    "search_widget_objects",
+    "search_forbidden_parts",
+    "search_no_object_urls",
 )
 # The names a score takes where it does not gate the item: every check of a report_only item, and tool_selection of
 # an item with search_required false. A score name then means the same on every item.
@@ -112,12 +116,10 @@ def _tool_selection(tool_call_events: list[ToolCallEvent]) -> bool:
     return any(tc.function_name == SEARCH_TOOL for tc in tool_call_events)
 
 
-# Arguments that do not determine search quality, so a fixture naming them must not
-# fail the call. `limit` has a server-side default the agent is free to choose;
-# `emit_widget` was renamed to `user_requested_search` in the tool schema. The
-# single-shot evaluator (core/evaluators/search_tool.py) has ignored these since the
-# rename -- this path did not, so every fixture written against the older signature
-# scored tool_correctness=False while still passing on tool_selection alone.
+# Arguments `tool_correctness` does not compare, so a fixture naming them does not fail
+# the call. `limit` has a server-side default the agent is free to choose; `emit_widget`
+# is the old name of `user_requested_search`. To check `user_requested_search`, an item
+# sets the option `expect_user_requested_search`, which gates the run.
 _IGNORED_SEARCH_ARGS = frozenset({"limit", "emit_widget", "user_requested_search"})
 
 
