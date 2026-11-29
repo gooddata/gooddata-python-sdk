@@ -10,6 +10,7 @@ packages/gooddata-eval/src/gooddata_eval/core/interaction.py
   s_bf7263da2341ea::t_ba032637ab3fa4 32,33,52-53,53-54
 packages/gooddata-eval/README.md
   s_bf7263da2341ea::t_b695d26e258d9a 323,327,328
+  s_bf7263da2341ea::t_2862f84ef1a725 324
 packages/gooddata-eval/tests/test_agentic_chat_summary.py
   s_bf7263da2341ea::t_aa3933c489f347 5,111-113
   s_bf7263da2341ea::t_48e4c271f37928 1-4,6-8,10-11,14,20-110,114-132,134-142
@@ -31,6 +32,7 @@ packages/gooddata-eval/tests/test_agentic_runner.py
   s_bf7263da2341ea::t_19a2ff628eb6e8 982-984
   s_bf7263da2341ea::t_073d373ec300f7 952-959,954-961
   s_bf7263da2341ea::t_0583cbfdd2d9ea 112-113,113-114,123-135,124-136,153,154,923-924,925-926,947,949-951,949,951-953,960-961,962-963,981,983
+  s_bf7263da2341ea::t_2862f84ef1a725 985-991
 packages/gooddata-eval/src/gooddata_eval/core/evaluators/chat_summary_figures.py
   s_bf7263da2341ea::t_24fa49b6688488 386-387,424,637,689,695,765,777-801,918
   s_bf7263da2341ea::t_037ff79236ecae 538
@@ -142,6 +144,7 @@ packages/gooddata-eval/src/gooddata_eval/cli/agentic_runner.py
   s_bf7263da2341ea::t_e93efc45139390 139,143,145,149
   s_bf7263da2341ea::t_ba032637ab3fa4 19,23,72-73,74-75,102,105,110-111,114-115,378,380-408,382,384-412
   s_bf7263da2341ea::t_bf0180b6f4c9a4 98-101,101-104,140,144,146,150
+  s_bf7263da2341ea::t_a9acf7b5ca7a97 413-414
 packages/gooddata-eval/tests/test_chat_summary_figures.py
   s_bf7263da2341ea::t_c59c896c1aafbf 136
   s_bf7263da2341ea::t_396c6d428ac9e5 252-271
@@ -165,7 +168,7 @@ packages/gooddata-eval/tests/test_chat_summary_figures.py
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.5",
-  "base_commit_sha": "e72a12f01a1ab8be3002cdb1f39a5249bf8396cc",
+  "base_commit_sha": "cb36845013dcec4f4abc5d900f49f1dd234b41de",
   "prompts": {},
   "sessions": {
     "s_a8f58f26947b83": {
