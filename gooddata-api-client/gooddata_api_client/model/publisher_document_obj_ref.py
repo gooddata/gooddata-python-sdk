@@ -62,6 +62,7 @@ class PublisherDocumentObjRef(ModelNormal):
             'DATASET': "dataSet",
             'MEASURE': "measure",
             'ATTRIBUTE': "attribute",
+            'COMPUTEDATTRIBUTE': "computedAttribute",
         },
     }
 

@@ -33,6 +33,7 @@ from gooddata_api_client.exceptions import ApiAttributeError
 def lazy_import():
     from gooddata_api_client.model.json_api_attribute_out_meta import JsonApiAttributeOutMeta
     from gooddata_api_client.model.json_api_computed_attribute_out_relationships import JsonApiComputedAttributeOutRelationships
+    from gooddata_api_client.model.json_api_computed_attribute_out_with_links import JsonApiComputedAttributeOutWithLinks
     from gooddata_api_client.model.json_api_dataset_out_with_links import JsonApiDatasetOutWithLinks
     from gooddata_api_client.model.json_api_label_out_with_links import JsonApiLabelOutWithLinks
     from gooddata_api_client.model.json_api_metric_out_with_links import JsonApiMetricOutWithLinks
@@ -42,6 +43,7 @@ def lazy_import():
     from gooddata_api_client.model.object_links import ObjectLinks
     globals()['JsonApiAttributeOutMeta'] = JsonApiAttributeOutMeta
     globals()['JsonApiComputedAttributeOutRelationships'] = JsonApiComputedAttributeOutRelationships
+    globals()['JsonApiComputedAttributeOutWithLinks'] = JsonApiComputedAttributeOutWithLinks
     globals()['JsonApiDatasetOutWithLinks'] = JsonApiDatasetOutWithLinks
     globals()['JsonApiLabelOutWithLinks'] = JsonApiLabelOutWithLinks
     globals()['JsonApiMetricOutWithLinks'] = JsonApiMetricOutWithLinks
@@ -359,6 +361,7 @@ class JsonApiPublisherDocumentOutIncludes(ModelComposed):
           'allOf': [
           ],
           'oneOf': [
+              JsonApiComputedAttributeOutWithLinks,
               JsonApiDatasetOutWithLinks,
               JsonApiLabelOutWithLinks,
               JsonApiMetricOutWithLinks,

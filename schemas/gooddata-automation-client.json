@@ -951,6 +951,9 @@
       },
       "AttributeFilterByDate": {
         "properties": {
+          "dataSet": {
+            "$ref": "#/components/schemas/IdentifierRef"
+          },
           "filterLocalIdentifier": {
             "type": "string"
           },
@@ -1889,6 +1892,55 @@
         },
         "type": "object"
       },
+      "DashboardAbsoluteGranularityDateFilter": {
+        "properties": {
+          "dashboardAbsoluteGranularityDateFilter": {
+            "properties": {
+              "dataSet": {
+                "$ref": "#/components/schemas/IdentifierRef"
+              },
+              "emptyValueHandling": {
+                "enum": [
+                  "include",
+                  "exclude",
+                  "only"
+                ],
+                "type": "string"
+              },
+              "from": {
+                "description": "Start of the range, inclusive: a period literal in the format of 'granularity'. GDC.time.week: YYYY-WW, an ISO 8601 week 01-53, e.g. '2026-05'. GDC.time.month: YYYY-MM, e.g. '2026-03'. GDC.time.quarter: YYYY-Q, quarter 1-4, e.g. '2026-1'. GDC.time.year: YYYY, e.g. '2026'. Without 'from', the range has no start. At least one of 'from' and 'to' is required.",
+                "example": "2026-03",
+                "type": "string"
+              },
+              "granularity": {
+                "enum": [
+                  "GDC.time.week",
+                  "GDC.time.month",
+                  "GDC.time.quarter",
+                  "GDC.time.year"
+                ],
+                "type": "string"
+              },
+              "localIdentifier": {
+                "type": "string"
+              },
+              "to": {
+                "description": "End of the range, inclusive: a period literal in the format of 'from'. It must not be before 'from'. Without 'to', the range has no end.",
+                "example": "2026-06",
+                "type": "string"
+              }
+            },
+            "required": [
+              "granularity"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "dashboardAbsoluteGranularityDateFilter"
+        ],
+        "type": "object"
+      },
       "DashboardArbitraryAttributeFilter": {
         "properties": {
           "arbitraryAttributeFilter": {
@@ -2252,6 +2304,9 @@
             "$ref": "#/components/schemas/DashboardParameterizedDateFilter"
           },
           {
+            "$ref": "#/components/schemas/DashboardAbsoluteGranularityDateFilter"
+          },
+          {
             "$ref": "#/components/schemas/DashboardArbitraryAttributeFilter"
           },
           {
@@ -2268,6 +2323,7 @@
           "matchAttributeFilter": {
             "properties": {
               "caseSensitive": {
+                "default": false,
                 "type": "boolean"
               },
               "displayForm": {
@@ -2280,6 +2336,7 @@
                 "type": "string"
               },
               "negativeSelection": {
+                "default": false,
                 "type": "boolean"
               },
               "operator": {
@@ -2295,10 +2352,8 @@
               }
             },
             "required": [
-              "caseSensitive",
               "displayForm",
               "literal",
-              "negativeSelection",
               "operator"
             ],
             "type": "object"

@@ -44,44 +44,7 @@ with gooddata_api_client.ApiClient() as api_client:
             attributes=JsonApiPublisherDocumentPageTemplateInAttributes(
                 are_relations_valid=True,
                 content=JsonApiPublisherDocumentPageTemplateInAttributesContent(
-                    filters=[
-                        PublisherDocumentFilter(),
-                    ],
-                    kind="cover",
-                    layout=PublisherDocumentLayoutNode(),
-                    notes="notes_example",
-                    page_size="widescreen",
-                    style=PublisherDocumentPageStyle(
-                        background_color="background_color_example",
-                        background_fit="cover",
-                        background_horizontal_align="left",
-                        background_image="background_image_example",
-                        background_image_opacity=0,
-                        background_offset=0,
-                        background_offset_bottom=0,
-                        background_offset_left=0,
-                        background_offset_right=0,
-                        background_offset_top=0,
-                        background_opacity=0,
-                        background_vertical_align="top",
-                        font_size=0,
-                        font_style="normal",
-                        font_weight=1,
-                        gap=PublisherDocumentAreaStyleGap(None),
-                        horizontal_align="left",
-                        letter_spacing=3.14,
-                        line_height=3.14,
-                        padding=PublisherDocumentContainerStylePadding(None),
-                        padding_bottom=PublisherDocumentContainerStylePadding(None),
-                        padding_left=PublisherDocumentContainerStylePadding(None),
-                        padding_right=PublisherDocumentContainerStylePadding(None),
-                        padding_top=PublisherDocumentContainerStylePadding(None),
-                        text_color="text_color_example",
-                        text_overflow="shrink",
-                        text_style="title",
-                        text_transform="none",
-                        vertical_align="top",
-                    ),
+                    key=None,
                 ),
                 description="description_example",
                 tags=[
@@ -95,7 +58,7 @@ with gooddata_api_client.ApiClient() as api_client:
         ),
     ) # JsonApiPublisherDocumentPageTemplatePostOptionalIdDocument | 
     include = [
-        "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+        "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
     ] # [str] | Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).  __WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together. (optional)
     meta_include = [
         "metaInclude=origin,all",
@@ -247,7 +210,7 @@ with gooddata_api_client.ApiClient() as api_client:
     origin = "ALL" # str |  (optional) if omitted the server will use the default value of "ALL"
     filter = "version==someString;title==someString;createdBy.id==321;modifiedBy.id==321" # str | Filtering parameter in RSQL. See https://github.com/jirutka/rsql-parser. You can specify any object parameter and parameter of related entity (for example title=='Some Title';description=='desc'). Additionally, if the entity relationship represents a polymorphic entity type, it can be casted to its subtypes (for example relatedEntity::subtype.subtypeProperty=='Value 123'). (optional)
     include = [
-        "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+        "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
     ] # [str] | Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).  __WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together. (optional)
     page = 0 # int | Zero-based page index (0..N) (optional) if omitted the server will use the default value of 0
     size = 20 # int | The size of the page to be returned (optional) if omitted the server will use the default value of 20
@@ -343,7 +306,7 @@ with gooddata_api_client.ApiClient() as api_client:
     object_id = "objectId_example" # str | 
     filter = "version==someString;title==someString;createdBy.id==321;modifiedBy.id==321" # str | Filtering parameter in RSQL. See https://github.com/jirutka/rsql-parser. You can specify any object parameter and parameter of related entity (for example title=='Some Title';description=='desc'). Additionally, if the entity relationship represents a polymorphic entity type, it can be casted to its subtypes (for example relatedEntity::subtype.subtypeProperty=='Value 123'). (optional)
     include = [
-        "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+        "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
     ] # [str] | Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).  __WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together. (optional)
     x_gdc_validate_relations = False # bool |  (optional) if omitted the server will use the default value of False
     meta_include = [
@@ -435,44 +398,7 @@ with gooddata_api_client.ApiClient() as api_client:
             attributes=JsonApiPublisherDocumentPageTemplatePatchAttributes(
                 are_relations_valid=True,
                 content=JsonApiPublisherDocumentPageTemplateInAttributesContent(
-                    filters=[
-                        PublisherDocumentFilter(),
-                    ],
-                    kind="cover",
-                    layout=PublisherDocumentLayoutNode(),
-                    notes="notes_example",
-                    page_size="widescreen",
-                    style=PublisherDocumentPageStyle(
-                        background_color="background_color_example",
-                        background_fit="cover",
-                        background_horizontal_align="left",
-                        background_image="background_image_example",
-                        background_image_opacity=0,
-                        background_offset=0,
-                        background_offset_bottom=0,
-                        background_offset_left=0,
-                        background_offset_right=0,
-                        background_offset_top=0,
-                        background_opacity=0,
-                        background_vertical_align="top",
-                        font_size=0,
-                        font_style="normal",
-                        font_weight=1,
-                        gap=PublisherDocumentAreaStyleGap(None),
-                        horizontal_align="left",
-                        letter_spacing=3.14,
-                        line_height=3.14,
-                        padding=PublisherDocumentContainerStylePadding(None),
-                        padding_bottom=PublisherDocumentContainerStylePadding(None),
-                        padding_left=PublisherDocumentContainerStylePadding(None),
-                        padding_right=PublisherDocumentContainerStylePadding(None),
-                        padding_top=PublisherDocumentContainerStylePadding(None),
-                        text_color="text_color_example",
-                        text_overflow="shrink",
-                        text_style="title",
-                        text_transform="none",
-                        vertical_align="top",
-                    ),
+                    key=None,
                 ),
                 description="description_example",
                 tags=[
@@ -487,7 +413,7 @@ with gooddata_api_client.ApiClient() as api_client:
     ) # JsonApiPublisherDocumentPageTemplatePatchDocument | 
     filter = "version==someString;title==someString;createdBy.id==321;modifiedBy.id==321" # str | Filtering parameter in RSQL. See https://github.com/jirutka/rsql-parser. You can specify any object parameter and parameter of related entity (for example title=='Some Title';description=='desc'). Additionally, if the entity relationship represents a polymorphic entity type, it can be casted to its subtypes (for example relatedEntity::subtype.subtypeProperty=='Value 123'). (optional)
     include = [
-        "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+        "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
     ] # [str] | Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).  __WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together. (optional)
 
     # example passing only required values which don't have defaults set
@@ -574,44 +500,7 @@ with gooddata_api_client.ApiClient() as api_client:
             attributes=JsonApiPublisherDocumentPageTemplateInAttributes(
                 are_relations_valid=True,
                 content=JsonApiPublisherDocumentPageTemplateInAttributesContent(
-                    filters=[
-                        PublisherDocumentFilter(),
-                    ],
-                    kind="cover",
-                    layout=PublisherDocumentLayoutNode(),
-                    notes="notes_example",
-                    page_size="widescreen",
-                    style=PublisherDocumentPageStyle(
-                        background_color="background_color_example",
-                        background_fit="cover",
-                        background_horizontal_align="left",
-                        background_image="background_image_example",
-                        background_image_opacity=0,
-                        background_offset=0,
-                        background_offset_bottom=0,
-                        background_offset_left=0,
-                        background_offset_right=0,
-                        background_offset_top=0,
-                        background_opacity=0,
-                        background_vertical_align="top",
-                        font_size=0,
-                        font_style="normal",
-                        font_weight=1,
-                        gap=PublisherDocumentAreaStyleGap(None),
-                        horizontal_align="left",
-                        letter_spacing=3.14,
-                        line_height=3.14,
-                        padding=PublisherDocumentContainerStylePadding(None),
-                        padding_bottom=PublisherDocumentContainerStylePadding(None),
-                        padding_left=PublisherDocumentContainerStylePadding(None),
-                        padding_right=PublisherDocumentContainerStylePadding(None),
-                        padding_top=PublisherDocumentContainerStylePadding(None),
-                        text_color="text_color_example",
-                        text_overflow="shrink",
-                        text_style="title",
-                        text_transform="none",
-                        vertical_align="top",
-                    ),
+                    key=None,
                 ),
                 description="description_example",
                 tags=[
@@ -626,7 +515,7 @@ with gooddata_api_client.ApiClient() as api_client:
     ) # JsonApiPublisherDocumentPageTemplateInDocument | 
     filter = "version==someString;title==someString;createdBy.id==321;modifiedBy.id==321" # str | Filtering parameter in RSQL. See https://github.com/jirutka/rsql-parser. You can specify any object parameter and parameter of related entity (for example title=='Some Title';description=='desc'). Additionally, if the entity relationship represents a polymorphic entity type, it can be casted to its subtypes (for example relatedEntity::subtype.subtypeProperty=='Value 123'). (optional)
     include = [
-        "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+        "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
     ] # [str] | Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).  __WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together. (optional)
 
     # example passing only required values which don't have defaults set

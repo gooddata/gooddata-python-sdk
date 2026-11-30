@@ -681,6 +681,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "FACTS": "facts",
                         "COMPUTEDATTRIBUTES": "computedAttributes",
+                        "PARAMETERS": "parameters",
                         "AUTOMATIONRESULTS": "automationResults",
                         "NOTIFICATIONCHANNEL": "notificationChannel",
                         "ANALYTICALDASHBOARD": "analyticalDashboard",
@@ -1323,6 +1324,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -1416,6 +1418,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -1657,6 +1660,7 @@ class EntitiesApi(object):
                         "COMPUTEDATTRIBUTES": "computedAttributes",
                         "METRICS": "metrics",
                         "FACTS": "facts",
+                        "PARAMETERS": "parameters",
                         "ALL": "ALL"
                     },
                     ('meta_include',): {
@@ -2489,6 +2493,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -7354,6 +7359,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "FACTS": "facts",
                         "COMPUTEDATTRIBUTES": "computedAttributes",
+                        "PARAMETERS": "parameters",
                         "AUTOMATIONRESULTS": "automationResults",
                         "NOTIFICATIONCHANNEL": "notificationChannel",
                         "ANALYTICALDASHBOARD": "analyticalDashboard",
@@ -8455,6 +8461,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -8579,6 +8586,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -9112,6 +9120,7 @@ class EntitiesApi(object):
                         "COMPUTEDATTRIBUTES": "computedAttributes",
                         "METRICS": "metrics",
                         "FACTS": "facts",
+                        "PARAMETERS": "parameters",
                         "ALL": "ALL"
                     },
                     ('meta_include',): {
@@ -10624,6 +10633,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -13362,6 +13372,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "FACTS": "facts",
                         "COMPUTEDATTRIBUTES": "computedAttributes",
+                        "PARAMETERS": "parameters",
                         "AUTOMATIONRESULTS": "automationResults",
                         "NOTIFICATIONCHANNEL": "notificationChannel",
                         "ANALYTICALDASHBOARD": "analyticalDashboard",
@@ -14327,6 +14338,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -14428,6 +14440,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -14854,6 +14867,7 @@ class EntitiesApi(object):
                         "COMPUTEDATTRIBUTES": "computedAttributes",
                         "METRICS": "metrics",
                         "FACTS": "facts",
+                        "PARAMETERS": "parameters",
                         "ALL": "ALL"
                     },
                     ('meta_include',): {
@@ -16117,6 +16131,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -18228,6 +18243,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "FACTS": "facts",
                         "COMPUTEDATTRIBUTES": "computedAttributes",
+                        "PARAMETERS": "parameters",
                         "AUTOMATIONRESULTS": "automationResults",
                         "NOTIFICATIONCHANNEL": "notificationChannel",
                         "ANALYTICALDASHBOARD": "analyticalDashboard",
@@ -18998,6 +19014,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -19085,6 +19102,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -19414,6 +19432,7 @@ class EntitiesApi(object):
                         "COMPUTEDATTRIBUTES": "computedAttributes",
                         "METRICS": "metrics",
                         "FACTS": "facts",
+                        "PARAMETERS": "parameters",
                         "ALL": "ALL"
                     },
                 },
@@ -20444,6 +20463,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -23968,6 +23988,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "FACTS": "facts",
                         "COMPUTEDATTRIBUTES": "computedAttributes",
+                        "PARAMETERS": "parameters",
                         "AUTOMATIONRESULTS": "automationResults",
                         "NOTIFICATIONCHANNEL": "notificationChannel",
                         "ANALYTICALDASHBOARD": "analyticalDashboard",
@@ -24728,6 +24749,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -24815,6 +24837,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -25062,6 +25085,7 @@ class EntitiesApi(object):
                         "COMPUTEDATTRIBUTES": "computedAttributes",
                         "METRICS": "metrics",
                         "FACTS": "facts",
+                        "PARAMETERS": "parameters",
                         "ALL": "ALL"
                     },
                 },
@@ -26093,6 +26117,7 @@ class EntitiesApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"

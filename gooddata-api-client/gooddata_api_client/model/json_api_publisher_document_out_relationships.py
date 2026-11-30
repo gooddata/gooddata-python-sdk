@@ -32,11 +32,13 @@ from gooddata_api_client.exceptions import ApiAttributeError
 
 def lazy_import():
     from gooddata_api_client.model.json_api_agent_out_relationships_created_by import JsonApiAgentOutRelationshipsCreatedBy
+    from gooddata_api_client.model.json_api_analytical_dashboard_out_relationships_computed_attributes import JsonApiAnalyticalDashboardOutRelationshipsComputedAttributes
     from gooddata_api_client.model.json_api_analytical_dashboard_out_relationships_datasets import JsonApiAnalyticalDashboardOutRelationshipsDatasets
     from gooddata_api_client.model.json_api_analytical_dashboard_out_relationships_labels import JsonApiAnalyticalDashboardOutRelationshipsLabels
     from gooddata_api_client.model.json_api_analytical_dashboard_out_relationships_metrics import JsonApiAnalyticalDashboardOutRelationshipsMetrics
     from gooddata_api_client.model.json_api_analytical_dashboard_out_relationships_visualization_objects import JsonApiAnalyticalDashboardOutRelationshipsVisualizationObjects
     globals()['JsonApiAgentOutRelationshipsCreatedBy'] = JsonApiAgentOutRelationshipsCreatedBy
+    globals()['JsonApiAnalyticalDashboardOutRelationshipsComputedAttributes'] = JsonApiAnalyticalDashboardOutRelationshipsComputedAttributes
     globals()['JsonApiAnalyticalDashboardOutRelationshipsDatasets'] = JsonApiAnalyticalDashboardOutRelationshipsDatasets
     globals()['JsonApiAnalyticalDashboardOutRelationshipsLabels'] = JsonApiAnalyticalDashboardOutRelationshipsLabels
     globals()['JsonApiAnalyticalDashboardOutRelationshipsMetrics'] = JsonApiAnalyticalDashboardOutRelationshipsMetrics
@@ -96,6 +98,7 @@ class JsonApiPublisherDocumentOutRelationships(ModelNormal):
         """
         lazy_import()
         return {
+            'computed_attributes': (JsonApiAnalyticalDashboardOutRelationshipsComputedAttributes,),  # noqa: E501
             'created_by': (JsonApiAgentOutRelationshipsCreatedBy,),  # noqa: E501
             'datasets': (JsonApiAnalyticalDashboardOutRelationshipsDatasets,),  # noqa: E501
             'labels': (JsonApiAnalyticalDashboardOutRelationshipsLabels,),  # noqa: E501
@@ -110,6 +113,7 @@ class JsonApiPublisherDocumentOutRelationships(ModelNormal):
 
 
     attribute_map = {
+        'computed_attributes': 'computedAttributes',  # noqa: E501
         'created_by': 'createdBy',  # noqa: E501
         'datasets': 'datasets',  # noqa: E501
         'labels': 'labels',  # noqa: E501
@@ -159,6 +163,7 @@ class JsonApiPublisherDocumentOutRelationships(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
+            computed_attributes (JsonApiAnalyticalDashboardOutRelationshipsComputedAttributes): [optional]  # noqa: E501
             created_by (JsonApiAgentOutRelationshipsCreatedBy): [optional]  # noqa: E501
             datasets (JsonApiAnalyticalDashboardOutRelationshipsDatasets): [optional]  # noqa: E501
             labels (JsonApiAnalyticalDashboardOutRelationshipsLabels): [optional]  # noqa: E501
@@ -250,6 +255,7 @@ class JsonApiPublisherDocumentOutRelationships(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
+            computed_attributes (JsonApiAnalyticalDashboardOutRelationshipsComputedAttributes): [optional]  # noqa: E501
             created_by (JsonApiAgentOutRelationshipsCreatedBy): [optional]  # noqa: E501
             datasets (JsonApiAnalyticalDashboardOutRelationshipsDatasets): [optional]  # noqa: E501
             labels (JsonApiAnalyticalDashboardOutRelationshipsLabels): [optional]  # noqa: E501
