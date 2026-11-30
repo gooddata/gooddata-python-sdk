@@ -1,0 +1,94 @@
+Makefile
+  s_2634b9e7c292fd::t_2ba712a4365c88 78-79
+  s_2634b9e7c292fd::t_ed62b6a53dda54 80
+gooddata-api-client/.openapi-generator/FILES
+  s_2634b9e7c292fd::t_3315b612404814 1088,1100,1119,2975,2987,3006
+gooddata-api-client/README.md
+  s_2634b9e7c292fd::t_35fd2fe7cac54c 2605,2617,2636
+gooddata-api-client/docs/DocumentControllerApi.md
+  s_2634b9e7c292fd::t_34f94f22b14258 47-49,400-402,602-604
+gooddata-api-client/docs/DocumentTemplateControllerApi.md
+  s_2634b9e7c292fd::t_4791795d5f1fa1 46-48,398-400,500-502
+gooddata-api-client/docs/EntitiesApi.md
+  s_2634b9e7c292fd::t_ed11f74165b4a6 1980-1982,2082-2084,3589-3591,20711-20713,20813-20815,22608-22610,28525-28527,28627-28629,30324-30326
+gooddata-api-client/docs/JsonApiPublisherDocumentInAttributes.md
+  s_2634b9e7c292fd::t_49600ab64343fb 7
+gooddata-api-client/docs/JsonApiPublisherDocumentInAttributesContent.md
+  s_2634b9e7c292fd::t_1f33c7771022a1 1-14
+gooddata-api-client/docs/JsonApiPublisherDocumentOutAttributes.md
+  s_2634b9e7c292fd::t_21a5eba84f6463 7
+gooddata-api-client/docs/JsonApiPublisherDocumentPageTemplateInAttributes.md
+  s_2634b9e7c292fd::t_cfd2385445e746 7
+gooddata-api-client/docs/JsonApiPublisherDocumentPageTemplateInAttributesContent.md
+  s_2634b9e7c292fd::t_0c7ed2b552a081 1-15
+gooddata-api-client/docs/JsonApiPublisherDocumentPageTemplateOutAttributes.md
+  s_2634b9e7c292fd::t_216368e309e95d 7
+gooddata-api-client/docs/JsonApiPublisherDocumentPageTemplatePatchAttributes.md
+  s_2634b9e7c292fd::t_3feb840b8d9989 8
+gooddata-api-client/docs/JsonApiPublisherDocumentPatchAttributes.md
+  s_2634b9e7c292fd::t_fb228143812c34 8
+gooddata-api-client/docs/JsonApiPublisherDocumentTemplateInAttributes.md
+  s_2634b9e7c292fd::t_7c0b291589b9c9 7
+gooddata-api-client/docs/JsonApiPublisherDocumentTemplateInAttributesContent.md
+  s_2634b9e7c292fd::t_a12442a9b4b53a 1-14
+gooddata-api-client/docs/JsonApiPublisherDocumentTemplateOutAttributes.md
+  s_2634b9e7c292fd::t_b4eeecd9cbb3f5 7
+gooddata-api-client/docs/JsonApiPublisherDocumentTemplatePatchAttributes.md
+  s_2634b9e7c292fd::t_9117686e01b57e 8
+gooddata-api-client/docs/PageTemplateControllerApi.md
+  s_2634b9e7c292fd::t_bb69b3802dae36 46-48,400-402,502-504
+gooddata-api-client/docs/PublisherDocumentContent.md
+  s_2634b9e7c292fd::t_9d98c6637d5d25 8-9
+gooddata-api-client/docs/PublisherDocumentPageTemplateContent.md
+  s_2634b9e7c292fd::t_8be38deda4ddb6 8-10
+gooddata-api-client/docs/PublisherDocumentsApi.md
+  s_2634b9e7c292fd::t_2088ba630341ef 59-61,161-163,264-266,1116-1118,1218-1220,1321-1323,1522-1524,1624-1626,1727-1729
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_in_attributes.py
+  s_2634b9e7c292fd::t_992173b8be5bdd 34,36,99,134,232
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_in_attributes_content.py
+  s_2634b9e7c292fd::t_5cd6206cea6fac 1-268
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_out_attributes.py
+  s_2634b9e7c292fd::t_b62e287a1f6399 34,36,109,148,248
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_page_template_in_attributes.py
+  s_2634b9e7c292fd::t_11bec038ad5f12 33-36,80,95,97,130,226
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_page_template_in_attributes_content.py
+  s_2634b9e7c292fd::t_ee82e6dde33fe3 1-272
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_page_template_out_attributes.py
+  s_2634b9e7c292fd::t_00609bb71f9c8a 33-36,90,105,107,147,247
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_page_template_patch_attributes.py
+  s_2634b9e7c292fd::t_609302ffe74aba 33-36,80,95,98,161,252
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_patch_attributes.py
+  s_2634b9e7c292fd::t_9d3ef64e2f784b 34,36,100,165,257
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_template_in_attributes.py
+  s_2634b9e7c292fd::t_c5550e996bdc78 33-36,80,95,97,130,226
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_template_in_attributes_content.py
+  s_2634b9e7c292fd::t_ff28d71ccbe35d 1-268
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_template_out_attributes.py
+  s_2634b9e7c292fd::t_374a6983d2336b 33-36,90,105,107,144,242
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_template_patch_attributes.py
+  s_2634b9e7c292fd::t_6a8901b5f035a7 33-36,80,95,98,161,252
+gooddata-api-client/gooddata_api_client/model/publisher_document_content.py
+  s_2634b9e7c292fd::t_44bceaa027d0ef 85-86,95-96,140-141,227-228
+gooddata-api-client/gooddata_api_client/model/publisher_document_page_template_content.py
+  s_2634b9e7c292fd::t_8ecda31cacded9 85-87,96-98,142-144,230-232
+gooddata-api-client/gooddata_api_client/models/__init__.py
+  s_2634b9e7c292fd::t_f85abfa7f283ed 1018,1030,1049
+schemas/gooddata-api-client.json
+  s_2634b9e7c292fd::t_e4c021e03472e2 29910-29919,30013-30022,30339-30351,30425-30437,30718-30730,30799-30811,30884-30893,30981-30990,31083-31092,31166-31175,31450-31459,31528-31537,45014-45023,46442-46454
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bed9cf06a2c7bb2e46085a2a19b7ee1474dbf4de",
+  "prompts": {},
+  "sessions": {
+    "s_2634b9e7c292fd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e9fc961-a6c7-40f7-b6bd-8c7bb11bec25",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Bonilla <christopher.bonilla@gooddata.com>"
+    }
+  }
+}
