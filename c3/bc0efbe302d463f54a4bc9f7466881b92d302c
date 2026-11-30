@@ -1,0 +1,35 @@
+packages/gooddata-eval/src/gooddata_eval/core/agentic/search_tool.py
+  s_6acd205c58f1b6::t_7a9dd0cd1448b8 119-122
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_search_expectation.py
+  s_6acd205c58f1b6::t_7a9dd0cd1448b8 83-86,88-90,95,100-103,349-351,355-356,360-361
+packages/gooddata-eval/tests/test_chat_render.py
+  s_6acd205c58f1b6::t_7a9dd0cd1448b8 9,103-106
+  s_a8f58f26947b83::t_00b65fa1e075b6 107-108
+packages/gooddata-eval/tests/test_agentic_search_tool_checks.py
+  s_6acd205c58f1b6::t_7a9dd0cd1448b8 473-480,503-512
+  s_a8f58f26947b83::t_c347ff368f7f96 513-514
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c3bc0efbe302d463f54a4bc9f7466881b92d302c",
+  "prompts": {},
+  "sessions": {
+    "s_6acd205c58f1b6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a9d1d902-270a-44eb-84d7-fa115c4deb01",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "duongthimy <my.duong@gooddata.com>"
+    },
+    "s_a8f58f26947b83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "308e3cf6-291b-4ec7-8513-6b5e65f6b86f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "duongthimy <my.duong@gooddata.com>"
+    }
+  }
+}
