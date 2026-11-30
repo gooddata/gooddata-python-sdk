@@ -223,7 +223,7 @@ def aac_computed_attribute_to_declarative(aac: dict[str, Any]) -> dict[str, Any]
 
 
 def aac_document_to_declarative(aac: dict[str, Any]) -> dict[str, Any]:
-    """Convert an AAC document dict to declarative format.
+    """Convert an AAC document dict to declarative format, at version "2".
 
     Raises:
         ValueError: The convertor refused the document, for example because its version is not "2".
@@ -232,7 +232,7 @@ def aac_document_to_declarative(aac: dict[str, Any]) -> dict[str, Any]:
 
 
 def aac_document_template_to_declarative(aac: dict[str, Any]) -> dict[str, Any]:
-    """Convert an AAC document template dict to declarative format.
+    """Convert an AAC document template dict to declarative format, at version "2".
 
     Raises:
         ValueError: The convertor refused the document template, for example because its version is not "2".
@@ -241,7 +241,7 @@ def aac_document_template_to_declarative(aac: dict[str, Any]) -> dict[str, Any]:
 
 
 def aac_page_template_to_declarative(aac: dict[str, Any]) -> dict[str, Any]:
-    """Convert an AAC page template dict to declarative format.
+    """Convert an AAC page template dict to declarative format, at version "2".
 
     Raises:
         ValueError: The convertor refused the page template, for example because its version is not "2".
@@ -335,8 +335,10 @@ def declarative_document_to_aac(declarative: dict[str, Any]) -> dict[str, Any]:
 
     The AAC form carries no author fields (createdBy, createdAt, modifiedBy, modifiedAt).
 
+    A version "3" document is written in the same AAC form as its version "2" equivalent.
+
     Raises:
-        ValueError: The convertor refused the document, for example because its version is not "2".
+        ValueError: The convertor refused the document, for example because its version is neither "2" nor "3".
     """
     return _convert(declarative_publisher_document_to_yaml_v2, "document", declarative, "write")
 
@@ -344,8 +346,10 @@ def declarative_document_to_aac(declarative: dict[str, Any]) -> dict[str, Any]:
 def declarative_document_template_to_aac(declarative: dict[str, Any]) -> dict[str, Any]:
     """Convert a declarative document template dict to AAC format.
 
+    A version "3" document template is written in the same AAC form as its version "2" equivalent.
+
     Raises:
-        ValueError: The convertor refused the document template, for example because its version is not "2".
+        ValueError: The convertor refused the document template, for example because its version is neither "2" nor "3".
     """
     return _convert(declarative_publisher_document_template_to_yaml_v2, "document_template", declarative, "write")
 
@@ -353,8 +357,10 @@ def declarative_document_template_to_aac(declarative: dict[str, Any]) -> dict[st
 def declarative_page_template_to_aac(declarative: dict[str, Any]) -> dict[str, Any]:
     """Convert a declarative page template dict to AAC format.
 
+    A version "3" page template is written in the same AAC form as its version "2" equivalent.
+
     Raises:
-        ValueError: The convertor refused the page template, for example because its version is not "2".
+        ValueError: The convertor refused the page template, for example because its version is neither "2" nor "3".
     """
     return _convert(declarative_publisher_page_template_to_yaml_v2, "page_template", declarative, "write")
 
