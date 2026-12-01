@@ -448,18 +448,101 @@ def _filters_of_type(dashboard: dict, filter_type: str) -> list[tuple[str, dict]
 def _date_filter_mismatch(label: str, date_filter: dict, expected: dict | None) -> list[str]:
     """Why ``date_filter`` is not the expected range, or nothing.
 
-    ``expected is None`` means all time, which the document spells as a date filter with
-    neither bound — absent keys, not null ones.
+    ``expected is None`` means all time, a date filter with neither bound. So does an
+    expectation without ``from`` and ``to``: all time, with the handling of empty dates it
+    states. A null bound reads as an absent one, as in gen-ai. An all-time filter's granularity
+    is not compared, as gen-ai treats it as the same filter at any granularity; validation
+    refuses an all-time expectation that states one.
     """
-    if expected is None:
-        if "from" in date_filter or "to" in date_filter:
+    if expected is None or _is_all_time(expected):
+        if not _is_all_time(date_filter):
             return [f"{label}: expected all time, got from={date_filter.get('from')!r} to={date_filter.get('to')!r}"]
-        return []
+        return [] if expected is None else _empty_values_mismatch(label, date_filter, expected)
     return [
-        f"{label}: date {key} expected {expected.get(key)!r}, got {date_filter.get(key)!r}"
+        f"{label}: date {key} expected {_date_key(expected, key)!r}, got {_date_key(date_filter, key)!r}"
         for key in ("granularity", "from", "to")
-        if date_filter.get(key) != expected.get(key)
-    ]
+        if _date_key(date_filter, key) != _date_key(expected, key)
+    ] + _empty_values_mismatch(label, date_filter, expected)
+
+
+# A date filter without `granularity` is a day filter: the platform's day granularity
+# converts to AAC with the key left out, and the agent may write it out when it edits the filter.
+_DEFAULT_GRANULARITY = "DAY"
+
+
+def _is_all_time(date_filter: dict) -> bool:
+    """Whether a date filter, or its expectation, is all time: no bound, absent or null, as gen-ai reads it."""
+    return date_filter.get("from") is None and date_filter.get("to") is None
+
+
+def _date_key(date_filter: dict, key: str) -> object:
+    """A date filter's value for ``key``, reading an absent ``granularity`` as the default day."""
+    if key == "granularity":
+        return date_filter.get(key, _DEFAULT_GRANULARITY)
+    return date_filter.get(key)
+
+
+# What a date filter does with rows that have no date. gen-ai writes `empty_values` only when it
+# differs from the default, so an absent key is the default, not "unknown".
+_EMPTY_VALUES = ("include", "exclude", "only")
+
+
+def _effective_empty_values(date_filter: dict) -> object:
+    """The filter's ``empty_values``, or the default the document leaves unsaid.
+
+    The default mirrors gen-ai's: ``include`` for an all-time filter (no bound), ``exclude``
+    for one with a range.
+    """
+    if "empty_values" in date_filter:
+        return date_filter["empty_values"]
+    return "include" if _is_all_time(date_filter) else "exclude"
+
+
+def _empty_values_mismatch(label: str, date_filter: dict, expected: dict) -> list[str]:
+    """Why ``date_filter`` handles empty dates differently than expected, or nothing.
+
+    Compared only when the expectation states ``empty_values``, so a case that does not look at
+    empty dates is not failed on them. Both sides are compared on their effective value: a filter
+    that leaves the key out to mean the default matches an expectation that spells that default.
+    """
+    if "empty_values" not in expected:
+        return []
+    actual = _effective_empty_values(date_filter)
+    if actual == expected["empty_values"]:
+        return []
+    return [f"{label}: date empty_values expected {expected['empty_values']!r}, got {actual!r}"]
+
+
+def _validate_date_keys(label: str, date_range: dict, allowed: tuple[str, ...]) -> None:
+    """A date expectation states only keys the check reads.
+
+    Raises:
+        ValueError: a key no check reads, so the case would pass whatever the dashboard holds
+            there: a misspelt one (``empty_value`` would drop the empty-dates check), one a date
+            filter carries but the check leaves alone, such as ``title`` or ``mode``, or a
+            granularity on all time.
+    """
+    unknown = sorted(date_range.keys() - set(allowed))
+    if unknown:
+        raise ValueError(f"{label} states {unknown}, which is not one of {list(allowed)} the check compares")
+    if "granularity" in date_range and _is_all_time(date_range):
+        raise ValueError(f"{label} states a granularity on all time, which the check does not compare: {date_range!r}")
+
+
+def _validate_empty_values(label: str, date_range: dict) -> None:
+    """An expected ``empty_values`` is one gen-ai can write, and ``only`` never sits beside a range.
+
+    Raises:
+        ValueError: an unknown value, or ``only`` with a bound, which gen-ai refuses, so the case
+            could never pass.
+    """
+    if "empty_values" not in date_range:
+        return
+    value = date_range["empty_values"]
+    if value not in _EMPTY_VALUES:
+        raise ValueError(f"{label} empty_values must be one of {list(_EMPTY_VALUES)}, got {value!r}")
+    if value == "only" and not _is_all_time(date_range):
+        raise ValueError(f"{label} empty_values 'only' cannot sit beside a from/to range, got {date_range!r}")
 
 
 def _check_date_range(dashboard: dict, expected: dict | None, is_edit: bool) -> list[str]:
@@ -764,13 +847,17 @@ def _filter_mismatch(label: str, actual: dict, expected: dict) -> list[str]:
     """Why ``actual`` is not the ``expected`` filter, or nothing.
 
     A date filter is compared on its range and dataset, an attribute filter on its labels and
-    selection, both with absence significant. Any other kind is compared on the keys the
-    expectation names.
+    selection, both with absence significant -- except that a date filter without ``granularity``
+    reads as DAY, and an all-time one is not compared on granularity at all. A date filter's
+    ``empty_values`` is compared only when the expectation states it. Any other kind is compared
+    on the keys the expectation names.
     """
     if actual.get("type") != expected.get("type"):
         return [f"{label} is a {actual.get('type')!r}, expected a {expected.get('type')!r}"]
     if expected.get("type") == "date_filter":
-        keys: tuple[str, ...] = _DATE_FILTER_KEYS
+        keys: tuple[str, ...] = tuple(
+            k for k in _DATE_FILTER_KEYS if not (k == "granularity" and _is_all_time(expected))
+        )
     elif expected.get("type") == "attribute_filter":
         if selection_of(actual) != selection_of(expected):
             return [
@@ -780,15 +867,22 @@ def _filter_mismatch(label: str, actual: dict, expected: dict) -> list[str]:
         keys = ("using", "display_as")
     else:
         keys = tuple(k for k in expected if k != "type")
-    return [
-        f"{label}: {key} expected {expected.get(key)!r}, got {actual.get(key)!r}"
+    is_date = expected.get("type") == "date_filter"
+    failures = [
+        f"{label}: {key} expected {_date_key(expected, key) if is_date else expected.get(key)!r}, "
+        f"got {_date_key(actual, key) if is_date else actual.get(key)!r}"
         for key in keys
         if not (
             _same_object_ref(actual.get(key), expected.get(key))
             if key in ("using", "display_as")
+            else _date_key(actual, key) == _date_key(expected, key)
+            if expected.get("type") == "date_filter"
             else actual.get(key) == expected.get(key)
         )
     ]
+    if expected.get("type") == "date_filter":
+        failures.extend(_empty_values_mismatch(label, actual, expected))
+    return failures
 
 
 def _same_object_ref(actual: object, expected: object) -> bool:
@@ -1019,6 +1113,93 @@ def _widget_entry(widget: dict) -> object:
     return widget.get("visualization")
 
 
+# The keys a dashboard parameter carries in AAC; an expectation compares the ones it states.
+_PARAMETER_KEYS = ("id", "type", "value", "title", "mode")
+_PARAMETER_TYPES = ("STRING", "NUMBER")
+# AAC leaves an `active` parameter's mode out, so an absent mode is the active one.
+_PARAMETER_MODES = ("active", "readonly", "hidden")
+_DEFAULT_PARAMETER_MODE = "active"
+
+
+def _parameter_key(parameter: dict, key: str) -> object:
+    """A parameter's value for ``key``, reading an absent ``mode`` as the default active one."""
+    if key == "mode":
+        return parameter.get(key, _DEFAULT_PARAMETER_MODE)
+    return parameter.get(key)
+
+
+def _check_parameters(dashboard: dict, expected: list[dict]) -> list[str]:
+    """The dashboard must hold exactly the expected parameters, each on the expected tab.
+
+    A flat dashboard keeps them at the root, a tabbed one on each tab. The expectation describes
+    every parameter the dashboard holds, so a tab it does not name must hold none: a tab the agent
+    adds has an id minted at run time, and a parameter copied onto it is a change the case has to
+    catch. A tabbed dashboard with root parameters beside its tabs fails too, as the client refuses
+    a document with both.
+
+    A parameter is matched by ``id`` and compared on the other keys its entry states, ``null``
+    asserting the key is absent -- ``"value": null`` is a parameter without its own value. An
+    absent ``mode`` reads as ``active``, the mode AAC leaves out.
+    """
+    failures: list[str] = []
+    tabbed = bool(dashboard.get("tabs"))
+    if tabbed and dashboard.get("parameters"):
+        failures.append("the dashboard carries root parameters beside its tabs")
+    named: set[str | None] = set()
+    for entry in expected:
+        tab, where = _named_tab(dashboard, entry.get("tab"))
+        if tab is None:
+            failures.append(where)
+            continue
+        named.add(tab.get("id"))
+        actual, held_failures = _parameters_held(tab if tabbed else dashboard, where)
+        failures.extend(held_failures)
+        for want in entry["parameters"]:
+            got = actual.pop(want["id"], None)
+            if got is None:
+                failures.append(f"{where} lost parameter {want['id']!r}")
+                continue
+            failures.extend(
+                f"{where} parameter {want['id']!r}: {key} expected {want[key]!r}, got {_parameter_key(got, key)!r}"
+                for key in want
+                if key != "id" and not _same_parameter_value(_parameter_key(got, key), want[key])
+            )
+        failures.extend(f"{where} carries unexpected parameter {pid!r}" for pid in actual)
+    for tab in dashboard.get("tabs") or []:
+        if tab.get("id") in named:
+            continue
+        actual, held_failures = _parameters_held(tab, f"tab {tab.get('id')!r}")
+        failures.extend(held_failures)
+        failures.extend(f"tab {tab.get('id')!r} carries unexpected parameter {pid!r}" for pid in actual)
+    return failures
+
+
+def _same_parameter_value(actual: object, expected: object) -> bool:
+    """Equal, without Python's ``True == 1``: a bool on one side only is a different value."""
+    if isinstance(actual, bool) != isinstance(expected, bool):
+        return False
+    return actual == expected
+
+
+def _parameters_held(holder: dict, where: str) -> tuple[dict[str, dict], list[str]]:
+    """The parameters a tab or flat dashboard holds, by id, and why any of them is unreadable."""
+    held: dict[str, dict] = {}
+    failures: list[str] = []
+    for parameter in holder.get("parameters") or []:
+        if not isinstance(parameter, dict):
+            failures.append(f"{where} carries a parameter that is not an object: {parameter!r}")
+            continue
+        parameter_id = parameter.get("id")
+        if not (isinstance(parameter_id, str) and parameter_id):
+            failures.append(f"{where} carries a parameter without a string id: {parameter!r}")
+            continue
+        if parameter_id in held:
+            failures.append(f"{where} carries parameter {parameter_id!r} more than once")
+            continue
+        held[parameter_id] = parameter
+    return held, failures
+
+
 def _check_filter_bar(dashboard: dict, expected: list[dict]) -> list[str]:
     """Each named tab must carry exactly the expected filters: the kept ones by key, the new ones by content.
 
@@ -1137,12 +1318,19 @@ def _date_range_text(date_range: dict | None) -> str:
     """
     if date_range is None:
         return "all time"
-    granularity = str(date_range.get("granularity", "")).lower()
+    granularity = str(_date_key(date_range, "granularity")).lower()
     start, end = date_range.get("from"), date_range.get("to")
+    empty = {
+        "include": ", including rows with no date",
+        "exclude": ", excluding rows with no date",
+        "only": ", only rows with no date",
+    }.get(str(date_range.get("empty_values")), "")
+    if _is_all_time(date_range) and "empty_values" in date_range:
+        return f"all time{empty}"
     if start == 0 and end == 0:
-        return f"this {granularity}"
+        return f"this {granularity}{empty}"
     if start == -1 and end == -1:
-        return f"last {granularity}"
+        return f"last {granularity}{empty}"
     raise ValueError(f"unsupported date_range for the simulated user: {date_range!r}")
 
 
@@ -1379,6 +1567,11 @@ def _validate_expectation(expected_output: dict) -> None:
         # after the run has already been spent.
         if date_range is not None and not isinstance(date_range, dict):
             raise ValueError(f"date_range must be an object or null, got {date_range!r}")
+        if date_range == {}:
+            raise ValueError("date_range is empty; use null for all time or state granularity/from/to/empty_values")
+        if date_range is not None:
+            _validate_date_keys("date_range", date_range, ("granularity", "from", "to", "empty_values"))
+            _validate_empty_values("date_range", date_range)
         if not _is_edit(expected_output):
             _date_range_text(date_range)
 
@@ -1472,16 +1665,14 @@ def _validate_layout_expectations(expected_output: dict) -> None:
             if date_range is not None and not isinstance(date_range, dict):
                 raise ValueError(f"date_filters[{filter_id!r}] must be an object or null, got {date_range!r}")
             if date_range == {}:
-                # Not all time: every bound would be compared against an absent one, and a real
-                # date filter always has a granularity, so the case could never pass.
+                # Says nothing: null already means all time, so an empty object would only hide
+                # a typo or a forgotten range.
                 raise ValueError(
-                    f"date_filters[{filter_id!r}] is empty; use null for all time or state granularity/from/to"
+                    f"date_filters[{filter_id!r}] is empty; use null for all time or state granularity/from/to/empty_values"
                 )
-            unknown = sorted((date_range or {}).keys() - set(_DATE_FILTER_KEYS))
-            if unknown:
-                raise ValueError(
-                    f"date_filters[{filter_id!r}] states {unknown}, which is not one of {list(_DATE_FILTER_KEYS)}"
-                )
+            if date_range:
+                _validate_date_keys(f"date_filters[{filter_id!r}]", date_range, (*_DATE_FILTER_KEYS, "empty_values"))
+                _validate_empty_values(f"date_filters[{filter_id!r}]", date_range)
             if date_range and "date" in date_range and not _is_dataset_or_null(date_range["date"]):
                 raise ValueError(
                     f"date_filters[{filter_id!r}] date must name a date dataset or be null, got {date_range['date']!r}"
@@ -1540,6 +1731,69 @@ def _validate_layout_expectations(expected_output: dict) -> None:
             for label, body in named:
                 _validate_bar_filter(label, body)
 
+    if "parameters" in expected_output:
+        for entry in _tab_entries(expected_output, "parameters", {"tab", "parameters"}):
+            _validate_parameter_entry(entry)
+
+
+def _validate_parameter_entry(entry: dict) -> None:
+    """A ``parameters`` entry lists the tab's parameters, each by a unique id and only AAC keys.
+
+    Raises:
+        ValueError: the list is missing, a parameter has no id, states a key AAC does not carry,
+            names a type or mode AAC does not have, has a title that is not a string or a value
+            its type cannot hold, or repeats an id.
+    """
+    where = f"parameters[{entry.get('tab')!r}]"
+    parameters = entry.get("parameters")
+    if not isinstance(parameters, list):
+        raise ValueError(f"{where} needs parameters as a list, [] for none, got {entry!r}")
+    seen: set[str] = set()
+    for parameter in parameters:
+        if not isinstance(parameter, dict) or not (isinstance(parameter.get("id"), str) and parameter["id"]):
+            raise ValueError(f"{where} parameter must be an object with an id, got {parameter!r}")
+        unknown = sorted(parameter.keys() - set(_PARAMETER_KEYS))
+        if unknown:
+            raise ValueError(
+                f"{where} parameter {parameter['id']!r} states {unknown}, not one of {list(_PARAMETER_KEYS)}"
+            )
+        if "type" in parameter and parameter["type"] not in _PARAMETER_TYPES:
+            raise ValueError(
+                f"{where} parameter {parameter['id']!r} type must be one of {list(_PARAMETER_TYPES)}, "
+                f"got {parameter['type']!r}"
+            )
+        if parameter.get("title") is not None and not isinstance(parameter["title"], str):
+            raise ValueError(
+                f"{where} parameter {parameter['id']!r} title must be a string, got {parameter['title']!r}"
+            )
+        if "mode" in parameter and parameter["mode"] not in _PARAMETER_MODES:
+            raise ValueError(
+                f"{where} parameter {parameter['id']!r} mode must be one of {list(_PARAMETER_MODES)}, "
+                f"got {parameter['mode']!r}"
+            )
+        if parameter.get("value") is not None and not _value_fits(parameter["value"], parameter.get("type")):
+            raise ValueError(
+                f"{where} parameter {parameter['id']!r} value {parameter['value']!r} "
+                f"does not fit type {parameter.get('type', 'STRING or NUMBER')}"
+            )
+        if parameter["id"] in seen:
+            raise ValueError(f"{where} names parameter {parameter['id']!r} more than once")
+        seen.add(parameter["id"])
+
+
+def _value_fits(value: object, parameter_type: object) -> bool:
+    """Whether AAC can hold ``value`` for a parameter of ``parameter_type`` (any type when unstated).
+
+    A NUMBER parameter holds a number, a STRING one a string, so ``"10"`` on a NUMBER parameter
+    could never match what the dashboard stores.
+    """
+    is_number = isinstance(value, (int, float)) and not isinstance(value, bool)
+    if parameter_type == "NUMBER":
+        return is_number
+    if parameter_type == "STRING":
+        return isinstance(value, str)
+    return is_number or isinstance(value, str)
+
 
 def _validate_bar_filter(label: str, body: object) -> None:
     """A filter ``tab_filters`` or ``filter_bar`` expects: typed, in the AAC shape, and never a group.
@@ -1558,6 +1812,9 @@ def _validate_bar_filter(label: str, body: object) -> None:
         raise ValueError(f"{label} group must be the title of the filter group, got {body['group']!r}")
     if body["type"] == "attribute_filter":
         _validate_tab_attribute_filter(label, body)
+    if body["type"] == "date_filter":
+        _validate_date_keys(label, body, ("type", "group", *_DATE_FILTER_KEYS, "empty_values"))
+        _validate_empty_values(label, body)
 
 
 def _layout_entries(expected_output: dict) -> list[dict]:
@@ -1720,6 +1977,7 @@ class _Applies:
     chart_types: bool = False
     layout: bool = False
     filter_bar: bool = False
+    parameters: bool = False
     forbidden: bool = False
     answer: bool = False
     # Not a check of its own but a switch over the whole set: a refusal case is scored on the
@@ -1748,6 +2006,7 @@ class _Applies:
             chart_types=_has_chart_types(expected_output),
             layout="layout" in expected_output,
             filter_bar="filter_bar" in expected_output,
+            parameters="parameters" in expected_output,
             forbidden=forbidden,
             answer=answer,
             refusal=refusal,
@@ -1794,6 +2053,7 @@ class DashboardEvaluation:
     chart_types_correct: bool = False
     layout_correct: bool = False
     filter_bar_correct: bool = False
+    parameters_correct: bool = False
     forbidden_absent: bool = True
     answer_matched: bool = True
     # Whether EITHER dashboard-producing tool was called at all, successful or not. Only a
@@ -1865,6 +2125,8 @@ class DashboardEvaluation:
             checks["dashboard_layout_correct"] = self.layout_correct
         if self.applies.filter_bar:
             checks["dashboard_filter_bar_correct"] = self.filter_bar_correct
+        if self.applies.parameters:
+            checks["dashboard_parameters_correct"] = self.parameters_correct
         if self.applies.forbidden:
             checks["forbidden_charts_absent"] = self.forbidden_absent
         if self.applies.answer:
@@ -2157,6 +2419,7 @@ def evaluate_dashboard_response(
     )
     layout_failures = _check_layout(document, new_ids, expected_output["layout"]) if applies.layout else []
     filter_bar_failures = _check_filter_bar(document, expected_output["filter_bar"]) if applies.filter_bar else []
+    parameter_failures = _check_parameters(document, expected_output["parameters"]) if applies.parameters else []
 
     return DashboardEvaluation(
         drafted=True,
@@ -2179,6 +2442,7 @@ def evaluate_dashboard_response(
         chart_types_correct=not chart_type_failures,
         layout_correct=not layout_failures,
         filter_bar_correct=not filter_bar_failures,
+        parameters_correct=not parameter_failures,
         forbidden_absent=not forbidden_failures,
         answer_matched=not answer_failures,
         failures=[
@@ -2195,6 +2459,7 @@ def evaluate_dashboard_response(
             *chart_type_failures,
             *layout_failures,
             *filter_bar_failures,
+            *parameter_failures,
             *new_failures,
             *answer_failures,
         ],
