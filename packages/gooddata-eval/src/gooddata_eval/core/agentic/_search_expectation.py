@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from gooddata_eval.core.chat.sse_client import UNHANDLED_PART_TYPES
 from gooddata_eval.core.models import ChatResult, ToolCallEvent
 
 SEARCH_TOOL = "search_objects"
@@ -30,6 +31,10 @@ SEARCH_OPTION_KEYS = frozenset(
         "no_raw_ids",
         "setup_turns",
         "report_only",
+        "expect_user_requested_search",
+        "widget_objects",
+        "forbidden_parts",
+        "no_object_urls",
     }
 )
 _KNOWN_KEYS = SEARCH_OPTION_KEYS | {"tool_call"}
@@ -69,6 +74,34 @@ _TYPED_ID = re.compile(rf"\b(?:{'|'.join(sorted(_OBJECT_TYPES))})/([A-Za-z0-9_](
 # a dot or a digit, as the workspace ids have, counts. A one-word id such as metric/revenue is not caught.
 _ID_MARK = re.compile(r"[_.0-9]")
 
+# ``forbidden_parts`` may only name a type that lands in ``unhandled_parts`` (a draft: document, report,
+# dashboard), so a misspelt type cannot read as a pass.
+_UNHANDLED_PART_TYPES = UNHANDLED_PART_TYPES
+# A link: an absolute ``http(s)`` or ``gooddata://`` URL, or a markdown link to an app path. The UI opens an
+# object from the Search list, so an object link in the text is one the model wrote itself.
+_LINK = re.compile(r"(?:https?|gooddata)://[^\s<>()\[\]\"'`]+|\]\(\s*<?(/[^\s)>]+)")
+# The routes that open one object, so an id segment follows the type: an app route
+# (``/workspace/<ws>/reports/document/<id>``, ``/dashboards/#/workspace/<ws>/dashboard/<id>``), the entity API
+# (``/entities/workspaces/<ws>/<type>/<id>``) and Analytical Designer (``/analyze/#/<ws>/<id>``). A list page
+# (``/workspace/<ws>/reports``) and a help page with a ``workspaces`` segment are none of them.
+_OBJECT_PATH = re.compile(
+    r"/workspace/[^/\s#?]+/(?:reports?|dashboards?|documents?|visualizations?|metrics?|analyze)/[^/\s#?]+"
+    r"|/entities/workspaces/[^/\s]+/[^/\s]+/[^/\s?#]+"
+    r"|/analyze/#/[^/\s]+/[^/\s]+",
+    re.IGNORECASE,
+)
+# A made-up object link on any host: the path ends in an object type and an id
+# (``https://analytics.gooddata.com/documents/<id>``). An id has a ``_``, a dot or a digit; a help page slug
+# (``/docs/cloud/dashboards/filters/``) has none, and a path under ``/docs/`` is never read this way.
+_TYPED_ID_PATH = re.compile(
+    r"/(?:documents?|dashboards?|reports?|visualizations?|metrics?)/([^/\s?#]*[_.0-9][^/\s?#]*)/?(?:[?#].*)?$",
+    re.IGNORECASE,
+)
+# Sentence punctuation the link pattern takes in after a URL ("see https://h/x.").
+_TRAILING_PUNCTUATION = ".,;:!?*_"
+# The parts of a link an id can fill on its own: path segments and query values.
+_LINK_PARTS = re.compile(r"[/#?&=]")
+
 
 @dataclass(frozen=True)
 class SearchExpectation:
@@ -89,6 +122,10 @@ class SearchExpectation:
     no_raw_ids: bool = False
     setup_turns: tuple[str, ...] = ()
     report_only: bool = False
+    expect_user_requested_search: bool | None = None
+    widget_objects: tuple[str, ...] = ()
+    forbidden_parts: tuple[str, ...] = ()
+    no_object_urls: bool = False
 
     @property
     def has_turn_checks(self) -> bool:
@@ -101,6 +138,10 @@ class SearchExpectation:
             or self.answer_rubric
             or self.expected_limit is not None
             or self.no_raw_ids
+            or self.expect_user_requested_search is not None
+            or self.widget_objects
+            or self.forbidden_parts
+            or self.no_object_urls
         )
 
     @property
@@ -124,10 +165,10 @@ def _flag(key: str, value: Any) -> bool:
     return value
 
 
-def _object_ref(ref: str) -> tuple[str, str]:
+def _object_ref(key: str, ref: str) -> tuple[str, str]:
     object_type, sep, object_id = ref.partition("/")
     if not sep or object_type not in _OBJECT_TYPES or not object_id or object_id != object_id.strip():
-        raise ValueError(f"expected_objects entry must be '<type>/<id>' with a known type, got {ref!r}")
+        raise ValueError(f"{key} entry must be '<type>/<id>' with a known type, got {ref!r}")
     return object_type, object_id
 
 
@@ -178,12 +219,21 @@ def parse_expectation(expected_output: Any) -> SearchExpectation:
     if "expected_objects" in raw:
         expected_objects = _string_list("expected_objects", raw["expected_objects"])
         for ref in expected_objects:
-            _object_ref(ref)
+            _object_ref("expected_objects", ref)
     required = _string_list("required_tools", raw["required_tools"]) if "required_tools" in raw else ()
     forbidden = _string_list("forbidden_tools", raw["forbidden_tools"]) if "forbidden_tools" in raw else ()
     both = sorted(set(required) & set(forbidden))
     if both:
         raise ValueError(f"tools {both} are both required and forbidden")
+    widget_objects: tuple[str, ...] = ()
+    if "widget_objects" in raw:
+        widget_objects = _string_list("widget_objects", raw["widget_objects"])
+        for ref in widget_objects:
+            _object_ref("widget_objects", ref)
+    forbidden_parts = _string_list("forbidden_parts", raw["forbidden_parts"]) if "forbidden_parts" in raw else ()
+    unknown_parts = sorted(set(forbidden_parts) - _UNHANDLED_PART_TYPES)
+    if unknown_parts:
+        raise ValueError(f"forbidden_parts {unknown_parts} are not among {sorted(_UNHANDLED_PART_TYPES)}")
     limit = raw.get("expected_limit")
     if "expected_limit" in raw and (not isinstance(limit, int) or isinstance(limit, bool) or limit < 1):
         raise ValueError(f"expected_limit must be a positive integer, got {limit!r}")
@@ -200,6 +250,14 @@ def parse_expectation(expected_output: Any) -> SearchExpectation:
         no_raw_ids=_flag("no_raw_ids", raw["no_raw_ids"]) if "no_raw_ids" in raw else False,
         setup_turns=_string_list("setup_turns", raw["setup_turns"]) if "setup_turns" in raw else (),
         report_only=_flag("report_only", raw["report_only"]) if "report_only" in raw else False,
+        expect_user_requested_search=(
+            _flag("expect_user_requested_search", raw["expect_user_requested_search"])
+            if "expect_user_requested_search" in raw
+            else None
+        ),
+        widget_objects=widget_objects,
+        forbidden_parts=forbidden_parts,
+        no_object_urls=_flag("no_object_urls", raw["no_object_urls"]) if "no_object_urls" in raw else False,
     )
     if "tool_call" not in raw and not spec.has_checks:
         raise ValueError("expected_output asserts nothing: give tool_call or at least one check")
@@ -274,6 +332,38 @@ def raw_ids(text: str) -> list[str]:
     return _UUID.findall(outside) + typed
 
 
+def widget_refs(result: ChatResult) -> list[str]:
+    """Every object the turn's ``searchResults`` parts list, as ``type/id``, first sighting first."""
+    refs: dict[tuple[str, str], str] = {}
+    for part in result.search_results:
+        for obj in _objects(part):
+            object_type, object_id = obj.get("type"), obj.get("id")
+            if isinstance(object_type, str) and isinstance(object_id, str) and object_type and object_id:
+                refs.setdefault(_ref_key(object_type, object_id), f"{object_type}/{object_id}")
+    return list(refs.values())
+
+
+def object_urls(text: str, object_ids: tuple[str, ...] = ()) -> list[str]:
+    """The links in ``text`` that point at a workspace object.
+
+    A link counts when it is a ``gooddata://`` link, follows an app or API route to one object, ends in an object
+    type and an id outside ``/docs/``, or has one of ``object_ids`` (the ids the turn's searches returned) as a
+    whole path segment or query value.
+    """
+    found: list[str] = []
+    for match in _LINK.finditer(text):
+        link = (match.group(1) or match.group(0)).rstrip(_TRAILING_PUNCTUATION)
+        parts = set(_LINK_PARTS.split(link))
+        if (
+            link.lower().startswith("gooddata://")
+            or _OBJECT_PATH.search(link)
+            or ("/docs/" not in link.lower() and _TYPED_ID_PATH.search(link))
+            or any(object_id in parts for object_id in object_ids)
+        ):
+            found.append(link)
+    return found
+
+
 def deterministic_checks(spec: SearchExpectation, result: ChatResult) -> tuple[dict[str, bool], dict[str, Any]]:
     """The checks of one scored turn that need no judge, with the evidence of each failure."""
     checks: dict[str, bool] = {}
@@ -307,4 +397,24 @@ def deterministic_checks(spec: SearchExpectation, result: ChatResult) -> tuple[d
     if spec.no_raw_ids:
         found = raw_ids(result.text_response or "")
         _check("search_no_raw_ids", not found, {"raw_ids": found})
+    if spec.expect_user_requested_search is not None:
+        flags = [call_args(tc).get("user_requested_search") for tc in search_calls(events)]
+        asked = any(flag is True for flag in flags)
+        _check(
+            "search_user_requested",
+            asked == spec.expect_user_requested_search,
+            {"expected": spec.expect_user_requested_search, "user_requested_search": flags},
+        )
+    if spec.widget_objects:
+        listed = widget_refs(result)
+        missing = missing_objects(spec.widget_objects, listed)
+        _check("search_widget_objects", not missing, {"missing": missing, "listed": listed[:30]})
+    if spec.forbidden_parts:
+        streamed = [part.get("type") for part in result.unhandled_parts]
+        forbidden = [ptype for ptype in streamed if ptype in spec.forbidden_parts]
+        _check("search_forbidden_parts", not forbidden, {"forbidden": forbidden, "parts": streamed})
+    if spec.no_object_urls:
+        ids = tuple(ref.partition("/")[2] for ref in returned_refs(result))
+        urls = object_urls(result.text_response or "", ids)
+        _check("search_no_object_urls", not urls, {"object_urls": urls})
     return checks, details

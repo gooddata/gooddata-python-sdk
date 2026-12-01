@@ -6,7 +6,7 @@ import json
 
 import pytest
 from gooddata_eval.core.chat.render import render_answer_text, render_search_results
-from gooddata_eval.core.chat.sse_client import _KNOWN_PART_TYPES, parse_sse_lines
+from gooddata_eval.core.chat.sse_client import _KNOWN_PART_TYPES, UNHANDLED_PART_TYPES, parse_sse_lines
 from gooddata_eval.core.models import ChatResult
 
 _SEARCH_PART = {
@@ -100,6 +100,12 @@ def test_an_unresolved_visualization_part_is_not_treated_as_content():
     assert render_answer_text(result) == ""
 
 
+def test_every_unhandled_part_type_lands_in_unhandled_parts():
+    for ptype in sorted(UNHANDLED_PART_TYPES):
+        result = parse_sse_lines(_multipart_lines({"type": ptype, ptype: {}}))
+        assert [part["type"] for part in result.unhandled_parts] == [ptype], ptype
+
+
 def test_alert_proposal_part_still_goes_to_its_own_field():
     result = parse_sse_lines(_multipart_lines({"type": "alertProposal", "alertProposal": {"cta": "Create"}}))
     assert result.alert_proposals == [{"cta": "Create"}]
@@ -112,6 +118,7 @@ def test_known_part_types_matches_the_documented_gen_ai_union():
         "visualization",
         "dashboard",
         "dashboardPatch",
+        "report",
         "document",
         "kda",
         "whatIf",
