@@ -327,9 +327,9 @@ def test_filter_values_match_in_any_order() -> None:
 
 
 def test_a_ranking_filter_matches_on_its_content_not_its_key_order() -> None:
-    ranking = {"type": "ranking_filter", "using": "metric/net_sales", "top": 5}
+    ranking = {"type": "ranking_filter", "using": "metric/net_sales", "attribute": "label/store_name", "top": 5}
     spec = parse_kda_expectation(_with(_EXPECTED, Filters=[ranking]))
-    reordered = {"top": 5, "using": "metric/net_sales", "type": "ranking_filter"}
+    reordered = {"top": 5, "attribute": "label/store_name", "using": "metric/net_sales", "type": "ranking_filter"}
     same = check_kda_fields(spec, _with(_CREATE, filters=[reordered]), _EXECUTE)
     other = check_kda_fields(spec, _with(_CREATE, filters=[{**ranking, "top": 3}]), _EXECUTE)
     assert same is not None
