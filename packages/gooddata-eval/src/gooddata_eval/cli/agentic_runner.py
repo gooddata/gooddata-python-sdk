@@ -16,9 +16,11 @@ from gooddata_eval.core.agentic._trace_linker import BackgroundTraceLinker, Subm
 from gooddata_eval.core.agentic.agent_switcher import evaluate_agentic_agent_switcher
 from gooddata_eval.core.agentic.alert_skill import evaluate_agentic_alert_skill
 from gooddata_eval.core.agentic.anomaly_detection import evaluate_agentic_anomaly_detection
+from gooddata_eval.core.agentic.chat_summary import evaluate_agentic_summary
 from gooddata_eval.core.agentic.conversation import ConversationFixture, evaluate_agentic_conversation
 from gooddata_eval.core.agentic.dashboard_skill import evaluate_agentic_dashboard_skill
 from gooddata_eval.core.agentic.dashboard_summary import evaluate_agentic_dashboard_summary
+from gooddata_eval.core.agentic.describe_object import evaluate_agentic_describe_object
 from gooddata_eval.core.agentic.document_skill import evaluate_agentic_document_skill
 from gooddata_eval.core.agentic.forecasting import evaluate_agentic_forecasting
 from gooddata_eval.core.agentic.general_question import evaluate_agentic_general_question
@@ -69,6 +71,8 @@ AGENTIC_TEST_KINDS = frozenset(
         "agentic_agent_switcher",
         "agentic_knowledge",
         "agentic_memory",
+        "agentic_summary",
+        "agentic_describe_object",
     }
 )
 
@@ -94,6 +98,11 @@ UNGATED_AGENTIC_TEST_KINDS = frozenset({"agentic_conversation"})
 #   vis_agentic, agentic_visualization           visualizations come back as AAC proposals
 #                                                in the chat response; nothing is persisted
 #                                                and neither module has cleanup code
+#   agentic_summary                              executes stored AFMs (a read) and sends the UI's own
+#                                                "Summarize" message; an item with a question of its
+#                                                own or with follow_ups runs serially
+#                                                (item_runs_in_parallel)
+#   agentic_describe_object                      one question answered from workspace lookups
 PARALLEL_SAFE_TEST_KINDS = frozenset(
     {
         "agentic_general_question",
@@ -102,6 +111,8 @@ PARALLEL_SAFE_TEST_KINDS = frozenset(
         "agentic_search",
         "vis_agentic",
         "agentic_visualization",
+        "agentic_summary",
+        "agentic_describe_object",
     }
 )
 
@@ -129,11 +140,14 @@ def item_runs_in_parallel(item: DatasetItem) -> bool:
     """True for an item of a cleared kind that sends nothing the clearance does not cover.
 
     ``agentic_search`` is cleared for its search. An item's ``setup_turns`` are free text sent before the question,
-    and nothing stops one from asking the agent to save something, so such an item runs serially.
+    and nothing stops one from asking the agent to save something, so such an item runs serially. The same holds
+    for an ``agentic_summary`` item with a ``question`` of its own or with ``follow_ups``.
     """
     if not runs_in_parallel(item.test_kind):
         return False
     eo = item.expected_output
+    if item.test_kind == "agentic_summary" and item.agentic_summary_input is not None:
+        return not (item.agentic_summary_input.question or item.agentic_summary_input.follow_ups)
     return not (item.test_kind == "agentic_search" and isinstance(eo, dict) and "setup_turns" in eo)
 
 
@@ -168,6 +182,20 @@ def _parse_visualization_expected(expected_output: Any) -> list[CreatedVisualiza
         f"Cannot parse agentic_visualization expected_output: {type(expected_output).__name__}. "
         'Expected {"expected_outputs": [...]} or {"visualization": {...}}.'
     )
+
+
+def _object_expectation(item: DatasetItem) -> dict[str, Any]:
+    """The item's `expected_output` for a kind that grades named keys: an object, or none at all.
+
+    Raises:
+        ValueError: The expectation is a string or a list: its criteria would be dropped, not graded.
+    """
+    eo = item.expected_output
+    if eo is None:
+        return {}
+    if not isinstance(eo, dict):
+        raise ValueError(f"{item.test_kind} item '{item.id}' needs an expected_output object, got {type(eo).__name__}")
+    return eo
 
 
 def _dispatch_agentic(
@@ -369,6 +397,37 @@ def _dispatch_agentic(
             agent_id=agent_id,
             **lf_kw,
         )
+    elif kind == "agentic_summary":
+        agentic_summary_input = item.agentic_summary_input
+        if agentic_summary_input is None or item.user_context is None:
+            raise ValueError(f"agentic_summary item '{item.id}' needs both 'agentic_summary_input' and 'user_context'.")
+        return evaluate_agentic_summary(
+            host=host,
+            token=token,
+            workspace_id=workspace_id,
+            # The item's question is its readable scenario line, read by the judge; the text
+            # sent to the agent is agentic_summary_input.question or the UI's pre-filled one.
+            scenario=item.question,
+            summary_input=agentic_summary_input,
+            user_context=item.user_context,
+            expected_output=_object_expectation(item),
+            k=k,
+            gate=gate,
+            agent_id=agent_id,
+            **lf_kw,
+        )
+    elif kind == "agentic_describe_object":
+        return evaluate_agentic_describe_object(
+            host=host,
+            token=token,
+            workspace_id=workspace_id,
+            question=item.question,
+            expected_output=_object_expectation(item),
+            k=k,
+            gate=gate,
+            agent_id=agent_id,
+            **lf_kw,
+        )
     elif kind == "agentic_what_if":
         return evaluate_agentic_what_if(
             host=host,
@@ -457,8 +516,9 @@ def _apply_run_counts(item_report: ItemReport, source: Any) -> None:
     if runs_passed is not None:
         item_report.runs_passed = runs_passed
     effective = getattr(source, "runs_effective", None)
-    if effective:
-        # Only when the kind knows better than K -- agentic_conversation runs once.
+    # Only when the kind knows better than K -- agentic_conversation runs once. An outcome's 0 is
+    # its unset default; a failure's 0 means no run started (e.g. a summary item whose setup failed).
+    if effective or (effective == 0 and isinstance(source, BaseException)):
         item_report.runs_effective = effective
     # The agentic kinds record their unscored runs in the detail; the report field is the
     # one place every kind's count is read from.

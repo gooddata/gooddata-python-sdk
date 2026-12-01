@@ -19,6 +19,7 @@ from gooddata_eval.cli.agentic_runner import (
     run_agentic_items,
     runs_in_parallel,
 )
+from gooddata_eval.core.agentic import chat_summary as chat_summary_kind
 from gooddata_eval.core.agentic.alert_skill import AlertSkillAssertionError
 from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError
 from gooddata_eval.core.langfuse.item_scope import ItemTraceScope, current_scope
@@ -110,6 +111,8 @@ _ALL_AGENTIC_KIND_CASES = [
     ("agentic_agent_switcher", {}, "evaluate_agentic_agent_switcher"),
     ("agentic_knowledge", {"expected_documents": ["Discount Policy"]}, "evaluate_agentic_knowledge"),
     ("agentic_memory", "Ends with the help line.", "evaluate_agentic_memory"),
+    ("agentic_summary", {"must_include": ["Names the period."]}, "evaluate_agentic_summary"),
+    ("agentic_describe_object", {"must_include": ["Names the chart type."]}, "evaluate_agentic_describe_object"),
 ]
 
 # Kinds whose item names its own agents, so the CLI's --agent-id does not reach them.
@@ -118,6 +121,19 @@ _KINDS_WITH_OWN_AGENT = {"agentic_agent_switcher"}
 # The one kind whose dispatch needs more than question/expected_output: the dashboard to
 # summarize is named in summary_input, exactly as for the single-shot dashboard_summary.
 _SUMMARY_INPUT_KINDS = {"agentic_dashboard_summary"}
+
+# agentic_summary needs its stored executions and the UI's context: without either the item
+# cannot be sent the way the UI sends it.
+_AGENTIC_SUMMARY_FIELDS: dict[str, Any] = {
+    "agentic_summary_input": {"scope": "widget"},
+    "user_context": {"view": {"dashboard": {"widgets": []}}},
+}
+
+
+def _kind_fields(kind: str) -> dict[str, Any]:
+    if kind in _SUMMARY_INPUT_KINDS:
+        return {"summary_input": {"dashboard_id": "dash-1"}}
+    return _AGENTIC_SUMMARY_FIELDS if kind == "agentic_summary" else {}
 
 
 def test_all_agentic_kind_cases_covers_every_registered_kind():
@@ -136,7 +152,7 @@ def test_dispatch_agentic_passes_agent_id_through_for_every_kind(kind, expected_
         test_kind=kind,
         question="q",
         expected_output=expected_output,
-        summary_input={"dashboard_id": "dash-1"} if kind in _SUMMARY_INPUT_KINDS else None,
+        **_kind_fields(kind),
     )
     with patch(f"gooddata_eval.cli.agentic_runner.{target}") as mock_eval:
         _dispatch_agentic(
@@ -281,7 +297,7 @@ def test_dispatch_agentic_returns_a_real_outcome_for_every_kind(kind, expected_o
         test_kind=kind,
         question="q",
         expected_output=expected_output,
-        summary_input={"dashboard_id": "dash-1"} if kind in _SUMMARY_INPUT_KINDS else None,
+        **_kind_fields(kind),
     )
     canned = AgenticEvalOutcome(reasoning_steps=["x"], conversation_id="c1", response_id="r1", detail={"k": "v"})
     with patch(f"gooddata_eval.cli.agentic_runner.{target}", return_value=canned) as mock_eval:
@@ -907,6 +923,8 @@ _KIND_EVALUATORS = [
     ("agentic_conversation", "evaluate_agentic_conversation", {"id": "c1", "expected_skills": [], "turns": []}),
     ("agentic_agent_switcher", "evaluate_agentic_agent_switcher", {}),
     ("agentic_memory", "evaluate_agentic_memory", "Ends with the help line."),
+    ("agentic_summary", "evaluate_agentic_summary", {}),
+    ("agentic_describe_object", "evaluate_agentic_describe_object", {}),
 ]
 
 
@@ -929,7 +947,21 @@ def test_dispatch_agentic_passes_user_context_through_to_every_kind(
         expected_output=expected_output,
         user_context=user_context,
         summary_input={"dashboard_id": "dash-1"} if kind in _SUMMARY_INPUT_KINDS else None,
+        agentic_summary_input={"scope": "widget"} if kind == "agentic_summary" else None,
     )
+    if kind == "agentic_summary" and user_context is None:
+        with pytest.raises(ValueError, match="needs both"):
+            _dispatch_agentic(
+                item,
+                host="https://h",
+                token="tok",
+                workspace_id="ws1",
+                k=1,
+                langfuse=None,
+                run_ts="2026-01-01",
+                model_version_override=None,
+            )
+        return
     with patch(f"gooddata_eval.cli.agentic_runner.{evaluator}") as mock_eval:
         _dispatch_agentic(
             item,
@@ -949,9 +981,15 @@ def test_dispatch_agentic_passes_user_context_through_to_every_kind(
 
 # agentic_dashboard_summary builds its own context from the dashboard it summarises and
 # takes its scope from summary_input, so relaying the item's context would override the
-# thing under test rather than add to it. Excluded on purpose, not by omission.
-# agentic_agent_switcher and agentic_memory get the whole item and read user_context off it.
-_KINDS_WITHOUT_USER_CONTEXT = {"agentic_dashboard_summary", "agentic_agent_switcher", "agentic_memory"}
+# thing under test rather than add to it. agentic_describe_object asks with no context, as
+# the Analyze-page chat does; agentic_agent_switcher and agentic_memory get the whole item and
+# read user_context off it. Excluded on purpose, not by omission.
+_KINDS_WITHOUT_USER_CONTEXT = {
+    "agentic_dashboard_summary",
+    "agentic_agent_switcher",
+    "agentic_memory",
+    "agentic_describe_object",
+}
 
 
 class _Stop(Exception):
@@ -1091,6 +1129,33 @@ def test_an_all_ungraded_item_is_errored_but_still_carries_its_failed_runs():
     assert (item.runs, item.runs_ungraded) == (3, 3)
 
 
+def test_a_summary_item_whose_setup_failed_reports_no_runs():
+    """Its stored executions could not be prepared, so no chat started: 0 runs, not K."""
+    item = DatasetItem(
+        id="s1",
+        dataset_name="ds",
+        test_kind="agentic_summary",
+        question="q",
+        expected_output={},
+        **_AGENTIC_SUMMARY_FIELDS,
+    )
+    err = chat_summary_kind._setup_error("q", chat_summary_kind.DataBaselineError(["row count 3 -> 4"]))
+    with patch("gooddata_eval.cli.agentic_runner.evaluate_agentic_summary", side_effect=err):
+        report = run_agentic_items(
+            [item], host="http://host", token="tok", workspace_id="ws1", run_ts="2026-01-01", k=3
+        )
+    assert report.items[0].runs_total == 0
+
+
+def test_an_outcome_without_a_run_count_still_reports_k_runs():
+    """An outcome's runs_effective defaults to 0, which means "not counted", not "no run"."""
+    with patch("gooddata_eval.cli.agentic_runner.evaluate_agentic_alert_skill", return_value=AgenticEvalOutcome()):
+        report = run_agentic_items(
+            [_item()], host="http://host", token="tok", workspace_id="ws1", run_ts="2026-01-01", k=3
+        )
+    assert report.items[0].runs_total == 3
+
+
 # Kinds that legitimately build no per-run failure records. agentic_conversation drives its
 # fixture exactly once whatever --runs says (it is the sole member of
 # UNGATED_AGENTIC_TEST_KINDS), so it has no K to have failing runs within.
@@ -1134,7 +1199,7 @@ def test_failed_runs_reaches_the_report_for_every_kind(kind, expected_output, ta
         test_kind=kind,
         question="q",
         expected_output=expected_output,
-        summary_input={"dashboard_id": "dash-1"} if kind in _SUMMARY_INPUT_KINDS else None,
+        **_kind_fields(kind),
     )
     canned = AgenticEvalOutcome(reasoning_steps=["x"], detail={"k": "v"}, failed_runs=[_A_FAILED_RUN])
     with patch(f"gooddata_eval.cli.agentic_runner.{target}", return_value=canned):
@@ -1283,7 +1348,7 @@ def test_run_latencies_reach_the_report_for_every_kind(kind, expected_output, ta
         test_kind=kind,
         question="q",
         expected_output=expected_output,
-        summary_input={"dashboard_id": "dash-1"} if kind in _SUMMARY_INPUT_KINDS else None,
+        **_kind_fields(kind),
     )
     canned = AgenticEvalOutcome(reasoning_steps=["x"], detail={"k": "v"}, run_latencies_s=[4.5, 6.0])
     with patch(f"gooddata_eval.cli.agentic_runner.{target}", return_value=canned):
@@ -1354,7 +1419,7 @@ def test_every_kind_gets_its_chat_turns_recorded_as_trace_latencies(kind, expect
         test_kind=kind,
         question="q",
         expected_output=expected_output,
-        summary_input={"dashboard_id": "dash-1"} if kind in _SUMMARY_INPUT_KINDS else None,
+        **_kind_fields(kind),
     )
     with patch(f"gooddata_eval.cli.agentic_runner.{target}", side_effect=_noting(1.5, 2.5, 0.5)):
         report = run_agentic_items([item], host="http://host", token="tok", workspace_id="ws1", run_ts="2026-01-01")
@@ -1475,3 +1540,26 @@ def test_a_forecasting_item_whose_expectation_is_not_an_object_errors_instead_of
             model_version_override=None,
         )
     chat_client.assert_not_called()
+
+
+@pytest.mark.parametrize("kind", ["agentic_summary", "agentic_describe_object"])
+def test_a_text_expectation_is_rejected_for_the_summary_and_describe_kinds(kind: str) -> None:
+    item = DatasetItem(
+        id="q1",
+        dataset_name="ds",
+        test_kind=kind,
+        question="q",
+        expected_output="Names the formula.",
+        **_kind_fields(kind),
+    )
+    with pytest.raises(ValueError, match="needs an expected_output object"):
+        _dispatch_agentic(
+            item,
+            host="https://h",
+            token="tok",
+            workspace_id="ws1",
+            k=1,
+            langfuse=None,
+            run_ts="2026-01-01",
+            model_version_override=None,
+        )
