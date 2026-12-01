@@ -60,6 +60,7 @@ _DEFAULT_MAX_ITERATIONS = 4
 
 _DRAFT_TOOL = "draft_document"
 _BUILDER_SKILL = "document_builder"
+_EDITOR_SKILL = "document_editor"
 _PART_TYPE = "document"
 _SET_SKILLS_TOOL = "set_skills"
 # The Report names gen-ai sent before Publisher's Document names. Any of them on the wire means
@@ -387,6 +388,11 @@ def _rework(expected_output: dict) -> dict | None:
     """The fixture's ``rework`` expectation: the run must edit the open document rather than draft a new one."""
     rework = expected_output.get("rework")
     return rework if isinstance(rework, dict) else None
+
+
+def _required_skill(expected_output: dict) -> str:
+    """The skill the run must have activated: the editor edits the open document, the builder drafts a new one."""
+    return _EDITOR_SKILL if _rework(expected_output) is not None else _BUILDER_SKILL
 
 
 def _validate_rework(rework: Any) -> None:
@@ -1567,7 +1573,7 @@ def _execute_single_document_run(
         tool_result,
         graded_part,
         expected_output,
-        skill_activated=_skill_activated(all_tool_call_events, _BUILDER_SKILL),
+        skill_activated=_skill_activated(all_tool_call_events, _required_skill(expected_output)),
         legacy_names=legacy_wire_names(all_parts, all_tool_call_events),
         exempt_takeaways=exempt,
     )
@@ -1923,9 +1929,9 @@ def evaluate_agentic_document_skill(
             skill_note = " gen-ai still sends the Report names, so it predates the Document rename."
         elif not best.evaluation.skill_activated:
             skill_note = (
-                f" set_skills never activated {_BUILDER_SKILL}: either the copilot routed elsewhere, or the skill"
-                " is not registered. It registers only with enableGenAiReportBuilderSkill and the org's"
-                " enableBusinessBriefingReportsApp both on."
+                f" set_skills never activated {_required_skill(expected_output)}: either the copilot routed"
+                " elsewhere, or the skill is not registered. It registers only with"
+                " enableGenAiReportBuilderSkill and the org's enableBusinessBriefingReportsApp both on."
             )
         exc = DocumentSkillAssertionError(
             f"Document skill assertion failed. {gate_note}{skill_note} "
