@@ -266,7 +266,7 @@ def test_documents_survive_store_load_and_put(test_config):
         sdk.catalog_workspace_content.put_declarative_analytics_model(identifier, loaded)
 
         analytics_raw = layout_api.get_analytics_model(identifier).analytics
-        assert len(analytics_raw.get("documents", [])) == 1
+        assert len(analytics_raw.get("documents", [])) == 2
         assert len(analytics_raw.get("document_templates", [])) == 1
         assert len(analytics_raw.get("page_templates", [])) == 1
 
@@ -291,6 +291,9 @@ def test_documents_survive_store_load_and_put(test_config):
         assert type(page["style"]["gap"]) is int
         assert page["layout"]["style"]["padding"] == "{theme.spacing.padding.normal}"
         assert page["layout"]["style"]["borderRadius"] == 4.5
+        version_3_document = analytics_model_o.analytics.documents[1].to_api().to_dict(camel_case=True)
+        assert version_3_document["version"] == "3"
+        assert version_3_document["content"] == seed["analytics"]["documents"][1]["content"]
     finally:
         safe_delete(_refresh_workspaces, sdk)
 

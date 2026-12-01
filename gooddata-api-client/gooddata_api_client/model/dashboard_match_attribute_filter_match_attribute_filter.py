@@ -93,12 +93,12 @@ class DashboardMatchAttributeFilterMatchAttributeFilter(ModelNormal):
         """
         lazy_import()
         return {
-            'case_sensitive': (bool,),  # noqa: E501
             'display_form': (IdentifierRef,),  # noqa: E501
             'literal': (str,),  # noqa: E501
-            'negative_selection': (bool,),  # noqa: E501
             'operator': (str,),  # noqa: E501
+            'case_sensitive': (bool,),  # noqa: E501
             'local_identifier': (str,),  # noqa: E501
+            'negative_selection': (bool,),  # noqa: E501
             'title': (str,),  # noqa: E501
         }
 
@@ -108,12 +108,12 @@ class DashboardMatchAttributeFilterMatchAttributeFilter(ModelNormal):
 
 
     attribute_map = {
-        'case_sensitive': 'caseSensitive',  # noqa: E501
         'display_form': 'displayForm',  # noqa: E501
         'literal': 'literal',  # noqa: E501
-        'negative_selection': 'negativeSelection',  # noqa: E501
         'operator': 'operator',  # noqa: E501
+        'case_sensitive': 'caseSensitive',  # noqa: E501
         'local_identifier': 'localIdentifier',  # noqa: E501
+        'negative_selection': 'negativeSelection',  # noqa: E501
         'title': 'title',  # noqa: E501
     }
 
@@ -124,14 +124,12 @@ class DashboardMatchAttributeFilterMatchAttributeFilter(ModelNormal):
 
     @classmethod
     @convert_js_args_to_python_args
-    def _from_openapi_data(cls, case_sensitive, display_form, literal, negative_selection, operator, *args, **kwargs):  # noqa: E501
+    def _from_openapi_data(cls, display_form, literal, operator, *args, **kwargs):  # noqa: E501
         """DashboardMatchAttributeFilterMatchAttributeFilter - a model defined in OpenAPI
 
         Args:
-            case_sensitive (bool):
             display_form (IdentifierRef):
             literal (str):
-            negative_selection (bool):
             operator (str):
 
         Keyword Args:
@@ -165,7 +163,9 @@ class DashboardMatchAttributeFilterMatchAttributeFilter(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
+            case_sensitive (bool): [optional] if omitted the server will use the default value of False  # noqa: E501
             local_identifier (str): [optional]  # noqa: E501
+            negative_selection (bool): [optional] if omitted the server will use the default value of False  # noqa: E501
             title (str): [optional]  # noqa: E501
         """
 
@@ -198,10 +198,8 @@ class DashboardMatchAttributeFilterMatchAttributeFilter(ModelNormal):
         self._configuration = _configuration
         self._visited_composed_classes = _visited_composed_classes + (self.__class__,)
 
-        self.case_sensitive = case_sensitive
         self.display_form = display_form
         self.literal = literal
-        self.negative_selection = negative_selection
         self.operator = operator
         for var_name, var_value in kwargs.items():
             if var_name not in self.attribute_map and \
@@ -223,14 +221,12 @@ class DashboardMatchAttributeFilterMatchAttributeFilter(ModelNormal):
     ])
 
     @convert_js_args_to_python_args
-    def __init__(self, case_sensitive, display_form, literal, negative_selection, operator, *args, **kwargs):  # noqa: E501
+    def __init__(self, display_form, literal, operator, *args, **kwargs):  # noqa: E501
         """DashboardMatchAttributeFilterMatchAttributeFilter - a model defined in OpenAPI
 
         Args:
-            case_sensitive (bool):
             display_form (IdentifierRef):
             literal (str):
-            negative_selection (bool):
             operator (str):
 
         Keyword Args:
@@ -264,7 +260,9 @@ class DashboardMatchAttributeFilterMatchAttributeFilter(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
+            case_sensitive (bool): [optional] if omitted the server will use the default value of False  # noqa: E501
             local_identifier (str): [optional]  # noqa: E501
+            negative_selection (bool): [optional] if omitted the server will use the default value of False  # noqa: E501
             title (str): [optional]  # noqa: E501
         """
 
@@ -295,10 +293,8 @@ class DashboardMatchAttributeFilterMatchAttributeFilter(ModelNormal):
         self._configuration = _configuration
         self._visited_composed_classes = _visited_composed_classes + (self.__class__,)
 
-        self.case_sensitive = case_sensitive
         self.display_form = display_form
         self.literal = literal
-        self.negative_selection = negative_selection
         self.operator = operator
         for var_name, var_value in kwargs.items():
             if var_name not in self.attribute_map and \

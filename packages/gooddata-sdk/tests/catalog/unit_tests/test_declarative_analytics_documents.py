@@ -263,7 +263,7 @@ def _document_with(period: dict[str, Any]) -> dict[str, Any]:
 
 
 def _content_in_memory() -> dict[str, Any]:
-    """`_DOCUMENT`'s content as a read holds it: keys the client models carry its python names."""
+    """`_DOCUMENT`'s content as a read holds it: the JSON key names, as the API serves them."""
     return CatalogDeclarativePublisherDocument.from_dict(_document_with(_RELATIVE_PERIOD)).content
 
 

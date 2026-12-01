@@ -86,6 +86,7 @@ class FilterContextControllerApi(object):
                         "COMPUTEDATTRIBUTES": "computedAttributes",
                         "METRICS": "metrics",
                         "FACTS": "facts",
+                        "PARAMETERS": "parameters",
                         "ALL": "ALL"
                     },
                     ('meta_include',): {
@@ -242,6 +243,7 @@ class FilterContextControllerApi(object):
                         "COMPUTEDATTRIBUTES": "computedAttributes",
                         "METRICS": "metrics",
                         "FACTS": "facts",
+                        "PARAMETERS": "parameters",
                         "ALL": "ALL"
                     },
                     ('meta_include',): {
@@ -356,6 +358,7 @@ class FilterContextControllerApi(object):
                         "COMPUTEDATTRIBUTES": "computedAttributes",
                         "METRICS": "metrics",
                         "FACTS": "facts",
+                        "PARAMETERS": "parameters",
                         "ALL": "ALL"
                     },
                     ('meta_include',): {
@@ -451,6 +454,7 @@ class FilterContextControllerApi(object):
                         "COMPUTEDATTRIBUTES": "computedAttributes",
                         "METRICS": "metrics",
                         "FACTS": "facts",
+                        "PARAMETERS": "parameters",
                         "ALL": "ALL"
                     },
                 },
@@ -611,6 +615,7 @@ class FilterContextControllerApi(object):
                         "COMPUTEDATTRIBUTES": "computedAttributes",
                         "METRICS": "metrics",
                         "FACTS": "facts",
+                        "PARAMETERS": "parameters",
                         "ALL": "ALL"
                     },
                 },

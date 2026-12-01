@@ -30,6 +30,48 @@
         "createdAt": "2000-01-01 00:00",
         "modifiedBy": {"id": "admin", "type": "user"},
         "modifiedAt": "2000-01-01 00:00"
+      },
+      {
+        "id": "doc_2",
+        "title": "Doc 2",
+        "description": "Monthly by category",
+        "tags": ["finance"],
+        "version": "3",
+        "period": {"type": "absolute", "granularity": "GDC.time.date", "from": "2026-01-01", "to": "2026-01-31"},
+        "content": {
+          "locale": "en-US",
+          "filters": [
+            {
+              "attributeFilter": {
+                "displayForm": {"identifier": {"id": "campaign_channels.category", "type": "label"}},
+                "negativeSelection": true,
+                "attributeElements": {"uris": []},
+                "localIdentifier": "document_filter_category",
+                "title": "Category"
+              }
+            }
+          ],
+          "pages": [
+            {
+              "id": "p1",
+              "kind": "content",
+              "layout": {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "visualization",
+                    "id": "v1",
+                    "visualization": {"identifier": {"id": "revenue_by_category", "type": "visualizationObject"}}
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "createdBy": {"id": "admin", "type": "user"},
+        "createdAt": "2000-01-01 00:00",
+        "modifiedBy": {"id": "admin", "type": "user"},
+        "modifiedAt": "2000-01-01 00:00"
       }
     ],
     "documentTemplates": [

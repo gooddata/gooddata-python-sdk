@@ -406,11 +406,13 @@ Class | Method | HTTP request | Description
 *LocalizationApi* | [**organization_localization_issue_workspaces**](docs/LocalizationApi.md#organization_localization_issue_workspaces) | **GET** /api/v1/actions/organization/localization/issues/workspaces | (BETA) Workspaces with a localization issue.
 *LocalizationApi* | [**organization_localization_issues**](docs/LocalizationApi.md#organization_localization_issues) | **GET** /api/v1/actions/organization/localization/issues | (BETA) Localization issues of the organization.
 *LocalizationApi* | [**organization_localization_statistics**](docs/LocalizationApi.md#organization_localization_statistics) | **GET** /api/v1/actions/organization/localization/statistics | Languages with translations in the organization.
+*LocalizationApi* | [**organization_localization_statistics_incomplete_workspaces**](docs/LocalizationApi.md#organization_localization_statistics_incomplete_workspaces) | **GET** /api/v1/actions/organization/localization/statistics/incompleteWorkspaces | (BETA) Workspaces not fully translated in a metadata language.
 *LocalizationApi* | [**organization_localization_usage**](docs/LocalizationApi.md#organization_localization_usage) | **GET** /api/v1/actions/organization/localization/usage | Languages used in the organization.
 *LocalizationApi* | [**organization_localization_usage_users**](docs/LocalizationApi.md#organization_localization_usage_users) | **GET** /api/v1/actions/organization/localization/usage/users | Users who set a language themselves.
 *LocalizationApi* | [**organization_localization_usage_workspaces**](docs/LocalizationApi.md#organization_localization_usage_workspaces) | **GET** /api/v1/actions/organization/localization/usage/workspaces | Workspaces that use a language.
 *LocalizationApi* | [**workspace_localization_issues**](docs/LocalizationApi.md#workspace_localization_issues) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/issues | (BETA) Localization issues of the workspace.
 *LocalizationApi* | [**workspace_localization_statistics**](docs/LocalizationApi.md#workspace_localization_statistics) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/statistics | Languages with translations in the workspace.
+*LocalizationApi* | [**workspace_localization_statistics_incomplete_child_workspaces**](docs/LocalizationApi.md#workspace_localization_statistics_incomplete_child_workspaces) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/statistics/incompleteChildWorkspaces | (BETA) Workspaces below not fully translated in a metadata language.
 *LocalizationApi* | [**workspace_localization_usage**](docs/LocalizationApi.md#workspace_localization_usage) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/usage | Languages used in the workspace.
 *LocalizationApi* | [**workspace_localization_usage_child_workspaces**](docs/LocalizationApi.md#workspace_localization_usage_child_workspaces) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/usage/childWorkspaces | (BETA) Workspaces below the workspace that use a language.
 *LocalizationApi* | [**workspace_localization_usage_users**](docs/LocalizationApi.md#workspace_localization_usage_users) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/usage/users | Workspace members who get a language.
@@ -798,6 +800,7 @@ Class | Method | HTTP request | Description
 *ActionsApi* | [**organization_localization_issue_workspaces**](docs/ActionsApi.md#organization_localization_issue_workspaces) | **GET** /api/v1/actions/organization/localization/issues/workspaces | (BETA) Workspaces with a localization issue.
 *ActionsApi* | [**organization_localization_issues**](docs/ActionsApi.md#organization_localization_issues) | **GET** /api/v1/actions/organization/localization/issues | (BETA) Localization issues of the organization.
 *ActionsApi* | [**organization_localization_statistics**](docs/ActionsApi.md#organization_localization_statistics) | **GET** /api/v1/actions/organization/localization/statistics | Languages with translations in the organization.
+*ActionsApi* | [**organization_localization_statistics_incomplete_workspaces**](docs/ActionsApi.md#organization_localization_statistics_incomplete_workspaces) | **GET** /api/v1/actions/organization/localization/statistics/incompleteWorkspaces | (BETA) Workspaces not fully translated in a metadata language.
 *ActionsApi* | [**organization_localization_usage**](docs/ActionsApi.md#organization_localization_usage) | **GET** /api/v1/actions/organization/localization/usage | Languages used in the organization.
 *ActionsApi* | [**organization_localization_usage_users**](docs/ActionsApi.md#organization_localization_usage_users) | **GET** /api/v1/actions/organization/localization/usage/users | Users who set a language themselves.
 *ActionsApi* | [**organization_localization_usage_workspaces**](docs/ActionsApi.md#organization_localization_usage_workspaces) | **GET** /api/v1/actions/organization/localization/usage/workspaces | Workspaces that use a language.
@@ -858,6 +861,7 @@ Class | Method | HTTP request | Description
 *ActionsApi* | [**visualization_permissions**](docs/ActionsApi.md#visualization_permissions) | **GET** /api/v1/actions/workspaces/{workspaceId}/visualizationObjects/{visualizationObjectId}/permissions | Get Visualization Permissions
 *ActionsApi* | [**workspace_localization_issues**](docs/ActionsApi.md#workspace_localization_issues) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/issues | (BETA) Localization issues of the workspace.
 *ActionsApi* | [**workspace_localization_statistics**](docs/ActionsApi.md#workspace_localization_statistics) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/statistics | Languages with translations in the workspace.
+*ActionsApi* | [**workspace_localization_statistics_incomplete_child_workspaces**](docs/ActionsApi.md#workspace_localization_statistics_incomplete_child_workspaces) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/statistics/incompleteChildWorkspaces | (BETA) Workspaces below not fully translated in a metadata language.
 *ActionsApi* | [**workspace_localization_usage**](docs/ActionsApi.md#workspace_localization_usage) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/usage | Languages used in the workspace.
 *ActionsApi* | [**workspace_localization_usage_child_workspaces**](docs/ActionsApi.md#workspace_localization_usage_child_workspaces) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/usage/childWorkspaces | (BETA) Workspaces below the workspace that use a language.
 *ActionsApi* | [**workspace_localization_usage_users**](docs/ActionsApi.md#workspace_localization_usage_users) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/usage/users | Workspace members who get a language.
@@ -1669,8 +1673,10 @@ Class | Method | HTTP request | Description
  - [AttributeExecutionResultHeader](docs/AttributeExecutionResultHeader.md)
  - [AttributeFilter](docs/AttributeFilter.md)
  - [AttributeFilterByDate](docs/AttributeFilterByDate.md)
+ - [AttributeFilterConfig](docs/AttributeFilterConfig.md)
  - [AttributeFilterElements](docs/AttributeFilterElements.md)
  - [AttributeFilterParent](docs/AttributeFilterParent.md)
+ - [AttributeFilterReference](docs/AttributeFilterReference.md)
  - [AttributeFormat](docs/AttributeFormat.md)
  - [AttributeHeader](docs/AttributeHeader.md)
  - [AttributeHeaderAttributeHeader](docs/AttributeHeaderAttributeHeader.md)
@@ -1774,6 +1780,8 @@ Class | Method | HTTP request | Description
  - [CustomLabel](docs/CustomLabel.md)
  - [CustomMetric](docs/CustomMetric.md)
  - [CustomOverride](docs/CustomOverride.md)
+ - [DashboardAbsoluteGranularityDateFilter](docs/DashboardAbsoluteGranularityDateFilter.md)
+ - [DashboardAbsoluteGranularityDateFilterDashboardAbsoluteGranularityDateFilter](docs/DashboardAbsoluteGranularityDateFilterDashboardAbsoluteGranularityDateFilter.md)
  - [DashboardArbitraryAttributeFilter](docs/DashboardArbitraryAttributeFilter.md)
  - [DashboardArbitraryAttributeFilterArbitraryAttributeFilter](docs/DashboardArbitraryAttributeFilterArbitraryAttributeFilter.md)
  - [DashboardAttributeFilter](docs/DashboardAttributeFilter.md)
@@ -1813,6 +1821,7 @@ Class | Method | HTTP request | Description
  - [DatasetReferenceIdentifier](docs/DatasetReferenceIdentifier.md)
  - [DatasetWorkspaceDataFilterIdentifier](docs/DatasetWorkspaceDataFilterIdentifier.md)
  - [DateFilter](docs/DateFilter.md)
+ - [DateFilterReference](docs/DateFilterReference.md)
  - [DateRangeParameterDefinition](docs/DateRangeParameterDefinition.md)
  - [DateRangeParameterValue](docs/DateRangeParameterValue.md)
  - [DateValue](docs/DateValue.md)
@@ -2025,6 +2034,7 @@ Class | Method | HTTP request | Description
  - [IdentifierDuplications](docs/IdentifierDuplications.md)
  - [IdentifierRef](docs/IdentifierRef.md)
  - [IdentifierRefIdentifier](docs/IdentifierRefIdentifier.md)
+ - [IgnoreDashboardFilter](docs/IgnoreDashboardFilter.md)
  - [ImageExportRequest](docs/ImageExportRequest.md)
  - [ImportCsvRequest](docs/ImportCsvRequest.md)
  - [ImportCsvRequestTable](docs/ImportCsvRequestTable.md)
@@ -2893,6 +2903,7 @@ Class | Method | HTTP request | Description
  - [LocalizationUsageWorkspaces](docs/LocalizationUsageWorkspaces.md)
  - [LocalizationUserValue](docs/LocalizationUserValue.md)
  - [LocalizationUserValues](docs/LocalizationUserValues.md)
+ - [LocalizationWorkspaceCoverage](docs/LocalizationWorkspaceCoverage.md)
  - [ManageAttributePermissionsRequestInner](docs/ManageAttributePermissionsRequestInner.md)
  - [ManageComputedAttributePermissionsRequestInner](docs/ManageComputedAttributePermissionsRequestInner.md)
  - [ManageDashboardPermissionsRequestInner](docs/ManageDashboardPermissionsRequestInner.md)
@@ -2911,6 +2922,7 @@ Class | Method | HTTP request | Description
  - [MeasureResultHeader](docs/MeasureResultHeader.md)
  - [MeasureValueCondition](docs/MeasureValueCondition.md)
  - [MeasureValueFilter](docs/MeasureValueFilter.md)
+ - [MeasureValueFilterReference](docs/MeasureValueFilterReference.md)
  - [MemoryItemCreatedByUsers](docs/MemoryItemCreatedByUsers.md)
  - [MemoryItemUser](docs/MemoryItemUser.md)
  - [MetricDefinitionOverride](docs/MetricDefinitionOverride.md)
@@ -3011,11 +3023,14 @@ Class | Method | HTTP request | Description
  - [PublisherDocumentBoundedFilter](docs/PublisherDocumentBoundedFilter.md)
  - [PublisherDocumentChartStyle](docs/PublisherDocumentChartStyle.md)
  - [PublisherDocumentColumn](docs/PublisherDocumentColumn.md)
+ - [PublisherDocumentColumnV3](docs/PublisherDocumentColumnV3.md)
  - [PublisherDocumentComparisonCondition](docs/PublisherDocumentComparisonCondition.md)
  - [PublisherDocumentContainerStyle](docs/PublisherDocumentContainerStyle.md)
  - [PublisherDocumentContainerStyleBorderBottomLeftRadius](docs/PublisherDocumentContainerStyleBorderBottomLeftRadius.md)
  - [PublisherDocumentContainerStylePadding](docs/PublisherDocumentContainerStylePadding.md)
  - [PublisherDocumentContent](docs/PublisherDocumentContent.md)
+ - [PublisherDocumentContentV2](docs/PublisherDocumentContentV2.md)
+ - [PublisherDocumentContentV3](docs/PublisherDocumentContentV3.md)
  - [PublisherDocumentDataSetRef](docs/PublisherDocumentDataSetRef.md)
  - [PublisherDocumentDateFilter](docs/PublisherDocumentDateFilter.md)
  - [PublisherDocumentDateFilterDateFilter](docs/PublisherDocumentDateFilterDateFilter.md)
@@ -3029,6 +3044,7 @@ Class | Method | HTTP request | Description
  - [PublisherDocumentImageWidget](docs/PublisherDocumentImageWidget.md)
  - [PublisherDocumentImageWidgetStyle](docs/PublisherDocumentImageWidgetStyle.md)
  - [PublisherDocumentLayoutNode](docs/PublisherDocumentLayoutNode.md)
+ - [PublisherDocumentLayoutNodeV3](docs/PublisherDocumentLayoutNodeV3.md)
  - [PublisherDocumentLegendDisplay](docs/PublisherDocumentLegendDisplay.md)
  - [PublisherDocumentMatchAttributeFilter](docs/PublisherDocumentMatchAttributeFilter.md)
  - [PublisherDocumentMatchAttributeFilterMatchAttributeFilter](docs/PublisherDocumentMatchAttributeFilterMatchAttributeFilter.md)
@@ -3040,10 +3056,15 @@ Class | Method | HTTP request | Description
  - [PublisherDocumentPage](docs/PublisherDocumentPage.md)
  - [PublisherDocumentPageStyle](docs/PublisherDocumentPageStyle.md)
  - [PublisherDocumentPageTemplateContent](docs/PublisherDocumentPageTemplateContent.md)
+ - [PublisherDocumentPageTemplateContentV2](docs/PublisherDocumentPageTemplateContentV2.md)
+ - [PublisherDocumentPageTemplateContentV3](docs/PublisherDocumentPageTemplateContentV3.md)
+ - [PublisherDocumentPageV3](docs/PublisherDocumentPageV3.md)
  - [PublisherDocumentPeriod](docs/PublisherDocumentPeriod.md)
  - [PublisherDocumentRangeCondition](docs/PublisherDocumentRangeCondition.md)
  - [PublisherDocumentRow](docs/PublisherDocumentRow.md)
+ - [PublisherDocumentRowV3](docs/PublisherDocumentRowV3.md)
  - [PublisherDocumentSection](docs/PublisherDocumentSection.md)
+ - [PublisherDocumentSectionV3](docs/PublisherDocumentSectionV3.md)
  - [PublisherDocumentTableStyle](docs/PublisherDocumentTableStyle.md)
  - [PublisherDocumentTakeawayContext](docs/PublisherDocumentTakeawayContext.md)
  - [PublisherDocumentTakeawayDefaults](docs/PublisherDocumentTakeawayDefaults.md)
@@ -3058,6 +3079,7 @@ Class | Method | HTTP request | Description
  - [PublisherDocumentVisualizationRef](docs/PublisherDocumentVisualizationRef.md)
  - [PublisherDocumentVisualizationStyle](docs/PublisherDocumentVisualizationStyle.md)
  - [PublisherDocumentVisualizationWidget](docs/PublisherDocumentVisualizationWidget.md)
+ - [PublisherDocumentVisualizationWidgetV3](docs/PublisherDocumentVisualizationWidgetV3.md)
  - [PublisherDocumentWidgetPlaceholder](docs/PublisherDocumentWidgetPlaceholder.md)
  - [PublisherDocumentWidgetTitle](docs/PublisherDocumentWidgetTitle.md)
  - [QualityIssue](docs/QualityIssue.md)

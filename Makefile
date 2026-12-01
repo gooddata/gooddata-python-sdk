@@ -71,10 +71,18 @@ endef
 # dropped from the merged spec; the per-API specs stay exactly as the backend serves them.
 STRIP_SCHEMALESS_BODIES = .paths |= map_values(map_values(if type == "object" and has("requestBody") and ([.requestBody.content[]?.schema] | all(. == null)) then del(.requestBody) else . end))
 
+# Publisher content is an anyOf of one schema per content version, both as a named schema and
+# inline in the JSON:API attributes. The generator builds every alternative from the same typed
+# `pages`, `filters` and `layout`, so it rejects all versions but one. The merged spec types this
+# content as a free-form object; metadata-api validates it against the version the entity names.
+# A string property every version declares the same way stays declared, because the generator
+# turns a free-form string that looks like a date into a date.
+FREE_FORM_PUBLISHER_CONTENT = .components.schemas as $$schemas | walk(if type == "object" and (.anyOf | type) == "array" and (.anyOf | length) > 0 and all(.anyOf[]; (.["$$ref"] // "") | test("/PublisherDocument(PageTemplate)?ContentV[0-9]+$$")) then ([.anyOf[]["$$ref"] | split("/") | $$schemas[last].properties // {}] as $$versions | $$versions[0] | with_entries(select(.value.type == "string" and (.value | has("$$ref") | not)) | select(.key as $$k | .value as $$v | all($$versions[]; .[$$k] == $$v))) | map_values(del(.enum))) as $$shared | {type: "object", additionalProperties: {}} + (if $$shared != {} then {properties: $$shared} else {} end) + (if .description then {description} else {} end) else . end)
+
 .PHONY: _api-client-generate
 _api-client-generate:
 	rm -f schemas/gooddata-api-client.json
-	cat schemas/gooddata-*.json | jq -S -s 'reduce .[] as $$item ({}; . * $$item) + { tags : ( reduce .[].tags as $$item (null; . + $$item) | unique_by(.name) ) }' | jq -S '$(STRIP_SCHEMALESS_BODIES)' > "schemas/gooddata-api-client.json"
+	cat schemas/gooddata-*.json | jq -S -s 'reduce .[] as $$item ({}; . * $$item) + { tags : ( reduce .[].tags as $$item (null; . + $$item) | unique_by(.name) ) }' | jq -S '$(STRIP_SCHEMALESS_BODIES) | $(FREE_FORM_PUBLISHER_CONTENT)' > "schemas/gooddata-api-client.json"
 	$(call generate_client,api)
 
 .PHONY: api-client

@@ -1,0 +1,20 @@
+# PublisherDocumentContentV3
+
+Content of a document or a document template at version 3, with tiger references. Holds `pages` or `sections`, never both.
+
+## Properties
+Name | Type | Description | Notes
+------------ | ------------- | ------------- | -------------
+**attribute_filter_configs** | [**[AttributeFilterConfig]**](AttributeFilterConfig.md) |  | [optional] 
+**defaults** | [**PublisherDocumentDefaults**](PublisherDocumentDefaults.md) |  | [optional] 
+**filters** | [**[DashboardFilter]**](DashboardFilter.md) | Document filters, at most one per attribute display form or date dataset. | [optional] 
+**format_locale** | **str** | Locale for formatting dates in variables, charts and tables. | [optional] 
+**locale** | **str** | Locale of the text the product writes, such as &#x60;de-DE&#x60;. | [optional] 
+**pages** | [**[PublisherDocumentPageV3]**](PublisherDocumentPageV3.md) | The document&#39;s pages, when it has no sections. | [optional] 
+**sections** | [**[PublisherDocumentSectionV3]**](PublisherDocumentSectionV3.md) | Groups of pages, when the document has no top-level pages. | [optional] 
+**style** | [**PublisherDocumentAreaStyle**](PublisherDocumentAreaStyle.md) |  | [optional] 
+**any string name** | **bool, date, datetime, dict, float, int, list, str, none_type** | any string name can be used but the value must be the correct type | [optional]
+
+[[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
+
+

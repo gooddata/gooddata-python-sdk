@@ -1003,7 +1003,7 @@ requires-dist = [
 
 [[package]]
 name = "gooddata-code-convertors"
-version = "11.71.0a1"
+version = "11.71.0a3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
@@ -1011,7 +1011,7 @@ dependencies = [
     { name = "wasmtime" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2e/10/8e9df770e665b3f028c3afa3490ad0fd4272344550c6663e3e2e6c32485c/gooddata_code_convertors-11.71.0a1-py3-none-any.whl", hash = "sha256:ffa20b0ed320495ed556b979b6b8c842b65f059b129746772e3d8e4e181723f8", size = 1403099, upload-time = "2026-11-27T03:17:21.631Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/09/11d57b9ad5aebdc8a678685895c6c2f5a3d8238c227941972a9f38ae19d8/gooddata_code_convertors-11.71.0a3-py3-none-any.whl", hash = "sha256:25ce7b9558554f32598bce3104d4c13a6d5149551cb00e532ce6e729a13c1ec6", size = 1409199, upload-time = "2026-11-30T14:26:44.444Z" },
 ]
 
 [[package]]
@@ -1470,7 +1470,7 @@ requires-dist = [
     { name = "brotli", specifier = "==1.2.1" },
     { name = "cattrs", specifier = ">=22.1.0,<=26.1.0" },
     { name = "gooddata-api-client", editable = "gooddata-api-client" },
-    { name = "gooddata-code-convertors", specifier = ">=11.71.0a1" },
+    { name = "gooddata-code-convertors", specifier = ">=11.71.0a2" },
     { name = "pyarrow", marker = "extra == 'arrow'", specifier = ">=23.0.1" },
     { name = "python-dateutil", specifier = ">=2.5.3" },
     { name = "python-dotenv", specifier = ">=1.2.2,<2.0.0" },

@@ -42,6 +42,7 @@ def lazy_import():
     from gooddata_api_client.model.json_api_label_out_with_links import JsonApiLabelOutWithLinks
     from gooddata_api_client.model.json_api_metric_out_with_links import JsonApiMetricOutWithLinks
     from gooddata_api_client.model.json_api_notification_channel_out_with_links import JsonApiNotificationChannelOutWithLinks
+    from gooddata_api_client.model.json_api_parameter_out_with_links import JsonApiParameterOutWithLinks
     from gooddata_api_client.model.json_api_user_identifier_out_with_links import JsonApiUserIdentifierOutWithLinks
     from gooddata_api_client.model.json_api_user_out_with_links import JsonApiUserOutWithLinks
     from gooddata_api_client.model.json_api_visualization_object_out_attributes import JsonApiVisualizationObjectOutAttributes
@@ -58,6 +59,7 @@ def lazy_import():
     globals()['JsonApiLabelOutWithLinks'] = JsonApiLabelOutWithLinks
     globals()['JsonApiMetricOutWithLinks'] = JsonApiMetricOutWithLinks
     globals()['JsonApiNotificationChannelOutWithLinks'] = JsonApiNotificationChannelOutWithLinks
+    globals()['JsonApiParameterOutWithLinks'] = JsonApiParameterOutWithLinks
     globals()['JsonApiUserIdentifierOutWithLinks'] = JsonApiUserIdentifierOutWithLinks
     globals()['JsonApiUserOutWithLinks'] = JsonApiUserOutWithLinks
     globals()['JsonApiVisualizationObjectOutAttributes'] = JsonApiVisualizationObjectOutAttributes
@@ -382,6 +384,7 @@ class JsonApiAutomationOutIncludes(ModelComposed):
               JsonApiLabelOutWithLinks,
               JsonApiMetricOutWithLinks,
               JsonApiNotificationChannelOutWithLinks,
+              JsonApiParameterOutWithLinks,
               JsonApiUserIdentifierOutWithLinks,
               JsonApiUserOutWithLinks,
               JsonApiVisualizationObjectOutWithLinks,

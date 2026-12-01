@@ -1073,6 +1073,9 @@
       },
       "AttributeFilterByDate": {
         "properties": {
+          "dataSet": {
+            "$ref": "#/components/schemas/IdentifierRef"
+          },
           "filterLocalIdentifier": {
             "type": "string"
           },
@@ -1083,6 +1086,36 @@
         "required": [
           "filterLocalIdentifier",
           "isCommonDate"
+        ],
+        "type": "object"
+      },
+      "AttributeFilterConfig": {
+        "properties": {
+          "displayAsLabel": {
+            "$ref": "#/components/schemas/IdentifierRef"
+          },
+          "localIdentifier": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "readonly",
+              "hidden",
+              "active"
+            ],
+            "type": "string"
+          },
+          "selectionType": {
+            "enum": [
+              "list",
+              "text",
+              "listOrText"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "localIdentifier"
         ],
         "type": "object"
       },
@@ -1120,6 +1153,24 @@
         "required": [
           "filterLocalIdentifier",
           "over"
+        ],
+        "type": "object"
+      },
+      "AttributeFilterReference": {
+        "properties": {
+          "displayForm": {
+            "$ref": "#/components/schemas/IdentifierRef"
+          },
+          "type": {
+            "enum": [
+              "attributeFilterReference"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayForm",
+          "type"
         ],
         "type": "object"
       },
@@ -2639,6 +2690,55 @@
         },
         "type": "object"
       },
+      "DashboardAbsoluteGranularityDateFilter": {
+        "properties": {
+          "dashboardAbsoluteGranularityDateFilter": {
+            "properties": {
+              "dataSet": {
+                "$ref": "#/components/schemas/IdentifierRef"
+              },
+              "emptyValueHandling": {
+                "enum": [
+                  "include",
+                  "exclude",
+                  "only"
+                ],
+                "type": "string"
+              },
+              "from": {
+                "description": "Start of the range, inclusive: a period literal in the format of 'granularity'. GDC.time.week: YYYY-WW, an ISO 8601 week 01-53, e.g. '2026-05'. GDC.time.month: YYYY-MM, e.g. '2026-03'. GDC.time.quarter: YYYY-Q, quarter 1-4, e.g. '2026-1'. GDC.time.year: YYYY, e.g. '2026'. Without 'from', the range has no start. At least one of 'from' and 'to' is required.",
+                "example": "2026-03",
+                "type": "string"
+              },
+              "granularity": {
+                "enum": [
+                  "GDC.time.week",
+                  "GDC.time.month",
+                  "GDC.time.quarter",
+                  "GDC.time.year"
+                ],
+                "type": "string"
+              },
+              "localIdentifier": {
+                "type": "string"
+              },
+              "to": {
+                "description": "End of the range, inclusive: a period literal in the format of 'from'. It must not be before 'from'. Without 'to', the range has no end.",
+                "example": "2026-06",
+                "type": "string"
+              }
+            },
+            "required": [
+              "granularity"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "dashboardAbsoluteGranularityDateFilter"
+        ],
+        "type": "object"
+      },
       "DashboardArbitraryAttributeFilter": {
         "properties": {
           "arbitraryAttributeFilter": {
@@ -3002,6 +3102,9 @@
             "$ref": "#/components/schemas/DashboardParameterizedDateFilter"
           },
           {
+            "$ref": "#/components/schemas/DashboardAbsoluteGranularityDateFilter"
+          },
+          {
             "$ref": "#/components/schemas/DashboardArbitraryAttributeFilter"
           },
           {
@@ -3018,6 +3121,7 @@
           "matchAttributeFilter": {
             "properties": {
               "caseSensitive": {
+                "default": false,
                 "type": "boolean"
               },
               "displayForm": {
@@ -3030,6 +3134,7 @@
                 "type": "string"
               },
               "negativeSelection": {
+                "default": false,
                 "type": "boolean"
               },
               "operator": {
@@ -3045,10 +3150,8 @@
               }
             },
             "required": [
-              "caseSensitive",
               "displayForm",
               "literal",
-              "negativeSelection",
               "operator"
             ],
             "type": "object"
@@ -3476,6 +3579,24 @@
           {
             "$ref": "#/components/schemas/AllTimeDateFilter"
           }
+        ],
+        "type": "object"
+      },
+      "DateFilterReference": {
+        "properties": {
+          "dataSet": {
+            "$ref": "#/components/schemas/IdentifierRef"
+          },
+          "type": {
+            "enum": [
+              "dateFilterReference"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataSet",
+          "type"
         ],
         "type": "object"
       },
@@ -9424,6 +9545,29 @@
         ],
         "type": "object"
       },
+      "IgnoreDashboardFilter": {
+        "description": "A reference to a dashboard filter, selected by `type`.",
+        "discriminator": {
+          "mapping": {
+            "attributeFilterReference": "#/components/schemas/AttributeFilterReference",
+            "dateFilterReference": "#/components/schemas/DateFilterReference",
+            "measureValueFilterReference": "#/components/schemas/MeasureValueFilterReference"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AttributeFilterReference"
+          },
+          {
+            "$ref": "#/components/schemas/DateFilterReference"
+          },
+          {
+            "$ref": "#/components/schemas/MeasureValueFilterReference"
+          }
+        ],
+        "type": "object"
+      },
       "ImageExportRequest": {
         "description": "Export request object describing the export properties and metadata for image exports.",
         "properties": {
@@ -12950,6 +13094,17 @@
                 ],
                 "type": "object"
               },
+              "parameters": {
+                "properties": {
+                  "data": {
+                    "$ref": "#/components/schemas/JsonApiParameterToManyLinkage"
+                  }
+                },
+                "required": [
+                  "data"
+                ],
+                "type": "object"
+              },
               "recipients": {
                 "properties": {
                   "data": {
@@ -13053,6 +13208,9 @@
           },
           {
             "$ref": "#/components/schemas/JsonApiNotificationChannelOutWithLinks"
+          },
+          {
+            "$ref": "#/components/schemas/JsonApiParameterOutWithLinks"
           },
           {
             "$ref": "#/components/schemas/JsonApiUserOutWithLinks"
@@ -19107,6 +19265,17 @@
                   "data"
                 ],
                 "type": "object"
+              },
+              "parameters": {
+                "properties": {
+                  "data": {
+                    "$ref": "#/components/schemas/JsonApiParameterToManyLinkage"
+                  }
+                },
+                "required": [
+                  "data"
+                ],
+                "type": "object"
               }
             },
             "type": "object"
@@ -19181,6 +19350,9 @@
           },
           {
             "$ref": "#/components/schemas/JsonApiMetricOutWithLinks"
+          },
+          {
+            "$ref": "#/components/schemas/JsonApiParameterOutWithLinks"
           }
         ]
       },
@@ -20820,7 +20992,7 @@
               },
               "analyzedValue": {
                 "description": "Metric value in the analyzed period (the observed value that triggered the anomaly)",
-                "example": 2600000000
+                "example": 2.6E+9
               },
               "areRelationsValid": {
                 "type": "boolean"
@@ -20872,7 +21044,7 @@
               },
               "referenceValue": {
                 "description": "Metric value in the reference period",
-                "example": 2400000000
+                "example": 2.4E+9
               },
               "sourceCount": {
                 "description": "Number of source documents used for generation",
@@ -20994,7 +21166,7 @@
               },
               "analyzedValue": {
                 "description": "Metric value in the analyzed period (the observed value that triggered the anomaly)",
-                "example": 2600000000
+                "example": 2.6E+9
               },
               "areRelationsValid": {
                 "type": "boolean"
@@ -21050,7 +21222,7 @@
               },
               "referenceValue": {
                 "description": "Metric value in the reference period",
-                "example": 2400000000
+                "example": 2.4E+9
               },
               "sourceCount": {
                 "description": "Number of source documents used for generation",
@@ -21281,7 +21453,7 @@
               },
               "analyzedValue": {
                 "description": "Metric value in the analyzed period (the observed value that triggered the anomaly)",
-                "example": 2600000000
+                "example": 2.6E+9
               },
               "areRelationsValid": {
                 "type": "boolean"
@@ -21333,7 +21505,7 @@
               },
               "referenceValue": {
                 "description": "Metric value in the reference period",
-                "example": 2400000000
+                "example": 2.4E+9
               },
               "sourceCount": {
                 "description": "Number of source documents used for generation",
@@ -21447,7 +21619,7 @@
               },
               "analyzedValue": {
                 "description": "Metric value in the analyzed period (the observed value that triggered the anomaly)",
-                "example": 2600000000
+                "example": 2.6E+9
               },
               "areRelationsValid": {
                 "type": "boolean"
@@ -21499,7 +21671,7 @@
               },
               "referenceValue": {
                 "description": "Metric value in the reference period",
-                "example": 2400000000
+                "example": 2.4E+9
               },
               "sourceCount": {
                 "description": "Number of source documents used for generation",
@@ -25828,192 +26000,15 @@
                 "type": "boolean"
               },
               "content": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV2"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV3"
+                  }
+                ],
                 "description": "Content of the document, validated on write. Missing page and section ids, and the `localIdentifier` of an attribute or date filter, are generated. An invalid value is a 400 whose `path` names the first invalid key, such as `content.pages[0].layout.type`. Maximum supported length is 250000 characters.",
-                "example": {
-                  "defaults": {
-                    "pageSize": "widescreen",
-                    "takeaway": {
-                      "generation": {
-                        "instructions": "Write for executives. Lead with the change."
-                      }
-                    }
-                  },
-                  "filters": [
-                    {
-                      "attributeFilter": {
-                        "attributeElements": {
-                          "uris": []
-                        },
-                        "displayForm": {
-                          "identifier": "brand.name",
-                          "type": "displayForm"
-                        },
-                        "localIdentifier": "document_filter_brand_name",
-                        "negativeSelection": true,
-                        "title": "Brand"
-                      }
-                    }
-                  ],
-                  "pages": [
-                    {
-                      "id": "page_7f3a91c4",
-                      "kind": "cover",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "coverTitle",
-                            "markdown": "{documentName}",
-                            "proportion": 2,
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}"
-                            },
-                            "type": "title"
-                          },
-                          {
-                            "id": "coverSubtitle",
-                            "markdown": "{documentDateRange}",
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}",
-                              "textStyle": "h3"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "type": "column"
-                      },
-                      "style": {
-                        "backgroundColor": "{theme.colors.backgrounds.inverse}",
-                        "backgroundImage": "{theme.coverImage}",
-                        "backgroundImageOpacity": 0.35
-                      }
-                    },
-                    {
-                      "id": "page_c41d9a07",
-                      "kind": "content",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "pageTitle",
-                            "markdown": "Revenue grew **12 %** in {documentDateRange}",
-                            "proportion": 2,
-                            "type": "title"
-                          },
-                          {
-                            "children": [
-                              {
-                                "dateDataSet": {
-                                  "identifier": "date",
-                                  "type": "dataSet"
-                                },
-                                "id": "widget1",
-                                "proportion": 2,
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.surface}",
-                                  "borderRadius": "{theme.corners.medium}",
-                                  "padding": 24
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization",
-                                "visualization": {
-                                  "identifier": "revenue_by_month",
-                                  "type": "insight"
-                                }
-                              },
-                              {
-                                "generation": {
-                                  "context": {
-                                    "widgets": [
-                                      "widget1"
-                                    ]
-                                  }
-                                },
-                                "id": "takeaway",
-                                "markdown": "Revenue grew in every region, led by EMEA at +18 %.",
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.accent}",
-                                  "backgroundOpacity": 0.08,
-                                  "borderLeftColor": "{theme.colors.lines.accent}",
-                                  "borderLeftWidth": 8,
-                                  "padding": 32
-                                },
-                                "title": {
-                                  "text": "Key takeaway"
-                                },
-                                "type": "takeaway"
-                              }
-                            ],
-                            "proportion": 9,
-                            "type": "row"
-                          }
-                        ],
-                        "style": {
-                          "gap": "{theme.spacing.gap.normal}"
-                        },
-                        "type": "column"
-                      },
-                      "notes": "Mention the EMEA promotion."
-                    },
-                    {
-                      "id": "page_3c19e0b7",
-                      "kind": "content",
-                      "layout": {
-                        "id": "appendix",
-                        "markdown": "Methodology notes for reviewers.",
-                        "type": "text"
-                      },
-                      "visible": false
-                    }
-                  ],
-                  "style": {
-                    "backgroundColor": "{theme.colors.backgrounds.surface}",
-                    "gap": 28
-                  }
-                },
-                "properties": {
-                  "attributeFilterConfigs": {
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentAttributeFilterConfig"
-                    },
-                    "type": "array"
-                  },
-                  "defaults": {
-                    "$ref": "#/components/schemas/PublisherDocumentDefaults"
-                  },
-                  "filters": {
-                    "description": "Document filters, at most one per attribute display form or date dataset.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentFilter"
-                    },
-                    "type": "array"
-                  },
-                  "formatLocale": {
-                    "description": "Locale for formatting dates in variables, charts and tables.",
-                    "type": "string"
-                  },
-                  "locale": {
-                    "description": "Locale of the text the product writes, such as `de-DE`.",
-                    "type": "string"
-                  },
-                  "pages": {
-                    "description": "The document's pages, when it has no sections.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentPage"
-                    },
-                    "type": "array"
-                  },
-                  "sections": {
-                    "description": "Groups of pages, when the document has no top-level pages.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentSection"
-                    },
-                    "type": "array"
-                  },
-                  "style": {
-                    "$ref": "#/components/schemas/PublisherDocumentAreaStyle"
-                  }
-                },
                 "type": "object"
               },
               "description": {
@@ -26105,192 +26100,15 @@
                 "type": "boolean"
               },
               "content": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV2"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV3"
+                  }
+                ],
                 "description": "Content of the document, validated on write. Missing page and section ids, and the `localIdentifier` of an attribute or date filter, are generated. An invalid value is a 400 whose `path` names the first invalid key, such as `content.pages[0].layout.type`. Maximum supported length is 250000 characters.",
-                "example": {
-                  "defaults": {
-                    "pageSize": "widescreen",
-                    "takeaway": {
-                      "generation": {
-                        "instructions": "Write for executives. Lead with the change."
-                      }
-                    }
-                  },
-                  "filters": [
-                    {
-                      "attributeFilter": {
-                        "attributeElements": {
-                          "uris": []
-                        },
-                        "displayForm": {
-                          "identifier": "brand.name",
-                          "type": "displayForm"
-                        },
-                        "localIdentifier": "document_filter_brand_name",
-                        "negativeSelection": true,
-                        "title": "Brand"
-                      }
-                    }
-                  ],
-                  "pages": [
-                    {
-                      "id": "page_7f3a91c4",
-                      "kind": "cover",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "coverTitle",
-                            "markdown": "{documentName}",
-                            "proportion": 2,
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}"
-                            },
-                            "type": "title"
-                          },
-                          {
-                            "id": "coverSubtitle",
-                            "markdown": "{documentDateRange}",
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}",
-                              "textStyle": "h3"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "type": "column"
-                      },
-                      "style": {
-                        "backgroundColor": "{theme.colors.backgrounds.inverse}",
-                        "backgroundImage": "{theme.coverImage}",
-                        "backgroundImageOpacity": 0.35
-                      }
-                    },
-                    {
-                      "id": "page_c41d9a07",
-                      "kind": "content",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "pageTitle",
-                            "markdown": "Revenue grew **12 %** in {documentDateRange}",
-                            "proportion": 2,
-                            "type": "title"
-                          },
-                          {
-                            "children": [
-                              {
-                                "dateDataSet": {
-                                  "identifier": "date",
-                                  "type": "dataSet"
-                                },
-                                "id": "widget1",
-                                "proportion": 2,
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.surface}",
-                                  "borderRadius": "{theme.corners.medium}",
-                                  "padding": 24
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization",
-                                "visualization": {
-                                  "identifier": "revenue_by_month",
-                                  "type": "insight"
-                                }
-                              },
-                              {
-                                "generation": {
-                                  "context": {
-                                    "widgets": [
-                                      "widget1"
-                                    ]
-                                  }
-                                },
-                                "id": "takeaway",
-                                "markdown": "Revenue grew in every region, led by EMEA at +18 %.",
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.accent}",
-                                  "backgroundOpacity": 0.08,
-                                  "borderLeftColor": "{theme.colors.lines.accent}",
-                                  "borderLeftWidth": 8,
-                                  "padding": 32
-                                },
-                                "title": {
-                                  "text": "Key takeaway"
-                                },
-                                "type": "takeaway"
-                              }
-                            ],
-                            "proportion": 9,
-                            "type": "row"
-                          }
-                        ],
-                        "style": {
-                          "gap": "{theme.spacing.gap.normal}"
-                        },
-                        "type": "column"
-                      },
-                      "notes": "Mention the EMEA promotion."
-                    },
-                    {
-                      "id": "page_3c19e0b7",
-                      "kind": "content",
-                      "layout": {
-                        "id": "appendix",
-                        "markdown": "Methodology notes for reviewers.",
-                        "type": "text"
-                      },
-                      "visible": false
-                    }
-                  ],
-                  "style": {
-                    "backgroundColor": "{theme.colors.backgrounds.surface}",
-                    "gap": 28
-                  }
-                },
-                "properties": {
-                  "attributeFilterConfigs": {
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentAttributeFilterConfig"
-                    },
-                    "type": "array"
-                  },
-                  "defaults": {
-                    "$ref": "#/components/schemas/PublisherDocumentDefaults"
-                  },
-                  "filters": {
-                    "description": "Document filters, at most one per attribute display form or date dataset.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentFilter"
-                    },
-                    "type": "array"
-                  },
-                  "formatLocale": {
-                    "description": "Locale for formatting dates in variables, charts and tables.",
-                    "type": "string"
-                  },
-                  "locale": {
-                    "description": "Locale of the text the product writes, such as `de-DE`.",
-                    "type": "string"
-                  },
-                  "pages": {
-                    "description": "The document's pages, when it has no sections.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentPage"
-                    },
-                    "type": "array"
-                  },
-                  "sections": {
-                    "description": "Groups of pages, when the document has no top-level pages.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentSection"
-                    },
-                    "type": "array"
-                  },
-                  "style": {
-                    "$ref": "#/components/schemas/PublisherDocumentAreaStyle"
-                  }
-                },
                 "type": "object"
               },
               "createdAt": {
@@ -26390,6 +26208,17 @@
           },
           "relationships": {
             "properties": {
+              "computedAttributes": {
+                "properties": {
+                  "data": {
+                    "$ref": "#/components/schemas/JsonApiComputedAttributeToManyLinkage"
+                  }
+                },
+                "required": [
+                  "data"
+                ],
+                "type": "object"
+              },
               "createdBy": {
                 "properties": {
                   "data": {
@@ -26513,6 +26342,9 @@
       "JsonApiPublisherDocumentOutIncludes": {
         "oneOf": [
           {
+            "$ref": "#/components/schemas/JsonApiComputedAttributeOutWithLinks"
+          },
+          {
             "$ref": "#/components/schemas/JsonApiDatasetOutWithLinks"
           },
           {
@@ -26591,136 +26423,15 @@
                 "type": "boolean"
               },
               "content": {
-                "description": "One page without `id` and `visible`, validated on write. An invalid value is a 400 whose `path` names the first invalid key, such as `content.layout.type`. Maximum supported length is 250000 characters.",
-                "example": {
-                  "kind": "content",
-                  "layout": {
-                    "children": [
-                      {
-                        "id": "pageTitle",
-                        "placeholder": {
-                          "hint": "Page title"
-                        },
-                        "proportion": 2,
-                        "style": {
-                          "textStyle": "title"
-                        },
-                        "type": "title"
-                      },
-                      {
-                        "children": [
-                          {
-                            "children": [
-                              {
-                                "id": "widget1",
-                                "placeholder": {
-                                  "hint": "Add a visualization"
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization"
-                              },
-                              {
-                                "id": "widget2",
-                                "placeholder": {
-                                  "hint": "Add a visualization"
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization"
-                              }
-                            ],
-                            "proportion": 2,
-                            "type": "row"
-                          },
-                          {
-                            "id": "summary",
-                            "placeholder": {
-                              "hint": "Add a summary"
-                            },
-                            "proportion": 1,
-                            "style": {
-                              "textStyle": "normalText"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "proportion": 9,
-                        "type": "row"
-                      },
-                      {
-                        "children": [
-                          {
-                            "decorative": true,
-                            "id": "footerLogo",
-                            "proportion": 1,
-                            "source": "{theme.logo}",
-                            "style": {
-                              "fit": "contain",
-                              "horizontalAlign": "left",
-                              "verticalAlign": "bottom"
-                            },
-                            "type": "image"
-                          },
-                          {
-                            "decorative": true,
-                            "id": "footerPageNumber",
-                            "markdown": "{currentPageNumber} / {totalPages}",
-                            "proportion": 8,
-                            "style": {
-                              "horizontalAlign": "right",
-                              "textStyle": "largeText",
-                              "verticalAlign": "bottom"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "proportion": 1,
-                        "type": "row"
-                      }
-                    ],
-                    "type": "column"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentPageTemplateContentV2"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentPageTemplateContentV3"
                   }
-                },
-                "properties": {
-                  "filters": {
-                    "description": "Page filters; stored, not applied.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentFilter"
-                    },
-                    "type": "array"
-                  },
-                  "kind": {
-                    "description": "Editor hint.",
-                    "enum": [
-                      "cover",
-                      "section",
-                      "content"
-                    ],
-                    "type": "string"
-                  },
-                  "layout": {
-                    "$ref": "#/components/schemas/PublisherDocumentLayoutNode"
-                  },
-                  "notes": {
-                    "description": "Speaker notes in markdown, never drawn.",
-                    "type": "string"
-                  },
-                  "pageSize": {
-                    "enum": [
-                      "widescreen"
-                    ],
-                    "type": "string"
-                  },
-                  "style": {
-                    "$ref": "#/components/schemas/PublisherDocumentPageStyle"
-                  }
-                },
-                "required": [
-                  "layout"
                 ],
+                "description": "One page without `id` and `visible`, validated on write. An invalid value is a 400 whose `path` names the first invalid key, such as `content.layout.type`. Maximum supported length is 250000 characters.",
                 "type": "object"
               },
               "description": {
@@ -26792,136 +26503,15 @@
                 "type": "boolean"
               },
               "content": {
-                "description": "One page without `id` and `visible`, validated on write. An invalid value is a 400 whose `path` names the first invalid key, such as `content.layout.type`. Maximum supported length is 250000 characters.",
-                "example": {
-                  "kind": "content",
-                  "layout": {
-                    "children": [
-                      {
-                        "id": "pageTitle",
-                        "placeholder": {
-                          "hint": "Page title"
-                        },
-                        "proportion": 2,
-                        "style": {
-                          "textStyle": "title"
-                        },
-                        "type": "title"
-                      },
-                      {
-                        "children": [
-                          {
-                            "children": [
-                              {
-                                "id": "widget1",
-                                "placeholder": {
-                                  "hint": "Add a visualization"
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization"
-                              },
-                              {
-                                "id": "widget2",
-                                "placeholder": {
-                                  "hint": "Add a visualization"
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization"
-                              }
-                            ],
-                            "proportion": 2,
-                            "type": "row"
-                          },
-                          {
-                            "id": "summary",
-                            "placeholder": {
-                              "hint": "Add a summary"
-                            },
-                            "proportion": 1,
-                            "style": {
-                              "textStyle": "normalText"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "proportion": 9,
-                        "type": "row"
-                      },
-                      {
-                        "children": [
-                          {
-                            "decorative": true,
-                            "id": "footerLogo",
-                            "proportion": 1,
-                            "source": "{theme.logo}",
-                            "style": {
-                              "fit": "contain",
-                              "horizontalAlign": "left",
-                              "verticalAlign": "bottom"
-                            },
-                            "type": "image"
-                          },
-                          {
-                            "decorative": true,
-                            "id": "footerPageNumber",
-                            "markdown": "{currentPageNumber} / {totalPages}",
-                            "proportion": 8,
-                            "style": {
-                              "horizontalAlign": "right",
-                              "textStyle": "largeText",
-                              "verticalAlign": "bottom"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "proportion": 1,
-                        "type": "row"
-                      }
-                    ],
-                    "type": "column"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentPageTemplateContentV2"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentPageTemplateContentV3"
                   }
-                },
-                "properties": {
-                  "filters": {
-                    "description": "Page filters; stored, not applied.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentFilter"
-                    },
-                    "type": "array"
-                  },
-                  "kind": {
-                    "description": "Editor hint.",
-                    "enum": [
-                      "cover",
-                      "section",
-                      "content"
-                    ],
-                    "type": "string"
-                  },
-                  "layout": {
-                    "$ref": "#/components/schemas/PublisherDocumentLayoutNode"
-                  },
-                  "notes": {
-                    "description": "Speaker notes in markdown, never drawn.",
-                    "type": "string"
-                  },
-                  "pageSize": {
-                    "enum": [
-                      "widescreen"
-                    ],
-                    "type": "string"
-                  },
-                  "style": {
-                    "$ref": "#/components/schemas/PublisherDocumentPageStyle"
-                  }
-                },
-                "required": [
-                  "layout"
                 ],
+                "description": "One page without `id` and `visible`, validated on write. An invalid value is a 400 whose `path` names the first invalid key, such as `content.layout.type`. Maximum supported length is 250000 characters.",
                 "type": "object"
               },
               "createdAt": {
@@ -27007,6 +26597,17 @@
           },
           "relationships": {
             "properties": {
+              "computedAttributes": {
+                "properties": {
+                  "data": {
+                    "$ref": "#/components/schemas/JsonApiComputedAttributeToManyLinkage"
+                  }
+                },
+                "required": [
+                  "data"
+                ],
+                "type": "object"
+              },
               "createdBy": {
                 "properties": {
                   "data": {
@@ -27189,136 +26790,15 @@
                 "type": "boolean"
               },
               "content": {
-                "description": "One page without `id` and `visible`, validated on write. An invalid value is a 400 whose `path` names the first invalid key, such as `content.layout.type`. Maximum supported length is 250000 characters.",
-                "example": {
-                  "kind": "content",
-                  "layout": {
-                    "children": [
-                      {
-                        "id": "pageTitle",
-                        "placeholder": {
-                          "hint": "Page title"
-                        },
-                        "proportion": 2,
-                        "style": {
-                          "textStyle": "title"
-                        },
-                        "type": "title"
-                      },
-                      {
-                        "children": [
-                          {
-                            "children": [
-                              {
-                                "id": "widget1",
-                                "placeholder": {
-                                  "hint": "Add a visualization"
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization"
-                              },
-                              {
-                                "id": "widget2",
-                                "placeholder": {
-                                  "hint": "Add a visualization"
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization"
-                              }
-                            ],
-                            "proportion": 2,
-                            "type": "row"
-                          },
-                          {
-                            "id": "summary",
-                            "placeholder": {
-                              "hint": "Add a summary"
-                            },
-                            "proportion": 1,
-                            "style": {
-                              "textStyle": "normalText"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "proportion": 9,
-                        "type": "row"
-                      },
-                      {
-                        "children": [
-                          {
-                            "decorative": true,
-                            "id": "footerLogo",
-                            "proportion": 1,
-                            "source": "{theme.logo}",
-                            "style": {
-                              "fit": "contain",
-                              "horizontalAlign": "left",
-                              "verticalAlign": "bottom"
-                            },
-                            "type": "image"
-                          },
-                          {
-                            "decorative": true,
-                            "id": "footerPageNumber",
-                            "markdown": "{currentPageNumber} / {totalPages}",
-                            "proportion": 8,
-                            "style": {
-                              "horizontalAlign": "right",
-                              "textStyle": "largeText",
-                              "verticalAlign": "bottom"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "proportion": 1,
-                        "type": "row"
-                      }
-                    ],
-                    "type": "column"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentPageTemplateContentV2"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentPageTemplateContentV3"
                   }
-                },
-                "properties": {
-                  "filters": {
-                    "description": "Page filters; stored, not applied.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentFilter"
-                    },
-                    "type": "array"
-                  },
-                  "kind": {
-                    "description": "Editor hint.",
-                    "enum": [
-                      "cover",
-                      "section",
-                      "content"
-                    ],
-                    "type": "string"
-                  },
-                  "layout": {
-                    "$ref": "#/components/schemas/PublisherDocumentLayoutNode"
-                  },
-                  "notes": {
-                    "description": "Speaker notes in markdown, never drawn.",
-                    "type": "string"
-                  },
-                  "pageSize": {
-                    "enum": [
-                      "widescreen"
-                    ],
-                    "type": "string"
-                  },
-                  "style": {
-                    "$ref": "#/components/schemas/PublisherDocumentPageStyle"
-                  }
-                },
-                "required": [
-                  "layout"
                 ],
+                "description": "One page without `id` and `visible`, validated on write. An invalid value is a 400 whose `path` names the first invalid key, such as `content.layout.type`. Maximum supported length is 250000 characters.",
                 "type": "object"
               },
               "description": {
@@ -27385,136 +26865,15 @@
                 "type": "boolean"
               },
               "content": {
-                "description": "One page without `id` and `visible`, validated on write. An invalid value is a 400 whose `path` names the first invalid key, such as `content.layout.type`. Maximum supported length is 250000 characters.",
-                "example": {
-                  "kind": "content",
-                  "layout": {
-                    "children": [
-                      {
-                        "id": "pageTitle",
-                        "placeholder": {
-                          "hint": "Page title"
-                        },
-                        "proportion": 2,
-                        "style": {
-                          "textStyle": "title"
-                        },
-                        "type": "title"
-                      },
-                      {
-                        "children": [
-                          {
-                            "children": [
-                              {
-                                "id": "widget1",
-                                "placeholder": {
-                                  "hint": "Add a visualization"
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization"
-                              },
-                              {
-                                "id": "widget2",
-                                "placeholder": {
-                                  "hint": "Add a visualization"
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization"
-                              }
-                            ],
-                            "proportion": 2,
-                            "type": "row"
-                          },
-                          {
-                            "id": "summary",
-                            "placeholder": {
-                              "hint": "Add a summary"
-                            },
-                            "proportion": 1,
-                            "style": {
-                              "textStyle": "normalText"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "proportion": 9,
-                        "type": "row"
-                      },
-                      {
-                        "children": [
-                          {
-                            "decorative": true,
-                            "id": "footerLogo",
-                            "proportion": 1,
-                            "source": "{theme.logo}",
-                            "style": {
-                              "fit": "contain",
-                              "horizontalAlign": "left",
-                              "verticalAlign": "bottom"
-                            },
-                            "type": "image"
-                          },
-                          {
-                            "decorative": true,
-                            "id": "footerPageNumber",
-                            "markdown": "{currentPageNumber} / {totalPages}",
-                            "proportion": 8,
-                            "style": {
-                              "horizontalAlign": "right",
-                              "textStyle": "largeText",
-                              "verticalAlign": "bottom"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "proportion": 1,
-                        "type": "row"
-                      }
-                    ],
-                    "type": "column"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentPageTemplateContentV2"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentPageTemplateContentV3"
                   }
-                },
-                "properties": {
-                  "filters": {
-                    "description": "Page filters; stored, not applied.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentFilter"
-                    },
-                    "type": "array"
-                  },
-                  "kind": {
-                    "description": "Editor hint.",
-                    "enum": [
-                      "cover",
-                      "section",
-                      "content"
-                    ],
-                    "type": "string"
-                  },
-                  "layout": {
-                    "$ref": "#/components/schemas/PublisherDocumentLayoutNode"
-                  },
-                  "notes": {
-                    "description": "Speaker notes in markdown, never drawn.",
-                    "type": "string"
-                  },
-                  "pageSize": {
-                    "enum": [
-                      "widescreen"
-                    ],
-                    "type": "string"
-                  },
-                  "style": {
-                    "$ref": "#/components/schemas/PublisherDocumentPageStyle"
-                  }
-                },
-                "required": [
-                  "layout"
                 ],
+                "description": "One page without `id` and `visible`, validated on write. An invalid value is a 400 whose `path` names the first invalid key, such as `content.layout.type`. Maximum supported length is 250000 characters.",
                 "type": "object"
               },
               "description": {
@@ -27585,192 +26944,15 @@
                 "type": "boolean"
               },
               "content": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV2"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV3"
+                  }
+                ],
                 "description": "Content of the document, validated on write. Missing page and section ids, and the `localIdentifier` of an attribute or date filter, are generated. An invalid value is a 400 whose `path` names the first invalid key, such as `content.pages[0].layout.type`. Maximum supported length is 250000 characters.",
-                "example": {
-                  "defaults": {
-                    "pageSize": "widescreen",
-                    "takeaway": {
-                      "generation": {
-                        "instructions": "Write for executives. Lead with the change."
-                      }
-                    }
-                  },
-                  "filters": [
-                    {
-                      "attributeFilter": {
-                        "attributeElements": {
-                          "uris": []
-                        },
-                        "displayForm": {
-                          "identifier": "brand.name",
-                          "type": "displayForm"
-                        },
-                        "localIdentifier": "document_filter_brand_name",
-                        "negativeSelection": true,
-                        "title": "Brand"
-                      }
-                    }
-                  ],
-                  "pages": [
-                    {
-                      "id": "page_7f3a91c4",
-                      "kind": "cover",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "coverTitle",
-                            "markdown": "{documentName}",
-                            "proportion": 2,
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}"
-                            },
-                            "type": "title"
-                          },
-                          {
-                            "id": "coverSubtitle",
-                            "markdown": "{documentDateRange}",
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}",
-                              "textStyle": "h3"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "type": "column"
-                      },
-                      "style": {
-                        "backgroundColor": "{theme.colors.backgrounds.inverse}",
-                        "backgroundImage": "{theme.coverImage}",
-                        "backgroundImageOpacity": 0.35
-                      }
-                    },
-                    {
-                      "id": "page_c41d9a07",
-                      "kind": "content",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "pageTitle",
-                            "markdown": "Revenue grew **12 %** in {documentDateRange}",
-                            "proportion": 2,
-                            "type": "title"
-                          },
-                          {
-                            "children": [
-                              {
-                                "dateDataSet": {
-                                  "identifier": "date",
-                                  "type": "dataSet"
-                                },
-                                "id": "widget1",
-                                "proportion": 2,
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.surface}",
-                                  "borderRadius": "{theme.corners.medium}",
-                                  "padding": 24
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization",
-                                "visualization": {
-                                  "identifier": "revenue_by_month",
-                                  "type": "insight"
-                                }
-                              },
-                              {
-                                "generation": {
-                                  "context": {
-                                    "widgets": [
-                                      "widget1"
-                                    ]
-                                  }
-                                },
-                                "id": "takeaway",
-                                "markdown": "Revenue grew in every region, led by EMEA at +18 %.",
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.accent}",
-                                  "backgroundOpacity": 0.08,
-                                  "borderLeftColor": "{theme.colors.lines.accent}",
-                                  "borderLeftWidth": 8,
-                                  "padding": 32
-                                },
-                                "title": {
-                                  "text": "Key takeaway"
-                                },
-                                "type": "takeaway"
-                              }
-                            ],
-                            "proportion": 9,
-                            "type": "row"
-                          }
-                        ],
-                        "style": {
-                          "gap": "{theme.spacing.gap.normal}"
-                        },
-                        "type": "column"
-                      },
-                      "notes": "Mention the EMEA promotion."
-                    },
-                    {
-                      "id": "page_3c19e0b7",
-                      "kind": "content",
-                      "layout": {
-                        "id": "appendix",
-                        "markdown": "Methodology notes for reviewers.",
-                        "type": "text"
-                      },
-                      "visible": false
-                    }
-                  ],
-                  "style": {
-                    "backgroundColor": "{theme.colors.backgrounds.surface}",
-                    "gap": 28
-                  }
-                },
-                "properties": {
-                  "attributeFilterConfigs": {
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentAttributeFilterConfig"
-                    },
-                    "type": "array"
-                  },
-                  "defaults": {
-                    "$ref": "#/components/schemas/PublisherDocumentDefaults"
-                  },
-                  "filters": {
-                    "description": "Document filters, at most one per attribute display form or date dataset.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentFilter"
-                    },
-                    "type": "array"
-                  },
-                  "formatLocale": {
-                    "description": "Locale for formatting dates in variables, charts and tables.",
-                    "type": "string"
-                  },
-                  "locale": {
-                    "description": "Locale of the text the product writes, such as `de-DE`.",
-                    "type": "string"
-                  },
-                  "pages": {
-                    "description": "The document's pages, when it has no sections.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentPage"
-                    },
-                    "type": "array"
-                  },
-                  "sections": {
-                    "description": "Groups of pages, when the document has no top-level pages.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentSection"
-                    },
-                    "type": "array"
-                  },
-                  "style": {
-                    "$ref": "#/components/schemas/PublisherDocumentAreaStyle"
-                  }
-                },
                 "type": "object"
               },
               "description": {
@@ -27856,192 +27038,15 @@
                 "type": "boolean"
               },
               "content": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV2"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV3"
+                  }
+                ],
                 "description": "Content of the document, validated on write. Missing page and section ids, and the `localIdentifier` of an attribute or date filter, are generated. An invalid value is a 400 whose `path` names the first invalid key, such as `content.pages[0].layout.type`. Maximum supported length is 250000 characters.",
-                "example": {
-                  "defaults": {
-                    "pageSize": "widescreen",
-                    "takeaway": {
-                      "generation": {
-                        "instructions": "Write for executives. Lead with the change."
-                      }
-                    }
-                  },
-                  "filters": [
-                    {
-                      "attributeFilter": {
-                        "attributeElements": {
-                          "uris": []
-                        },
-                        "displayForm": {
-                          "identifier": "brand.name",
-                          "type": "displayForm"
-                        },
-                        "localIdentifier": "document_filter_brand_name",
-                        "negativeSelection": true,
-                        "title": "Brand"
-                      }
-                    }
-                  ],
-                  "pages": [
-                    {
-                      "id": "page_7f3a91c4",
-                      "kind": "cover",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "coverTitle",
-                            "markdown": "{documentName}",
-                            "proportion": 2,
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}"
-                            },
-                            "type": "title"
-                          },
-                          {
-                            "id": "coverSubtitle",
-                            "markdown": "{documentDateRange}",
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}",
-                              "textStyle": "h3"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "type": "column"
-                      },
-                      "style": {
-                        "backgroundColor": "{theme.colors.backgrounds.inverse}",
-                        "backgroundImage": "{theme.coverImage}",
-                        "backgroundImageOpacity": 0.35
-                      }
-                    },
-                    {
-                      "id": "page_c41d9a07",
-                      "kind": "content",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "pageTitle",
-                            "markdown": "Revenue grew **12 %** in {documentDateRange}",
-                            "proportion": 2,
-                            "type": "title"
-                          },
-                          {
-                            "children": [
-                              {
-                                "dateDataSet": {
-                                  "identifier": "date",
-                                  "type": "dataSet"
-                                },
-                                "id": "widget1",
-                                "proportion": 2,
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.surface}",
-                                  "borderRadius": "{theme.corners.medium}",
-                                  "padding": 24
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization",
-                                "visualization": {
-                                  "identifier": "revenue_by_month",
-                                  "type": "insight"
-                                }
-                              },
-                              {
-                                "generation": {
-                                  "context": {
-                                    "widgets": [
-                                      "widget1"
-                                    ]
-                                  }
-                                },
-                                "id": "takeaway",
-                                "markdown": "Revenue grew in every region, led by EMEA at +18 %.",
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.accent}",
-                                  "backgroundOpacity": 0.08,
-                                  "borderLeftColor": "{theme.colors.lines.accent}",
-                                  "borderLeftWidth": 8,
-                                  "padding": 32
-                                },
-                                "title": {
-                                  "text": "Key takeaway"
-                                },
-                                "type": "takeaway"
-                              }
-                            ],
-                            "proportion": 9,
-                            "type": "row"
-                          }
-                        ],
-                        "style": {
-                          "gap": "{theme.spacing.gap.normal}"
-                        },
-                        "type": "column"
-                      },
-                      "notes": "Mention the EMEA promotion."
-                    },
-                    {
-                      "id": "page_3c19e0b7",
-                      "kind": "content",
-                      "layout": {
-                        "id": "appendix",
-                        "markdown": "Methodology notes for reviewers.",
-                        "type": "text"
-                      },
-                      "visible": false
-                    }
-                  ],
-                  "style": {
-                    "backgroundColor": "{theme.colors.backgrounds.surface}",
-                    "gap": 28
-                  }
-                },
-                "properties": {
-                  "attributeFilterConfigs": {
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentAttributeFilterConfig"
-                    },
-                    "type": "array"
-                  },
-                  "defaults": {
-                    "$ref": "#/components/schemas/PublisherDocumentDefaults"
-                  },
-                  "filters": {
-                    "description": "Document filters, at most one per attribute display form or date dataset.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentFilter"
-                    },
-                    "type": "array"
-                  },
-                  "formatLocale": {
-                    "description": "Locale for formatting dates in variables, charts and tables.",
-                    "type": "string"
-                  },
-                  "locale": {
-                    "description": "Locale of the text the product writes, such as `de-DE`.",
-                    "type": "string"
-                  },
-                  "pages": {
-                    "description": "The document's pages, when it has no sections.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentPage"
-                    },
-                    "type": "array"
-                  },
-                  "sections": {
-                    "description": "Groups of pages, when the document has no top-level pages.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentSection"
-                    },
-                    "type": "array"
-                  },
-                  "style": {
-                    "$ref": "#/components/schemas/PublisherDocumentAreaStyle"
-                  }
-                },
                 "type": "object"
               },
               "description": {
@@ -28132,192 +27137,15 @@
                 "type": "boolean"
               },
               "content": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV2"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV3"
+                  }
+                ],
                 "description": "Content of the document template, validated on write. Missing page and section ids, and the `localIdentifier` of an attribute or date filter, are generated. An invalid value is a 400 whose `path` names the first invalid key, such as `content.pages[0].layout.type`. Maximum supported length is 250000 characters.",
-                "example": {
-                  "defaults": {
-                    "pageSize": "widescreen",
-                    "takeaway": {
-                      "generation": {
-                        "instructions": "Write for executives. Lead with the change."
-                      }
-                    }
-                  },
-                  "filters": [
-                    {
-                      "attributeFilter": {
-                        "attributeElements": {
-                          "uris": []
-                        },
-                        "displayForm": {
-                          "identifier": "brand.name",
-                          "type": "displayForm"
-                        },
-                        "localIdentifier": "document_filter_brand_name",
-                        "negativeSelection": true,
-                        "title": "Brand"
-                      }
-                    }
-                  ],
-                  "pages": [
-                    {
-                      "id": "page_7f3a91c4",
-                      "kind": "cover",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "coverTitle",
-                            "markdown": "{documentName}",
-                            "proportion": 2,
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}"
-                            },
-                            "type": "title"
-                          },
-                          {
-                            "id": "coverSubtitle",
-                            "markdown": "{documentDateRange}",
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}",
-                              "textStyle": "h3"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "type": "column"
-                      },
-                      "style": {
-                        "backgroundColor": "{theme.colors.backgrounds.inverse}",
-                        "backgroundImage": "{theme.coverImage}",
-                        "backgroundImageOpacity": 0.35
-                      }
-                    },
-                    {
-                      "id": "page_c41d9a07",
-                      "kind": "content",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "pageTitle",
-                            "markdown": "Revenue grew **12 %** in {documentDateRange}",
-                            "proportion": 2,
-                            "type": "title"
-                          },
-                          {
-                            "children": [
-                              {
-                                "dateDataSet": {
-                                  "identifier": "date",
-                                  "type": "dataSet"
-                                },
-                                "id": "widget1",
-                                "proportion": 2,
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.surface}",
-                                  "borderRadius": "{theme.corners.medium}",
-                                  "padding": 24
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization",
-                                "visualization": {
-                                  "identifier": "revenue_by_month",
-                                  "type": "insight"
-                                }
-                              },
-                              {
-                                "generation": {
-                                  "context": {
-                                    "widgets": [
-                                      "widget1"
-                                    ]
-                                  }
-                                },
-                                "id": "takeaway",
-                                "markdown": "Revenue grew in every region, led by EMEA at +18 %.",
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.accent}",
-                                  "backgroundOpacity": 0.08,
-                                  "borderLeftColor": "{theme.colors.lines.accent}",
-                                  "borderLeftWidth": 8,
-                                  "padding": 32
-                                },
-                                "title": {
-                                  "text": "Key takeaway"
-                                },
-                                "type": "takeaway"
-                              }
-                            ],
-                            "proportion": 9,
-                            "type": "row"
-                          }
-                        ],
-                        "style": {
-                          "gap": "{theme.spacing.gap.normal}"
-                        },
-                        "type": "column"
-                      },
-                      "notes": "Mention the EMEA promotion."
-                    },
-                    {
-                      "id": "page_3c19e0b7",
-                      "kind": "content",
-                      "layout": {
-                        "id": "appendix",
-                        "markdown": "Methodology notes for reviewers.",
-                        "type": "text"
-                      },
-                      "visible": false
-                    }
-                  ],
-                  "style": {
-                    "backgroundColor": "{theme.colors.backgrounds.surface}",
-                    "gap": 28
-                  }
-                },
-                "properties": {
-                  "attributeFilterConfigs": {
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentAttributeFilterConfig"
-                    },
-                    "type": "array"
-                  },
-                  "defaults": {
-                    "$ref": "#/components/schemas/PublisherDocumentDefaults"
-                  },
-                  "filters": {
-                    "description": "Document filters, at most one per attribute display form or date dataset.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentFilter"
-                    },
-                    "type": "array"
-                  },
-                  "formatLocale": {
-                    "description": "Locale for formatting dates in variables, charts and tables.",
-                    "type": "string"
-                  },
-                  "locale": {
-                    "description": "Locale of the text the product writes, such as `de-DE`.",
-                    "type": "string"
-                  },
-                  "pages": {
-                    "description": "The document's pages, when it has no sections.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentPage"
-                    },
-                    "type": "array"
-                  },
-                  "sections": {
-                    "description": "Groups of pages, when the document has no top-level pages.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentSection"
-                    },
-                    "type": "array"
-                  },
-                  "style": {
-                    "$ref": "#/components/schemas/PublisherDocumentAreaStyle"
-                  }
-                },
                 "type": "object"
               },
               "description": {
@@ -28389,192 +27217,15 @@
                 "type": "boolean"
               },
               "content": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV2"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV3"
+                  }
+                ],
                 "description": "Content of the document template, validated on write. Missing page and section ids, and the `localIdentifier` of an attribute or date filter, are generated. An invalid value is a 400 whose `path` names the first invalid key, such as `content.pages[0].layout.type`. Maximum supported length is 250000 characters.",
-                "example": {
-                  "defaults": {
-                    "pageSize": "widescreen",
-                    "takeaway": {
-                      "generation": {
-                        "instructions": "Write for executives. Lead with the change."
-                      }
-                    }
-                  },
-                  "filters": [
-                    {
-                      "attributeFilter": {
-                        "attributeElements": {
-                          "uris": []
-                        },
-                        "displayForm": {
-                          "identifier": "brand.name",
-                          "type": "displayForm"
-                        },
-                        "localIdentifier": "document_filter_brand_name",
-                        "negativeSelection": true,
-                        "title": "Brand"
-                      }
-                    }
-                  ],
-                  "pages": [
-                    {
-                      "id": "page_7f3a91c4",
-                      "kind": "cover",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "coverTitle",
-                            "markdown": "{documentName}",
-                            "proportion": 2,
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}"
-                            },
-                            "type": "title"
-                          },
-                          {
-                            "id": "coverSubtitle",
-                            "markdown": "{documentDateRange}",
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}",
-                              "textStyle": "h3"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "type": "column"
-                      },
-                      "style": {
-                        "backgroundColor": "{theme.colors.backgrounds.inverse}",
-                        "backgroundImage": "{theme.coverImage}",
-                        "backgroundImageOpacity": 0.35
-                      }
-                    },
-                    {
-                      "id": "page_c41d9a07",
-                      "kind": "content",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "pageTitle",
-                            "markdown": "Revenue grew **12 %** in {documentDateRange}",
-                            "proportion": 2,
-                            "type": "title"
-                          },
-                          {
-                            "children": [
-                              {
-                                "dateDataSet": {
-                                  "identifier": "date",
-                                  "type": "dataSet"
-                                },
-                                "id": "widget1",
-                                "proportion": 2,
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.surface}",
-                                  "borderRadius": "{theme.corners.medium}",
-                                  "padding": 24
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization",
-                                "visualization": {
-                                  "identifier": "revenue_by_month",
-                                  "type": "insight"
-                                }
-                              },
-                              {
-                                "generation": {
-                                  "context": {
-                                    "widgets": [
-                                      "widget1"
-                                    ]
-                                  }
-                                },
-                                "id": "takeaway",
-                                "markdown": "Revenue grew in every region, led by EMEA at +18 %.",
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.accent}",
-                                  "backgroundOpacity": 0.08,
-                                  "borderLeftColor": "{theme.colors.lines.accent}",
-                                  "borderLeftWidth": 8,
-                                  "padding": 32
-                                },
-                                "title": {
-                                  "text": "Key takeaway"
-                                },
-                                "type": "takeaway"
-                              }
-                            ],
-                            "proportion": 9,
-                            "type": "row"
-                          }
-                        ],
-                        "style": {
-                          "gap": "{theme.spacing.gap.normal}"
-                        },
-                        "type": "column"
-                      },
-                      "notes": "Mention the EMEA promotion."
-                    },
-                    {
-                      "id": "page_3c19e0b7",
-                      "kind": "content",
-                      "layout": {
-                        "id": "appendix",
-                        "markdown": "Methodology notes for reviewers.",
-                        "type": "text"
-                      },
-                      "visible": false
-                    }
-                  ],
-                  "style": {
-                    "backgroundColor": "{theme.colors.backgrounds.surface}",
-                    "gap": 28
-                  }
-                },
-                "properties": {
-                  "attributeFilterConfigs": {
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentAttributeFilterConfig"
-                    },
-                    "type": "array"
-                  },
-                  "defaults": {
-                    "$ref": "#/components/schemas/PublisherDocumentDefaults"
-                  },
-                  "filters": {
-                    "description": "Document filters, at most one per attribute display form or date dataset.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentFilter"
-                    },
-                    "type": "array"
-                  },
-                  "formatLocale": {
-                    "description": "Locale for formatting dates in variables, charts and tables.",
-                    "type": "string"
-                  },
-                  "locale": {
-                    "description": "Locale of the text the product writes, such as `de-DE`.",
-                    "type": "string"
-                  },
-                  "pages": {
-                    "description": "The document's pages, when it has no sections.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentPage"
-                    },
-                    "type": "array"
-                  },
-                  "sections": {
-                    "description": "Groups of pages, when the document has no top-level pages.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentSection"
-                    },
-                    "type": "array"
-                  },
-                  "style": {
-                    "$ref": "#/components/schemas/PublisherDocumentAreaStyle"
-                  }
-                },
                 "type": "object"
               },
               "createdAt": {
@@ -28654,6 +27305,17 @@
           },
           "relationships": {
             "properties": {
+              "computedAttributes": {
+                "properties": {
+                  "data": {
+                    "$ref": "#/components/schemas/JsonApiComputedAttributeToManyLinkage"
+                  }
+                },
+                "required": [
+                  "data"
+                ],
+                "type": "object"
+              },
               "createdBy": {
                 "properties": {
                   "data": {
@@ -28836,192 +27498,15 @@
                 "type": "boolean"
               },
               "content": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV2"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV3"
+                  }
+                ],
                 "description": "Content of the document template, validated on write. Missing page and section ids, and the `localIdentifier` of an attribute or date filter, are generated. An invalid value is a 400 whose `path` names the first invalid key, such as `content.pages[0].layout.type`. Maximum supported length is 250000 characters.",
-                "example": {
-                  "defaults": {
-                    "pageSize": "widescreen",
-                    "takeaway": {
-                      "generation": {
-                        "instructions": "Write for executives. Lead with the change."
-                      }
-                    }
-                  },
-                  "filters": [
-                    {
-                      "attributeFilter": {
-                        "attributeElements": {
-                          "uris": []
-                        },
-                        "displayForm": {
-                          "identifier": "brand.name",
-                          "type": "displayForm"
-                        },
-                        "localIdentifier": "document_filter_brand_name",
-                        "negativeSelection": true,
-                        "title": "Brand"
-                      }
-                    }
-                  ],
-                  "pages": [
-                    {
-                      "id": "page_7f3a91c4",
-                      "kind": "cover",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "coverTitle",
-                            "markdown": "{documentName}",
-                            "proportion": 2,
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}"
-                            },
-                            "type": "title"
-                          },
-                          {
-                            "id": "coverSubtitle",
-                            "markdown": "{documentDateRange}",
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}",
-                              "textStyle": "h3"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "type": "column"
-                      },
-                      "style": {
-                        "backgroundColor": "{theme.colors.backgrounds.inverse}",
-                        "backgroundImage": "{theme.coverImage}",
-                        "backgroundImageOpacity": 0.35
-                      }
-                    },
-                    {
-                      "id": "page_c41d9a07",
-                      "kind": "content",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "pageTitle",
-                            "markdown": "Revenue grew **12 %** in {documentDateRange}",
-                            "proportion": 2,
-                            "type": "title"
-                          },
-                          {
-                            "children": [
-                              {
-                                "dateDataSet": {
-                                  "identifier": "date",
-                                  "type": "dataSet"
-                                },
-                                "id": "widget1",
-                                "proportion": 2,
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.surface}",
-                                  "borderRadius": "{theme.corners.medium}",
-                                  "padding": 24
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization",
-                                "visualization": {
-                                  "identifier": "revenue_by_month",
-                                  "type": "insight"
-                                }
-                              },
-                              {
-                                "generation": {
-                                  "context": {
-                                    "widgets": [
-                                      "widget1"
-                                    ]
-                                  }
-                                },
-                                "id": "takeaway",
-                                "markdown": "Revenue grew in every region, led by EMEA at +18 %.",
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.accent}",
-                                  "backgroundOpacity": 0.08,
-                                  "borderLeftColor": "{theme.colors.lines.accent}",
-                                  "borderLeftWidth": 8,
-                                  "padding": 32
-                                },
-                                "title": {
-                                  "text": "Key takeaway"
-                                },
-                                "type": "takeaway"
-                              }
-                            ],
-                            "proportion": 9,
-                            "type": "row"
-                          }
-                        ],
-                        "style": {
-                          "gap": "{theme.spacing.gap.normal}"
-                        },
-                        "type": "column"
-                      },
-                      "notes": "Mention the EMEA promotion."
-                    },
-                    {
-                      "id": "page_3c19e0b7",
-                      "kind": "content",
-                      "layout": {
-                        "id": "appendix",
-                        "markdown": "Methodology notes for reviewers.",
-                        "type": "text"
-                      },
-                      "visible": false
-                    }
-                  ],
-                  "style": {
-                    "backgroundColor": "{theme.colors.backgrounds.surface}",
-                    "gap": 28
-                  }
-                },
-                "properties": {
-                  "attributeFilterConfigs": {
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentAttributeFilterConfig"
-                    },
-                    "type": "array"
-                  },
-                  "defaults": {
-                    "$ref": "#/components/schemas/PublisherDocumentDefaults"
-                  },
-                  "filters": {
-                    "description": "Document filters, at most one per attribute display form or date dataset.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentFilter"
-                    },
-                    "type": "array"
-                  },
-                  "formatLocale": {
-                    "description": "Locale for formatting dates in variables, charts and tables.",
-                    "type": "string"
-                  },
-                  "locale": {
-                    "description": "Locale of the text the product writes, such as `de-DE`.",
-                    "type": "string"
-                  },
-                  "pages": {
-                    "description": "The document's pages, when it has no sections.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentPage"
-                    },
-                    "type": "array"
-                  },
-                  "sections": {
-                    "description": "Groups of pages, when the document has no top-level pages.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentSection"
-                    },
-                    "type": "array"
-                  },
-                  "style": {
-                    "$ref": "#/components/schemas/PublisherDocumentAreaStyle"
-                  }
-                },
                 "type": "object"
               },
               "description": {
@@ -29088,192 +27573,15 @@
                 "type": "boolean"
               },
               "content": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV2"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PublisherDocumentContentV3"
+                  }
+                ],
                 "description": "Content of the document template, validated on write. Missing page and section ids, and the `localIdentifier` of an attribute or date filter, are generated. An invalid value is a 400 whose `path` names the first invalid key, such as `content.pages[0].layout.type`. Maximum supported length is 250000 characters.",
-                "example": {
-                  "defaults": {
-                    "pageSize": "widescreen",
-                    "takeaway": {
-                      "generation": {
-                        "instructions": "Write for executives. Lead with the change."
-                      }
-                    }
-                  },
-                  "filters": [
-                    {
-                      "attributeFilter": {
-                        "attributeElements": {
-                          "uris": []
-                        },
-                        "displayForm": {
-                          "identifier": "brand.name",
-                          "type": "displayForm"
-                        },
-                        "localIdentifier": "document_filter_brand_name",
-                        "negativeSelection": true,
-                        "title": "Brand"
-                      }
-                    }
-                  ],
-                  "pages": [
-                    {
-                      "id": "page_7f3a91c4",
-                      "kind": "cover",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "coverTitle",
-                            "markdown": "{documentName}",
-                            "proportion": 2,
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}"
-                            },
-                            "type": "title"
-                          },
-                          {
-                            "id": "coverSubtitle",
-                            "markdown": "{documentDateRange}",
-                            "style": {
-                              "textColor": "{theme.colors.texts.inverse}",
-                              "textStyle": "h3"
-                            },
-                            "type": "text"
-                          }
-                        ],
-                        "type": "column"
-                      },
-                      "style": {
-                        "backgroundColor": "{theme.colors.backgrounds.inverse}",
-                        "backgroundImage": "{theme.coverImage}",
-                        "backgroundImageOpacity": 0.35
-                      }
-                    },
-                    {
-                      "id": "page_c41d9a07",
-                      "kind": "content",
-                      "layout": {
-                        "children": [
-                          {
-                            "id": "pageTitle",
-                            "markdown": "Revenue grew **12 %** in {documentDateRange}",
-                            "proportion": 2,
-                            "type": "title"
-                          },
-                          {
-                            "children": [
-                              {
-                                "dateDataSet": {
-                                  "identifier": "date",
-                                  "type": "dataSet"
-                                },
-                                "id": "widget1",
-                                "proportion": 2,
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.surface}",
-                                  "borderRadius": "{theme.corners.medium}",
-                                  "padding": 24
-                                },
-                                "title": {
-                                  "visible": true
-                                },
-                                "type": "visualization",
-                                "visualization": {
-                                  "identifier": "revenue_by_month",
-                                  "type": "insight"
-                                }
-                              },
-                              {
-                                "generation": {
-                                  "context": {
-                                    "widgets": [
-                                      "widget1"
-                                    ]
-                                  }
-                                },
-                                "id": "takeaway",
-                                "markdown": "Revenue grew in every region, led by EMEA at +18 %.",
-                                "style": {
-                                  "backgroundColor": "{theme.colors.backgrounds.accent}",
-                                  "backgroundOpacity": 0.08,
-                                  "borderLeftColor": "{theme.colors.lines.accent}",
-                                  "borderLeftWidth": 8,
-                                  "padding": 32
-                                },
-                                "title": {
-                                  "text": "Key takeaway"
-                                },
-                                "type": "takeaway"
-                              }
-                            ],
-                            "proportion": 9,
-                            "type": "row"
-                          }
-                        ],
-                        "style": {
-                          "gap": "{theme.spacing.gap.normal}"
-                        },
-                        "type": "column"
-                      },
-                      "notes": "Mention the EMEA promotion."
-                    },
-                    {
-                      "id": "page_3c19e0b7",
-                      "kind": "content",
-                      "layout": {
-                        "id": "appendix",
-                        "markdown": "Methodology notes for reviewers.",
-                        "type": "text"
-                      },
-                      "visible": false
-                    }
-                  ],
-                  "style": {
-                    "backgroundColor": "{theme.colors.backgrounds.surface}",
-                    "gap": 28
-                  }
-                },
-                "properties": {
-                  "attributeFilterConfigs": {
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentAttributeFilterConfig"
-                    },
-                    "type": "array"
-                  },
-                  "defaults": {
-                    "$ref": "#/components/schemas/PublisherDocumentDefaults"
-                  },
-                  "filters": {
-                    "description": "Document filters, at most one per attribute display form or date dataset.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentFilter"
-                    },
-                    "type": "array"
-                  },
-                  "formatLocale": {
-                    "description": "Locale for formatting dates in variables, charts and tables.",
-                    "type": "string"
-                  },
-                  "locale": {
-                    "description": "Locale of the text the product writes, such as `de-DE`.",
-                    "type": "string"
-                  },
-                  "pages": {
-                    "description": "The document's pages, when it has no sections.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentPage"
-                    },
-                    "type": "array"
-                  },
-                  "sections": {
-                    "description": "Groups of pages, when the document has no top-level pages.",
-                    "items": {
-                      "$ref": "#/components/schemas/PublisherDocumentSection"
-                    },
-                    "type": "array"
-                  },
-                  "style": {
-                    "$ref": "#/components/schemas/PublisherDocumentAreaStyle"
-                  }
-                },
                 "type": "object"
               },
               "description": {
@@ -39084,7 +37392,7 @@
       "LocalizationIssueWorkspaces": {
         "properties": {
           "totalCount": {
-            "description": "The total number of workspaces with this issue that match the name filter.",
+            "description": "The total number of listed workspaces that match the name filter.",
             "format": "int32",
             "type": "integer"
           },
@@ -39122,6 +37430,13 @@
           "locales": {
             "items": {
               "$ref": "#/components/schemas/LocalizationStatisticsLocale"
+            },
+            "type": "array"
+          },
+          "workspaceCoverage": {
+            "description": "(BETA) The workspaces that use each language as their metadata language, with the number not fully translated. Counts workspaces, not texts. The organization endpoint has one entry per language of `locales`. The workspace endpoint counts only the workspaces below it and adds the languages they use. Sorted by language. Present only with `includeCoverage=true`.",
+            "items": {
+              "$ref": "#/components/schemas/LocalizationWorkspaceCoverage"
             },
             "type": "array"
           },
@@ -39548,6 +37863,34 @@
         },
         "type": "object"
       },
+      "LocalizationWorkspaceCoverage": {
+        "description": "Workspaces that use one language as their metadata language.",
+        "properties": {
+          "incomplete": {
+            "description": "Workspaces of `total` with at least one own or inherited text that has no translation in this language.",
+            "example": 1,
+            "format": "int32",
+            "type": "integer"
+          },
+          "locale": {
+            "description": "Language tag.",
+            "example": "de-DE",
+            "type": "string"
+          },
+          "total": {
+            "description": "Workspaces whose metadata language is this language, set, inherited or default. Each has a translation for it in the workspace or a parent workspace.",
+            "example": 4,
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "incomplete",
+          "locale",
+          "total"
+        ],
+        "type": "object"
+      },
       "MatchAttributeFilter": {
         "description": "Filter via label with given match type and literal value.",
         "properties": {
@@ -39684,6 +38027,24 @@
           {
             "$ref": "#/components/schemas/CompoundMeasureValueFilter"
           }
+        ],
+        "type": "object"
+      },
+      "MeasureValueFilterReference": {
+        "properties": {
+          "measure": {
+            "$ref": "#/components/schemas/IdentifierRef"
+          },
+          "type": {
+            "enum": [
+              "measureValueFilterReference"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "measure",
+          "type"
         ],
         "type": "object"
       },
@@ -41271,6 +39632,47 @@
         ],
         "type": "object"
       },
+      "PublisherDocumentColumnV3": {
+        "description": "Lays its children out top to bottom.",
+        "properties": {
+          "children": {
+            "description": "Child nodes from top to bottom, in reading order; an empty list is a spacer.",
+            "items": {
+              "$ref": "#/components/schemas/PublisherDocumentLayoutNodeV3"
+            },
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+            "type": "string"
+          },
+          "locked": {
+            "description": "Locks the container in the document editor; never checked on write.",
+            "type": "boolean"
+          },
+          "proportion": {
+            "description": "Share of the parent's main axis, greater than 0. Default 1.",
+            "exclusiveMinimum": true,
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
+          "style": {
+            "$ref": "#/components/schemas/PublisherDocumentContainerStyle"
+          },
+          "type": {
+            "enum": [
+              "column"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "children",
+          "type"
+        ],
+        "type": "object"
+      },
       "PublisherDocumentComparisonCondition": {
         "properties": {
           "comparison": {
@@ -41712,6 +40114,18 @@
         "type": "object"
       },
       "PublisherDocumentContent": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/PublisherDocumentContentV2"
+          },
+          {
+            "$ref": "#/components/schemas/PublisherDocumentContentV3"
+          }
+        ],
+        "description": "Content of a document or a document template, in the shape its `version` names.",
+        "type": "object"
+      },
+      "PublisherDocumentContentV2": {
         "description": "Content of a document or a document template. Holds `pages` or `sections`, never both.",
         "example": {
           "defaults": {
@@ -41891,6 +40305,53 @@
             "description": "Groups of pages, when the document has no top-level pages.",
             "items": {
               "$ref": "#/components/schemas/PublisherDocumentSection"
+            },
+            "type": "array"
+          },
+          "style": {
+            "$ref": "#/components/schemas/PublisherDocumentAreaStyle"
+          }
+        },
+        "type": "object"
+      },
+      "PublisherDocumentContentV3": {
+        "description": "Content of a document or a document template at version 3, with tiger references. Holds `pages` or `sections`, never both.",
+        "properties": {
+          "attributeFilterConfigs": {
+            "items": {
+              "$ref": "#/components/schemas/AttributeFilterConfig"
+            },
+            "type": "array"
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/PublisherDocumentDefaults"
+          },
+          "filters": {
+            "description": "Document filters, at most one per attribute display form or date dataset.",
+            "items": {
+              "$ref": "#/components/schemas/DashboardFilter"
+            },
+            "type": "array"
+          },
+          "formatLocale": {
+            "description": "Locale for formatting dates in variables, charts and tables.",
+            "type": "string"
+          },
+          "locale": {
+            "description": "Locale of the text the product writes, such as `de-DE`.",
+            "type": "string"
+          },
+          "pages": {
+            "description": "The document's pages, when it has no sections.",
+            "items": {
+              "$ref": "#/components/schemas/PublisherDocumentPageV3"
+            },
+            "type": "array"
+          },
+          "sections": {
+            "description": "Groups of pages, when the document has no top-level pages.",
+            "items": {
+              "$ref": "#/components/schemas/PublisherDocumentSectionV3"
             },
             "type": "array"
           },
@@ -42599,6 +41060,49 @@
         ],
         "type": "object"
       },
+      "PublisherDocumentLayoutNodeV3": {
+        "description": "A layout node: a row or column container, or a widget. The shape is selected by `type`.",
+        "discriminator": {
+          "mapping": {
+            "column": "#/components/schemas/PublisherDocumentColumnV3",
+            "heading": "#/components/schemas/PublisherDocumentHeadingWidget",
+            "image": "#/components/schemas/PublisherDocumentImageWidget",
+            "row": "#/components/schemas/PublisherDocumentRowV3",
+            "takeaway": "#/components/schemas/PublisherDocumentTakeawayWidget",
+            "text": "#/components/schemas/PublisherDocumentTextWidget",
+            "title": "#/components/schemas/PublisherDocumentTitleWidget",
+            "visualization": "#/components/schemas/PublisherDocumentVisualizationWidgetV3"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/PublisherDocumentRowV3"
+          },
+          {
+            "$ref": "#/components/schemas/PublisherDocumentColumnV3"
+          },
+          {
+            "$ref": "#/components/schemas/PublisherDocumentTitleWidget"
+          },
+          {
+            "$ref": "#/components/schemas/PublisherDocumentHeadingWidget"
+          },
+          {
+            "$ref": "#/components/schemas/PublisherDocumentTextWidget"
+          },
+          {
+            "$ref": "#/components/schemas/PublisherDocumentImageWidget"
+          },
+          {
+            "$ref": "#/components/schemas/PublisherDocumentVisualizationWidgetV3"
+          },
+          {
+            "$ref": "#/components/schemas/PublisherDocumentTakeawayWidget"
+          }
+        ],
+        "type": "object"
+      },
       "PublisherDocumentLegendDisplay": {
         "properties": {
           "position": {
@@ -42748,7 +41252,8 @@
               "displayForm",
               "dataSet",
               "measure",
-              "attribute"
+              "attribute",
+              "computedAttribute"
             ],
             "type": "string"
           }
@@ -43034,6 +41539,18 @@
         "type": "object"
       },
       "PublisherDocumentPageTemplateContent": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/PublisherDocumentPageTemplateContentV2"
+          },
+          {
+            "$ref": "#/components/schemas/PublisherDocumentPageTemplateContentV3"
+          }
+        ],
+        "description": "Content of a page template, in the shape its `version` names.",
+        "type": "object"
+      },
+      "PublisherDocumentPageTemplateContentV2": {
         "description": "Content of a page template: one page without `id` and `visible`.",
         "example": {
           "kind": "content",
@@ -43166,6 +41683,97 @@
         ],
         "type": "object"
       },
+      "PublisherDocumentPageTemplateContentV3": {
+        "description": "Content of a page template at version 3: one page without `id` and `visible`.",
+        "properties": {
+          "filters": {
+            "description": "Page filters; stored, not applied.",
+            "items": {
+              "$ref": "#/components/schemas/DashboardFilter"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "description": "Editor hint.",
+            "enum": [
+              "cover",
+              "section",
+              "content"
+            ],
+            "type": "string"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/PublisherDocumentLayoutNodeV3"
+          },
+          "notes": {
+            "description": "Speaker notes in markdown, never drawn.",
+            "type": "string"
+          },
+          "pageSize": {
+            "enum": [
+              "widescreen"
+            ],
+            "type": "string"
+          },
+          "style": {
+            "$ref": "#/components/schemas/PublisherDocumentPageStyle"
+          }
+        },
+        "required": [
+          "layout"
+        ],
+        "type": "object"
+      },
+      "PublisherDocumentPageV3": {
+        "description": "A page of a document.",
+        "properties": {
+          "filters": {
+            "description": "Page filters; stored, not applied.",
+            "items": {
+              "$ref": "#/components/schemas/DashboardFilter"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "Unique within the document. Required in the declarative layout. A REST write can omit it. The server then generates it.",
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Editor hint.",
+            "enum": [
+              "cover",
+              "section",
+              "content"
+            ],
+            "type": "string"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/PublisherDocumentLayoutNodeV3"
+          },
+          "notes": {
+            "description": "Speaker notes in markdown, never drawn.",
+            "type": "string"
+          },
+          "pageSize": {
+            "enum": [
+              "widescreen"
+            ],
+            "type": "string"
+          },
+          "style": {
+            "$ref": "#/components/schemas/PublisherDocumentPageStyle"
+          },
+          "visible": {
+            "description": "`false` keeps the page out of the viewer, exports and page numbering. Default `true`.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "layout"
+        ],
+        "type": "object"
+      },
       "PublisherDocumentPeriod": {
         "description": "The period the document covers, absolute or relative to today.",
         "discriminator": {
@@ -43263,6 +41871,47 @@
         ],
         "type": "object"
       },
+      "PublisherDocumentRowV3": {
+        "description": "Lays its children out left to right.",
+        "properties": {
+          "children": {
+            "description": "Child nodes from left to right, in reading order; an empty list is a spacer.",
+            "items": {
+              "$ref": "#/components/schemas/PublisherDocumentLayoutNodeV3"
+            },
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+            "type": "string"
+          },
+          "locked": {
+            "description": "Locks the container in the document editor; never checked on write.",
+            "type": "boolean"
+          },
+          "proportion": {
+            "description": "Share of the parent's main axis, greater than 0. Default 1.",
+            "exclusiveMinimum": true,
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
+          "style": {
+            "$ref": "#/components/schemas/PublisherDocumentContainerStyle"
+          },
+          "type": {
+            "enum": [
+              "row"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "children",
+          "type"
+        ],
+        "type": "object"
+      },
       "PublisherDocumentSection": {
         "description": "A group of pages, like a dashboard tab.",
         "properties": {
@@ -43277,6 +41926,32 @@
           "pages": {
             "items": {
               "$ref": "#/components/schemas/PublisherDocumentPage"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pages"
+        ],
+        "type": "object"
+      },
+      "PublisherDocumentSectionV3": {
+        "description": "A group of pages, like a dashboard tab.",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "description": "Unique within the document. Required in the declarative layout. A REST write can omit it. The server then generates it.",
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+            "type": "string"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/PublisherDocumentPageV3"
             },
             "type": "array"
           },
@@ -44421,6 +43096,76 @@
           },
           "visualization": {
             "$ref": "#/components/schemas/PublisherDocumentVisualizationRef"
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ],
+        "type": "object"
+      },
+      "PublisherDocumentVisualizationWidgetV3": {
+        "description": "A saved visualization. `visualization` is a `visualizationObject` reference; `dateDataSet` is the date dataset the document period filters, a `dataset` reference.",
+        "properties": {
+          "altText": {
+            "description": "Defaults to the visualization's description.",
+            "type": "string"
+          },
+          "dateDataSet": {
+            "$ref": "#/components/schemas/IdentifierRef"
+          },
+          "display": {
+            "$ref": "#/components/schemas/PublisherDocumentVisualizationDisplay"
+          },
+          "filters": {
+            "description": "Widget filters; stored, not applied.",
+            "items": {
+              "$ref": "#/components/schemas/DashboardFilter"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "Unique within the page.",
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+            "type": "string"
+          },
+          "ignoreDocumentFilters": {
+            "description": "Document filters this widget ignores.",
+            "items": {
+              "$ref": "#/components/schemas/IgnoreDashboardFilter"
+            },
+            "type": "array"
+          },
+          "ignoreDocumentPeriod": {
+            "type": "boolean"
+          },
+          "locked": {
+            "description": "Locks the widget in the document editor; never checked on write.",
+            "type": "boolean"
+          },
+          "placeholder": {
+            "$ref": "#/components/schemas/PublisherDocumentWidgetPlaceholder"
+          },
+          "proportion": {
+            "exclusiveMinimum": true,
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
+          "style": {
+            "$ref": "#/components/schemas/PublisherDocumentVisualizationStyle"
+          },
+          "title": {
+            "$ref": "#/components/schemas/PublisherDocumentWidgetTitle"
+          },
+          "type": {
+            "enum": [
+              "visualization"
+            ],
+            "type": "string"
+          },
+          "visualization": {
+            "$ref": "#/components/schemas/IdentifierRef"
           }
         },
         "required": [
@@ -47611,8 +46356,19 @@
     },
     "/api/v1/actions/organization/localization/statistics": {
       "get": {
-        "description": "Lists the languages that have at least one translation, separately for each kind of translation.",
+        "description": "Lists the languages that have at least one translation, separately for each kind of translation. With includeCoverage=true, it also counts the workspaces that use each metadata language and those not fully translated.",
         "operationId": "organizationLocalizationStatistics",
+        "parameters": [
+          {
+            "description": "(BETA) Adds the number of workspaces that use each metadata language. Also adds how many of them are not fully translated. The count reads every workspace of the organization. In a large organization it takes more than a minute, and the request waits for it. Only a few counts run at once, and more requests get 429. Request it when the user asks for the coverage, not on every page load.",
+            "in": "query",
+            "name": "includeCoverage",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -47623,9 +46379,96 @@
               }
             },
             "description": "OK"
+          },
+          "429": {
+            "description": "Too many translation coverage counts are running in the organization or on the server. Try again later."
+          },
+          "503": {
+            "description": "The translation coverage count or one of its statements took too long."
           }
         },
         "summary": "Languages with translations in the organization.",
+        "tags": [
+          "Localization",
+          "actions"
+        ],
+        "x-gdc-security-info": {
+          "description": "Minimal permission required to use this endpoint.",
+          "permissions": [
+            "MANAGE"
+          ]
+        }
+      }
+    },
+    "/api/v1/actions/organization/localization/statistics/incompleteWorkspaces": {
+      "get": {
+        "description": "(BETA) Lists the workspaces behind the `incomplete` count of one language in the organization statistics, sorted by name. Each request counts again, as heavy as includeCoverage=true.",
+        "operationId": "organizationLocalizationStatisticsIncompleteWorkspaces",
+        "parameters": [
+          {
+            "description": "The metadata language to list the not fully translated workspaces for.",
+            "example": "de-DE",
+            "in": "query",
+            "name": "locale",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filter by workspace name. Note that the filter is case insensitive.",
+            "example": "berg",
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Zero-based page index (0..N)",
+            "example": 0,
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The size of the page to be returned.",
+            "example": 20,
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalizationIssueWorkspaces"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "429": {
+            "description": "Too many translation coverage counts are running in the organization or on the server. Try again later."
+          },
+          "503": {
+            "description": "The translation coverage count or one of its statements took too long."
+          }
+        },
+        "summary": "(BETA) Workspaces not fully translated in a metadata language.",
         "tags": [
           "Localization",
           "actions"
@@ -49722,7 +48565,7 @@
     },
     "/api/v1/actions/workspaces/{workspaceId}/localization/statistics": {
       "get": {
-        "description": "Lists the languages that have at least one translation in the workspace or its parent workspaces. Each kind of translation has its own list. With includeCoverage=true, it also counts the translated metadata texts of the workspace and each parent.",
+        "description": "Lists the languages that have at least one translation in the workspace or its parent workspaces. Each kind of translation has its own list. With includeCoverage=true, it also counts the translated metadata texts of the workspace and each parent. It also counts the workspaces below that use each metadata language.",
         "operationId": "workspaceLocalizationStatistics",
         "parameters": [
           {
@@ -49734,7 +48577,7 @@
             }
           },
           {
-            "description": "(BETA) Adds translation counts for the workspace and each parent, root first.",
+            "description": "(BETA) Adds translation counts for the workspace and each parent, root first. Also counts, per metadata language, the workspaces below that use it and how many of them are not fully translated. The count reads every workspace below. Below a large parent it takes more than a minute, and the request waits for it. When too many counts run or a statement takes too long, the response leaves out the counts of the workspaces below.",
             "in": "query",
             "name": "includeCoverage",
             "required": false,
@@ -49756,6 +48599,95 @@
           }
         },
         "summary": "Languages with translations in the workspace.",
+        "tags": [
+          "Localization",
+          "actions"
+        ],
+        "x-gdc-security-info": {
+          "description": "Minimal permission required to use this endpoint.",
+          "permissions": [
+            "MANAGE"
+          ]
+        }
+      }
+    },
+    "/api/v1/actions/workspaces/{workspaceId}/localization/statistics/incompleteChildWorkspaces": {
+      "get": {
+        "description": "(BETA) Lists the workspaces behind the `incomplete` count of one language in the workspace statistics, sorted by name. Each request counts again, as heavy as includeCoverage=true.",
+        "operationId": "workspaceLocalizationStatisticsIncompleteChildWorkspaces",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The metadata language to list the not fully translated workspaces for.",
+            "example": "de-DE",
+            "in": "query",
+            "name": "locale",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filter by workspace name. Note that the filter is case insensitive.",
+            "example": "berg",
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Zero-based page index (0..N)",
+            "example": 0,
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The size of the page to be returned.",
+            "example": 20,
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalizationIssueWorkspaces"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "429": {
+            "description": "Too many translation coverage counts are running in the organization or on the server. Try again later."
+          },
+          "503": {
+            "description": "The translation coverage count or one of its statements took too long."
+          }
+        },
+        "summary": "(BETA) Workspaces below not fully translated in a metadata language.",
         "tags": [
           "Localization",
           "actions"
@@ -60926,7 +59858,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "notificationChannel,analyticalDashboard,createdBy,modifiedBy,exportDefinitions,recipients,visualizationObjects,analyticalDashboards,metrics,attributes,labels,facts,computedAttributes,automationResults",
+            "example": "notificationChannel,analyticalDashboard,createdBy,modifiedBy,exportDefinitions,recipients,visualizationObjects,analyticalDashboards,metrics,attributes,labels,facts,computedAttributes,parameters,automationResults",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -60945,6 +59877,7 @@
                   "labels",
                   "facts",
                   "computedAttributes",
+                  "parameters",
                   "automationResults",
                   "notificationChannel",
                   "analyticalDashboard",
@@ -61044,7 +59977,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "notificationChannel,analyticalDashboard,createdBy,modifiedBy,exportDefinitions,recipients,visualizationObjects,analyticalDashboards,metrics,attributes,labels,facts,computedAttributes,automationResults",
+            "example": "notificationChannel,analyticalDashboard,createdBy,modifiedBy,exportDefinitions,recipients,visualizationObjects,analyticalDashboards,metrics,attributes,labels,facts,computedAttributes,parameters,automationResults",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -61063,6 +59996,7 @@
                   "labels",
                   "facts",
                   "computedAttributes",
+                  "parameters",
                   "automationResults",
                   "notificationChannel",
                   "analyticalDashboard",
@@ -61294,7 +60228,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "notificationChannel,analyticalDashboard,createdBy,modifiedBy,exportDefinitions,recipients,visualizationObjects,analyticalDashboards,metrics,attributes,labels,facts,computedAttributes,automationResults",
+            "example": "notificationChannel,analyticalDashboard,createdBy,modifiedBy,exportDefinitions,recipients,visualizationObjects,analyticalDashboards,metrics,attributes,labels,facts,computedAttributes,parameters,automationResults",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -61313,6 +60247,7 @@
                   "labels",
                   "facts",
                   "computedAttributes",
+                  "parameters",
                   "automationResults",
                   "notificationChannel",
                   "analyticalDashboard",
@@ -61419,7 +60354,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "notificationChannel,analyticalDashboard,createdBy,modifiedBy,exportDefinitions,recipients,visualizationObjects,analyticalDashboards,metrics,attributes,labels,facts,computedAttributes,automationResults",
+            "example": "notificationChannel,analyticalDashboard,createdBy,modifiedBy,exportDefinitions,recipients,visualizationObjects,analyticalDashboards,metrics,attributes,labels,facts,computedAttributes,parameters,automationResults",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -61438,6 +60373,7 @@
                   "labels",
                   "facts",
                   "computedAttributes",
+                  "parameters",
                   "automationResults",
                   "notificationChannel",
                   "analyticalDashboard",
@@ -61528,7 +60464,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "notificationChannel,analyticalDashboard,createdBy,modifiedBy,exportDefinitions,recipients,visualizationObjects,analyticalDashboards,metrics,attributes,labels,facts,computedAttributes,automationResults",
+            "example": "notificationChannel,analyticalDashboard,createdBy,modifiedBy,exportDefinitions,recipients,visualizationObjects,analyticalDashboards,metrics,attributes,labels,facts,computedAttributes,parameters,automationResults",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -61547,6 +60483,7 @@
                   "labels",
                   "facts",
                   "computedAttributes",
+                  "parameters",
                   "automationResults",
                   "notificationChannel",
                   "analyticalDashboard",
@@ -63936,7 +62873,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -63949,6 +62886,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -64044,7 +62982,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -64057,6 +62995,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -64205,7 +63144,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -64218,6 +63157,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -64320,7 +63260,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -64333,6 +63273,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -64419,7 +63360,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -64432,6 +63373,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -64527,7 +63469,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -64540,6 +63482,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -64635,7 +63578,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -64648,6 +63591,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -64875,7 +63819,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -64888,6 +63832,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -64990,7 +63935,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -65003,6 +63948,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -65089,7 +64035,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -65102,6 +64048,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -66293,7 +65240,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "attributes,datasets,labels,computedAttributes,metrics,facts",
+            "example": "attributes,datasets,labels,computedAttributes,metrics,facts,parameters",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -66307,6 +65254,7 @@
                   "computedAttributes",
                   "metrics",
                   "facts",
+                  "parameters",
                   "ALL"
                 ],
                 "type": "string"
@@ -66400,7 +65348,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "attributes,datasets,labels,computedAttributes,metrics,facts",
+            "example": "attributes,datasets,labels,computedAttributes,metrics,facts,parameters",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -66414,6 +65362,7 @@
                   "computedAttributes",
                   "metrics",
                   "facts",
+                  "parameters",
                   "ALL"
                 ],
                 "type": "string"
@@ -66639,7 +65588,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "attributes,datasets,labels,computedAttributes,metrics,facts",
+            "example": "attributes,datasets,labels,computedAttributes,metrics,facts,parameters",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -66653,6 +65602,7 @@
                   "computedAttributes",
                   "metrics",
                   "facts",
+                  "parameters",
                   "ALL"
                 ],
                 "type": "string"
@@ -66753,7 +65703,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "attributes,datasets,labels,computedAttributes,metrics,facts",
+            "example": "attributes,datasets,labels,computedAttributes,metrics,facts,parameters",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -66767,6 +65717,7 @@
                   "computedAttributes",
                   "metrics",
                   "facts",
+                  "parameters",
                   "ALL"
                 ],
                 "type": "string"
@@ -66851,7 +65802,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "attributes,datasets,labels,computedAttributes,metrics,facts",
+            "example": "attributes,datasets,labels,computedAttributes,metrics,facts,parameters",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -66865,6 +65816,7 @@
                   "computedAttributes",
                   "metrics",
                   "facts",
+                  "parameters",
                   "ALL"
                 ],
                 "type": "string"
@@ -70161,7 +69113,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -70174,6 +69126,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -70269,7 +69222,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -70282,6 +69235,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -70430,7 +69384,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -70443,6 +69397,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -70545,7 +69500,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -70558,6 +69513,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"
@@ -70644,7 +69600,7 @@
           },
           {
             "description": "Array of included collections or individual relationships. Includes are separated by commas (e.g. include=entity1s,entity2s). Collection include represents the inclusion of every relationship between this entity and the given collection. Relationship include represents the inclusion of the particular relationships only. If single parameter \"ALL\" is present, all possible includes are used (include=ALL).\n\n__WARNING:__ Individual include types (collection, relationship or ALL) cannot be combined together.",
-            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics",
+            "example": "createdBy,modifiedBy,visualizationObjects,labels,datasets,metrics,computedAttributes",
             "explode": false,
             "in": "query",
             "name": "include",
@@ -70657,6 +69613,7 @@
                   "labels",
                   "datasets",
                   "metrics",
+                  "computedAttributes",
                   "createdBy",
                   "modifiedBy",
                   "ALL"

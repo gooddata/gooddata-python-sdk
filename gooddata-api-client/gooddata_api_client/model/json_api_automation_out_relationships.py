@@ -36,6 +36,7 @@ def lazy_import():
     from gooddata_api_client.model.json_api_analytical_dashboard_out_relationships_computed_attributes import JsonApiAnalyticalDashboardOutRelationshipsComputedAttributes
     from gooddata_api_client.model.json_api_analytical_dashboard_out_relationships_labels import JsonApiAnalyticalDashboardOutRelationshipsLabels
     from gooddata_api_client.model.json_api_analytical_dashboard_out_relationships_metrics import JsonApiAnalyticalDashboardOutRelationshipsMetrics
+    from gooddata_api_client.model.json_api_analytical_dashboard_out_relationships_parameters import JsonApiAnalyticalDashboardOutRelationshipsParameters
     from gooddata_api_client.model.json_api_analytical_dashboard_out_relationships_visualization_objects import JsonApiAnalyticalDashboardOutRelationshipsVisualizationObjects
     from gooddata_api_client.model.json_api_attribute_hierarchy_out_relationships_attributes import JsonApiAttributeHierarchyOutRelationshipsAttributes
     from gooddata_api_client.model.json_api_automation_in_relationships_analytical_dashboard import JsonApiAutomationInRelationshipsAnalyticalDashboard
@@ -49,6 +50,7 @@ def lazy_import():
     globals()['JsonApiAnalyticalDashboardOutRelationshipsComputedAttributes'] = JsonApiAnalyticalDashboardOutRelationshipsComputedAttributes
     globals()['JsonApiAnalyticalDashboardOutRelationshipsLabels'] = JsonApiAnalyticalDashboardOutRelationshipsLabels
     globals()['JsonApiAnalyticalDashboardOutRelationshipsMetrics'] = JsonApiAnalyticalDashboardOutRelationshipsMetrics
+    globals()['JsonApiAnalyticalDashboardOutRelationshipsParameters'] = JsonApiAnalyticalDashboardOutRelationshipsParameters
     globals()['JsonApiAnalyticalDashboardOutRelationshipsVisualizationObjects'] = JsonApiAnalyticalDashboardOutRelationshipsVisualizationObjects
     globals()['JsonApiAttributeHierarchyOutRelationshipsAttributes'] = JsonApiAttributeHierarchyOutRelationshipsAttributes
     globals()['JsonApiAutomationInRelationshipsAnalyticalDashboard'] = JsonApiAutomationInRelationshipsAnalyticalDashboard
@@ -124,6 +126,7 @@ class JsonApiAutomationOutRelationships(ModelNormal):
             'metrics': (JsonApiAnalyticalDashboardOutRelationshipsMetrics,),  # noqa: E501
             'modified_by': (JsonApiAgentOutRelationshipsCreatedBy,),  # noqa: E501
             'notification_channel': (JsonApiAutomationInRelationshipsNotificationChannel,),  # noqa: E501
+            'parameters': (JsonApiAnalyticalDashboardOutRelationshipsParameters,),  # noqa: E501
             'recipients': (JsonApiAutomationInRelationshipsRecipients,),  # noqa: E501
             'visualization_objects': (JsonApiAnalyticalDashboardOutRelationshipsVisualizationObjects,),  # noqa: E501
         }
@@ -146,6 +149,7 @@ class JsonApiAutomationOutRelationships(ModelNormal):
         'metrics': 'metrics',  # noqa: E501
         'modified_by': 'modifiedBy',  # noqa: E501
         'notification_channel': 'notificationChannel',  # noqa: E501
+        'parameters': 'parameters',  # noqa: E501
         'recipients': 'recipients',  # noqa: E501
         'visualization_objects': 'visualizationObjects',  # noqa: E501
     }
@@ -203,6 +207,7 @@ class JsonApiAutomationOutRelationships(ModelNormal):
             metrics (JsonApiAnalyticalDashboardOutRelationshipsMetrics): [optional]  # noqa: E501
             modified_by (JsonApiAgentOutRelationshipsCreatedBy): [optional]  # noqa: E501
             notification_channel (JsonApiAutomationInRelationshipsNotificationChannel): [optional]  # noqa: E501
+            parameters (JsonApiAnalyticalDashboardOutRelationshipsParameters): [optional]  # noqa: E501
             recipients (JsonApiAutomationInRelationshipsRecipients): [optional]  # noqa: E501
             visualization_objects (JsonApiAnalyticalDashboardOutRelationshipsVisualizationObjects): [optional]  # noqa: E501
         """
@@ -302,6 +307,7 @@ class JsonApiAutomationOutRelationships(ModelNormal):
             metrics (JsonApiAnalyticalDashboardOutRelationshipsMetrics): [optional]  # noqa: E501
             modified_by (JsonApiAgentOutRelationshipsCreatedBy): [optional]  # noqa: E501
             notification_channel (JsonApiAutomationInRelationshipsNotificationChannel): [optional]  # noqa: E501
+            parameters (JsonApiAnalyticalDashboardOutRelationshipsParameters): [optional]  # noqa: E501
             recipients (JsonApiAutomationInRelationshipsRecipients): [optional]  # noqa: E501
             visualization_objects (JsonApiAnalyticalDashboardOutRelationshipsVisualizationObjects): [optional]  # noqa: E501
         """

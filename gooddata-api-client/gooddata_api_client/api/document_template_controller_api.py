@@ -84,6 +84,7 @@ class DocumentTemplateControllerApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -241,6 +242,7 @@ class DocumentTemplateControllerApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -356,6 +358,7 @@ class DocumentTemplateControllerApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -452,6 +455,7 @@ class DocumentTemplateControllerApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"
@@ -539,6 +543,7 @@ class DocumentTemplateControllerApi(object):
                         "LABELS": "labels",
                         "DATASETS": "datasets",
                         "METRICS": "metrics",
+                        "COMPUTEDATTRIBUTES": "computedAttributes",
                         "CREATEDBY": "createdBy",
                         "MODIFIEDBY": "modifiedBy",
                         "ALL": "ALL"

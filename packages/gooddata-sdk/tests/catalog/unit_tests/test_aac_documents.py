@@ -51,6 +51,38 @@ _METRIC = {"id": "m1", "title": "Metric 1", "content": {"format": "#,##0", "maql
 _LAYOUT_KEYS = ("documents", "documentTemplates", "pageTemplates")
 
 
+def _document_with_refs(version: str, display_form: dict[str, Any], visualization: dict[str, Any]) -> dict[str, Any]:
+    widget = {"type": "visualization", "id": "w1", "visualization": visualization}
+    attribute_filter = {
+        "displayForm": display_form,
+        "negativeSelection": True,
+        "attributeElements": {"uris": []},
+        "localIdentifier": "document_filter_brand_name",
+        "title": "Brand",
+    }
+    return {
+        **_DOCUMENT,
+        "version": version,
+        "content": {
+            "locale": "en-US",
+            "filters": [{"attributeFilter": attribute_filter}],
+            "pages": [{"id": "p1", "kind": "content", "layout": {"type": "row", "children": [widget]}}],
+        },
+    }
+
+
+_DOCUMENT_REFS_V2 = _document_with_refs(
+    "2",
+    {"identifier": "brand.name", "type": "displayForm"},
+    {"identifier": "revenue_by_month", "type": "insight"},
+)
+_DOCUMENT_REFS_V3 = _document_with_refs(
+    "3",
+    {"identifier": {"id": "brand.name", "type": "label"}},
+    {"identifier": {"id": "revenue_by_month", "type": "visualizationObject"}},
+)
+
+
 def _model(analytics: dict[str, Any]) -> CatalogDeclarativeWorkspaceModel:
     return CatalogDeclarativeWorkspaceModel.from_dict({"analytics": analytics})
 
@@ -91,6 +123,40 @@ def test_objects_round_trip_through_aac(tmp_path: Path) -> None:
         "documents": [document_without_author],
         "documentTemplates": [_DOCUMENT_TEMPLATE],
         "pageTemplates": [_PAGE_TEMPLATE],
+    }
+
+
+@pytest.mark.parametrize("document", [_DOCUMENT_REFS_V2, _DOCUMENT_REFS_V3], ids=["version_2", "version_3"])
+def test_document_with_refs_survives_the_declarative_model(document: dict[str, Any]) -> None:
+    template = {**_DOCUMENT_TEMPLATE, "version": document["version"], "content": document["content"]}
+    widget = document["content"]["pages"][0]["layout"]["children"][0]
+    page_template = {
+        **_PAGE_TEMPLATE,
+        "version": document["version"],
+        "content": {"layout": widget, "notes": "2026-01-01 10:00", "pageSize": "widescreen"},
+    }
+    model = _model({"documents": [document], "documentTemplates": [template], "pageTemplates": [page_template]})
+
+    analytics = model.to_api().to_dict(camel_case=True)["analytics"]
+
+    assert analytics["documents"][0]["content"] == document["content"]
+    assert analytics["documentTemplates"][0]["content"] == document["content"]
+    assert analytics["pageTemplates"][0]["content"] == page_template["content"]
+
+
+def test_version_3_document_converts_to_yaml_and_back(tmp_path: Path) -> None:
+    store_aac_workspace_to_disk(_model({"documents": [_DOCUMENT_REFS_V3]}), tmp_path / "v3")
+    store_aac_workspace_to_disk(_model({"documents": [_DOCUMENT_REFS_V2]}), tmp_path / "v2")
+
+    documents = _reloaded_analytics(tmp_path / "v3")["documents"]
+
+    v3_file = (tmp_path / "v3" / "documents" / "doc_1.yaml").read_text(encoding="utf-8")
+    assert v3_file == (tmp_path / "v2" / "documents" / "doc_1.yaml").read_text(encoding="utf-8")
+    assert documents == _reloaded_analytics(tmp_path / "v2")["documents"]
+    assert documents[0]["version"] == "2"
+    assert documents[0]["content"]["filters"][0]["attributeFilter"]["displayForm"] == {
+        "identifier": "brand.name",
+        "type": "displayForm",
     }
 
 
