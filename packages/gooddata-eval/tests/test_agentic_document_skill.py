@@ -1194,18 +1194,19 @@ def test_a_rework_of_the_open_document_reaches_the_chat(monkeypatch: pytest.Monk
     assert client.sent == ["Rename it"]
 
 
-def test_an_edit_of_the_open_document_routed_to_the_editor_activates_the_document_skill(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(("skill", "activated"), [("document_editor", True), ("document_builder", False)])
+def test_an_edit_of_the_open_document_activates_the_document_skill_only_through_the_editor(
+    monkeypatch: pytest.MonkeyPatch, skill: str, activated: bool
 ) -> None:
     turn = _chat_result(
-        tool_calls=[_set_skills("document_editor"), _tool_call("draft_document", _draft_result())],
+        tool_calls=[_set_skills(skill), _tool_call("draft_document", _draft_result())],
         parts=[_rework_part()],
     )
     _install_client(monkeypatch, _ScriptedChatClient([turn]))
     user_context = {"view": {"document": {"id": _OPEN_DOCUMENT, "title": "Q3 review"}}}
     expected = {"rework": {"base_document_id": _OPEN_DOCUMENT}}
     summary = run_agentic_document_skill("https://h", "tok", "ws", "Rename it", expected, user_context=user_context)
-    assert summary.run_results[0].evaluation.strict_checks["document_skill_activated"] is True
+    assert summary.run_results[0].evaluation.strict_checks["document_skill_activated"] is activated
 
 
 def test_the_document_format_reaches_the_chat_client(monkeypatch: pytest.MonkeyPatch) -> None:
