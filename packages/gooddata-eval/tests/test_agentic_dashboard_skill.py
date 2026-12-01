@@ -1838,8 +1838,14 @@ class TestDateFilters:
         ("entry", "match"),
         [
             ("last month", r"date_filters\['main_date'\] must be an object or null"),
-            ({"granularity": "YEAR", "date": ""}, r"date_filters\['main_date'\] date must name a date dataset.*got ''"),
-            ({"granularity": "YEAR", "date": 5}, r"date_filters\['main_date'\] date must name a date dataset.*got 5"),
+            (
+                {"granularity": "YEAR", "from": -1, "to": -1, "date": ""},
+                r"date_filters\['main_date'\] date must name a date dataset.*got ''",
+            ),
+            (
+                {"granularity": "YEAR", "from": -1, "to": -1, "date": 5},
+                r"date_filters\['main_date'\] date must name a date dataset.*got 5",
+            ),
             ({"granularity": "YEAR", "dataset": "order_date"}, r"date_filters\['main_date'\] states \['dataset'\]"),
             ({}, r"date_filters\['main_date'\] is empty; use null for all time"),
         ],
@@ -3505,3 +3511,472 @@ class TestRefusalCases:
         assert summary.best.evaluation.strict_pass
         # Turns were left: the harness chose not to reply, so the budget did not end it.
         assert summary.best.exit_reason is LoopExit.STOPPED_EARLY
+
+
+class TestDateEmptyValues:
+    """``empty_values`` on a date filter: what it does with rows that have no date.
+
+    gen-ai writes the key only when it differs from the default -- ``include`` for all time,
+    ``exclude`` for a range -- so the check compares effective values, and only when the case
+    states one.
+    """
+
+    _INCLUDE_ON_TAB2 = [
+        {"op": "test", "path": "/tabs/1/filters/tab2_date", "value": _TAB2_DATE},
+        {"op": "replace", "path": "/tabs/1/filters/tab2_date", "value": {**_TAB2_DATE, "empty_values": "include"}},
+    ]
+
+    def test_a_stated_empty_values_that_the_dashboard_holds_passes(self) -> None:
+        expected = {
+            **_TABBED_EDIT,
+            "date_range": {"granularity": "YEAR", "from": 0, "to": 0, "empty_values": "include"},
+        }
+        ev = _score_tabbed_edit(expected, self._INCLUDE_ON_TAB2)
+        assert ev.date_range_correct, ev.failures
+
+    def test_a_stated_empty_values_the_dashboard_lacks_fails(self) -> None:
+        expected = {
+            **_TABBED_EDIT,
+            "date_range": {"granularity": "YEAR", "from": 0, "to": 0, "empty_values": "include"},
+        }
+        ev = _score_tabbed_edit(expected, _RESIZE_AMOUNT)
+        assert not ev.date_range_correct
+        assert any("date empty_values expected 'include', got 'exclude'" in f for f in ev.failures)
+
+    def test_a_range_without_the_key_reads_as_exclude(self) -> None:
+        expected = {
+            **_TABBED_EDIT,
+            "date_range": {"granularity": "YEAR", "from": 0, "to": 0, "empty_values": "exclude"},
+        }
+        assert _score_tabbed_edit(expected, _RESIZE_AMOUNT).date_range_correct
+
+    def test_a_case_that_does_not_state_empty_values_ignores_it(self) -> None:
+        expected = {**_TABBED_EDIT, "date_range": {"granularity": "YEAR", "from": 0, "to": 0}}
+        assert _score_tabbed_edit(expected, self._INCLUDE_ON_TAB2).date_range_correct
+
+    @pytest.mark.parametrize(("empty_values", "passes"), [("include", True), ("exclude", False)])
+    def test_all_time_without_the_key_reads_as_include(self, empty_values: str, passes: bool) -> None:
+        expected = {
+            **_DC03_EXPECTED,
+            "visualizations": [],
+            "min_new_visualizations": 0,
+            "date_range": {"empty_values": empty_values},
+        }
+        part = _dashboard_part([], date_filter=_ALL_TIME_FILTER, visualizations=[])
+        ev = evaluate_dashboard_response(_draft_result(), part, expected, skill_activated=True)
+        assert ev.date_range_correct is passes
+
+    def test_date_filters_compare_a_stated_empty_values(self) -> None:
+        expected = {**_TABBED_EDIT, "date_filters": {"tab2_date": {**_TAB2_DATE, "empty_values": "include"}}}
+        expected["date_filters"]["tab2_date"].pop("type")
+        assert _score_tabbed_edit(expected, self._INCLUDE_ON_TAB2).strict_checks["dashboard_date_filters_correct"]
+        ev = _score_tabbed_edit(expected, _RESIZE_AMOUNT)
+        assert ev.strict_checks["dashboard_date_filters_correct"] is False
+        assert any("'tab2_date': date empty_values expected 'include', got 'exclude'" in f for f in ev.failures)
+
+    def test_filter_bar_compares_a_stated_empty_values(self) -> None:
+        bar = [
+            {
+                "tab": "tab_products",
+                "filters": {"tab2_date": {**_TAB2_DATE, "empty_values": "include"}, "category_filter": _CATEGORY_ALL},
+            }
+        ]
+        expected = {**_TABBED_EDIT, "filter_bar": bar}
+        assert _score_tabbed_edit(expected, self._INCLUDE_ON_TAB2).filter_bar_correct
+        ev = _score_tabbed_edit(expected, _RESIZE_AMOUNT)
+        assert not ev.filter_bar_correct
+        assert any("empty_values expected 'include', got 'exclude'" in f for f in ev.failures)
+
+    @pytest.mark.parametrize(
+        ("date_filter", "passes"),
+        [
+            ({"type": "date_filter", "granularity": "DAY", "empty_values": "exclude"}, True),
+            ({"type": "date_filter", "empty_values": "exclude"}, True),
+            ({"type": "date_filter", "granularity": "DAY"}, False),
+            ({"type": "date_filter", "granularity": "DAY", "from": -1, "to": -1, "empty_values": "exclude"}, False),
+        ],
+    )
+    def test_empty_values_alone_means_all_time_on_any_granularity(self, date_filter: dict, passes: bool) -> None:
+        expected = {
+            **_DC03_EXPECTED,
+            "visualizations": [],
+            "min_new_visualizations": 0,
+            "date_range": {"empty_values": "exclude"},
+        }
+        part = _dashboard_part([], date_filter=date_filter, visualizations=[])
+        ev = evaluate_dashboard_response(_draft_result(), part, expected, skill_activated=True)
+        assert ev.date_range_correct is passes, ev.failures
+
+    @pytest.mark.parametrize(
+        ("extra", "match"),
+        [
+            ({"date_range": {"granularity": "YEAR", "from": 0, "to": 0, "empty_values": "none"}}, "must be one of"),
+            ({"date_range": {"granularity": "YEAR", "from": 0, "to": 0, "empty_values": "only"}}, "cannot sit beside"),
+            ({"date_filters": {"tab2_date": {"empty_values": True}}}, "must be one of"),
+            (
+                {"filter_bar": [{"tab": "tab_products", "filters": {"d": {**_TAB2_DATE, "empty_values": "only"}}}]},
+                "cannot sit beside",
+            ),
+        ],
+    )
+    def test_an_unusable_empty_values_is_rejected_up_front(self, extra: dict, match: str) -> None:
+        with pytest.raises(ValueError, match=match):
+            _validate_expectation({**_TABBED_EDIT, **extra})
+
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            {"date_range": {"granularity": "DAY", "empty_values": "exclude"}},
+            {"date_filters": {"main_date": {"granularity": "DAY", "from": None, "to": None}}},
+            {"filter_bar": [{"tab": "tab_products", "filters": {"d": {"type": "date_filter", "granularity": "DAY"}}}]},
+        ],
+    )
+    def test_an_all_time_case_cannot_state_a_granularity(self, extra: dict) -> None:
+        """gen-ai treats an all-time filter as one filter at any granularity, so the check never compares it."""
+        with pytest.raises(ValueError, match="granularity on all time"):
+            _validate_expectation({**_TABBED_EDIT, **extra})
+
+    @pytest.mark.parametrize(
+        ("date_filter", "passes"),
+        [
+            ({"type": "date_filter", "granularity": "MONTH", "from": None, "to": None}, True),
+            (
+                {"type": "date_filter", "granularity": "MONTH", "from": None, "to": None, "empty_values": "exclude"},
+                False,
+            ),
+            ({"type": "date_filter", "granularity": "MONTH", "from": -1, "to": None}, False),
+        ],
+    )
+    def test_a_null_bound_reads_as_all_time(self, date_filter: dict, passes: bool) -> None:
+        """gen-ai reads a null bound as an absent one, so ``from: null, to: null`` is all time with include."""
+        expected = {
+            **_DC03_EXPECTED,
+            "visualizations": [],
+            "min_new_visualizations": 0,
+            "date_range": {"empty_values": "include"},
+        }
+        part = _dashboard_part([], date_filter=date_filter, visualizations=[])
+        ev = evaluate_dashboard_response(_draft_result(), part, expected, skill_activated=True)
+        assert ev.date_range_correct is passes, ev.failures
+
+    def test_only_beside_null_bounds_is_all_time(self) -> None:
+        _validate_expectation(
+            {**_TABBED_EDIT, "date_filters": {"main_date": {"from": None, "to": None, "empty_values": "only"}}}
+        )
+
+    def test_an_empty_date_range_is_rejected_up_front(self) -> None:
+        with pytest.raises(ValueError, match="date_range is empty"):
+            _validate_expectation({**_TABBED_EDIT, "date_range": {}})
+
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            {"date_range": {"granularity": "YEAR", "from": 0, "to": 0, "empty_value": "include"}},
+            {"filter_bar": [{"tab": "tab_products", "filters": {"d": {**_TAB2_DATE, "emptyValues": "include"}}}]},
+            {"filter_bar": [{"tab": "tab_products", "filters": {"d": {**_TAB2_DATE, "title": "Date"}}}]},
+            {"tab_filters": {"tab_products": {"d": {**_TAB2_DATE, "mode": "readonly"}}}},
+        ],
+    )
+    def test_a_date_key_no_check_reads_is_rejected_up_front(self, extra: dict) -> None:
+        """A misspelt ``empty_values``, or a ``title``/``mode`` left uncompared, would pass silently."""
+        with pytest.raises(ValueError, match="which is not one of"):
+            _validate_expectation({**_TABBED_EDIT, **extra})
+
+    def test_date_filters_accept_empty_values_alone(self) -> None:
+        _validate_expectation({**_TABBED_EDIT, "date_filters": {"main_date": {"empty_values": "only"}}})
+
+    @pytest.mark.parametrize(
+        ("date_range", "text"),
+        [
+            ({"empty_values": "exclude"}, "all time, excluding rows with no date"),
+            ({"from": 0, "to": 0}, "this day"),
+            ({"empty_values": "only"}, "all time, only rows with no date"),
+            (
+                {"granularity": "YEAR", "from": 0, "to": 0, "empty_values": "include"},
+                "this year, including rows with no date",
+            ),
+            ({"granularity": "MONTH", "from": -1, "to": -1}, "last month"),
+        ],
+    )
+    def test_the_simulated_user_says_how_to_treat_empty_dates(self, date_range: dict, text: str) -> None:
+        assert _date_range_text(date_range) == text
+        assert f"Date range: {text}. " in build_simulated_reply({**_DC03_EXPECTED, "date_range": date_range})
+
+
+_TOP_N = {"id": "top_n", "type": "NUMBER", "value": 10, "title": "Top N"}
+_REGION = {"id": "region", "type": "STRING", "value": "EMEA"}
+
+
+def _flat_base_with_parameters(parameters: list[object]) -> dict:
+    base = _edit_base_part()
+    base["dashboard"]["parameters"] = parameters
+    return base
+
+
+def _tabbed_base_with_parameters(parameters: list[dict]) -> dict:
+    base = _tabbed_base_part()
+    base["dashboard"]["tabs"][0]["parameters"] = parameters
+    return base
+
+
+def _split_flat_into_tabs(base: dict, first_tab_parameters: list[dict], new_tab: dict) -> list[dict]:
+    """A flat dashboard split into tabs the way gen-ai does it: the root content moves to a first tab.
+
+    gen-ai names that tab after the active tab the client relays, ``defaultTabId`` when it relays
+    none -- these tests relay none.
+    """
+    dashboard = base["dashboard"]
+    first = {
+        "id": "defaultTabId",
+        "title": "",
+        "sections": dashboard["sections"],
+        "filters": dashboard["filters"],
+        "parameters": first_tab_parameters,
+    }
+    return [
+        {"op": "remove", "path": "/sections"},
+        {"op": "remove", "path": "/filters"},
+        {"op": "remove", "path": "/parameters"},
+        {"op": "add", "path": "/tabs", "value": [first, new_tab]},
+    ]
+
+
+_MARKETING_TAB = {"id": "tab_marketing", "title": "Marketing", "sections": []}
+_RENAME_ORDER_STATUS = [{"op": "replace", "path": "/sections/0/widgets/0/title", "value": "Order funnel"}]
+
+
+class TestParameters:
+    """``parameters``: the dashboard keeps exactly the expected parameters, each on its tab."""
+
+    def _score(self, base: dict, operations: list[dict], parameters: list[dict]) -> DashboardEvaluation:
+        expected = {**_DE01_EXPECTED, "parameters": parameters}
+        patch = _patch_part(operations, visualizations=[_ORDER_STATUS])
+        return evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=patch)
+
+    def test_a_flat_dashboard_that_keeps_its_parameter_passes(self) -> None:
+        ev = self._score(_flat_base_with_parameters([_TOP_N]), _RENAME_ORDER_STATUS, [{"parameters": [_TOP_N]}])
+        assert ev.strict_checks["dashboard_parameters_correct"] is True, ev.failures
+
+    def test_a_dropped_parameter_fails(self) -> None:
+        dropped = [*_RENAME_ORDER_STATUS, {"op": "remove", "path": "/parameters"}]
+        ev = self._score(_flat_base_with_parameters([_TOP_N]), dropped, [{"parameters": [_TOP_N]}])
+        assert ev.strict_checks["dashboard_parameters_correct"] is False
+        assert "the dashboard lost parameter 'top_n'" in ev.failures
+
+    def test_a_changed_value_fails_on_the_key_the_case_states(self) -> None:
+        changed = [*_RENAME_ORDER_STATUS, {"op": "replace", "path": "/parameters/0/value", "value": 5}]
+        ev = self._score(_flat_base_with_parameters([_TOP_N]), changed, [{"parameters": [_TOP_N]}])
+        assert "the dashboard parameter 'top_n': value expected 10, got 5" in ev.failures
+
+    @pytest.mark.parametrize(
+        ("operation", "want", "failure"),
+        [
+            (
+                {"op": "replace", "path": "/parameters/0/type", "value": "STRING"},
+                _TOP_N,
+                "type expected 'NUMBER', got 'STRING'",
+            ),
+            (
+                {"op": "replace", "path": "/parameters/0/title", "value": "Top"},
+                _TOP_N,
+                "title expected 'Top N', got 'Top'",
+            ),
+            (
+                {"op": "add", "path": "/parameters/0/mode", "value": "hidden"},
+                {"id": "top_n", "mode": "readonly"},
+                "mode expected 'readonly', got 'hidden'",
+            ),
+        ],
+    )
+    def test_each_stated_key_is_compared(self, operation: dict, want: dict, failure: str) -> None:
+        ev = self._score(
+            _flat_base_with_parameters([_TOP_N]), [*_RENAME_ORDER_STATUS, operation], [{"parameters": [want]}]
+        )
+        assert f"the dashboard parameter 'top_n': {failure}" in ev.failures
+
+    def test_an_absent_mode_reads_as_active(self) -> None:
+        """AAC leaves an active parameter's mode out, so a case stating ``active`` matches the absent key."""
+        base = _flat_base_with_parameters([_TOP_N])
+        active = [{"parameters": [{"id": "top_n", "mode": "active"}]}]
+        assert self._score(base, _RENAME_ORDER_STATUS, active).parameters_correct
+        readonly = [{"parameters": [{"id": "top_n", "mode": "readonly"}]}]
+        ev = self._score(base, _RENAME_ORDER_STATUS, readonly)
+        assert "the dashboard parameter 'top_n': mode expected 'readonly', got 'active'" in ev.failures
+
+    def test_a_bool_value_does_not_match_a_number(self) -> None:
+        """Python reads ``True == 1``; a parameter whose value turned into ``true`` is still a changed value."""
+        base = _flat_base_with_parameters([{**_TOP_N, "value": True}])
+        ev = self._score(base, _RENAME_ORDER_STATUS, [{"parameters": [{"id": "top_n", "value": 1}]}])
+        assert "the dashboard parameter 'top_n': value expected 1, got True" in ev.failures
+
+    def test_an_unreadable_parameter_fails_instead_of_crashing(self) -> None:
+        base = _flat_base_with_parameters(["top_n", {"id": []}, _TOP_N])
+        ev = self._score(base, _RENAME_ORDER_STATUS, [{"parameters": [_TOP_N]}])
+        assert "the dashboard carries a parameter that is not an object: 'top_n'" in ev.failures
+        assert "the dashboard carries a parameter without a string id: {'id': []}" in ev.failures
+        assert ev.parameters_correct is False
+
+    def test_keys_the_case_does_not_state_are_not_compared(self) -> None:
+        changed = [*_RENAME_ORDER_STATUS, {"op": "replace", "path": "/parameters/0/title", "value": "Top"}]
+        ev = self._score(_flat_base_with_parameters([_TOP_N]), changed, [{"parameters": [{"id": "top_n"}]}])
+        assert ev.parameters_correct, ev.failures
+
+    def test_a_null_value_asserts_the_parameter_has_none(self) -> None:
+        no_value = {k: v for k, v in _TOP_N.items() if k != "value"}
+        expected = [{"parameters": [{"id": "top_n", "value": None}]}]
+        assert self._score(_flat_base_with_parameters([no_value]), _RENAME_ORDER_STATUS, expected).parameters_correct
+        assert not self._score(_flat_base_with_parameters([_TOP_N]), _RENAME_ORDER_STATUS, expected).parameters_correct
+
+    def test_an_unexpected_or_duplicated_parameter_fails(self) -> None:
+        ev = self._score(
+            _flat_base_with_parameters([_TOP_N, _REGION, _TOP_N]), _RENAME_ORDER_STATUS, [{"parameters": [_TOP_N]}]
+        )
+        assert "the dashboard carries parameter 'top_n' more than once" in ev.failures
+        assert "the dashboard carries unexpected parameter 'region'" in ev.failures
+
+    def test_an_empty_list_asserts_no_parameters(self) -> None:
+        assert self._score(_edit_base_part(), _RENAME_ORDER_STATUS, [{"parameters": []}]).parameters_correct
+        ev = self._score(_flat_base_with_parameters([_TOP_N]), _RENAME_ORDER_STATUS, [{"parameters": []}])
+        assert not ev.parameters_correct
+
+    def test_a_split_that_moves_the_parameter_to_the_first_tab_passes(self) -> None:
+        base = _flat_base_with_parameters([_TOP_N])
+        operations = _split_flat_into_tabs(base, [_TOP_N], _MARKETING_TAB)
+        ev = self._score(base, operations, [{"tab": "defaultTabId", "parameters": [_TOP_N]}])
+        assert ev.parameters_correct, ev.failures
+
+    def test_a_split_that_loses_the_parameter_fails(self) -> None:
+        base = _flat_base_with_parameters([_TOP_N])
+        operations = _split_flat_into_tabs(base, [], _MARKETING_TAB)
+        ev = self._score(base, operations, [{"tab": "defaultTabId", "parameters": [_TOP_N]}])
+        assert "tab 'defaultTabId' lost parameter 'top_n'" in ev.failures
+
+    def test_a_tab_the_case_does_not_name_must_hold_no_parameters(self) -> None:
+        """The new tab's id is minted at run time, so the case cannot name it; a copy there still fails."""
+        base = _flat_base_with_parameters([_TOP_N])
+        operations = _split_flat_into_tabs(base, [_TOP_N], {**_MARKETING_TAB, "parameters": [_TOP_N]})
+        ev = self._score(base, operations, [{"tab": "defaultTabId", "parameters": [_TOP_N]}])
+        assert "tab 'tab_marketing' carries unexpected parameter 'top_n'" in ev.failures
+
+    def test_root_parameters_left_beside_tabs_fail(self) -> None:
+        base = _flat_base_with_parameters([_TOP_N])
+        operations = [op for op in _split_flat_into_tabs(base, [_TOP_N], _MARKETING_TAB) if op["path"] != "/parameters"]
+        ev = self._score(base, operations, [{"tab": "defaultTabId", "parameters": [_TOP_N]}])
+        assert "the dashboard carries root parameters beside its tabs" in ev.failures
+
+    def test_a_tabbed_dashboard_is_read_per_tab(self) -> None:
+        base = _tabbed_base_with_parameters([_TOP_N])
+        expected = {**_TABBED_EDIT, "parameters": [{"tab": "tab_customers", "parameters": [_TOP_N]}]}
+        patch = _patch_part(_RESIZE_AMOUNT, dashboard_id=_OVERVIEW_DASHBOARD)
+        ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=patch)
+        assert ev.parameters_correct, ev.failures
+
+    def test_a_tabbed_dashboard_needs_the_case_to_name_the_tab(self) -> None:
+        base = _tabbed_base_with_parameters([_TOP_N])
+        expected = {**_TABBED_EDIT, "parameters": [{"parameters": [_TOP_N]}]}
+        patch = _patch_part(_RESIZE_AMOUNT, dashboard_id=_OVERVIEW_DASHBOARD)
+        ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=patch)
+        assert "the dashboard has 2 tabs, so the expectation must name one" in ev.failures
+
+    def test_a_case_without_parameters_does_not_publish_the_check(self) -> None:
+        ev = self._score(
+            _flat_base_with_parameters([_TOP_N]), [{"op": "remove", "path": "/parameters"}], [{"parameters": [_TOP_N]}]
+        )
+        assert ev.strict_checks["dashboard_parameters_correct"] is False
+        plain = evaluate_dashboard_response(
+            _patch_result(),
+            _flat_base_with_parameters([_TOP_N]),
+            _DE01_EXPECTED,
+            True,
+            patch_part=_patch_part([{"op": "remove", "path": "/parameters"}], visualizations=[_ORDER_STATUS]),
+        )
+        assert "dashboard_parameters_correct" not in plain.strict_checks
+
+    @pytest.mark.parametrize(
+        ("parameters", "match"),
+        [
+            ([], "non-empty list"),
+            ([{"tab": "a"}], "needs parameters as a list"),
+            ([{"parameters": [{"type": "NUMBER"}]}], "must be an object with an id"),
+            ([{"parameters": [{"id": "top_n", "default": 1}]}], r"states \['default'\]"),
+            ([{"parameters": [{"id": "top_n", "type": "DATE"}]}], "type must be one of"),
+            ([{"parameters": [{"id": "top_n", "mode": "Active"}]}], "mode must be one of"),
+            ([{"parameters": [{"id": "top_n", "title": 10}]}], "title must be a string"),
+            ([{"parameters": [{"id": "top_n", "type": "NUMBER", "value": "10"}]}], "does not fit type NUMBER"),
+            ([{"parameters": [{"id": "region", "type": "STRING", "value": 5}]}], "does not fit type STRING"),
+            ([{"parameters": [{"id": "top_n", "value": True}]}], "does not fit type"),
+            ([{"parameters": [{"id": "top_n"}, {"id": "top_n"}]}], "more than once"),
+            ([{"parameters": []}, {"tab": "a", "parameters": []}], "without tab must be the only entry"),
+        ],
+    )
+    def test_an_unusable_parameters_expectation_is_rejected_up_front(self, parameters: list[dict], match: str) -> None:
+        with pytest.raises(ValueError, match=match):
+            _validate_expectation({**_DE01_EXPECTED, "parameters": parameters})
+
+
+class TestDayGranularity:
+    """A date filter without ``granularity`` is a day filter, so the key written out as DAY is the same filter."""
+
+    _LAST_30_DAYS = {"type": "date_filter", "from": -29, "to": 0}
+
+    @pytest.mark.parametrize(
+        ("expected_range", "date_filter", "passes"),
+        [
+            ({"from": -29, "to": 0}, {"type": "date_filter", "granularity": "DAY", "from": -29, "to": 0}, True),
+            ({"granularity": "DAY", "from": -29, "to": 0}, {"type": "date_filter", "from": -29, "to": 0}, True),
+            ({"from": -29, "to": 0}, {"type": "date_filter", "from": -29, "to": 0}, True),
+            ({"from": -29, "to": 0}, {"type": "date_filter", "granularity": "MONTH", "from": -29, "to": 0}, False),
+            ({"granularity": "WEEK", "from": -29, "to": 0}, {"type": "date_filter", "from": -29, "to": 0}, False),
+        ],
+    )
+    def test_date_range_reads_an_absent_granularity_as_day(
+        self, expected_range: dict, date_filter: dict, passes: bool
+    ) -> None:
+        expected = {**_DE01_EXPECTED, "date_range": expected_range}
+        base = _edit_base_part(filters={"0_dateFilter": self._LAST_30_DAYS})
+        patch = _patch_part(
+            [{"op": "replace", "path": "/filters/0_dateFilter", "value": date_filter}], visualizations=[_ORDER_STATUS]
+        )
+        ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=patch)
+        assert ev.date_range_correct is passes, ev.failures
+
+    def test_a_mismatch_names_the_day_it_compared(self) -> None:
+        """An absent granularity is compared as DAY, so the failure says DAY, not None."""
+        expected = {**_DE01_EXPECTED, "date_range": {"from": -29, "to": 0}}
+        bar = {**_DE01_EXPECTED, "filter_bar": [{"filters": {"0_dateFilter": self._LAST_30_DAYS}}]}
+        base = _edit_base_part(filters={"0_dateFilter": self._LAST_30_DAYS})
+        monthly = {**self._LAST_30_DAYS, "granularity": "MONTH"}
+        patch = _patch_part(
+            [{"op": "replace", "path": "/filters/0_dateFilter", "value": monthly}], visualizations=[_ORDER_STATUS]
+        )
+        for case in (expected, bar):
+            ev = evaluate_dashboard_response(_patch_result(), base, case, True, patch_part=patch)
+            assert any("granularity expected 'DAY', got 'MONTH'" in f for f in ev.failures), ev.failures
+
+    def test_filter_bar_reads_an_absent_granularity_as_day(self) -> None:
+        bar = [{"filters": {"0_dateFilter": self._LAST_30_DAYS}}]
+        expected = {**_DE01_EXPECTED, "filter_bar": bar}
+        base = _edit_base_part(filters={"0_dateFilter": self._LAST_30_DAYS})
+        written_out = {**self._LAST_30_DAYS, "granularity": "DAY"}
+        patch = _patch_part(
+            [{"op": "replace", "path": "/filters/0_dateFilter", "value": written_out}], visualizations=[_ORDER_STATUS]
+        )
+        ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=patch)
+        assert ev.filter_bar_correct, ev.failures
+
+    @pytest.mark.parametrize(
+        ("date_filter", "passes"),
+        [
+            ({"type": "date_filter", "granularity": "MONTH"}, True),
+            ({"type": "date_filter", "granularity": "MONTH", "from": -1, "to": -1}, False),
+        ],
+    )
+    def test_filter_bar_compares_no_granularity_on_all_time(self, date_filter: dict, passes: bool) -> None:
+        bar = [{"filters": {"0_dateFilter": {"type": "date_filter"}}}]
+        expected = {**_DE01_EXPECTED, "filter_bar": bar}
+        base = _edit_base_part(filters={"0_dateFilter": self._LAST_30_DAYS})
+        patch = _patch_part(
+            [{"op": "replace", "path": "/filters/0_dateFilter", "value": date_filter}], visualizations=[_ORDER_STATUS]
+        )
+        ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=patch)
+        assert ev.filter_bar_correct is passes, ev.failures
