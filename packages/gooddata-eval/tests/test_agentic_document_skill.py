@@ -1537,6 +1537,28 @@ def test_a_failing_item_without_document_builder_points_at_the_flags(monkeypatch
         evaluate_agentic_document_skill("https://h", "tok", "ws", "Create a document", {}, max_iterations=1)
 
 
+@pytest.mark.parametrize(
+    ("expected", "skill", "required"),
+    [
+        ({"rework": {"base_document_id": _OPEN_DOCUMENT}}, "document_builder", "document_editor"),
+        ({}, "document_editor", "document_builder"),
+    ],
+)
+def test_a_failing_item_routed_to_the_other_document_skill_is_a_routing_failure_not_the_flags(
+    monkeypatch: pytest.MonkeyPatch, expected: dict, skill: str, required: str
+) -> None:
+    turn = _chat_result(tool_calls=[_set_skills(skill)], text="Which charts would you like?")
+    _install_client(monkeypatch, _ScriptedChatClient([turn]))
+    user_context = {"view": {"document": {"id": _OPEN_DOCUMENT, "title": "Q3 review"}}}
+    with pytest.raises(DocumentSkillAssertionError) as excinfo:
+        evaluate_agentic_document_skill(
+            "https://h", "tok", "ws", "Rename it", expected, user_context=user_context, max_iterations=1
+        )
+    message = str(excinfo.value)
+    assert f"activated {skill} instead of {required}" in message
+    assert "enableGenAiReportBuilderSkill" not in message
+
+
 def test_an_unusable_fixture_fails_before_any_request(monkeypatch: pytest.MonkeyPatch) -> None:
     client = _ScriptedChatClient([])
     _install_client(monkeypatch, client)

@@ -1928,11 +1928,20 @@ def evaluate_agentic_document_skill(
         if not best.evaluation.wire_names_current:
             skill_note = " gen-ai still sends the Report names, so it predates the Document rename."
         elif not best.evaluation.skill_activated:
-            skill_note = (
-                f" set_skills never activated {_required_skill(expected_output)}: either the copilot routed"
-                " elsewhere, or the skill is not registered. It registers only with"
-                " enableGenAiReportBuilderSkill and the org's enableBusinessBriefingReportsApp both on."
-            )
+            # Both document skills register under the same flags, so the other one being active
+            # rules the flags out and leaves a routing failure.
+            required_skill = _required_skill(expected_output)
+            other_skill = _BUILDER_SKILL if required_skill == _EDITOR_SKILL else _EDITOR_SKILL
+            if _skill_activated(best.tool_call_events, other_skill):
+                skill_note = (
+                    f" It activated {other_skill} instead of {required_skill}: a routing failure, not the flags."
+                )
+            else:
+                skill_note = (
+                    f" set_skills never activated {required_skill}: either the copilot routed elsewhere, or the"
+                    " skill is not registered. It registers only with enableGenAiReportBuilderSkill and the"
+                    " org's enableBusinessBriefingReportsApp both on."
+                )
         exc = DocumentSkillAssertionError(
             f"Document skill assertion failed. {gate_note}{skill_note} "
             f"Checks: {best.evaluation.strict_checks}. "
