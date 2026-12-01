@@ -33,8 +33,10 @@ from gooddata_api_client.exceptions import ApiAttributeError
 def lazy_import():
     from gooddata_api_client.model.localization_statistics_locale import LocalizationStatisticsLocale
     from gooddata_api_client.model.localization_statistics_workspace import LocalizationStatisticsWorkspace
+    from gooddata_api_client.model.localization_workspace_coverage import LocalizationWorkspaceCoverage
     globals()['LocalizationStatisticsLocale'] = LocalizationStatisticsLocale
     globals()['LocalizationStatisticsWorkspace'] = LocalizationStatisticsWorkspace
+    globals()['LocalizationWorkspaceCoverage'] = LocalizationWorkspaceCoverage
 
 
 class LocalizationMetadataStatistics(ModelNormal):
@@ -91,6 +93,7 @@ class LocalizationMetadataStatistics(ModelNormal):
         lazy_import()
         return {
             'locales': ([LocalizationStatisticsLocale],),  # noqa: E501
+            'workspace_coverage': ([LocalizationWorkspaceCoverage],),  # noqa: E501
             'workspaces': ([LocalizationStatisticsWorkspace],),  # noqa: E501
         }
 
@@ -101,6 +104,7 @@ class LocalizationMetadataStatistics(ModelNormal):
 
     attribute_map = {
         'locales': 'locales',  # noqa: E501
+        'workspace_coverage': 'workspaceCoverage',  # noqa: E501
         'workspaces': 'workspaces',  # noqa: E501
     }
 
@@ -148,6 +152,7 @@ class LocalizationMetadataStatistics(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
+            workspace_coverage ([LocalizationWorkspaceCoverage]): (BETA) The workspaces that use each language as their metadata language, with the number not fully translated. Counts workspaces, not texts. The organization endpoint has one entry per language of `locales`. The workspace endpoint counts only the workspaces below it and adds the languages they use. Sorted by language. Present only with `includeCoverage=true`.. [optional]  # noqa: E501
             workspaces ([LocalizationStatisticsWorkspace]): (BETA) Translation counts of the workspace and each parent workspace, root first. Present only with `includeCoverage=true` on the workspace endpoint.. [optional]  # noqa: E501
         """
 
@@ -238,6 +243,7 @@ class LocalizationMetadataStatistics(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
+            workspace_coverage ([LocalizationWorkspaceCoverage]): (BETA) The workspaces that use each language as their metadata language, with the number not fully translated. Counts workspaces, not texts. The organization endpoint has one entry per language of `locales`. The workspace endpoint counts only the workspaces below it and adds the languages they use. Sorted by language. Present only with `includeCoverage=true`.. [optional]  # noqa: E501
             workspaces ([LocalizationStatisticsWorkspace]): (BETA) Translation counts of the workspace and each parent workspace, root first. Present only with `includeCoverage=true` on the workspace endpoint.. [optional]  # noqa: E501
         """
 

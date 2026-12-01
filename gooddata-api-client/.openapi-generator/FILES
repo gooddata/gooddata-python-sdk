@@ -90,8 +90,10 @@ docs/AttributeElementsByValue.md
 docs/AttributeExecutionResultHeader.md
 docs/AttributeFilter.md
 docs/AttributeFilterByDate.md
+docs/AttributeFilterConfig.md
 docs/AttributeFilterElements.md
 docs/AttributeFilterParent.md
+docs/AttributeFilterReference.md
 docs/AttributeFormat.md
 docs/AttributeHeader.md
 docs/AttributeHeaderAttributeHeader.md
@@ -217,6 +219,8 @@ docs/CustomLabel.md
 docs/CustomMetric.md
 docs/CustomOverride.md
 docs/CustomUserApplicationSettingControllerApi.md
+docs/DashboardAbsoluteGranularityDateFilter.md
+docs/DashboardAbsoluteGranularityDateFilterDashboardAbsoluteGranularityDateFilter.md
 docs/DashboardArbitraryAttributeFilter.md
 docs/DashboardArbitraryAttributeFilterArbitraryAttributeFilter.md
 docs/DashboardAttributeFilter.md
@@ -272,6 +276,7 @@ docs/DatasetReferenceIdentifier.md
 docs/DatasetWorkspaceDataFilterIdentifier.md
 docs/DatasetsApi.md
 docs/DateFilter.md
+docs/DateFilterReference.md
 docs/DateRangeParameterDefinition.md
 docs/DateRangeParameterValue.md
 docs/DateValue.md
@@ -508,6 +513,7 @@ docs/IdentifierRef.md
 docs/IdentifierRefIdentifier.md
 docs/IdentityProviderControllerApi.md
 docs/IdentityProvidersApi.md
+docs/IgnoreDashboardFilter.md
 docs/ImageExportApi.md
 docs/ImageExportRequest.md
 docs/ImportCsvRequest.md
@@ -1391,6 +1397,7 @@ docs/LocalizationUsageWorkspace.md
 docs/LocalizationUsageWorkspaces.md
 docs/LocalizationUserValue.md
 docs/LocalizationUserValues.md
+docs/LocalizationWorkspaceCoverage.md
 docs/ManageAttributePermissionsRequestInner.md
 docs/ManageComputedAttributePermissionsRequestInner.md
 docs/ManageDashboardPermissionsRequestInner.md
@@ -1410,6 +1417,7 @@ docs/MeasureItem.md
 docs/MeasureResultHeader.md
 docs/MeasureValueCondition.md
 docs/MeasureValueFilter.md
+docs/MeasureValueFilterReference.md
 docs/MemoryItemControllerApi.md
 docs/MemoryItemCreatedByUsers.md
 docs/MemoryItemUser.md
@@ -1531,11 +1539,14 @@ docs/PublisherDocumentAxisValuesDisplay.md
 docs/PublisherDocumentBoundedFilter.md
 docs/PublisherDocumentChartStyle.md
 docs/PublisherDocumentColumn.md
+docs/PublisherDocumentColumnV3.md
 docs/PublisherDocumentComparisonCondition.md
 docs/PublisherDocumentContainerStyle.md
 docs/PublisherDocumentContainerStyleBorderBottomLeftRadius.md
 docs/PublisherDocumentContainerStylePadding.md
 docs/PublisherDocumentContent.md
+docs/PublisherDocumentContentV2.md
+docs/PublisherDocumentContentV3.md
 docs/PublisherDocumentDataSetRef.md
 docs/PublisherDocumentDateFilter.md
 docs/PublisherDocumentDateFilterDateFilter.md
@@ -1549,6 +1560,7 @@ docs/PublisherDocumentHeadlineStyle.md
 docs/PublisherDocumentImageWidget.md
 docs/PublisherDocumentImageWidgetStyle.md
 docs/PublisherDocumentLayoutNode.md
+docs/PublisherDocumentLayoutNodeV3.md
 docs/PublisherDocumentLegendDisplay.md
 docs/PublisherDocumentMatchAttributeFilter.md
 docs/PublisherDocumentMatchAttributeFilterMatchAttributeFilter.md
@@ -1560,10 +1572,15 @@ docs/PublisherDocumentObjRef.md
 docs/PublisherDocumentPage.md
 docs/PublisherDocumentPageStyle.md
 docs/PublisherDocumentPageTemplateContent.md
+docs/PublisherDocumentPageTemplateContentV2.md
+docs/PublisherDocumentPageTemplateContentV3.md
+docs/PublisherDocumentPageV3.md
 docs/PublisherDocumentPeriod.md
 docs/PublisherDocumentRangeCondition.md
 docs/PublisherDocumentRow.md
+docs/PublisherDocumentRowV3.md
 docs/PublisherDocumentSection.md
+docs/PublisherDocumentSectionV3.md
 docs/PublisherDocumentTableStyle.md
 docs/PublisherDocumentTakeawayContext.md
 docs/PublisherDocumentTakeawayDefaults.md
@@ -1578,6 +1595,7 @@ docs/PublisherDocumentVisualizationDisplay.md
 docs/PublisherDocumentVisualizationRef.md
 docs/PublisherDocumentVisualizationStyle.md
 docs/PublisherDocumentVisualizationWidget.md
+docs/PublisherDocumentVisualizationWidgetV3.md
 docs/PublisherDocumentWidgetPlaceholder.md
 docs/PublisherDocumentWidgetTitle.md
 docs/PublisherDocumentsApi.md
@@ -2025,8 +2043,10 @@ gooddata_api_client/model/attribute_elements_by_value.py
 gooddata_api_client/model/attribute_execution_result_header.py
 gooddata_api_client/model/attribute_filter.py
 gooddata_api_client/model/attribute_filter_by_date.py
+gooddata_api_client/model/attribute_filter_config.py
 gooddata_api_client/model/attribute_filter_elements.py
 gooddata_api_client/model/attribute_filter_parent.py
+gooddata_api_client/model/attribute_filter_reference.py
 gooddata_api_client/model/attribute_format.py
 gooddata_api_client/model/attribute_header.py
 gooddata_api_client/model/attribute_header_attribute_header.py
@@ -2130,6 +2150,8 @@ gooddata_api_client/model/custom_calendar_definition_all_of.py
 gooddata_api_client/model/custom_label.py
 gooddata_api_client/model/custom_metric.py
 gooddata_api_client/model/custom_override.py
+gooddata_api_client/model/dashboard_absolute_granularity_date_filter.py
+gooddata_api_client/model/dashboard_absolute_granularity_date_filter_dashboard_absolute_granularity_date_filter.py
 gooddata_api_client/model/dashboard_arbitrary_attribute_filter.py
 gooddata_api_client/model/dashboard_arbitrary_attribute_filter_arbitrary_attribute_filter.py
 gooddata_api_client/model/dashboard_attribute_filter.py
@@ -2169,6 +2191,7 @@ gooddata_api_client/model/dataset_grain.py
 gooddata_api_client/model/dataset_reference_identifier.py
 gooddata_api_client/model/dataset_workspace_data_filter_identifier.py
 gooddata_api_client/model/date_filter.py
+gooddata_api_client/model/date_filter_reference.py
 gooddata_api_client/model/date_range_parameter_definition.py
 gooddata_api_client/model/date_range_parameter_value.py
 gooddata_api_client/model/date_value.py
@@ -2381,6 +2404,7 @@ gooddata_api_client/model/histogram_properties.py
 gooddata_api_client/model/identifier_duplications.py
 gooddata_api_client/model/identifier_ref.py
 gooddata_api_client/model/identifier_ref_identifier.py
+gooddata_api_client/model/ignore_dashboard_filter.py
 gooddata_api_client/model/image_export_request.py
 gooddata_api_client/model/import_csv_request.py
 gooddata_api_client/model/import_csv_request_table.py
@@ -3249,6 +3273,7 @@ gooddata_api_client/model/localization_usage_workspace.py
 gooddata_api_client/model/localization_usage_workspaces.py
 gooddata_api_client/model/localization_user_value.py
 gooddata_api_client/model/localization_user_values.py
+gooddata_api_client/model/localization_workspace_coverage.py
 gooddata_api_client/model/manage_attribute_permissions_request_inner.py
 gooddata_api_client/model/manage_computed_attribute_permissions_request_inner.py
 gooddata_api_client/model/manage_dashboard_permissions_request_inner.py
@@ -3267,6 +3292,7 @@ gooddata_api_client/model/measure_item.py
 gooddata_api_client/model/measure_result_header.py
 gooddata_api_client/model/measure_value_condition.py
 gooddata_api_client/model/measure_value_filter.py
+gooddata_api_client/model/measure_value_filter_reference.py
 gooddata_api_client/model/memory_item_created_by_users.py
 gooddata_api_client/model/memory_item_user.py
 gooddata_api_client/model/metric_definition_override.py
@@ -3367,11 +3393,14 @@ gooddata_api_client/model/publisher_document_axis_values_display.py
 gooddata_api_client/model/publisher_document_bounded_filter.py
 gooddata_api_client/model/publisher_document_chart_style.py
 gooddata_api_client/model/publisher_document_column.py
+gooddata_api_client/model/publisher_document_column_v3.py
 gooddata_api_client/model/publisher_document_comparison_condition.py
 gooddata_api_client/model/publisher_document_container_style.py
 gooddata_api_client/model/publisher_document_container_style_border_bottom_left_radius.py
 gooddata_api_client/model/publisher_document_container_style_padding.py
 gooddata_api_client/model/publisher_document_content.py
+gooddata_api_client/model/publisher_document_content_v2.py
+gooddata_api_client/model/publisher_document_content_v3.py
 gooddata_api_client/model/publisher_document_data_set_ref.py
 gooddata_api_client/model/publisher_document_date_filter.py
 gooddata_api_client/model/publisher_document_date_filter_date_filter.py
@@ -3385,6 +3414,7 @@ gooddata_api_client/model/publisher_document_headline_style.py
 gooddata_api_client/model/publisher_document_image_widget.py
 gooddata_api_client/model/publisher_document_image_widget_style.py
 gooddata_api_client/model/publisher_document_layout_node.py
+gooddata_api_client/model/publisher_document_layout_node_v3.py
 gooddata_api_client/model/publisher_document_legend_display.py
 gooddata_api_client/model/publisher_document_match_attribute_filter.py
 gooddata_api_client/model/publisher_document_match_attribute_filter_match_attribute_filter.py
@@ -3396,10 +3426,15 @@ gooddata_api_client/model/publisher_document_obj_ref.py
 gooddata_api_client/model/publisher_document_page.py
 gooddata_api_client/model/publisher_document_page_style.py
 gooddata_api_client/model/publisher_document_page_template_content.py
+gooddata_api_client/model/publisher_document_page_template_content_v2.py
+gooddata_api_client/model/publisher_document_page_template_content_v3.py
+gooddata_api_client/model/publisher_document_page_v3.py
 gooddata_api_client/model/publisher_document_period.py
 gooddata_api_client/model/publisher_document_range_condition.py
 gooddata_api_client/model/publisher_document_row.py
+gooddata_api_client/model/publisher_document_row_v3.py
 gooddata_api_client/model/publisher_document_section.py
+gooddata_api_client/model/publisher_document_section_v3.py
 gooddata_api_client/model/publisher_document_table_style.py
 gooddata_api_client/model/publisher_document_takeaway_context.py
 gooddata_api_client/model/publisher_document_takeaway_defaults.py
@@ -3414,6 +3449,7 @@ gooddata_api_client/model/publisher_document_visualization_display.py
 gooddata_api_client/model/publisher_document_visualization_ref.py
 gooddata_api_client/model/publisher_document_visualization_style.py
 gooddata_api_client/model/publisher_document_visualization_widget.py
+gooddata_api_client/model/publisher_document_visualization_widget_v3.py
 gooddata_api_client/model/publisher_document_widget_placeholder.py
 gooddata_api_client/model/publisher_document_widget_title.py
 gooddata_api_client/model/quality_issue.py

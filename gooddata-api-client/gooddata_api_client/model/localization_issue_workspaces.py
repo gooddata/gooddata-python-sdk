@@ -113,7 +113,7 @@ class LocalizationIssueWorkspaces(ModelNormal):
         """LocalizationIssueWorkspaces - a model defined in OpenAPI
 
         Args:
-            total_count (int): The total number of workspaces with this issue that match the name filter.
+            total_count (int): The total number of listed workspaces that match the name filter.
             workspaces ([LocalizationIssueWorkspace]):
 
         Keyword Args:
@@ -204,7 +204,7 @@ class LocalizationIssueWorkspaces(ModelNormal):
         """LocalizationIssueWorkspaces - a model defined in OpenAPI
 
         Args:
-            total_count (int): The total number of workspaces with this issue that match the name filter.
+            total_count (int): The total number of listed workspaces that match the name filter.
             workspaces ([LocalizationIssueWorkspace]):
 
         Keyword Args:

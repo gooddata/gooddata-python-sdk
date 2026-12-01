@@ -7,11 +7,13 @@ Method | HTTP request | Description
 [**organization_localization_issue_workspaces**](LocalizationApi.md#organization_localization_issue_workspaces) | **GET** /api/v1/actions/organization/localization/issues/workspaces | (BETA) Workspaces with a localization issue.
 [**organization_localization_issues**](LocalizationApi.md#organization_localization_issues) | **GET** /api/v1/actions/organization/localization/issues | (BETA) Localization issues of the organization.
 [**organization_localization_statistics**](LocalizationApi.md#organization_localization_statistics) | **GET** /api/v1/actions/organization/localization/statistics | Languages with translations in the organization.
+[**organization_localization_statistics_incomplete_workspaces**](LocalizationApi.md#organization_localization_statistics_incomplete_workspaces) | **GET** /api/v1/actions/organization/localization/statistics/incompleteWorkspaces | (BETA) Workspaces not fully translated in a metadata language.
 [**organization_localization_usage**](LocalizationApi.md#organization_localization_usage) | **GET** /api/v1/actions/organization/localization/usage | Languages used in the organization.
 [**organization_localization_usage_users**](LocalizationApi.md#organization_localization_usage_users) | **GET** /api/v1/actions/organization/localization/usage/users | Users who set a language themselves.
 [**organization_localization_usage_workspaces**](LocalizationApi.md#organization_localization_usage_workspaces) | **GET** /api/v1/actions/organization/localization/usage/workspaces | Workspaces that use a language.
 [**workspace_localization_issues**](LocalizationApi.md#workspace_localization_issues) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/issues | (BETA) Localization issues of the workspace.
 [**workspace_localization_statistics**](LocalizationApi.md#workspace_localization_statistics) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/statistics | Languages with translations in the workspace.
+[**workspace_localization_statistics_incomplete_child_workspaces**](LocalizationApi.md#workspace_localization_statistics_incomplete_child_workspaces) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/statistics/incompleteChildWorkspaces | (BETA) Workspaces below not fully translated in a metadata language.
 [**workspace_localization_usage**](LocalizationApi.md#workspace_localization_usage) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/usage | Languages used in the workspace.
 [**workspace_localization_usage_child_workspaces**](LocalizationApi.md#workspace_localization_usage_child_workspaces) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/usage/childWorkspaces | (BETA) Workspaces below the workspace that use a language.
 [**workspace_localization_usage_users**](LocalizationApi.md#workspace_localization_usage_users) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/usage/users | Workspace members who get a language.
@@ -169,7 +171,7 @@ No authorization required
 
 Languages with translations in the organization.
 
-Lists the languages that have at least one translation, separately for each kind of translation.
+Lists the languages that have at least one translation, separately for each kind of translation. With includeCoverage=true, it also counts the workspaces that use each metadata language and those not fully translated.
 
 ### Example
 
@@ -191,11 +193,13 @@ configuration = gooddata_api_client.Configuration(
 with gooddata_api_client.ApiClient() as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
+    include_coverage = True # bool | (BETA) Adds the number of workspaces that use each metadata language. Also adds how many of them are not fully translated. The count reads every workspace of the organization. In a large organization it takes more than a minute, and the request waits for it. Only a few counts run at once, and more requests get 429. Request it when the user asks for the coverage, not on every page load. (optional)
 
-    # example, this endpoint has no required or optional parameters
+    # example passing only required values which don't have defaults set
+    # and optional values
     try:
         # Languages with translations in the organization.
-        api_response = api_instance.organization_localization_statistics()
+        api_response = api_instance.organization_localization_statistics(include_coverage=include_coverage)
         pprint(api_response)
     except gooddata_api_client.ApiException as e:
         print("Exception when calling LocalizationApi->organization_localization_statistics: %s\n" % e)
@@ -203,7 +207,10 @@ with gooddata_api_client.ApiClient() as api_client:
 
 
 ### Parameters
-This endpoint does not need any parameter.
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **include_coverage** | **bool**| (BETA) Adds the number of workspaces that use each metadata language. Also adds how many of them are not fully translated. The count reads every workspace of the organization. In a large organization it takes more than a minute, and the request waits for it. Only a few counts run at once, and more requests get 429. Request it when the user asks for the coverage, not on every page load. | [optional]
 
 ### Return type
 
@@ -224,6 +231,92 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** | OK |  -  |
+**429** | Too many translation coverage counts are running in the organization or on the server. Try again later. |  -  |
+**503** | The translation coverage count or one of its statements took too long. |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **organization_localization_statistics_incomplete_workspaces**
+> LocalizationIssueWorkspaces organization_localization_statistics_incomplete_workspaces(locale)
+
+(BETA) Workspaces not fully translated in a metadata language.
+
+(BETA) Lists the workspaces behind the `incomplete` count of one language in the organization statistics, sorted by name. Each request counts again, as heavy as includeCoverage=true.
+
+### Example
+
+
+```python
+import time
+import gooddata_api_client
+from gooddata_api_client.api import localization_api
+from gooddata_api_client.model.localization_issue_workspaces import LocalizationIssueWorkspaces
+from pprint import pprint
+# Defining the host is optional and defaults to http://localhost
+# See configuration.py for a list of all supported configuration parameters.
+configuration = gooddata_api_client.Configuration(
+    host = "http://localhost"
+)
+
+
+# Enter a context with an instance of the API client
+with gooddata_api_client.ApiClient() as api_client:
+    # Create an instance of the API class
+    api_instance = localization_api.LocalizationApi(api_client)
+    locale = "de-DE" # str | The metadata language to list the not fully translated workspaces for.
+    name = "berg" # str | Filter by workspace name. Note that the filter is case insensitive. (optional)
+    page = 0 # int | Zero-based page index (0..N) (optional) if omitted the server will use the default value of 0
+    size = 20 # int | The size of the page to be returned. (optional) if omitted the server will use the default value of 20
+
+    # example passing only required values which don't have defaults set
+    try:
+        # (BETA) Workspaces not fully translated in a metadata language.
+        api_response = api_instance.organization_localization_statistics_incomplete_workspaces(locale)
+        pprint(api_response)
+    except gooddata_api_client.ApiException as e:
+        print("Exception when calling LocalizationApi->organization_localization_statistics_incomplete_workspaces: %s\n" % e)
+
+    # example passing only required values which don't have defaults set
+    # and optional values
+    try:
+        # (BETA) Workspaces not fully translated in a metadata language.
+        api_response = api_instance.organization_localization_statistics_incomplete_workspaces(locale, name=name, page=page, size=size)
+        pprint(api_response)
+    except gooddata_api_client.ApiException as e:
+        print("Exception when calling LocalizationApi->organization_localization_statistics_incomplete_workspaces: %s\n" % e)
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **locale** | **str**| The metadata language to list the not fully translated workspaces for. |
+ **name** | **str**| Filter by workspace name. Note that the filter is case insensitive. | [optional]
+ **page** | **int**| Zero-based page index (0..N) | [optional] if omitted the server will use the default value of 0
+ **size** | **int**| The size of the page to be returned. | [optional] if omitted the server will use the default value of 20
+
+### Return type
+
+[**LocalizationIssueWorkspaces**](LocalizationIssueWorkspaces.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+**429** | Too many translation coverage counts are running in the organization or on the server. Try again later. |  -  |
+**503** | The translation coverage count or one of its statements took too long. |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -518,7 +611,7 @@ No authorization required
 
 Languages with translations in the workspace.
 
-Lists the languages that have at least one translation in the workspace or its parent workspaces. Each kind of translation has its own list. With includeCoverage=true, it also counts the translated metadata texts of the workspace and each parent.
+Lists the languages that have at least one translation in the workspace or its parent workspaces. Each kind of translation has its own list. With includeCoverage=true, it also counts the translated metadata texts of the workspace and each parent. It also counts the workspaces below that use each metadata language.
 
 ### Example
 
@@ -541,7 +634,7 @@ with gooddata_api_client.ApiClient() as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
     workspace_id = "workspaceId_example" # str | 
-    include_coverage = True # bool | (BETA) Adds translation counts for the workspace and each parent, root first. (optional)
+    include_coverage = True # bool | (BETA) Adds translation counts for the workspace and each parent, root first. Also counts, per metadata language, the workspaces below that use it and how many of them are not fully translated. The count reads every workspace below. Below a large parent it takes more than a minute, and the request waits for it. When too many counts run or a statement takes too long, the response leaves out the counts of the workspaces below. (optional)
 
     # example passing only required values which don't have defaults set
     try:
@@ -567,7 +660,7 @@ with gooddata_api_client.ApiClient() as api_client:
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **workspace_id** | **str**|  |
- **include_coverage** | **bool**| (BETA) Adds translation counts for the workspace and each parent, root first. | [optional]
+ **include_coverage** | **bool**| (BETA) Adds translation counts for the workspace and each parent, root first. Also counts, per metadata language, the workspaces below that use it and how many of them are not fully translated. The count reads every workspace below. Below a large parent it takes more than a minute, and the request waits for it. When too many counts run or a statement takes too long, the response leaves out the counts of the workspaces below. | [optional]
 
 ### Return type
 
@@ -588,6 +681,92 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **workspace_localization_statistics_incomplete_child_workspaces**
+> LocalizationIssueWorkspaces workspace_localization_statistics_incomplete_child_workspaces(workspace_id, locale)
+
+(BETA) Workspaces below not fully translated in a metadata language.
+
+(BETA) Lists the workspaces behind the `incomplete` count of one language in the workspace statistics, sorted by name. Each request counts again, as heavy as includeCoverage=true.
+
+### Example
+
+
+```python
+import time
+import gooddata_api_client
+from gooddata_api_client.api import localization_api
+from gooddata_api_client.model.localization_issue_workspaces import LocalizationIssueWorkspaces
+from pprint import pprint
+# Defining the host is optional and defaults to http://localhost
+# See configuration.py for a list of all supported configuration parameters.
+configuration = gooddata_api_client.Configuration(
+    host = "http://localhost"
+)
+
+
+# Enter a context with an instance of the API client
+with gooddata_api_client.ApiClient() as api_client:
+    # Create an instance of the API class
+    api_instance = localization_api.LocalizationApi(api_client)
+    workspace_id = "workspaceId_example" # str | 
+    locale = "de-DE" # str | The metadata language to list the not fully translated workspaces for.
+    name = "berg" # str | Filter by workspace name. Note that the filter is case insensitive. (optional)
+    page = 0 # int | Zero-based page index (0..N) (optional) if omitted the server will use the default value of 0
+    size = 20 # int | The size of the page to be returned. (optional) if omitted the server will use the default value of 20
+
+    # example passing only required values which don't have defaults set
+    try:
+        # (BETA) Workspaces below not fully translated in a metadata language.
+        api_response = api_instance.workspace_localization_statistics_incomplete_child_workspaces(workspace_id, locale)
+        pprint(api_response)
+    except gooddata_api_client.ApiException as e:
+        print("Exception when calling LocalizationApi->workspace_localization_statistics_incomplete_child_workspaces: %s\n" % e)
+
+    # example passing only required values which don't have defaults set
+    # and optional values
+    try:
+        # (BETA) Workspaces below not fully translated in a metadata language.
+        api_response = api_instance.workspace_localization_statistics_incomplete_child_workspaces(workspace_id, locale, name=name, page=page, size=size)
+        pprint(api_response)
+    except gooddata_api_client.ApiException as e:
+        print("Exception when calling LocalizationApi->workspace_localization_statistics_incomplete_child_workspaces: %s\n" % e)
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **workspace_id** | **str**|  |
+ **locale** | **str**| The metadata language to list the not fully translated workspaces for. |
+ **name** | **str**| Filter by workspace name. Note that the filter is case insensitive. | [optional]
+ **page** | **int**| Zero-based page index (0..N) | [optional] if omitted the server will use the default value of 0
+ **size** | **int**| The size of the page to be returned. | [optional] if omitted the server will use the default value of 20
+
+### Return type
+
+[**LocalizationIssueWorkspaces**](LocalizationIssueWorkspaces.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+**429** | Too many translation coverage counts are running in the organization or on the server. Try again later. |  -  |
+**503** | The translation coverage count or one of its statements took too long. |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

@@ -172,6 +172,7 @@ class LocalizationApi(object):
             },
             params_map={
                 'all': [
+                    'include_coverage',
                 ],
                 'required': [],
                 'nullable': [
@@ -187,10 +188,78 @@ class LocalizationApi(object):
                 'allowed_values': {
                 },
                 'openapi_types': {
+                    'include_coverage':
+                        (bool,),
                 },
                 'attribute_map': {
+                    'include_coverage': 'includeCoverage',
                 },
                 'location_map': {
+                    'include_coverage': 'query',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
+        self.organization_localization_statistics_incomplete_workspaces_endpoint = _Endpoint(
+            settings={
+                'response_type': (LocalizationIssueWorkspaces,),
+                'auth': [],
+                'endpoint_path': '/api/v1/actions/organization/localization/statistics/incompleteWorkspaces',
+                'operation_id': 'organization_localization_statistics_incomplete_workspaces',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'locale',
+                    'name',
+                    'page',
+                    'size',
+                ],
+                'required': [
+                    'locale',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'locale':
+                        (str,),
+                    'name':
+                        (str,),
+                    'page':
+                        (int,),
+                    'size':
+                        (int,),
+                },
+                'attribute_map': {
+                    'locale': 'locale',
+                    'name': 'name',
+                    'page': 'page',
+                    'size': 'size',
+                },
+                'location_map': {
+                    'locale': 'query',
+                    'name': 'query',
+                    'page': 'query',
+                    'size': 'query',
                 },
                 'collection_format_map': {
                 }
@@ -514,6 +583,76 @@ class LocalizationApi(object):
                 'location_map': {
                     'workspace_id': 'path',
                     'include_coverage': 'query',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
+        self.workspace_localization_statistics_incomplete_child_workspaces_endpoint = _Endpoint(
+            settings={
+                'response_type': (LocalizationIssueWorkspaces,),
+                'auth': [],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/localization/statistics/incompleteChildWorkspaces',
+                'operation_id': 'workspace_localization_statistics_incomplete_child_workspaces',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'locale',
+                    'name',
+                    'page',
+                    'size',
+                ],
+                'required': [
+                    'workspace_id',
+                    'locale',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'locale':
+                        (str,),
+                    'name':
+                        (str,),
+                    'page':
+                        (int,),
+                    'size':
+                        (int,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'locale': 'locale',
+                    'name': 'name',
+                    'page': 'page',
+                    'size': 'size',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'locale': 'query',
+                    'name': 'query',
+                    'page': 'query',
+                    'size': 'query',
                 },
                 'collection_format_map': {
                 }
@@ -942,7 +1081,7 @@ class LocalizationApi(object):
     ):
         """Languages with translations in the organization.  # noqa: E501
 
-        Lists the languages that have at least one translation, separately for each kind of translation.  # noqa: E501
+        Lists the languages that have at least one translation, separately for each kind of translation. With includeCoverage=true, it also counts the workspaces that use each metadata language and those not fully translated.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -951,6 +1090,7 @@ class LocalizationApi(object):
 
 
         Keyword Args:
+            include_coverage (bool): (BETA) Adds the number of workspaces that use each metadata language. Also adds how many of them are not fully translated. The count reads every workspace of the organization. In a large organization it takes more than a minute, and the request waits for it. Only a few counts run at once, and more requests get 429. Request it when the user asks for the coverage, not on every page load.. [optional]
             _return_http_data_only (bool): response data without head status
                 code and headers. Default is True.
             _preload_content (bool): if False, the urllib3.HTTPResponse object
@@ -1013,6 +1153,92 @@ class LocalizationApi(object):
         kwargs['_host_index'] = kwargs.get('_host_index')
         kwargs['_request_auths'] = kwargs.get('_request_auths', None)
         return self.organization_localization_statistics_endpoint.call_with_http_info(**kwargs)
+
+    def organization_localization_statistics_incomplete_workspaces(
+        self,
+        locale,
+        **kwargs
+    ):
+        """(BETA) Workspaces not fully translated in a metadata language.  # noqa: E501
+
+        (BETA) Lists the workspaces behind the `incomplete` count of one language in the organization statistics, sorted by name. Each request counts again, as heavy as includeCoverage=true.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.organization_localization_statistics_incomplete_workspaces(locale, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            locale (str): The metadata language to list the not fully translated workspaces for.
+
+        Keyword Args:
+            name (str): Filter by workspace name. Note that the filter is case insensitive.. [optional]
+            page (int): Zero-based page index (0..N). [optional] if omitted the server will use the default value of 0
+            size (int): The size of the page to be returned.. [optional] if omitted the server will use the default value of 20
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            LocalizationIssueWorkspaces
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['locale'] = \
+            locale
+        return self.organization_localization_statistics_incomplete_workspaces_endpoint.call_with_http_info(**kwargs)
 
     def organization_localization_usage(
         self,
@@ -1350,7 +1576,7 @@ class LocalizationApi(object):
     ):
         """Languages with translations in the workspace.  # noqa: E501
 
-        Lists the languages that have at least one translation in the workspace or its parent workspaces. Each kind of translation has its own list. With includeCoverage=true, it also counts the translated metadata texts of the workspace and each parent.  # noqa: E501
+        Lists the languages that have at least one translation in the workspace or its parent workspaces. Each kind of translation has its own list. With includeCoverage=true, it also counts the translated metadata texts of the workspace and each parent. It also counts the workspaces below that use each metadata language.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1361,7 +1587,7 @@ class LocalizationApi(object):
             workspace_id (str):
 
         Keyword Args:
-            include_coverage (bool): (BETA) Adds translation counts for the workspace and each parent, root first.. [optional]
+            include_coverage (bool): (BETA) Adds translation counts for the workspace and each parent, root first. Also counts, per metadata language, the workspaces below that use it and how many of them are not fully translated. The count reads every workspace below. Below a large parent it takes more than a minute, and the request waits for it. When too many counts run or a statement takes too long, the response leaves out the counts of the workspaces below.. [optional]
             _return_http_data_only (bool): response data without head status
                 code and headers. Default is True.
             _preload_content (bool): if False, the urllib3.HTTPResponse object
@@ -1426,6 +1652,96 @@ class LocalizationApi(object):
         kwargs['workspace_id'] = \
             workspace_id
         return self.workspace_localization_statistics_endpoint.call_with_http_info(**kwargs)
+
+    def workspace_localization_statistics_incomplete_child_workspaces(
+        self,
+        workspace_id,
+        locale,
+        **kwargs
+    ):
+        """(BETA) Workspaces below not fully translated in a metadata language.  # noqa: E501
+
+        (BETA) Lists the workspaces behind the `incomplete` count of one language in the workspace statistics, sorted by name. Each request counts again, as heavy as includeCoverage=true.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.workspace_localization_statistics_incomplete_child_workspaces(workspace_id, locale, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            locale (str): The metadata language to list the not fully translated workspaces for.
+
+        Keyword Args:
+            name (str): Filter by workspace name. Note that the filter is case insensitive.. [optional]
+            page (int): Zero-based page index (0..N). [optional] if omitted the server will use the default value of 0
+            size (int): The size of the page to be returned.. [optional] if omitted the server will use the default value of 20
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            LocalizationIssueWorkspaces
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['locale'] = \
+            locale
+        return self.workspace_localization_statistics_incomplete_child_workspaces_endpoint.call_with_http_info(**kwargs)
 
     def workspace_localization_usage(
         self,

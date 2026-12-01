@@ -31,6 +31,8 @@ from gooddata_api_client.exceptions import ApiAttributeError
 
 
 def lazy_import():
+    from gooddata_api_client.model.dashboard_absolute_granularity_date_filter import DashboardAbsoluteGranularityDateFilter
+    from gooddata_api_client.model.dashboard_absolute_granularity_date_filter_dashboard_absolute_granularity_date_filter import DashboardAbsoluteGranularityDateFilterDashboardAbsoluteGranularityDateFilter
     from gooddata_api_client.model.dashboard_arbitrary_attribute_filter import DashboardArbitraryAttributeFilter
     from gooddata_api_client.model.dashboard_arbitrary_attribute_filter_arbitrary_attribute_filter import DashboardArbitraryAttributeFilterArbitraryAttributeFilter
     from gooddata_api_client.model.dashboard_attribute_filter import DashboardAttributeFilter
@@ -43,6 +45,8 @@ def lazy_import():
     from gooddata_api_client.model.dashboard_measure_value_filter_dashboard_measure_value_filter import DashboardMeasureValueFilterDashboardMeasureValueFilter
     from gooddata_api_client.model.dashboard_parameterized_date_filter import DashboardParameterizedDateFilter
     from gooddata_api_client.model.dashboard_parameterized_date_filter_dashboard_parameterized_date_filter import DashboardParameterizedDateFilterDashboardParameterizedDateFilter
+    globals()['DashboardAbsoluteGranularityDateFilter'] = DashboardAbsoluteGranularityDateFilter
+    globals()['DashboardAbsoluteGranularityDateFilterDashboardAbsoluteGranularityDateFilter'] = DashboardAbsoluteGranularityDateFilterDashboardAbsoluteGranularityDateFilter
     globals()['DashboardArbitraryAttributeFilter'] = DashboardArbitraryAttributeFilter
     globals()['DashboardArbitraryAttributeFilterArbitraryAttributeFilter'] = DashboardArbitraryAttributeFilterArbitraryAttributeFilter
     globals()['DashboardAttributeFilter'] = DashboardAttributeFilter
@@ -113,6 +117,7 @@ class DashboardFilter(ModelComposed):
             'attribute_filter': (DashboardAttributeFilterAttributeFilter,),  # noqa: E501
             'date_filter': (DashboardDateFilterDateFilter,),  # noqa: E501
             'dashboard_parameterized_date_filter': (DashboardParameterizedDateFilterDashboardParameterizedDateFilter,),  # noqa: E501
+            'dashboard_absolute_granularity_date_filter': (DashboardAbsoluteGranularityDateFilterDashboardAbsoluteGranularityDateFilter,),  # noqa: E501
             'arbitrary_attribute_filter': (DashboardArbitraryAttributeFilterArbitraryAttributeFilter,),  # noqa: E501
             'match_attribute_filter': (DashboardMatchAttributeFilterMatchAttributeFilter,),  # noqa: E501
             'dashboard_measure_value_filter': (DashboardMeasureValueFilterDashboardMeasureValueFilter,),  # noqa: E501
@@ -127,6 +132,7 @@ class DashboardFilter(ModelComposed):
         'attribute_filter': 'attributeFilter',  # noqa: E501
         'date_filter': 'dateFilter',  # noqa: E501
         'dashboard_parameterized_date_filter': 'dashboardParameterizedDateFilter',  # noqa: E501
+        'dashboard_absolute_granularity_date_filter': 'dashboardAbsoluteGranularityDateFilter',  # noqa: E501
         'arbitrary_attribute_filter': 'arbitraryAttributeFilter',  # noqa: E501
         'match_attribute_filter': 'matchAttributeFilter',  # noqa: E501
         'dashboard_measure_value_filter': 'dashboardMeasureValueFilter',  # noqa: E501
@@ -174,6 +180,7 @@ class DashboardFilter(ModelComposed):
             attribute_filter (DashboardAttributeFilterAttributeFilter): [optional]  # noqa: E501
             date_filter (DashboardDateFilterDateFilter): [optional]  # noqa: E501
             dashboard_parameterized_date_filter (DashboardParameterizedDateFilterDashboardParameterizedDateFilter): [optional]  # noqa: E501
+            dashboard_absolute_granularity_date_filter (DashboardAbsoluteGranularityDateFilterDashboardAbsoluteGranularityDateFilter): [optional]  # noqa: E501
             arbitrary_attribute_filter (DashboardArbitraryAttributeFilterArbitraryAttributeFilter): [optional]  # noqa: E501
             match_attribute_filter (DashboardMatchAttributeFilterMatchAttributeFilter): [optional]  # noqa: E501
             dashboard_measure_value_filter (DashboardMeasureValueFilterDashboardMeasureValueFilter): [optional]  # noqa: E501
@@ -283,6 +290,7 @@ class DashboardFilter(ModelComposed):
             attribute_filter (DashboardAttributeFilterAttributeFilter): [optional]  # noqa: E501
             date_filter (DashboardDateFilterDateFilter): [optional]  # noqa: E501
             dashboard_parameterized_date_filter (DashboardParameterizedDateFilterDashboardParameterizedDateFilter): [optional]  # noqa: E501
+            dashboard_absolute_granularity_date_filter (DashboardAbsoluteGranularityDateFilterDashboardAbsoluteGranularityDateFilter): [optional]  # noqa: E501
             arbitrary_attribute_filter (DashboardArbitraryAttributeFilterArbitraryAttributeFilter): [optional]  # noqa: E501
             match_attribute_filter (DashboardMatchAttributeFilterMatchAttributeFilter): [optional]  # noqa: E501
             dashboard_measure_value_filter (DashboardMeasureValueFilterDashboardMeasureValueFilter): [optional]  # noqa: E501
@@ -357,6 +365,7 @@ class DashboardFilter(ModelComposed):
           'allOf': [
           ],
           'oneOf': [
+              DashboardAbsoluteGranularityDateFilter,
               DashboardArbitraryAttributeFilter,
               DashboardAttributeFilter,
               DashboardDateFilter,

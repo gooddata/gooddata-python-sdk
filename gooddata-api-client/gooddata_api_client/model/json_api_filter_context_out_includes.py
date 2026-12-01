@@ -31,25 +31,27 @@ from gooddata_api_client.exceptions import ApiAttributeError
 
 
 def lazy_import():
-    from gooddata_api_client.model.json_api_attribute_out_meta import JsonApiAttributeOutMeta
+    from gooddata_api_client.model.json_api_aggregated_fact_out_meta import JsonApiAggregatedFactOutMeta
     from gooddata_api_client.model.json_api_attribute_out_with_links import JsonApiAttributeOutWithLinks
-    from gooddata_api_client.model.json_api_computed_attribute_out_relationships import JsonApiComputedAttributeOutRelationships
     from gooddata_api_client.model.json_api_computed_attribute_out_with_links import JsonApiComputedAttributeOutWithLinks
+    from gooddata_api_client.model.json_api_dashboard_plugin_out_relationships import JsonApiDashboardPluginOutRelationships
     from gooddata_api_client.model.json_api_dataset_out_with_links import JsonApiDatasetOutWithLinks
     from gooddata_api_client.model.json_api_fact_out_with_links import JsonApiFactOutWithLinks
     from gooddata_api_client.model.json_api_label_out_with_links import JsonApiLabelOutWithLinks
-    from gooddata_api_client.model.json_api_metric_out_attributes import JsonApiMetricOutAttributes
     from gooddata_api_client.model.json_api_metric_out_with_links import JsonApiMetricOutWithLinks
+    from gooddata_api_client.model.json_api_parameter_out_attributes import JsonApiParameterOutAttributes
+    from gooddata_api_client.model.json_api_parameter_out_with_links import JsonApiParameterOutWithLinks
     from gooddata_api_client.model.object_links import ObjectLinks
-    globals()['JsonApiAttributeOutMeta'] = JsonApiAttributeOutMeta
+    globals()['JsonApiAggregatedFactOutMeta'] = JsonApiAggregatedFactOutMeta
     globals()['JsonApiAttributeOutWithLinks'] = JsonApiAttributeOutWithLinks
-    globals()['JsonApiComputedAttributeOutRelationships'] = JsonApiComputedAttributeOutRelationships
     globals()['JsonApiComputedAttributeOutWithLinks'] = JsonApiComputedAttributeOutWithLinks
+    globals()['JsonApiDashboardPluginOutRelationships'] = JsonApiDashboardPluginOutRelationships
     globals()['JsonApiDatasetOutWithLinks'] = JsonApiDatasetOutWithLinks
     globals()['JsonApiFactOutWithLinks'] = JsonApiFactOutWithLinks
     globals()['JsonApiLabelOutWithLinks'] = JsonApiLabelOutWithLinks
-    globals()['JsonApiMetricOutAttributes'] = JsonApiMetricOutAttributes
     globals()['JsonApiMetricOutWithLinks'] = JsonApiMetricOutWithLinks
+    globals()['JsonApiParameterOutAttributes'] = JsonApiParameterOutAttributes
+    globals()['JsonApiParameterOutWithLinks'] = JsonApiParameterOutWithLinks
     globals()['ObjectLinks'] = ObjectLinks
 
 
@@ -79,7 +81,7 @@ class JsonApiFilterContextOutIncludes(ModelComposed):
 
     allowed_values = {
         ('type',): {
-            'METRIC': "metric",
+            'PARAMETER': "parameter",
         },
     }
 
@@ -114,10 +116,10 @@ class JsonApiFilterContextOutIncludes(ModelComposed):
         """
         lazy_import()
         return {
-            'meta': (JsonApiAttributeOutMeta,),  # noqa: E501
-            'relationships': (JsonApiComputedAttributeOutRelationships,),  # noqa: E501
+            'meta': (JsonApiAggregatedFactOutMeta,),  # noqa: E501
+            'relationships': (JsonApiDashboardPluginOutRelationships,),  # noqa: E501
             'links': (ObjectLinks,),  # noqa: E501
-            'attributes': (JsonApiMetricOutAttributes,),  # noqa: E501
+            'attributes': (JsonApiParameterOutAttributes,),  # noqa: E501
             'id': (str,),  # noqa: E501
             'type': (str,),  # noqa: E501
         }
@@ -175,12 +177,12 @@ class JsonApiFilterContextOutIncludes(ModelComposed):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
-            meta (JsonApiAttributeOutMeta): [optional]  # noqa: E501
-            relationships (JsonApiComputedAttributeOutRelationships): [optional]  # noqa: E501
+            meta (JsonApiAggregatedFactOutMeta): [optional]  # noqa: E501
+            relationships (JsonApiDashboardPluginOutRelationships): [optional]  # noqa: E501
             links (ObjectLinks): [optional]  # noqa: E501
-            attributes (JsonApiMetricOutAttributes): [optional]  # noqa: E501
+            attributes (JsonApiParameterOutAttributes): [optional]  # noqa: E501
             id (str): API identifier of an object. [optional]  # noqa: E501
-            type (str): Object type. [optional] if omitted the server will use the default value of "metric"  # noqa: E501
+            type (str): Object type. [optional] if omitted the server will use the default value of "parameter"  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)
@@ -284,12 +286,12 @@ class JsonApiFilterContextOutIncludes(ModelComposed):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
-            meta (JsonApiAttributeOutMeta): [optional]  # noqa: E501
-            relationships (JsonApiComputedAttributeOutRelationships): [optional]  # noqa: E501
+            meta (JsonApiAggregatedFactOutMeta): [optional]  # noqa: E501
+            relationships (JsonApiDashboardPluginOutRelationships): [optional]  # noqa: E501
             links (ObjectLinks): [optional]  # noqa: E501
-            attributes (JsonApiMetricOutAttributes): [optional]  # noqa: E501
+            attributes (JsonApiParameterOutAttributes): [optional]  # noqa: E501
             id (str): API identifier of an object. [optional]  # noqa: E501
-            type (str): Object type. [optional] if omitted the server will use the default value of "metric"  # noqa: E501
+            type (str): Object type. [optional] if omitted the server will use the default value of "parameter"  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)
@@ -367,5 +369,6 @@ class JsonApiFilterContextOutIncludes(ModelComposed):
               JsonApiFactOutWithLinks,
               JsonApiLabelOutWithLinks,
               JsonApiMetricOutWithLinks,
+              JsonApiParameterOutWithLinks,
           ],
         }

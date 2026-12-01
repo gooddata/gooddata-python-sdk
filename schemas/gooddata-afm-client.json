@@ -1991,7 +1991,7 @@
             "type": "boolean"
           },
           "dataSamplingPercentage": {
-            "default": 100,
+            "default": 100.0,
             "deprecated": true,
             "description": "Specifies percentage of source table data scanned during the computation. This field is deprecated and is no longer used during the elements computation.",
             "format": "float",
@@ -2209,7 +2209,7 @@
             "description": "A multi-dimensional array of computed results. The most common one being a 2-dimensional array. The arrays can be composed of Double or null values.",
             "example": [
               [
-                1,
+                1.0,
                 2.5
               ],
               [
@@ -2285,7 +2285,7 @@
             "description": "A multi-dimensional array of computed results. The most common one being a 2-dimensional array. The arrays can be composed of Double or null values.",
             "example": [
               [
-                1,
+                1.0,
                 2.5
               ],
               [
@@ -2898,8 +2898,8 @@
             "exclusiveMaximum": true,
             "exclusiveMinimum": true,
             "format": "float",
-            "maximum": 1,
-            "minimum": 0,
+            "maximum": 1.0,
+            "minimum": 0.0,
             "type": "number"
           },
           "forecastPeriod": {
@@ -2971,13 +2971,14 @@
             "type": "string"
           },
           "objectType": {
-            "description": "Type of the object to describe. One of: visualization, dashboard, metric, fact, attribute",
+            "description": "Type of the object to describe. One of: visualization, dashboard, metric, fact, attribute, document",
             "enum": [
               "Visualization",
               "Dashboard",
               "Metric",
               "Fact",
-              "Attribute"
+              "Attribute",
+              "Document"
             ],
             "type": "string"
           }
@@ -3014,7 +3015,8 @@
               "Dashboard",
               "Metric",
               "Fact",
-              "Attribute"
+              "Attribute",
+              "Document"
             ],
             "type": "string"
           }

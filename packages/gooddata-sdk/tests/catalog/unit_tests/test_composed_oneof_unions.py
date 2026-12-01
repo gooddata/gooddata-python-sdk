@@ -42,9 +42,6 @@ from gooddata_api_client.model.anomaly_detection_request import AnomalyDetection
 from gooddata_api_client.model.column_location import ColumnLocation
 from gooddata_api_client.model.conditional_formatting_literal_value import ConditionalFormattingLiteralValue
 from gooddata_api_client.model.dashboard_date_filter_date_filter import DashboardDateFilterDateFilter
-from gooddata_api_client.model.declarative_publisher_document_page_template import (
-    DeclarativePublisherDocumentPageTemplate,
-)
 from gooddata_api_client.model.json_api_llm_provider_in_attributes_provider_config import (
     JsonApiLlmProviderInAttributesProviderConfig,
 )
@@ -53,6 +50,9 @@ from gooddata_api_client.model.publisher_document_auto_visibility import Publish
 from gooddata_api_client.model.publisher_document_container_style import PublisherDocumentContainerStyle
 from gooddata_api_client.model.publisher_document_date_filter_date_filter import (
     PublisherDocumentDateFilterDateFilter,
+)
+from gooddata_api_client.model.publisher_document_page_template_content_v2 import (
+    PublisherDocumentPageTemplateContentV2,
 )
 from gooddata_api_client.model_utils import (
     composed_union_allowed_values,
@@ -211,12 +211,13 @@ _ROW = {"type": "row", "children": [_TEXT]}
 _COLUMN = {"type": "column", "children": [_TEXT, _ROW]}
 
 
-def _page_template_from_python_names(layout: dict[str, Any]) -> DeclarativePublisherDocumentPageTemplate:
-    """Builds a page template the way `Base.to_api()` does: python names, `camel_case=False`."""
-    return DeclarativePublisherDocumentPageTemplate.from_dict(
-        {"id": "pt", "title": "PT", "version": "1", "content": {"layout": layout}},
-        camel_case=False,
-    )
+def _page_template_content_from_python_names(layout: dict[str, Any]) -> PublisherDocumentPageTemplateContentV2:
+    """Builds typed page template content from python names, `camel_case=False`.
+
+    The declarative and JSON:API models hold Publisher content as a free-form object, so these tests guard
+    the generator's handling of the discriminated layout-node union on the model that still types it.
+    """
+    return PublisherDocumentPageTemplateContentV2.from_dict({"layout": layout}, camel_case=False)
 
 
 @pytest.mark.parametrize("layout", [_TEXT, _ROW, _COLUMN], ids=["text", "row", "column"])
@@ -227,29 +228,29 @@ def test_layout_node_resolves_from_python_names(layout: dict[str, Any]) -> None:
     from python names, it must resolve to the member `type` names; trying the
     members in turn fails on the first one whose required arguments are missing.
     """
-    template = _page_template_from_python_names(layout)
+    content = _page_template_content_from_python_names(layout)
 
-    assert template.to_dict(camel_case=True)["content"]["layout"] == layout
+    assert content.to_dict(camel_case=True)["layout"] == layout
 
 
 def test_text_layout_node_keeps_its_fields_from_python_names() -> None:
-    template = _page_template_from_python_names(_TEXT)
+    content = _page_template_content_from_python_names(_TEXT)
 
-    assert template.content.layout.markdown == "Hello"
+    assert content.layout.markdown == "Hello"
 
 
 def test_nested_layout_nodes_resolve_from_python_names() -> None:
-    template = _page_template_from_python_names(_COLUMN)
+    content = _page_template_content_from_python_names(_COLUMN)
 
-    text, row = template.content.layout.children
+    text, row = content.layout.children
     assert text.markdown == "Hello"
     assert row.children[0].markdown == "Hello"
 
 
 def test_image_layout_node_maps_python_names_to_json_names() -> None:
-    template = _page_template_from_python_names({"type": "image", "id": "i1", "alt_text": "A chart"})
+    content = _page_template_content_from_python_names({"type": "image", "id": "i1", "alt_text": "A chart"})
 
-    layout = template.to_dict(camel_case=True)["content"]["layout"]
+    layout = content.to_dict(camel_case=True)["layout"]
     assert layout == {"type": "image", "id": "i1", "altText": "A chart"}
 
 

@@ -62,6 +62,7 @@ class GenerateDescriptionRequest(ModelNormal):
             'METRIC': "Metric",
             'FACT': "Fact",
             'ATTRIBUTE': "Attribute",
+            'DOCUMENT': "Document",
         },
     }
 
@@ -115,7 +116,7 @@ class GenerateDescriptionRequest(ModelNormal):
 
         Args:
             object_id (str): Identifier of the object to describe
-            object_type (str): Type of the object to describe. One of: visualization, dashboard, metric, fact, attribute
+            object_type (str): Type of the object to describe. One of: visualization, dashboard, metric, fact, attribute, document
 
         Keyword Args:
             _check_type (bool): if True, values for parameters in openapi_types
@@ -206,7 +207,7 @@ class GenerateDescriptionRequest(ModelNormal):
 
         Args:
             object_id (str): Identifier of the object to describe
-            object_type (str): Type of the object to describe. One of: visualization, dashboard, metric, fact, attribute
+            object_type (str): Type of the object to describe. One of: visualization, dashboard, metric, fact, attribute, document
 
         Keyword Args:
             _check_type (bool): if True, values for parameters in openapi_types

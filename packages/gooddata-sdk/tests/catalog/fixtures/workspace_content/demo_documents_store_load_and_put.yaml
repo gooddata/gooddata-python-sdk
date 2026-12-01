@@ -21,9 +21,10 @@ interactions:
           status: 404
           title: Not Found
           traceId: NORMALIZED_TRACE_ID_000000000000
+          type: about:blank
       headers:
         Content-Type:
-          - application/json
+          - application/problem+json
         DATE: &id001
           - PLACEHOLDER
         Expires:
@@ -32,6 +33,7 @@ interactions:
           - no-cache
         X-Content-Type-Options:
           - nosniff
+        X-GDC-TRACE-ID: *id001
       status:
         code: 404
         message: Not Found
@@ -985,6 +987,50 @@ interactions:
                 - finance
               title: Doc 1
               version: '2'
+            - content:
+                filters:
+                  - attributeFilter:
+                      attributeElements:
+                        uris: []
+                      displayForm:
+                        identifier:
+                          id: campaign_channels.category
+                          type: label
+                      localIdentifier: document_filter_category
+                      negativeSelection: true
+                      title: Category
+                locale: en-US
+                pages:
+                  - id: p1
+                    kind: content
+                    layout:
+                      children:
+                        - id: v1
+                          type: visualization
+                          visualization:
+                            identifier:
+                              id: revenue_by_category
+                              type: visualizationObject
+                      type: row
+              createdAt: 2000-01-01 00:00
+              createdBy:
+                id: admin
+                type: user
+              description: Monthly by category
+              id: doc_2
+              modifiedAt: 2000-01-01 00:00
+              modifiedBy:
+                id: admin
+                type: user
+              period:
+                from: '2026-01-01'
+                granularity: GDC.time.date
+                to: '2026-01-31'
+                type: absolute
+              tags:
+                - finance
+              title: Doc 2
+              version: '3'
           pageTemplates:
             - content:
                 layout:
@@ -1119,6 +1165,50 @@ interactions:
                   - finance
                 title: Doc 1
                 version: '2'
+              - content:
+                  filters:
+                    - attributeFilter:
+                        attributeElements:
+                          uris: []
+                        displayForm:
+                          identifier:
+                            id: campaign_channels.category
+                            type: label
+                        localIdentifier: document_filter_category
+                        negativeSelection: true
+                        title: Category
+                  locale: en-US
+                  pages:
+                    - id: p1
+                      kind: content
+                      layout:
+                        children:
+                          - id: v1
+                            type: visualization
+                            visualization:
+                              identifier:
+                                id: revenue_by_category
+                                type: visualizationObject
+                        type: row
+                createdAt: 2000-01-01 00:00
+                createdBy:
+                  id: admin
+                  type: user
+                description: Monthly by category
+                id: doc_2
+                modifiedAt: 2000-01-01 00:00
+                modifiedBy:
+                  id: admin
+                  type: user
+                period:
+                  from: '2026-01-01'
+                  granularity: GDC.time.date
+                  to: '2026-01-31'
+                  type: absolute
+                tags:
+                  - finance
+                title: Doc 2
+                version: '3'
             exportDefinitions: []
             filterContexts: []
             memoryItems: []
@@ -1157,7 +1247,7 @@ interactions:
           - nosniff
         X-GDC-TRACE-ID: *id001
         content-length:
-          - '1623'
+          - '2430'
       status:
         code: 200
         message: OK
@@ -1328,6 +1418,50 @@ interactions:
                   - finance
                 title: Doc 1
                 version: '2'
+              - content:
+                  filters:
+                    - attributeFilter:
+                        attributeElements:
+                          uris: []
+                        displayForm:
+                          identifier:
+                            id: campaign_channels.category
+                            type: label
+                        localIdentifier: document_filter_category
+                        negativeSelection: true
+                        title: Category
+                  locale: en-US
+                  pages:
+                    - id: p1
+                      kind: content
+                      layout:
+                        children:
+                          - id: v1
+                            type: visualization
+                            visualization:
+                              identifier:
+                                id: revenue_by_category
+                                type: visualizationObject
+                        type: row
+                createdAt: 2000-01-01 00:00
+                createdBy:
+                  id: admin
+                  type: user
+                description: Monthly by category
+                id: doc_2
+                modifiedAt: 2000-01-01 00:00
+                modifiedBy:
+                  id: admin
+                  type: user
+                period:
+                  from: '2026-01-01'
+                  granularity: GDC.time.date
+                  to: '2026-01-31'
+                  type: absolute
+                tags:
+                  - finance
+                title: Doc 2
+                version: '3'
             exportDefinitions: []
             filterContexts: []
             memoryItems: []
@@ -1366,7 +1500,7 @@ interactions:
           - nosniff
         X-GDC-TRACE-ID: *id001
         content-length:
-          - '1623'
+          - '2430'
       status:
         code: 200
         message: OK
@@ -1523,6 +1657,50 @@ interactions:
                 - finance
               title: Doc 1
               version: '2'
+            - content:
+                filters:
+                  - attributeFilter:
+                      attributeElements:
+                        uris: []
+                      displayForm:
+                        identifier:
+                          id: campaign_channels.category
+                          type: label
+                      localIdentifier: document_filter_category
+                      negativeSelection: true
+                      title: Category
+                locale: en-US
+                pages:
+                  - id: p1
+                    kind: content
+                    layout:
+                      children:
+                        - id: v1
+                          type: visualization
+                          visualization:
+                            identifier:
+                              id: revenue_by_category
+                              type: visualizationObject
+                      type: row
+              createdAt: 2000-01-01 00:00
+              createdBy:
+                id: admin
+                type: user
+              description: Monthly by category
+              id: doc_2
+              modifiedAt: 2000-01-01 00:00
+              modifiedBy:
+                id: admin
+                type: user
+              period:
+                from: '2026-01-01'
+                granularity: GDC.time.date
+                to: '2026-01-31'
+                type: absolute
+              tags:
+                - finance
+              title: Doc 2
+              version: '3'
           exportDefinitions: []
           filterContexts: []
           memoryItems: []
@@ -1663,6 +1841,50 @@ interactions:
                   - finance
                 title: Doc 1
                 version: '2'
+              - content:
+                  filters:
+                    - attributeFilter:
+                        attributeElements:
+                          uris: []
+                        displayForm:
+                          identifier:
+                            id: campaign_channels.category
+                            type: label
+                        localIdentifier: document_filter_category
+                        negativeSelection: true
+                        title: Category
+                  locale: en-US
+                  pages:
+                    - id: p1
+                      kind: content
+                      layout:
+                        children:
+                          - id: v1
+                            type: visualization
+                            visualization:
+                              identifier:
+                                id: revenue_by_category
+                                type: visualizationObject
+                        type: row
+                createdAt: 2000-01-01 00:00
+                createdBy:
+                  id: admin
+                  type: user
+                description: Monthly by category
+                id: doc_2
+                modifiedAt: 2000-01-01 00:00
+                modifiedBy:
+                  id: admin
+                  type: user
+                period:
+                  from: '2026-01-01'
+                  granularity: GDC.time.date
+                  to: '2026-01-31'
+                  type: absolute
+                tags:
+                  - finance
+                title: Doc 2
+                version: '3'
             exportDefinitions: []
             filterContexts: []
             memoryItems: []
@@ -1701,7 +1923,7 @@ interactions:
           - nosniff
         X-GDC-TRACE-ID: *id001
         content-length:
-          - '1623'
+          - '2430'
       status:
         code: 200
         message: OK
@@ -1793,6 +2015,50 @@ interactions:
                   - finance
                 title: Doc 1
                 version: '2'
+              - content:
+                  filters:
+                    - attributeFilter:
+                        attributeElements:
+                          uris: []
+                        displayForm:
+                          identifier:
+                            id: campaign_channels.category
+                            type: label
+                        localIdentifier: document_filter_category
+                        negativeSelection: true
+                        title: Category
+                  locale: en-US
+                  pages:
+                    - id: p1
+                      kind: content
+                      layout:
+                        children:
+                          - id: v1
+                            type: visualization
+                            visualization:
+                              identifier:
+                                id: revenue_by_category
+                                type: visualizationObject
+                        type: row
+                createdAt: 2000-01-01 00:00
+                createdBy:
+                  id: admin
+                  type: user
+                description: Monthly by category
+                id: doc_2
+                modifiedAt: 2000-01-01 00:00
+                modifiedBy:
+                  id: admin
+                  type: user
+                period:
+                  from: '2026-01-01'
+                  granularity: GDC.time.date
+                  to: '2026-01-31'
+                  type: absolute
+                tags:
+                  - finance
+                title: Doc 2
+                version: '3'
             exportDefinitions: []
             filterContexts: []
             memoryItems: []
@@ -1831,7 +2097,7 @@ interactions:
           - nosniff
         X-GDC-TRACE-ID: *id001
         content-length:
-          - '1623'
+          - '2430'
       status:
         code: 200
         message: OK

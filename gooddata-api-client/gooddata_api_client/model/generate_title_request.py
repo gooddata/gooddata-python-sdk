@@ -62,6 +62,7 @@ class GenerateTitleRequest(ModelNormal):
             'METRIC': "Metric",
             'FACT': "Fact",
             'ATTRIBUTE': "Attribute",
+            'DOCUMENT': "Document",
         },
     }
 
