@@ -8,6 +8,18 @@ the key, nothing here runs and the item is scored on completion only.
 ``any_of`` lists complete alternatives. Each option replaces some fields of the item, and a run
 passes when one option matches every field. The summary goes with the date attribute, so an
 option that changes one usually states both.
+
+The behaviour keys are opt-in as well, and each adds one score:
+
+- ``expect_no_create: true``: no analysis may be created or run (``kda_not_created``).
+- ``expect_clarification: false``: the turn that asks for the analysis runs it (``kda_first_turn``).
+  ``true``: the first turn asks a question and runs nothing (``kda_clarified``).
+- ``user_replies``: scripted messages sent after the question, in the same conversation. The
+  analysis of the last scripted turn, or of a later one, is the one scored.
+- ``rubric``: an LLM judge grades the conversation against it (``kda_rubric``).
+- ``check_answer: true``: the answer names a driver the analysis returned (``kda_answer_grounded``).
+- ``check_suggestions: true``: when the answer names a driver, the first suggested action names one
+  too (``kda_suggestions``).
 """
 
 from __future__ import annotations
@@ -33,7 +45,19 @@ _FIELD_KEYS = {
     "summary": "Summary",
 }
 _OPTION_KEYS = frozenset(_FIELD_KEYS.values())
-_ITEM_KEYS = _OPTION_KEYS | {"check_fields", "any_of"}
+_BEHAVIOUR_KEYS = frozenset(
+    {"expect_no_create", "expect_clarification", "user_replies", "rubric", "check_answer", "check_suggestions"}
+)
+_ITEM_KEYS = _OPTION_KEYS | {"check_fields", "any_of"} | _BEHAVIOUR_KEYS
+# The scores the behaviour keys add, each published only by an item that sets its key.
+KDA_BEHAVIOUR_SCORES = (
+    "kda_not_created",
+    "kda_first_turn",
+    "kda_clarified",
+    "kda_rubric",
+    "kda_answer_grounded",
+    "kda_suggestions",
+)
 _SUMMARY_VALUES = ("analyzed_value", "reference_value", "change")
 _SUMMARY_KEYS = frozenset({*_SUMMARY_VALUES, "absolute_tolerance"})
 _DEFAULT_TOLERANCE = 0.01
@@ -43,8 +67,12 @@ _MEASURE_TYPES = ("metric", "fact", "attribute")
 _AGGREGATIONS = ("SUM", "AVG", "MIN", "MAX", "MEDIAN", "COUNT")
 _FILTER_STATES = ("include", "exclude")
 # Spelled like the item's other keys, these would leave the checks off without a word.
-_OPT_IN_KEYS = ("check_fields", "any_of")
+_OPT_IN_KEYS = ("check_fields", "any_of", *sorted(_BEHAVIOUR_KEYS))
 _DATE_FILTER = "date_filter"
+_RANKING_FILTER = "ranking_filter"
+_RANKING_SIDES = ("top", "bottom")
+# The keys of the tool's ranking filter. The tool echoes the optional ones as null.
+_RANKING_KEYS = frozenset({"type", "using", "attribute", *_RANKING_SIDES, "strict_limit_of_rows"})
 # The agent's tools take an attribute by its label or its attribute id. Both ids are equal in the
 # eval workspaces, so a filter is matched on the id alone.
 _TYPE_PREFIXES = ("label/", "attribute/")
@@ -66,9 +94,18 @@ class KdaFieldOption:
 
 @dataclass(frozen=True)
 class KdaExpectation:
-    """The item's field checks. ``options`` is empty when the item does not opt in."""
+    """The item's checks. ``options`` is empty when the item does not opt into the field checks.
+
+    ``expect_clarification`` is None when the item does not set it.
+    """
 
     options: tuple[KdaFieldOption, ...] = ()
+    expect_no_create: bool = False
+    expect_clarification: bool | None = None
+    user_replies: tuple[str, ...] = ()
+    rubric: str | None = None
+    check_answer: bool = False
+    check_suggestions: bool = False
 
     @property
     def check_fields(self) -> bool:
@@ -141,6 +178,25 @@ def _check_attribute_filter(entry: dict[str, Any]) -> None:
         raise ValueError(f"attribute_filter {next(iter(state))} must be a non-empty list of strings, got {entry!r}")
 
 
+def _check_ranking_filter(entry: dict[str, Any]) -> None:
+    if unknown := set(entry) - _RANKING_KEYS:
+        raise ValueError(f"ranking_filter has unknown keys {sorted(unknown)}, got {entry!r}")
+    using, attribute = entry.get("using"), entry.get("attribute")
+    if not isinstance(using, str) or not using.strip():
+        raise ValueError(f"ranking_filter needs a non-empty using, got {entry!r}")
+    if not isinstance(attribute, str) or not attribute.strip():
+        raise ValueError(f"ranking_filter needs a non-empty attribute, got {entry!r}")
+    counts = [entry.get(side) for side in _RANKING_SIDES if entry.get(side) is not None]
+    if len(counts) != 1 or not _is_count(counts[0]):
+        raise ValueError(f"ranking_filter needs exactly one of top, bottom as a positive integer, got {entry!r}")
+    if not isinstance(entry.get("strict_limit_of_rows"), bool | None):
+        raise ValueError(f"ranking_filter strict_limit_of_rows must be true, false or null, got {entry!r}")
+
+
+def _is_count(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
 def _filters(value: Any) -> tuple[Any, ...]:
     if not isinstance(value, list):
         raise ValueError(f"Filters must be a list, [] for none, got {value!r}")
@@ -151,6 +207,8 @@ def _filters(value: Any) -> tuple[Any, ...]:
             raise ValueError("Filters must not hold a date_filter: date filters are not checked, the periods are")
         if entry.get("type") == "attribute_filter":
             _check_attribute_filter(entry)
+        if entry.get("type") == _RANKING_FILTER:
+            _check_ranking_filter(entry)
     return tuple(_filter_key(entry) for entry in value)
 
 
@@ -197,26 +255,22 @@ def _reject_respelt_keys(expected: dict[str, Any]) -> None:
             raise ValueError(f"write {canonical!r}, not {key!r}")
 
 
-def parse_kda_expectation(expected: Any) -> KdaExpectation:
-    """Read the item's field checks, raising ValueError on a malformed one before any request is sent."""
-    if isinstance(expected, dict):
-        _reject_respelt_keys(expected)
-    if not isinstance(expected, dict) or "check_fields" not in expected:
-        if isinstance(expected, dict) and "any_of" in expected:
+def _field_options(expected: dict[str, Any]) -> tuple[KdaFieldOption, ...]:
+    """The field checks of an item, empty when it does not set ``check_fields: true``."""
+    if "check_fields" not in expected:
+        if "any_of" in expected:
             raise ValueError("any_of is read only with check_fields: true")
-        return KdaExpectation()
+        return ()
     flag = expected["check_fields"]
     if not isinstance(flag, bool):
         raise ValueError(f"check_fields must be true or false, got {flag!r}")
     if not flag:
         if "any_of" in expected:
             raise ValueError("any_of is read only with check_fields: true")
-        return KdaExpectation()
-    if unknown := set(expected) - _ITEM_KEYS:
-        raise ValueError(f"expected_output has unknown keys {sorted(unknown)}")
+        return ()
     base = {key: value for key, value in expected.items() if key in _OPTION_KEYS}
     if "any_of" not in expected:
-        return KdaExpectation(options=(_option(base, "expected_output"),))
+        return (_option(base, "expected_output"),)
     options = expected["any_of"]
     if not isinstance(options, list) or len(options) < 2 or not all(isinstance(o, dict) and o for o in options):
         raise ValueError(f"any_of must list at least two non-empty objects, got {options!r}")
@@ -227,7 +281,64 @@ def parse_kda_expectation(expected: Any) -> KdaExpectation:
                 f"any_of[{index}] has keys {sorted(unknown)}; an option may state only {sorted(_OPTION_KEYS)}"
             )
         parsed.append(_option({**base, **option}, f"any_of[{index}]"))
-    return KdaExpectation(options=tuple(parsed))
+    return tuple(parsed)
+
+
+def _flag(expected: dict[str, Any], key: str) -> bool | None:
+    if key not in expected:
+        return None
+    value = expected[key]
+    if not isinstance(value, bool):
+        raise ValueError(f"{key} must be true or false, got {value!r}")
+    return value
+
+
+def _user_replies(value: Any) -> tuple[str, ...]:
+    if not isinstance(value, list) or not value or not all(isinstance(v, str) and v.strip() for v in value):
+        raise ValueError(f"user_replies must be a non-empty list of non-empty strings, got {value!r}")
+    return tuple(v.strip() for v in value)
+
+
+def parse_kda_expectation(expected: Any) -> KdaExpectation:
+    """Read the item's checks, raising ValueError on a malformed one before any request is sent."""
+    if not isinstance(expected, dict):
+        return KdaExpectation()
+    _reject_respelt_keys(expected)
+    options = _field_options(expected)
+    # An item that opts into no check may carry other keys; one that opts in is read whole.
+    if (options or _BEHAVIOUR_KEYS & set(expected)) and (unknown := set(expected) - _ITEM_KEYS):
+        raise ValueError(f"expected_output has unknown keys {sorted(unknown)}")
+    no_create = _flag(expected, "expect_no_create") or False
+    clarification = _flag(expected, "expect_clarification")
+    check_answer = _flag(expected, "check_answer") or False
+    check_suggestions = _flag(expected, "check_suggestions") or False
+    rubric = expected.get("rubric")
+    if "rubric" in expected and (not isinstance(rubric, str) or not rubric.strip()):
+        raise ValueError(f"rubric must be a non-empty string, got {rubric!r}")
+    replies = _user_replies(expected["user_replies"]) if "user_replies" in expected else ()
+    if no_create:
+        # Each of these needs an analysis that ran, which the item says must not happen.
+        clashes = [
+            key
+            for key, on in (
+                ("check_fields", bool(options)),
+                ("check_answer", check_answer),
+                ("check_suggestions", check_suggestions),
+                ("expect_clarification", clarification is not None),
+            )
+            if on
+        ]
+        if clashes:
+            raise ValueError(f"expect_no_create cannot be combined with {', '.join(clashes)}")
+    return KdaExpectation(
+        options=options,
+        expect_no_create=no_create,
+        expect_clarification=clarification,
+        user_replies=replies,
+        rubric=rubric.strip() if isinstance(rubric, str) else None,
+        check_answer=check_answer,
+        check_suggestions=check_suggestions,
+    )
 
 
 def _bare_id(using: Any) -> Any:
@@ -252,6 +363,16 @@ def _filter_key(entry: dict[str, Any]) -> Any:
             _bare_id(entry.get("using")),
             tuple(sorted(state.get("include") or [])),
             tuple(sorted(state.get("exclude") or [])),
+        )
+    if entry.get("type") == _RANKING_FILTER and isinstance(entry.get("using"), str):
+        # The tool echoes optional keys as null (strict_limit_of_rows), and names the attribute either way.
+        return (
+            _RANKING_FILTER,
+            entry["using"].strip(),
+            _bare_id(entry.get("attribute")),
+            *(json.dumps(entry.get(side), default=str) for side in _RANKING_SIDES),
+            # Unset reads as false: the tool echoes null when the agent did not ask for a strict limit.
+            bool(entry.get("strict_limit_of_rows")),
         )
     return json.dumps(entry, sort_keys=True, default=str)
 

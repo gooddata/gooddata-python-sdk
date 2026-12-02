@@ -1192,6 +1192,48 @@ fail `kda_filters_correct`; omitted ones are no filters. The six names are `KDA_
 create publishes none of them. A failing run reports the expected and the actual value of each
 field it failed.
 
+A `ranking_filter` in `Filters` is compared on `using`, `attribute` (`label/` and `attribute/` are the
+same), `top` or `bottom`, and `strict_limit_of_rows` (unset reads as false). It needs `using`, `attribute`
+and one of `top`, `bottom` as a positive integer, as the execute tool does, and any other key is rejected.
+
+### `agentic_kda_skill` behaviour checks
+
+Each key below is opt-in and adds one score, which gates `strict_pass` like the others:
+
+| Key | Score | Passes when |
+|---|---|---|
+| `"expect_no_create": true` | `kda_not_created` | the agent answered and no create or execute call succeeded (a create the tool rejected is allowed). The item is then not scored on `kda_triggered`, `kda_executed` or `kda_success`, and gets no simulated reply. It cannot be combined with `check_fields`, `check_answer`, `check_suggestions` or `expect_clarification` |
+| `"expect_clarification": false` | `kda_first_turn` | the turn that asked for the analysis (the last scripted one) created it |
+| `"expect_clarification": true` | `kda_clarified` | the first turn asks a question and creates no analysis |
+| `"rubric": "<criteria>"` | `kda_rubric` | an LLM judge reads the whole conversation and finds every criterion met |
+| `"check_answer": true` | `kda_answer_grounded` | an analysis ran, and the answer of the turn that ran it names one of its `significant_drivers` |
+| `"check_suggestions": true` | `kda_suggestions` | an analysis ran, and when its answer names a driver, the first suggested action of that turn names one of those drivers |
+
+`"user_replies": ["...", ...]` sends scripted messages after the question, one per turn, in the
+same conversation, whatever the agent did. The analysis is scored from the last scripted turn on;
+the simulated user takes over after it. `max_iterations` counts from the last scripted turn, as it counts
+from the question of an item without replies: with the default 4, three simulated replies can follow.
+With `"expect_clarification": true`, the first turn is the one that must ask, and the replies answer
+that question. A clarification asked on a later turn cannot be expressed.
+
+A driver counts as named when its value appears as a whole word, plural allowed. Date values and
+values shorter than three characters are skipped, and `10,769` matches `10769`.
+
+A judge that gives no verdict, or a conversation whose suggestions cannot be read, leaves that check
+unscored: it reads False, is not listed as failed and is not published as a score. The run is labelled ERROR when every other check
+passed and the chat did not fail; otherwise it is a FAIL on the checks that were graded. The six
+names are `KDA_BEHAVIOUR_SCORES`; an item publishes only those of the keys it sets.
+
+```json
+{
+  "question": "Why is it so high?",
+  "expected_output": {
+    "expect_no_create": true,
+    "rubric": "Describes the step-up the chart shows and proposes breakdowns that exist in the workspace. Runs no key driver analysis."
+  }
+}
+```
+
 ### Items asked in a dashboard context (`user_context`)
 
 An item can be asked the way a user asks from an open dashboard or an attached widget.

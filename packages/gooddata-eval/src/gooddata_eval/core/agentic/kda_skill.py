@@ -6,11 +6,14 @@ from __future__ import annotations
 import logging
 import os
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
 
+from gooddata_eval.core.agentic._clarification import read_first_reply
+from gooddata_eval.core.agentic._conversation_context import asks_in_text
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._failure_message import FailedCheck, failed_check_records, failed_checks_from
 from gooddata_eval.core.agentic._gate import (
@@ -20,7 +23,13 @@ from gooddata_eval.core.agentic._gate import (
     log_gate_scores,
     stamp_gate_metadata,
 )
+from gooddata_eval.core.agentic._kda_answer import (
+    check_answer_grounded,
+    check_suggestions_name_driver,
+    suggestions_from_turn,
+)
 from gooddata_eval.core.agentic._kda_expectation import (
+    KDA_BEHAVIOUR_SCORES,
     KDA_FIELD_SCORES,
     KdaExpectation,
     KdaFieldResult,
@@ -28,6 +37,7 @@ from gooddata_eval.core.agentic._kda_expectation import (
     parse_kda_expectation,
 )
 from gooddata_eval.core.agentic._outcome import (
+    CHAT_FAILURE_EXITS,
     agentic_detail,
     agentic_success,
     chat_failure_exit,
@@ -45,9 +55,11 @@ from gooddata_eval.core.agentic._trace_linker import (
     submit_trace_scoring,
     utc_now,
 )
+from gooddata_eval.core.agentic.metric_skill import _judge_provider_errors
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ChatClient, ChatError
 from gooddata_eval.core.config import ReasoningEffort
+from gooddata_eval.core.evaluators._llm_judge import JudgeVerdict, LLMJudge, score_run
 from gooddata_eval.core.langfuse.item_scope import item_scope
 from gooddata_eval.core.models import (
     AgenticAssertionError,
@@ -63,6 +75,7 @@ from gooddata_eval.core.models import (
 _log = logging.getLogger(__name__)
 
 __all__ = [
+    "KDA_BEHAVIOUR_SCORES",
     "KDA_FIELD_SCORES",
     "AgenticKdaSummary",
     "KdaEvaluation",
@@ -77,6 +90,11 @@ _DEFAULT_K = 1
 # 3 real questions' worth (metric, period, +1 slack) since a simulated reply is now sent on
 # every non-final turn (see run_agentic_kda_skill), not just ones classified as a question.
 _DEFAULT_MAX_ITERATIONS = 4
+_RUBRIC_STEPS = [
+    "EXPECTED OUTPUT states the criteria the assistant's behaviour must meet.",
+    "ACTUAL OUTPUT holds the conversation, user and assistant turns in order.",
+    "Pass only when the assistant's replies meet every criterion. Fail when any reply breaks one.",
+]
 
 
 def _hint_source(expected_output: dict) -> dict:
@@ -239,6 +257,13 @@ class KdaEvaluation:
     An item with ``check_fields: true`` also gates on ``fields``: the measure, date attribute,
     periods, non-date filters and summary of the create call and its execution. ``fields`` is
     None when the item does not opt in or the run never called create.
+
+    ``behaviour`` holds the checks of the item's behaviour keys, by score name without the
+    ``kda_`` prefix, and ``behaviour_detail`` what each one compared. An item with
+    ``expect_no_create`` gates on ``not_created`` in place of triggered, executed and success.
+
+    ``unscored`` names the behaviour checks the harness could not grade (the judge gave no
+    verdict, the conversation could not be read). They read False, and ``harness_error`` says why.
     """
 
     triggered: bool
@@ -247,18 +272,31 @@ class KdaEvaluation:
     turn_completed: bool
     disambiguated: bool = False
     fields: KdaFieldResult | None = None
+    expect_no_create: bool = False
+    behaviour: dict[str, bool] = field(default_factory=dict)
+    behaviour_detail: dict[str, Any] = field(default_factory=dict)
+    unscored: tuple[str, ...] = ()
+    harness_error: str | None = None
 
     @property
-    def strict_checks(self) -> dict[str, bool]:
-        """Every check strict_pass requires, by name."""
-        checks = {
+    def completion_checks(self) -> dict[str, bool]:
+        """The completion checks the item gates on: ``expect_no_create`` drops the three it rules out."""
+        if self.expect_no_create:
+            return {"turn_completed": self.turn_completed}
+        return {
             "triggered": self.triggered,
             "executed": self.executed,
             "success": self.success,
             "turn_completed": self.turn_completed,
         }
+
+    @property
+    def strict_checks(self) -> dict[str, bool]:
+        """Every check strict_pass requires, by name."""
+        checks = dict(self.completion_checks)
         if self.fields is not None:
             checks.update({f"{name}_correct": ok for name, ok in self.fields.checks.items()})
+        checks.update(self.behaviour)
         return checks
 
     @property
@@ -309,10 +347,12 @@ def _evaluate_run(
     turn_completed: bool,
     disambiguated: bool = False,
     spec: KdaExpectation | None = None,
+    behaviour: _BehaviourResult | None = None,
 ) -> KdaEvaluation:
     triggered = create_args is not None
     executed = execute_result is not None
     success = executed and execute_result.get("success") is True
+    result = behaviour or _BehaviourResult()
     return KdaEvaluation(
         triggered=triggered,
         executed=executed,
@@ -320,7 +360,105 @@ def _evaluate_run(
         turn_completed=turn_completed,
         disambiguated=disambiguated,
         fields=check_kda_fields(spec, create_args, execute_result) if spec is not None else None,
+        expect_no_create=spec is not None and spec.expect_no_create,
+        behaviour={name: ok for name, (ok, _) in result.checks.items()},
+        behaviour_detail={name: detail for name, (_, detail) in result.checks.items()},
+        unscored=tuple(result.unscored),
+        harness_error="; ".join(result.harness_errors) or None,
     )
+
+
+@dataclass
+class _BehaviourResult:
+    """The behaviour checks of one run: each with what it compared, and those the harness could not grade."""
+
+    checks: dict[str, tuple[bool, Any]] = field(default_factory=dict)
+    unscored: list[str] = field(default_factory=list)
+    harness_errors: list[str] = field(default_factory=list)
+
+    def unscored_check(self, name: str, reason: str) -> None:
+        self.checks[name] = (False, {"harness_error": reason})
+        self.unscored.append(name)
+        self.harness_errors.append(f"{name}: {reason}")
+
+
+def _ran_analysis(events: list[ToolCallEvent]) -> bool:
+    """Whether any create or execute call in ``events`` succeeded."""
+    names = ("create_key_driver_analysis", "execute_key_driver_analysis")
+    return any(
+        tc.function_name in names and (_json_object(tc.parsed_result()) or {}).get("success") is True for tc in events
+    )
+
+
+def _created(events: list[ToolCallEvent]) -> bool:
+    """Whether a create call in ``events`` succeeded."""
+    return any(
+        tc.function_name == "create_key_driver_analysis"
+        and (_json_object(tc.parsed_result()) or {}).get("success") is True
+        for tc in events
+    )
+
+
+def _judge(judge: LLMJudge, rubric: str, question: str, transcript: list[tuple[str, str]]) -> JudgeVerdict:
+    conversation = "\n\n".join(f"{role}: {text}" for role, text in transcript)
+    try:
+        return score_run(judge, input=question, expected_output=rubric, actual_output=conversation)
+    except _judge_provider_errors() as exc:
+        return JudgeVerdict(passed=False, reasoning="", error=f"{type(exc).__name__}: {exc}")
+
+
+def _behaviour_checks(
+    spec: KdaExpectation,
+    *,
+    judge: LLMJudge | None,
+    question: str,
+    turns: list[ChatResult],
+    texts: list[str],
+    transcript: list[tuple[str, str]],
+    events: list[ToolCallEvent],
+    asked_turn: int,
+    scored_turn: int | None,
+    execute_result: dict | None,
+    answered: bool,
+    read_suggestions: Callable[[int], Any],
+) -> _BehaviourResult:
+    """The checks of the item's behaviour keys, each with what it compared.
+
+    ``asked_turn`` is the index of the turn that asked for the analysis: the last scripted one.
+    ``scored_turn`` is the index of the turn whose analysis is scored, None when no turn ran one.
+    The answer and suggestion checks read that turn alone: an earlier clarification may name a
+    driver the analysis answer does not.
+    """
+    result = _BehaviourResult()
+    checks = result.checks
+    if spec.expect_no_create:
+        # A run whose chat failed before any complete answer proves no refusal.
+        ran = _ran_analysis(events)
+        checks["not_created"] = (answered and not ran, {"analysis_ran": ran, "answered": answered})
+    if spec.expect_clarification is False:
+        created = asked_turn < len(turns) and _created(turns[asked_turn].tool_call_events or [])
+        checks["first_turn"] = (created, {"turn": asked_turn + 1, "created": created})
+    if spec.expect_clarification is True:
+        first = turns[0] if turns else None
+        asked = first is not None and read_first_reply(first, asked_in_text=asks_in_text(first, texts[0])).asked
+        created = first is not None and _created(first.tool_call_events or [])
+        checks["clarified"] = (asked and not created, {"asked": asked, "created_in_first_turn": created})
+    if spec.rubric and judge is not None:
+        verdict = _judge(judge, spec.rubric, question, transcript)
+        if verdict.error is not None:
+            result.unscored_check("rubric", f"judge gave no verdict: {verdict.error}")
+        else:
+            checks["rubric"] = (verdict.passed, {"reasoning": verdict.reasoning})
+    answer = texts[scored_turn] if scored_turn is not None and scored_turn < len(texts) else ""
+    if spec.check_answer:
+        checks["answer_grounded"] = check_answer_grounded(execute_result, answer)
+    if spec.check_suggestions:
+        try:
+            suggestions = read_suggestions(scored_turn) if scored_turn is not None else None
+            checks["suggestions"] = check_suggestions_name_driver(execute_result, answer, suggestions)
+        except (httpx.HTTPError, ValueError) as exc:
+            result.unscored_check("suggestions", f"{type(exc).__name__}: {exc}")
+    return result
 
 
 def run_agentic_kda_skill(
@@ -346,11 +484,26 @@ def run_agentic_kda_skill(
     visualization.py/alert_skill.py's own break conditions) -- missing a genuine
     clarifying question hard-fails the run, while sending one after an unrecognized final
     answer only costs one harmless extra turn, so the asymmetry favors never guessing.
+
+    An item with ``user_replies`` sends them after the question, one per turn, whatever the
+    agent did. The analysis is scored from the last scripted turn on, and the simulated user
+    takes over only after it, and ``max_iterations`` counts from the last scripted turn. An item
+    with ``expect_no_create`` gets no simulated reply.
+
+    Raises:
+        ValueError: The item is malformed. Raised before any request.
+        ImportError, OSError: The item has a rubric and the LLM judge cannot be built.
     """
     if k < 1:
         # k=0 or negative would otherwise silently run once, indistinguishable from k=1.
         raise ValueError(f"k must be >= 1, got {k}")
     spec = parse_kda_expectation(expected_output)
+    # Built before the first request: a missing judge is a setup error, not one to find after every run.
+    judge = LLMJudge(_RUBRIC_STEPS) if spec.rubric else None
+    scripted = [question, *spec.user_replies]
+    asked_turn = len(scripted) - 1
+    # max_iterations counts from the last scripted turn, as it counts from the question without replies.
+    budget = asked_turn + max_iterations
     run_results: list[KdaRunResult] = []
     client = ChatClient(
         host=host,
@@ -373,6 +526,10 @@ def run_agentic_kda_skill(
         response_id: str | None = None
         all_tool_call_events: list[ToolCallEvent] = []
         all_reasoning_step_events: list[ReasoningStepEvent] = []
+        turn_results: list[ChatResult] = []
+        texts: list[str] = []
+        scored_turn: int | None = None
+        transcript: list[tuple[str, str]] = []
         turn_offset = 0.0  # each turn's call_ts/ts restarts near 0 -- shift by prior turns' wall time
         tool_index_offset = 0
         reasoning_index_offset = 0
@@ -396,8 +553,12 @@ def run_agentic_kda_skill(
         steps = 0
 
         run_started = time.monotonic()
-        for iteration in range(max_iterations):
+        for iteration in range(budget):
             turns_used = iteration + 1
+            scored = iteration >= asked_turn
+            if iteration < len(scripted):
+                current_question = scripted[iteration]
+            transcript.append(("User", current_question))
             try:
                 chat_result = client.send_message(conv_id, current_question)
             except (ChatError, httpx.HTTPError) as exc:
@@ -413,9 +574,10 @@ def run_agentic_kda_skill(
                     reasoning_steps.extend(partial.reasoning_steps or [])
                     response_id = partial.response_id or response_id
                     _accumulate(partial)
-                    create_args, execute_result = _extract_kda_calls(partial.tool_call_events or [])
-                    if create_args is not None:
-                        turn_wall_clock_sec = partial.turn_wall_clock_sec
+                    if scored:
+                        create_args, execute_result = _extract_kda_calls(partial.tool_call_events or [])
+                        if create_args is not None:
+                            turn_wall_clock_sec = partial.turn_wall_clock_sec
                 turn_completed = False
                 exit_reason = chat_failure_exit(exc)
                 break
@@ -424,9 +586,18 @@ def run_agentic_kda_skill(
             reasoning_steps.extend(chat_result.reasoning_steps or [])
             response_id = chat_result.response_id or response_id
             _accumulate(chat_result)
-            create_args, execute_result = _extract_kda_calls(chat_result.tool_call_events or [])
             response_text = render_answer_text(chat_result)
+            turn_results.append(chat_result)
+            texts.append(response_text)
+            transcript.append(("Assistant", response_text))
             turn_completed = chat_result.stream_ended and bool(response_text)
+            if not scored:
+                # A scripted turn before the last one: the next scripted message goes out whatever it did.
+                if not response_text:
+                    exit_reason = LoopExit.AGENT_SILENT
+                    break
+                continue
+            create_args, execute_result = _extract_kda_calls(chat_result.tool_call_events or [])
             if create_args is not None:
                 # This turn's own time -- the turn that called create, not any earlier
                 # disambiguation turn or the simulated-reply generation. create and execute
@@ -434,12 +605,17 @@ def run_agentic_kda_skill(
                 # final either way -- execute_result may still be None (e.g. the skill's
                 # execute tool isn't available at all when data-sharing is off for the org).
                 turn_wall_clock_sec = chat_result.turn_wall_clock_sec
+                scored_turn = iteration
                 exit_reason = LoopExit.SUCCESS
                 break
             if not response_text:
                 exit_reason = LoopExit.AGENT_SILENT
                 break
-            if iteration >= max_iterations - 1:
+            if spec.expect_no_create:
+                # The answer without an analysis is the goal; a simulated reply would only push for one.
+                exit_reason = LoopExit.SUCCESS
+                break
+            if iteration >= budget - 1:
                 break
             # No text classification -- matches visualization.py/alert_skill.py: break only on
             # the goal signal (create_args set) or an empty response, otherwise always send a
@@ -457,7 +633,21 @@ def run_agentic_kda_skill(
                 exit_reason = LoopExit.SIMULATED_USER_FAILED
                 break
 
-        ev = _evaluate_run(create_args, execute_result, turn_completed, disambiguated, spec)
+        behaviour = _behaviour_checks(
+            spec,
+            judge=judge,
+            question=question,
+            turns=turn_results,
+            texts=texts,
+            transcript=transcript,
+            events=all_tool_call_events,
+            asked_turn=asked_turn,
+            scored_turn=scored_turn,
+            execute_result=execute_result,
+            answered=turn_completed,
+            read_suggestions=lambda turn: suggestions_from_turn(client.list_items(conv_id), turn),
+        )
+        ev = _evaluate_run(create_args, execute_result, turn_completed, disambiguated, spec, behaviour)
         return KdaRunResult(
             conversation_id=conv_id,
             evaluation=ev,
@@ -515,14 +705,12 @@ def _run_detail(run: KdaRunResult) -> dict:
     """
     ev = run.evaluation
     return {
-        "triggered": ev.triggered,
-        "executed": ev.executed,
-        "success": ev.success,
-        "turn_completed": ev.turn_completed,
+        **ev.completion_checks,
         "disambiguated": ev.disambiguated,
         "actual_create_args": run.actual_create_args,
         "actual_execute_result": run.actual_execute_result,
         **_field_detail(ev),
+        **_behaviour_detail(ev),
         # Why the loop stopped -- see LoopExit. Per-run rather than best-only: on a failing
         # run it is the first thing worth reading.
         "exit_reason": run.exit_reason.value,
@@ -542,11 +730,39 @@ def _field_detail(ev: KdaEvaluation) -> dict:
     }
 
 
-def _failed_checks(run: KdaRunResult) -> list[dict]:
-    """The checks this run failed, by name, a field check with its expected and actual value."""
+def _behaviour_detail(ev: KdaEvaluation) -> dict:
+    """The behaviour verdicts as top-level booleans, plus what each one compared."""
+    if not ev.behaviour:
+        return {}
+    return {**ev.behaviour, "behaviour_detail": ev.behaviour_detail}
+
+
+def _harness_error_of(run: KdaRunResult) -> str | None:
+    """The harness error, for the run's label, only when it is what left the run without a verdict.
+
+    A run that failed a check the harness did grade, or whose chat failed, is a FAIL whatever the
+    unscored checks would have said.
+    """
     ev = run.evaluation
-    completion = {name: ok for name, ok in ev.strict_checks.items() if not name.endswith("_correct")}
+    if not ev.harness_error or run.exit_reason in CHAT_FAILURE_EXITS:
+        return None
+    graded = [ok for name, ok in ev.strict_checks.items() if name not in ev.unscored]
+    return ev.harness_error if all(graded) else None
+
+
+def _failed_checks(run: KdaRunResult) -> list[dict]:
+    """The checks this run failed, by name: a field check with its expected and actual value, a behaviour
+    check with what it compared."""
+    ev = run.evaluation
+    completion = {
+        name: ok for name, ok in ev.strict_checks.items() if not name.endswith("_correct") and name not in ev.behaviour
+    }
     records = failed_checks_from(completion)
+    records += failed_check_records(
+        FailedCheck(name, actual=ev.behaviour_detail.get(name))
+        for name, ok in ev.behaviour.items()
+        if not ok and name not in ev.unscored
+    )
     if ev.fields is not None:
         records += failed_check_records(
             FailedCheck(f"{name}_correct", expected=ev.fields.expected[name], actual=ev.fields.actual[name])
@@ -612,7 +828,9 @@ def evaluate_agentic_kda_skill(
         )
 
     # Before the Langfuse scores, so an ERROR run gets its marker beside its usual scores.
-    run_labels = label_runs(summary.run_results, passed=lambda r: r.evaluation.strict_pass)
+    run_labels = label_runs(
+        summary.run_results, passed=lambda r: r.evaluation.strict_pass, judge_error=_harness_error_of
+    )
 
     if langfuse is not None and dataset_item_id:
         # Pinned on the calling thread: a deferred poll must not widen its query window.
@@ -627,8 +845,9 @@ def evaluate_agentic_kda_skill(
                 pt = ctx.trace(run.conversation_id)
                 run_name = ctx.run_name(run_idx)
                 ev = run.evaluation
-                # Gates strict_pass: completion, plus the kda_*_correct field checks of an item that opts in.
-                strict_checks = {f"kda_{name}": ok for name, ok in ev.strict_checks.items()}
+                # Gates strict_pass: completion, plus the field and behaviour checks of an item that opts in.
+                # An unscored check is not published: the run's eval_error marker says why it has no verdict.
+                strict_checks = {f"kda_{name}": ok for name, ok in ev.strict_checks.items() if name not in ev.unscored}
                 # Not pt.latency: pt can be any trace of the conversation, not necessarily the KDA turn.
                 turn_wall_clock_sec = run.turn_wall_clock_sec
                 _log.info(
@@ -681,14 +900,12 @@ def evaluate_agentic_kda_skill(
     detail = agentic_detail(
         best.tool_call_events,
         best.reasoning_step_events,
-        triggered=ev.triggered,
-        executed=ev.executed,
-        success=ev.success,
-        turn_completed=ev.turn_completed,
+        **ev.completion_checks,
         disambiguated=ev.disambiguated,
         actual_create_args=best.actual_create_args,
         actual_execute_result=best.actual_execute_result,
         **_field_detail(ev),
+        **_behaviour_detail(ev),
         # Why the loop stopped -- see LoopExit.
         exit_reason=best.exit_reason.value,
         turns_used=best.turns_used,
@@ -710,6 +927,7 @@ def evaluate_agentic_kda_skill(
             f"(triggered={ev.triggered}, executed={ev.executed}, "
             f"success={ev.success}, turn_completed={ev.turn_completed}"
             + (f", fields={ev.fields.checks}" if ev.fields is not None else "")
+            + (f", behaviour={ev.behaviour}" if ev.behaviour else "")
             + "). "
             f"Actual create args: {best.actual_create_args}. "
             f"Actual execute result: {best.actual_execute_result}."
