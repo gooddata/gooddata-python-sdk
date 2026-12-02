@@ -1,0 +1,21 @@
+uv.lock
+  s_92e09603bcbee0::t_f6891b039e84aa 739,1165,2731-2751
+pyproject.toml
+  s_92e09603bcbee0::t_9ae68ee2d83471 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a3acecb6d572872fb004b86a9ce9d50e6f97c2f5",
+  "prompts": {},
+  "sessions": {
+    "s_92e09603bcbee0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f671e2e4-9f41-4354-adf9-f98fce3314fe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Kadlec <jan.kadlec@gooddata.com>"
+    }
+  }
+}
