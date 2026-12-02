@@ -1451,3 +1451,27 @@ def test_dispatch_passes_a_knowledge_item_through_unchanged() -> None:
 def test_agentic_knowledge_runs_serially_in_the_cli() -> None:
     # Setup turns are free text: one could ask the agent to save something.
     assert not runs_in_parallel("agentic_knowledge")
+
+
+@pytest.mark.parametrize("expected_output", ['{"forecast_period": 3}', ["forecast_period"], None])
+def test_a_forecasting_item_whose_expectation_is_not_an_object_errors_instead_of_passing(expected_output: Any) -> None:
+    """Coercing it to {} would run the item with nothing pinned, and a forecast would pass it."""
+    item = DatasetItem(
+        id="i1",
+        dataset_name="d",
+        test_kind="agentic_forecasting",
+        question="Forecast Net Sales for the next 3 months.",
+        expected_output=expected_output,
+    )
+    with patch("gooddata_eval.core.agentic.forecasting.ChatClient") as chat_client, pytest.raises(ValueError):
+        _dispatch_agentic(
+            item,
+            host="https://h",
+            token="tok",
+            workspace_id="ws1",
+            k=1,
+            langfuse=None,
+            run_ts="2026-01-01",
+            model_version_override=None,
+        )
+    chat_client.assert_not_called()
