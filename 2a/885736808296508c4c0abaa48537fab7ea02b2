@@ -1,0 +1,32 @@
+packages/gooddata-sdk/src/gooddata_sdk/compute/model/execution.py
+  s_92e09603bcbee0::t_9365f17119ef99 22-23
+packages/gooddata-pipelines/src/gooddata_pipelines/backup_and_restore/storage/azure_storage.py
+  s_92e09603bcbee0::t_9365f17119ef99 134
+packages/gooddata-sdk/src/gooddata_sdk/catalog/workspace/entity_model/content_objects/dataset.py
+  s_92e09603bcbee0::t_9365f17119ef99 93
+packages/gooddata-sdk/pyproject.toml
+  s_92e09603bcbee0::t_41d0ee5dc6e6cf 81-89
+packages/gooddata-sdk/src/gooddata_sdk/compute/model/filter.py
+  s_92e09603bcbee0::t_9365f17119ef99 665
+  s_92e09603bcbee0::t_41d0ee5dc6e6cf 6
+packages/gooddata-pipelines/src/gooddata_pipelines/logger/logger.py
+  s_92e09603bcbee0::t_3822fa074b5a18 18
+packages/gooddata-sdk/src/gooddata_sdk/catalog/data_source/entity_model/data_source.py
+  s_92e09603bcbee0::t_9365f17119ef99 65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5be764173aa7c1c70b0347562a4f3220d096fd86",
+  "prompts": {},
+  "sessions": {
+    "s_92e09603bcbee0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f671e2e4-9f41-4354-adf9-f98fce3314fe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Kadlec <jan.kadlec@gooddata.com>"
+    }
+  }
+}
