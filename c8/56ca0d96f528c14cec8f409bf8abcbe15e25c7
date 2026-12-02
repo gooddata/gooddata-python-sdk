@@ -208,6 +208,7 @@ packages/gooddata-eval/tests/test_agentic_runner.py
   s_bf7263da2341ea::t_d6ec8bb6a32eb3 1491-1495,1491-1492,1502-1513,1517-1519,1526-1537
   s_bf7263da2341ea::t_bde490cd9e49e1 299,1174,1323,1394
   s_bf7263da2341ea::t_b9a2109427c2cf 1496-1501,1520-1525
+  s_bf7263da2341ea::t_804ba29b14b65c 1515-1516
 packages/gooddata-eval/tests/test_trace_linker.py
   s_bf7263da2341ea::t_0583cbfdd2d9ea 130-131
 packages/gooddata-eval/src/gooddata_eval/core/evaluators/chat_summary.py
@@ -233,7 +234,7 @@ packages/gooddata-eval/src/gooddata_eval/core/evaluators/chat_summary.py
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.5",
-  "base_commit_sha": "d4d40cbd6019f185b318f5bb739bf078eb2a77e6",
+  "base_commit_sha": "c856ca0d96f528c14cec8f409bf8abcbe15e25c7",
   "prompts": {},
   "sessions": {
     "s_a8f58f26947b83": {
