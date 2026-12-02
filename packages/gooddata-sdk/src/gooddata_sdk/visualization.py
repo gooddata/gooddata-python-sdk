@@ -11,6 +11,7 @@ from gooddata_sdk.compute.model.attribute import Attribute
 from gooddata_sdk.compute.model.base import ObjId
 from gooddata_sdk.compute.model.filter import (
     AbsoluteDateFilter,
+    AbsoluteGranularityDateFilter,
     AllMetricValueFilter,
     AllTimeDateFilter,
     BoundedFilter,
@@ -252,6 +253,16 @@ def _convert_filter_to_computable(filter_obj: dict[str, Any]) -> Filter:
             dataset=ref_extract_obj_id(f["dataSet"]),
             from_date=f["from"],
             to_date=f["to"],
+            empty_value_handling=f.get("emptyValueHandling"),
+        )
+    elif "absoluteGranularityDateFilter" in filter_obj:
+        f = filter_obj["absoluteGranularityDateFilter"]
+
+        return AbsoluteGranularityDateFilter(
+            dataset=ref_extract_obj_id(f["dataSet"]),
+            granularity=_GRANULARITY_CONVERSION[f["granularity"]],
+            from_literal=f.get("from"),
+            to_literal=f.get("to"),
             empty_value_handling=f.get("emptyValueHandling"),
         )
     elif "measureValueFilter" in filter_obj:

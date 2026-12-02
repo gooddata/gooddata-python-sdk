@@ -1,8 +1,10 @@
 # (C) 2024 GoodData Corporation
 import json
 
+import pytest
 from gooddata_sdk import (
     AbsoluteDateFilter,
+    AbsoluteGranularityDateFilter,
     ArithmeticMetric,
     Attribute,
     CompoundMetricValueFilter,
@@ -190,6 +192,72 @@ def test_absolute_date_filter_conversion():
     assert result.dataset.id == "date"
     assert result.from_date == "2024-07-12 10:00"
     assert result.to_date == "2024-08-12 20:59"
+
+
+def test_absolute_granularity_date_filter_conversion():
+    filter_dict = json.loads(
+        """
+        {
+          "absoluteGranularityDateFilter": {
+            "dataset": {
+              "identifier": { "id": "date", "type": "dataset" }
+            },
+            "granularity": "MONTH",
+            "from": "2024-01",
+            "to": "2024-06",
+            "emptyValueHandling": "INCLUDE"
+          }
+        }
+        """
+    )
+
+    result = ComputeToSdkConverter.convert_filter(filter_dict)
+
+    assert isinstance(result, AbsoluteGranularityDateFilter)
+    assert result.dataset.id == "date"
+    assert result.granularity == "MONTH"
+    assert result.from_literal == "2024-01"
+    assert result.to_literal == "2024-06"
+    assert result.empty_value_handling == "INCLUDE"
+
+
+@pytest.mark.parametrize(
+    "bounds,expected_from,expected_to",
+    [
+        ({"from": "2024-01"}, "2024-01", None),
+        ({"to": "2024-06"}, None, "2024-06"),
+        ({"from": "2024-01", "to": None}, "2024-01", None),
+    ],
+)
+def test_absolute_granularity_date_filter_conversion_open_ended(bounds, expected_from, expected_to):
+    filter_dict = {
+        "absoluteGranularityDateFilter": {
+            "dataset": {"identifier": {"id": "date", "type": "dataset"}},
+            "granularity": "MONTH",
+            **bounds,
+        }
+    }
+
+    result = ComputeToSdkConverter.convert_filter(filter_dict)
+
+    assert isinstance(result, AbsoluteGranularityDateFilter)
+    assert result.from_literal == expected_from
+    assert result.to_literal == expected_to
+
+
+def test_absolute_granularity_date_filter_round_trips_through_api_model():
+    filter_dict = {
+        "absoluteGranularityDateFilter": {
+            "dataset": {"identifier": {"id": "date", "type": "dataset"}},
+            "granularity": "WEEK",
+            "from": "2026-05",
+        }
+    }
+
+    result = ComputeToSdkConverter.convert_filter(filter_dict)
+
+    assert isinstance(result, AbsoluteGranularityDateFilter)
+    assert result.as_api_model().to_dict(camel_case=True) == filter_dict
 
 
 def test_comparison_measure_value_filter_conversion():

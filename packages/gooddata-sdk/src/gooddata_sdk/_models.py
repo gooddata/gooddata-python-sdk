@@ -7,6 +7,7 @@ the SDK uses only the few dozen re-exported here. Importing the leaf modules ins
 """
 
 from gooddata_api_client.model.absolute_date_filter import AbsoluteDateFilter
+from gooddata_api_client.model.absolute_granularity_date_filter import AbsoluteGranularityDateFilter
 from gooddata_api_client.model.afm import AFM
 from gooddata_api_client.model.afm_execution import AfmExecution
 from gooddata_api_client.model.afm_execution_response import AfmExecutionResponse
@@ -74,6 +75,7 @@ from gooddata_api_client.model.total_dimension import TotalDimension
 __all__ = [
     "AFM",
     "AbsoluteDateFilter",
+    "AbsoluteGranularityDateFilter",
     "AfmExecution",
     "AfmExecutionResponse",
     "AfmIdentifier",

@@ -5,6 +5,7 @@ from gooddata_sdk.compute.model.attribute import Attribute
 from gooddata_sdk.compute.model.base import ObjId
 from gooddata_sdk.compute.model.filter import (
     AbsoluteDateFilter,
+    AbsoluteGranularityDateFilter,
     AllTimeDateFilter,
     BoundedFilter,
     Filter,
@@ -14,6 +15,10 @@ from gooddata_sdk.compute.model.filter import (
     RelativeDateFilter,
 )
 from gooddata_sdk.compute.model.metric import Metric, SimpleMetric
+
+# Granularities of a whole-period absolute filter. The chat sends the bounds of such a filter as period literals
+# (e.g. "2026-03"), whereas a relative filter on the same granularity has whole-number shifts.
+_PERIOD_GRANULARITIES = ("WEEK", "MONTH", "QUARTER", "YEAR")
 
 
 class VisualizationToSdkConverter:
@@ -50,12 +55,13 @@ class VisualizationToSdkConverter:
             - caseSensitive: bool (optional) - Whether match is case-sensitive
             - from: str (optional) - Start date/shift for date filters
             - to: str (optional) - End date/shift for date filters
-            - granularity: str (optional) - Time granularity for relative date filters
+            - granularity: str (optional) - Time granularity for relative and absolute granularity date filters
         Returns:
             Filter: One of:
                 - PositiveAttributeFilter: When include values specified
                 - NegativeAttributeFilter: When exclude values specified
                 - MatchAttributeFilter: When literal and matchType specified
+                - AbsoluteGranularityDateFilter: When a week/month/quarter/year granularity has text from/to literals
                 - RelativeDateFilter: When granularity and from/to shifts specified
                 - AbsoluteDateFilter: When from/to dates specified
                 - AllTimeDateFilter: When no date range specified
@@ -81,6 +87,13 @@ class VisualizationToSdkConverter:
                 literal=literal,
                 negate=filter_dict.get("negate", False),
                 case_sensitive=filter_dict.get("caseSensitive", False),
+            )
+        elif granularity in _PERIOD_GRANULARITIES and (isinstance(_from, str) or isinstance(_to, str)):
+            return AbsoluteGranularityDateFilter(
+                dataset=ObjId(using, "dataset"),
+                granularity=granularity,
+                from_literal=_from,
+                to_literal=_to,
             )
         elif granularity is not None and _from is not None and _to is not None:
             bounded_filter = None

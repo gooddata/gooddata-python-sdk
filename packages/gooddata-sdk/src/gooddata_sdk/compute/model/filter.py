@@ -14,6 +14,9 @@ if find_spec("icu") is not None:
 from gooddata_api_client.model.absolute_date_filter_absolute_date_filter import (
     AbsoluteDateFilterAbsoluteDateFilter as AbsoluteDateFilterBody,
 )
+from gooddata_api_client.model.absolute_granularity_date_filter_absolute_granularity_date_filter import (
+    AbsoluteGranularityDateFilterAbsoluteGranularityDateFilter as AbsoluteGranularityDateFilterBody,
+)
 from gooddata_api_client.model.all_time_date_filter_all_time_date_filter import (
     AllTimeDateFilterAllTimeDateFilter as AllTimeDateFilterBody,
 )
@@ -566,6 +569,112 @@ class AbsoluteDateFilter(Filter):
             )
             to_date = datetime.strptime(self.to_date.split(" ")[0], _DATE_FORMAT_INPUT).strftime(_DATE_FORMAT_OUTPUT)
             return f"{labels.get(self.dataset.id, self.dataset.id)}: {from_date} - {to_date}"
+
+
+# Granularities accepted by AbsoluteGranularityDateFilter. Read from the generated model so the list
+# cannot drift from the API; it is wider than _GRANULARITY (adds the remaining fiscal granularities).
+_ABSOLUTE_GRANULARITY: frozenset[str] = frozenset(
+    AbsoluteGranularityDateFilterBody.allowed_values[("granularity",)].values()
+)
+
+
+class AbsoluteGranularityDateFilter(Filter):
+    """Static date filter whose range is expressed in the format of a calendar granularity.
+
+    Unlike `AbsoluteDateFilter`, which always takes full dates, the format of `from_literal` / `to_literal`
+    depends on `granularity` (for example `2026-03` for `MONTH`, `2026-1` for `QUARTER`, `2026` for `YEAR`).
+    The backend validates the literals against the granularity, and rejects a filter with neither bound.
+
+    At least one bound is required; omit the other (`None`) to leave the range unbounded on that side.
+    """
+
+    def __init__(
+        self,
+        dataset: ObjId,
+        granularity: str,
+        from_literal: str | None = None,
+        to_literal: str | None = None,
+        empty_value_handling: EmptyValueHandling | None = None,
+    ) -> None:
+        super().__init__()
+
+        if granularity not in _ABSOLUTE_GRANULARITY:
+            raise ValueError(
+                f"Invalid absolute granularity date filter granularity '{granularity}'. "
+                f"It is expected to be one of: {sorted(_ABSOLUTE_GRANULARITY)}"
+            )
+
+        if empty_value_handling is not None and empty_value_handling not in ("INCLUDE", "EXCLUDE", "ONLY"):
+            raise ValueError(
+                f"Invalid absolute granularity date filter empty value handling '{empty_value_handling}'. "
+                "It is expected to be one of: INCLUDE, EXCLUDE, ONLY"
+            )
+
+        self._dataset = dataset
+        self._granularity = granularity
+        self._from_literal = from_literal
+        self._to_literal = to_literal
+        self._empty_value_handling: EmptyValueHandling | None = empty_value_handling
+
+    @property
+    def dataset(self) -> ObjId:
+        return self._dataset
+
+    @property
+    def granularity(self) -> str:
+        return self._granularity
+
+    @property
+    def from_literal(self) -> str | None:
+        return self._from_literal
+
+    @property
+    def to_literal(self) -> str | None:
+        return self._to_literal
+
+    @property
+    def empty_value_handling(self) -> EmptyValueHandling | None:
+        return self._empty_value_handling
+
+    def is_noop(self) -> bool:
+        return False
+
+    def as_api_model(self) -> afm_models.AbsoluteGranularityDateFilter:
+        body_params: dict[str, Any] = dict(
+            dataset=self.dataset.as_afm_id_dataset(),
+            granularity=self.granularity,
+            _check_type=False,
+        )
+        # Omit an unset bound rather than sending null: the API treats a missing bound as open-ended.
+        if self._from_literal is not None:
+            body_params["_from"] = self._from_literal
+        if self._to_literal is not None:
+            body_params["to"] = self._to_literal
+        if self.empty_value_handling is not None:
+            body_params["empty_value_handling"] = self.empty_value_handling
+
+        body = AbsoluteGranularityDateFilterBody(**body_params)
+        return afm_models.AbsoluteGranularityDateFilter(body, _check_type=False)
+
+    def __eq__(self, other: object) -> bool:
+        return (
+            isinstance(other, AbsoluteGranularityDateFilter)
+            and self._dataset == other._dataset
+            and self._granularity == other._granularity
+            and self._from_literal == other._from_literal
+            and self._to_literal == other._to_literal
+            and self._empty_value_handling == other._empty_value_handling
+        )
+
+    def description(self, labels: dict[str, str], format_locale: str | None = None) -> str:
+        name = labels.get(self.dataset.id, self.dataset.id)
+        if self._from_literal is not None and self._to_literal is not None:
+            return f"{name}: {self._from_literal} - {self._to_literal}"
+        if self._from_literal is not None:
+            return f"{name}: from {self._from_literal}"
+        if self._to_literal is not None:
+            return f"{name}: until {self._to_literal}"
+        return f"{name}: All time"
 
 
 _METRIC_VALUE_FILTER_OPERATORS = {
