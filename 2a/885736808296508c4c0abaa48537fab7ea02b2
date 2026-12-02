@@ -1,23 +1,20 @@
-packages/gooddata-sdk/src/gooddata_sdk/compute/model/execution.py
-  s_92e09603bcbee0::t_9365f17119ef99 22-23
-packages/gooddata-pipelines/src/gooddata_pipelines/backup_and_restore/storage/azure_storage.py
-  s_92e09603bcbee0::t_9365f17119ef99 134
-packages/gooddata-sdk/src/gooddata_sdk/catalog/workspace/entity_model/content_objects/dataset.py
-  s_92e09603bcbee0::t_9365f17119ef99 93
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_langfuse.py
+  s_92e09603bcbee0::t_dffc18285092fb 12,398,560
+packages/gooddata-eval/src/gooddata_eval/core/langfuse/item_scope.py
+  s_92e09603bcbee0::t_dffc18285092fb 20,80
+packages/gooddata-pandas/src/gooddata_pandas/arrow_convertor.py
+  s_92e09603bcbee0::t_dffc18285092fb 453,458,705-706
 packages/gooddata-sdk/pyproject.toml
-  s_92e09603bcbee0::t_41d0ee5dc6e6cf 81-89
-packages/gooddata-sdk/src/gooddata_sdk/compute/model/filter.py
-  s_92e09603bcbee0::t_9365f17119ef99 665
-  s_92e09603bcbee0::t_41d0ee5dc6e6cf 6
-packages/gooddata-pipelines/src/gooddata_pipelines/logger/logger.py
-  s_92e09603bcbee0::t_3822fa074b5a18 18
+  s_92e09603bcbee0::t_4a1f546a7f2aa2 81-89
+packages/gooddata-sdk/src/gooddata_sdk/compute/model/execution.py
+  s_92e09603bcbee0::t_dffc18285092fb 23
 packages/gooddata-sdk/src/gooddata_sdk/catalog/data_source/entity_model/data_source.py
-  s_92e09603bcbee0::t_9365f17119ef99 65
+  s_92e09603bcbee0::t_4a1f546a7f2aa2 65
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.5",
-  "base_commit_sha": "5be764173aa7c1c70b0347562a4f3220d096fd86",
+  "base_commit_sha": "2a885736808296508c4c0abaa48537fab7ea02b2",
   "prompts": {},
   "sessions": {
     "s_92e09603bcbee0": {
