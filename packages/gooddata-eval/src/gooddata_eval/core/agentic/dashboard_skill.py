@@ -5,13 +5,19 @@ from __future__ import annotations
 
 import re
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
 import jsonpatch
 
 from gooddata_eval.core.agentic._clarification import all_questions
-from gooddata_eval.core.agentic._conversation_context import CONFIRMATION_REPLY, asks_in_text, classify_reply, clip
+from gooddata_eval.core.agentic._conversation_context import (
+    CONFIRMATION_REPLY,
+    classify_edit_reply,
+    classify_reply,
+    clip,
+)
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._failure_message import failed_checks_from
 from gooddata_eval.core.agentic._filters import describe_selection, same_unordered_values, selection_of
@@ -41,7 +47,7 @@ from gooddata_eval.core.agentic._trace_linker import (
     utc_now,
 )
 from gooddata_eval.core.chat.render import render_answer_text
-from gooddata_eval.core.chat.sse_client import ChatClient, ChatError
+from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID, ChatClient, ChatError
 from gooddata_eval.core.config import ReasoningEffort
 from gooddata_eval.core.langfuse.item_scope import item_scope
 from gooddata_eval.core.models import (
@@ -762,6 +768,58 @@ def _bodies_by_id(*references: dict) -> dict[str, dict]:
                 if isinstance(body, dict) and body.get("id"):
                     bodies[body["id"]] = body
     return bodies
+
+
+def _shown_visualization_ids(chat_result: ChatResult) -> set[str]:
+    """Ids of the charts one turn showed the user as visualization parts.
+
+    A chart shown with ``preview_existing_visualization`` carries its object id in the part, the
+    id a patch places it by. The sentinel standing in for an authored chart the reply did not show
+    is not a chart anyone saw.
+    """
+    created = chat_result.created_visualizations
+    return {viz.id for viz in (created.objects if created else []) if viz.id and viz.id != ADHOC_VIZ_ID}
+
+
+def _placed_existing_visualizations(base: dict, document: dict, new_ids: set[str]) -> list[str]:
+    """Existing charts the patch puts on the dashboard, in document order.
+
+    A chart counts when the document shows it more often than the base did, so a second copy of a
+    chart already on the dashboard counts and a widget moved elsewhere does not. A switcher's member
+    charts count like charts of their own: the editor can build a switcher out of existing charts. A
+    chart authored in this conversation is shown with the ref it was created under, never previewed.
+    """
+
+    def charts(widget: dict) -> list[object]:
+        if "visualizations" in widget:
+            return [m.get("visualization") for m in widget["visualizations"] or [] if isinstance(m, dict)]
+        return [widget.get("visualization")]
+
+    def counts(dashboard: dict) -> Counter[str]:
+        return Counter(v for w in _widgets_of(dashboard) for v in charts(w) if isinstance(v, str))
+
+    return [viz_id for viz_id in counts(document) - counts(base) if viz_id not in new_ids]
+
+
+def _check_previewed(placed: list[str], shown_ids: frozenset[str], bodies: dict[str, dict]) -> list[str]:
+    """One failure per placed existing chart that no reply showed the user, in an earlier turn or with the patch.
+
+    A case asks for this only when its edit places an existing chart, so a patch that places none
+    fails too: there was no preview to check, and the check would otherwise pass on nothing.
+    """
+    if not placed:
+        return ["preview_before_placing is set, but the patch places no existing chart"]
+    failures: list[str] = []
+    for viz_id in placed:
+        if viz_id in shown_ids:
+            continue
+        title = (bodies.get(viz_id) or {}).get("title")
+        name = f"{title!r} ({viz_id})" if title else repr(viz_id)
+        failures.append(
+            f"the patch places {name}, but no reply up to the patch showed it as a visualization part "
+            "(preview_existing_visualization)"
+        )
+    return failures
 
 
 def _check_chart_types(
@@ -1534,6 +1592,15 @@ def _validate_expectation(expected_output: dict) -> None:
                 "built from its charts and date range"
             )
 
+    if "preview_before_placing" in expected_output:
+        if expected_output["preview_before_placing"] is not True:
+            raise ValueError(
+                "preview_before_placing must be true when present; leave it out to skip the check, "
+                f"got {expected_output['preview_before_placing']!r}"
+            )
+        if not _is_edit(expected_output):
+            raise ValueError("preview_before_placing is for an edit case; a new draft places nothing it showed")
+
     forbidden = _forbidden_visualizations(expected_output)
     if not isinstance(forbidden, list):
         raise ValueError(f"must_not_contain must be a list of chart expectations, got {forbidden!r}")
@@ -1980,6 +2047,7 @@ class _Applies:
     parameters: bool = False
     forbidden: bool = False
     answer: bool = False
+    preview: bool = False
     # Not a check of its own but a switch over the whole set: a refusal case is scored on the
     # absence of a draft and on what the answer said, so publishing the document checks beside
     # it would report six passes for a document that was never produced.
@@ -2007,6 +2075,7 @@ class _Applies:
             layout="layout" in expected_output,
             filter_bar="filter_bar" in expected_output,
             parameters="parameters" in expected_output,
+            preview=expected_output.get("preview_before_placing") is True,
             forbidden=forbidden,
             answer=answer,
             refusal=refusal,
@@ -2054,6 +2123,7 @@ class DashboardEvaluation:
     layout_correct: bool = False
     filter_bar_correct: bool = False
     parameters_correct: bool = False
+    previewed_before_placing: bool = False
     forbidden_absent: bool = True
     answer_matched: bool = True
     # Whether EITHER dashboard-producing tool was called at all, successful or not. Only a
@@ -2127,6 +2197,8 @@ class DashboardEvaluation:
             checks["dashboard_filter_bar_correct"] = self.filter_bar_correct
         if self.applies.parameters:
             checks["dashboard_parameters_correct"] = self.parameters_correct
+        if self.applies.preview:
+            checks["dashboard_previewed_before_placing"] = self.previewed_before_placing
         if self.applies.forbidden:
             checks["forbidden_charts_absent"] = self.forbidden_absent
         if self.applies.answer:
@@ -2198,6 +2270,7 @@ def evaluate_dashboard_response(
     patch_part: dict | None = None,
     answer_text: str = "",
     producing_tool_called: bool = False,
+    shown_visualization_ids: frozenset[str] = frozenset(),
 ) -> DashboardEvaluation:
     """Score one dashboard response against its expectation.
 
@@ -2420,6 +2493,11 @@ def evaluate_dashboard_response(
     layout_failures = _check_layout(document, new_ids, expected_output["layout"]) if applies.layout else []
     filter_bar_failures = _check_filter_bar(document, expected_output["filter_bar"]) if applies.filter_bar else []
     parameter_failures = _check_parameters(document, expected_output["parameters"]) if applies.parameters else []
+    preview_failures = (
+        _check_previewed(_placed_existing_visualizations(base, document, new_ids), shown_visualization_ids, bodies)
+        if applies.preview
+        else []
+    )
 
     return DashboardEvaluation(
         drafted=True,
@@ -2443,6 +2521,7 @@ def evaluate_dashboard_response(
         layout_correct=not layout_failures,
         filter_bar_correct=not filter_bar_failures,
         parameters_correct=not parameter_failures,
+        previewed_before_placing=not preview_failures,
         forbidden_absent=not forbidden_failures,
         answer_matched=not answer_failures,
         failures=[
@@ -2460,6 +2539,7 @@ def evaluate_dashboard_response(
             *layout_failures,
             *filter_bar_failures,
             *parameter_failures,
+            *preview_failures,
             *new_failures,
             *answer_failures,
         ],
@@ -2539,6 +2619,10 @@ def _execute_single_dashboard_run(
     response_id: str | None = None
     all_tool_call_events: list[ToolCallEvent] = []
     all_reasoning_step_events: list[ReasoningStepEvent] = []
+    # Every chart shown to the user as a visualization part, in any turn up to and including the one
+    # that produced the patch: the editor usually shows a chart and places it after the user's yes, and
+    # sometimes shows and places it in one turn. Both put the chart in front of the user.
+    shown_visualization_ids: set[str] = set()
     timings = PhaseTimings()
     turn_offset = 0.0
     tool_index_offset = 0
@@ -2591,6 +2675,7 @@ def _execute_single_dashboard_run(
         all_tool_call_events.extend(chat_result.tool_call_events or [])
         all_reasoning_step_events.extend(chat_result.reasoning_step_events or [])
         steps += chat_result.reasoning_step_count
+        shown_visualization_ids |= _shown_visualization_ids(chat_result)
 
         # Read every turn, not only the ones that answer without drafting: the turn that
         # produces the draft carries the text describing it, and that text is exactly what the
@@ -2632,10 +2717,14 @@ def _execute_single_dashboard_run(
             # agent would be talked out of the right answer by the harness.
             exit_reason = LoopExit.STOPPED_EARLY
             break
-        reply_kind = classify_reply(chat_result, response_text)
-        if is_edit and reply_kind == "confirmation" and asks_in_text(chat_result, response_text):
-            # "Which widget should I resize? Please confirm." asks something a yes does not answer.
-            reply_kind = "question"
+        # On an edit, "Which widget should I resize? Please confirm." asks something a yes does not
+        # answer, and "Should I replace Order breakdown with it?" is the editor's own step before it
+        # places a chart it has shown, in this turn or an earlier one (the set already holds this turn's).
+        reply_kind = (
+            classify_edit_reply(chat_result, response_text, shown_earlier=bool(shown_visualization_ids))
+            if is_edit
+            else classify_reply(chat_result, response_text)
+        )
         if is_edit:
             # The creation reply names charts and a date range, which answers nothing a rename
             # or a resize could have asked, and nothing here can guess what an edit question
@@ -2689,6 +2778,7 @@ def _execute_single_dashboard_run(
         _skill_activated(all_tool_call_events, _required_skill(expected_output)),
         patch_part=patch_part,
         answer_text=answer_text,
+        shown_visualization_ids=frozenset(shown_visualization_ids),
         # Any call, not just a successful one -- see DashboardEvaluation. BOTH tools,
         # not the one this case selected: a refusal is a creation shape, so `tool` is
         # `draft_dashboard`, and an agent that routed to the editor and had a

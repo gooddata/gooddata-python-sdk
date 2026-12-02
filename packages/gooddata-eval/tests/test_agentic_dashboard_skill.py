@@ -4,7 +4,7 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
-from gooddata_eval.core.agentic._conversation_context import CONFIRMATION_REPLY
+from gooddata_eval.core.agentic._conversation_context import CONFIRMATION_REPLY, classify_edit_reply, classify_reply
 from gooddata_eval.core.agentic.dashboard_skill import (
     DashboardEvaluation,
     DashboardSkillAssertionError,
@@ -20,7 +20,7 @@ from gooddata_eval.core.agentic.dashboard_skill import (
     evaluate_dashboard_response,
     run_agentic_dashboard_skill,
 )
-from gooddata_eval.core.chat.sse_client import ChatError, TurnIncompleteError, TurnTimeoutError
+from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID, ChatError, TurnIncompleteError, TurnTimeoutError
 from gooddata_eval.core.models import ChatResult, LoopExit, ToolCallEvent
 
 # Ids and titles are the ones the eval layout seeds; shapes are trimmed from real runs of
@@ -3980,3 +3980,720 @@ class TestDayGranularity:
         )
         ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=patch)
         assert ev.filter_bar_correct is passes, ev.failures
+
+
+# ── preview, then place ─────────────────────────────────────────────────────
+# The editor shows an existing chart and stops until the user asks for it to be placed. Ids,
+# titles and replies are from nightly runs of "Replace Order Breakdown with the Top 10 Buyers
+# chart, in the same place." on dashboard 2. Sales of ecommerce_demo.
+_SALES_DASHBOARD = "bf439696-d6c6-4d41-a102-dd98e2f3da35"
+_ORDER_BREAKDOWN = "b4497110-8d8a-4ab3-9cd5-471b60d8e561"
+_ORDERS_OVER_TIME = "a2b50fff-c7eb-444c-95e6-67037d2544d6"
+_TOP_10_BUYERS = "8e8f236e-1bb2-48b3-828e-48706c684629"
+
+_SWAP_EXPECTED = {
+    "type": "dashboardPatch",
+    "saved_dashboard_id": _SALES_DASHBOARD,
+    "visualizations": [
+        {"id": _TOP_10_BUYERS, "title": "Top 10 Buyers"},
+        {"id": _ORDERS_OVER_TIME, "title": "Orders over time"},
+    ],
+    "layout": [{"sections": [{"title": "Orders breakdown", "visualizations": [_TOP_10_BUYERS, _ORDERS_OVER_TIME]}]}],
+    "min_new_visualizations": 0,
+    "preview_before_placing": True,
+}
+
+
+def _sales_base_part() -> dict:
+    part = _edit_base_part(
+        [_widget("Order breakdown", _ORDER_BREAKDOWN), _widget("Orders over time", _ORDERS_OVER_TIME)],
+        saved_dashboard_id=_SALES_DASHBOARD,
+    )
+    part["dashboard"]["sections"][0]["title"] = "Orders breakdown"
+    return part
+
+
+def _swap_patch_part(widget: dict | None = None) -> dict:
+    return _patch_part(
+        [
+            {
+                "op": "replace",
+                "path": "/sections/0/widgets/0",
+                "value": widget or _widget("Top 10 Buyers", _TOP_10_BUYERS),
+            }
+        ],
+        dashboard_id=_SALES_DASHBOARD,
+        visualizations=[_TOP_10_BUYERS],
+    )
+
+
+def _preview_part(viz_id: str = _TOP_10_BUYERS, title: str = "Top 10 Buyers") -> dict:
+    """A visualization part as the SSE client keeps it: the chart's AAC body, under its object id."""
+    return {
+        "id": viz_id,
+        "title": title,
+        "type": "bar_chart",
+        "query": {"fields": {"m1": "metric/net_orders", "a1": "label/customer_name"}},
+        "metrics": ["m1"],
+        "view_by": ["a1"],
+    }
+
+
+def _editor_turn(
+    *,
+    text: str = "",
+    tool_calls: list[dict] | None = None,
+    parts: list[dict] | None = None,
+    shown: list[dict] | None = None,
+) -> ChatResult:
+    return ChatResult.model_validate(
+        {
+            "textResponse": text,
+            "toolCallEvents": tool_calls or [],
+            "unhandledParts": parts or [],
+            "createdVisualizations": {"objects": shown} if shown else None,
+            "streamEnded": True,
+        }
+    )
+
+
+_ROUTED_TO_EDITOR = _tool_call("set_skills", {"skills_to_activate": ["dashboard_editor"]})
+_PREVIEW_CALL = _tool_call(
+    "preview_existing_visualization",
+    {"status": "success", "ref": "viz_1", "title": "Top 10 Buyers", "measures": None},
+    arguments={"visualization": _TOP_10_BUYERS},
+)
+
+
+def _patch_turn(*, shown: list[dict] | None = None, widget: dict | None = None) -> ChatResult:
+    return _editor_turn(
+        text="The dashboard change is ready: Order breakdown is replaced with Top 10 Buyers in the same position.",
+        tool_calls=[_tool_call("patch_dashboard", _patch_result())],
+        parts=[_sales_base_part(), _swap_patch_part(widget)],
+        shown=shown,
+    )
+
+
+class TestPreviewBeforePlacing:
+    def test_a_chart_shown_in_an_earlier_turn_and_placed_after_the_yes_passes(self) -> None:
+        client = MagicMock()
+        client.send_message.side_effect = [
+            _editor_turn(
+                text=(
+                    "Here’s the Top 10 Buyers chart. It shows Net Orders for the ten leading buyers. I’ve "
+                    "previewed it; ask me to place it in the same position as Order Breakdown when you’re ready."
+                ),
+                tool_calls=[_ROUTED_TO_EDITOR, _PREVIEW_CALL],
+                shown=[_preview_part()],
+            ),
+            _patch_turn(),
+        ]
+        summary = _run_with(client, _SWAP_EXPECTED, max_iterations=None)
+        assert [call.args[1] for call in client.send_message.call_args_list] == [
+            "Could you create a dashboard?",
+            CONFIRMATION_REPLY,
+        ]
+        checks = summary.best.evaluation.strict_checks
+        assert checks["dashboard_previewed_before_placing"]
+        assert checks["dashboard_layout_correct"]
+        assert summary.pass_at_k
+
+    def test_a_go_ahead_asked_again_after_the_preview_turn_is_told_yes(self) -> None:
+        """The second ask shows no chart; the preview in the first turn is what makes it the placement step."""
+        client = MagicMock()
+        client.send_message.side_effect = [
+            _editor_turn(
+                text="Here is the Top 10 Buyers chart for review.",
+                tool_calls=[_ROUTED_TO_EDITOR, _PREVIEW_CALL],
+                shown=[_preview_part()],
+                parts=[{"type": "clarifyingQuestions", "questions": []}],
+            ),
+            _editor_turn(text="Once you confirm, I'll replace Order Breakdown in the same position."),
+            _patch_turn(),
+        ]
+        summary = _run_with(client, {**_SWAP_EXPECTED, "clarification_reply": "Go on."}, max_iterations=None)
+        assert [call.args[1] for call in client.send_message.call_args_list] == [
+            "Could you create a dashboard?",
+            "Go on.",
+            CONFIRMATION_REPLY,
+        ]
+        assert summary.best.evaluation.strict_checks["dashboard_previewed_before_placing"]
+        assert summary.pass_at_k
+
+    def test_a_chart_shown_in_the_same_turn_as_the_patch_passes(self) -> None:
+        """The check asks that the user saw the chart, not that the agent stopped before placing it."""
+        client = MagicMock()
+        client.send_message.return_value = _patch_turn(shown=[_preview_part()])
+        summary = _run_with(client, _SWAP_EXPECTED, max_iterations=None)
+        assert client.send_message.call_count == 1
+        assert summary.best.evaluation.strict_checks["dashboard_previewed_before_placing"]
+        assert summary.pass_at_k
+
+    def test_a_different_chart_shown_with_the_patch_does_not_count_for_the_one_placed(self) -> None:
+        client = MagicMock()
+        client.send_message.return_value = _patch_turn(shown=[_preview_part(_ORDER_STATUS, "Order status")])
+        summary = _run_with(client, _SWAP_EXPECTED, max_iterations=None)
+        assert not summary.best.evaluation.strict_checks["dashboard_previewed_before_placing"]
+
+    def test_a_patch_placing_a_chart_nobody_was_shown_fails_and_names_it(self) -> None:
+        """A one-turn patch whose reply carries the patch alone: the preview tool may have run, but no
+        visualization part put the chart in front of the user."""
+        client = MagicMock()
+        client.send_message.return_value = _editor_turn(
+            text="The dashboard change is ready: Order breakdown is replaced with Top 10 Buyers in the same position.",
+            tool_calls=[_ROUTED_TO_EDITOR, _PREVIEW_CALL, _tool_call("patch_dashboard", _patch_result())],
+            parts=[_sales_base_part(), _swap_patch_part()],
+        )
+        summary = _run_with(client, _SWAP_EXPECTED, max_iterations=None)
+        evaluation = summary.best.evaluation
+        assert not evaluation.strict_checks["dashboard_previewed_before_placing"]
+        assert evaluation.strict_checks["dashboard_layout_correct"]
+        assert not summary.pass_at_k
+        assert [f for f in evaluation.failures if "no reply up to the patch" in f] == [
+            f"the patch places {_TOP_10_BUYERS!r} ({_TOP_10_BUYERS}), but no reply up to the patch showed it "
+            "as a visualization part (preview_existing_visualization)"
+        ]
+
+    @pytest.mark.parametrize(
+        ("viz_id", "title", "passes"), [(_ORDER_STATUS, "Order status", False), (_TOP_10_BUYERS, "Top 10 Buyers", True)]
+    )
+    def test_only_the_chart_placed_counts_when_shown_in_an_earlier_turn(
+        self, viz_id: str, title: str, passes: bool
+    ) -> None:
+        """The earlier turn is recorded, so a pass needs the placed chart's id among what it showed."""
+        client = MagicMock()
+        client.send_message.side_effect = [
+            _editor_turn(
+                text="Here is the chart. Should I replace Order breakdown with it?",
+                tool_calls=[_ROUTED_TO_EDITOR, _PREVIEW_CALL],
+                shown=[_preview_part(viz_id, title)],
+            ),
+            _patch_turn(),
+        ]
+        summary = _run_with(client, _SWAP_EXPECTED, max_iterations=None)
+        assert client.send_message.call_count == 2
+        assert summary.best.evaluation.strict_checks["dashboard_previewed_before_placing"] is passes
+
+    def test_the_title_from_the_references_names_the_chart_in_the_failure(self) -> None:
+        patch_part = _swap_patch_part()
+        patch_part["patch"]["references"]["visualizations"][0]["title"] = "Top 10 Buyers"
+        evaluation = evaluate_dashboard_response(
+            _patch_result(), _sales_base_part(), _SWAP_EXPECTED, True, patch_part=patch_part
+        )
+        assert evaluation.failures == [
+            f"the patch places 'Top 10 Buyers' ({_TOP_10_BUYERS}), but no reply up to the patch showed it "
+            "as a visualization part (preview_existing_visualization)"
+        ]
+
+    def test_a_widget_moved_within_the_dashboard_is_not_a_placement(self) -> None:
+        """Moving a chart that is already there puts nothing new in front of the user, so a case that
+        asks for a preview has nothing to check, and that fails rather than passing on nothing."""
+        expected = {
+            **_SWAP_EXPECTED,
+            "visualizations": [{"id": _ORDERS_OVER_TIME, "title": "Orders over time"}],
+            "layout": [
+                {"sections": [{"title": "Orders breakdown", "visualizations": [_ORDERS_OVER_TIME, _ORDER_BREAKDOWN]}]}
+            ],
+        }
+        patch_part = _patch_part(
+            [{"op": "move", "from": "/sections/0/widgets/1", "path": "/sections/0/widgets/0"}],
+            dashboard_id=_SALES_DASHBOARD,
+        )
+        evaluation = evaluate_dashboard_response(
+            _patch_result(), _sales_base_part(), expected, True, patch_part=patch_part
+        )
+        assert not evaluation.strict_checks["dashboard_previewed_before_placing"]
+        assert evaluation.strict_checks["dashboard_layout_correct"]
+        assert evaluation.failures == ["preview_before_placing is set, but the patch places no existing chart"]
+
+    def test_a_second_copy_of_a_chart_already_on_the_dashboard_is_a_placement(self) -> None:
+        expected = {
+            **_SWAP_EXPECTED,
+            "visualizations": [{"id": _ORDERS_OVER_TIME, "title": "Orders over time"}],
+            "layout": [
+                {
+                    "sections": [
+                        {
+                            "title": "Orders breakdown",
+                            "visualizations": [_ORDER_BREAKDOWN, _ORDERS_OVER_TIME, _ORDERS_OVER_TIME],
+                        }
+                    ]
+                }
+            ],
+        }
+        patch_part = _patch_part(
+            [{"op": "add", "path": "/sections/0/widgets/-", "value": _widget("Orders over time", _ORDERS_OVER_TIME)}],
+            dashboard_id=_SALES_DASHBOARD,
+        )
+        not_shown = evaluate_dashboard_response(
+            _patch_result(), _sales_base_part(), expected, True, patch_part=patch_part
+        )
+        shown = evaluate_dashboard_response(
+            _patch_result(),
+            _sales_base_part(),
+            expected,
+            True,
+            patch_part=patch_part,
+            shown_visualization_ids=frozenset({_ORDERS_OVER_TIME}),
+        )
+        assert not not_shown.previewed_before_placing
+        assert shown.previewed_before_placing
+
+    def test_a_chart_authored_in_the_conversation_needs_no_preview(self) -> None:
+        """Only the existing chart placed beside the authored one has to have been shown."""
+        authored = "new-net-orders-by-buyer"
+        patch_part = _patch_part(
+            [
+                {"op": "replace", "path": "/sections/0/widgets/0", "value": _widget("Net Orders by Buyer", authored)},
+                {"op": "add", "path": "/sections/0/widgets/-", "value": _widget("Top 10 Buyers", _TOP_10_BUYERS)},
+            ],
+            dashboard_id=_SALES_DASHBOARD,
+            visualizations=[_TOP_10_BUYERS],
+            new_visualizations=[authored],
+        )
+
+        def evaluate(shown: frozenset[str]) -> DashboardEvaluation:
+            return evaluate_dashboard_response(
+                _patch_result(new_visualization_count=1),
+                _sales_base_part(),
+                _SWAP_EXPECTED,
+                True,
+                patch_part=patch_part,
+                shown_visualization_ids=shown,
+            )
+
+        assert evaluate(frozenset({_TOP_10_BUYERS})).previewed_before_placing
+        assert [f for f in evaluate(frozenset()).failures if "no reply up to the patch" in f] == [
+            f"the patch places {_TOP_10_BUYERS!r} ({_TOP_10_BUYERS}), but no reply up to the patch showed it "
+            "as a visualization part (preview_existing_visualization)"
+        ]
+
+    def test_a_chart_placed_inside_a_switcher_counts_as_placed(self) -> None:
+        """The editor can build a switcher out of existing charts; its members are put in front of the
+        user like any chart."""
+        patch_part = _patch_part(
+            [{"op": "replace", "path": "/sections/0/widgets/0", "value": _switcher(_TOP_10_BUYERS, _ORDER_BREAKDOWN)}],
+            dashboard_id=_SALES_DASHBOARD,
+            visualizations=[_TOP_10_BUYERS],
+        )
+
+        def evaluate(shown: frozenset[str]) -> DashboardEvaluation:
+            return evaluate_dashboard_response(
+                _patch_result(),
+                _sales_base_part(),
+                _SWAP_EXPECTED,
+                True,
+                patch_part=patch_part,
+                shown_visualization_ids=shown,
+            )
+
+        not_shown = evaluate(frozenset())
+        assert not not_shown.previewed_before_placing
+        assert [f for f in not_shown.failures if "no reply up to the patch" in f] == [
+            f"the patch places {_TOP_10_BUYERS!r} ({_TOP_10_BUYERS}), but no reply up to the patch showed it "
+            "as a visualization part (preview_existing_visualization)"
+        ]
+        # Order breakdown was on the dashboard already; only the chart that is new to it needs a preview.
+        assert evaluate(frozenset({_TOP_10_BUYERS})).previewed_before_placing
+
+    def test_the_check_is_published_only_where_the_case_asks_for_it(self) -> None:
+        without = {k: v for k, v in _SWAP_EXPECTED.items() if k != "preview_before_placing"}
+        evaluation = evaluate_dashboard_response(
+            _patch_result(), _sales_base_part(), without, True, patch_part=_swap_patch_part()
+        )
+        assert "dashboard_previewed_before_placing" not in evaluation.strict_checks
+        assert evaluation.strict_pass
+
+    def test_a_run_without_a_patch_scores_the_check_as_failed(self) -> None:
+        evaluation = evaluate_dashboard_response(None, None, _SWAP_EXPECTED, True)
+        assert evaluation.strict_checks["dashboard_previewed_before_placing"] is False
+
+    @pytest.mark.parametrize(
+        ("value", "message"),
+        [
+            (False, "preview_before_placing must be true when present"),
+            ("yes", "preview_before_placing must be true when present"),
+        ],
+    )
+    def test_anything_but_true_is_rejected_up_front(self, value: object, message: str) -> None:
+        with pytest.raises(ValueError, match=message):
+            _validate_expectation({**_SWAP_EXPECTED, "preview_before_placing": value})
+
+    def test_a_creation_case_cannot_ask_for_it(self) -> None:
+        with pytest.raises(ValueError, match="preview_before_placing is for an edit case"):
+            _validate_expectation({**_DC05_EXPECTED, "preview_before_placing": True})
+
+
+# Every first-turn reply of the swap case's nightly runs, 2026-11-01 to 2026-11-12, that stopped after the
+# preview without a patch, verbatim. Each was sent beside the previewed chart.
+_NIGHTLY_SWAP_REPLIES = [
+    "Here’s the **Top 10 Buyers** chart for review. It ranks buyers by Net Orders. Once you confirm, I’ll replace Order Breakdown in the same position on the dashboard.",
+    "Here is the Top 10 Buyers chart. It shows the ten buyers with the highest processed order counts. Review it, and I’ll replace Order breakdown in the same position when you confirm.",
+    "Here’s the Top 10 Buyers chart. It shows the ten buyers with the most processed orders. I can replace Order Breakdown with it in the same position on the dashboard.",
+    "Here is the Top 10 Buyers chart for review. It shows Net Orders for the top 10 buyers. Once you confirm, I’ll replace Order Breakdown in the same position on the Sales dashboard.",
+    "Here is the **Top 10 Buyers** chart preview. It ranks the 10 buyers by Net Orders. Tell me to place it in the same position as Order Breakdown.",
+    "Here’s the **Top 10 Buyers** chart. It shows Net Orders for the ten highest-buying customers. Would you like me to replace Order Breakdown with this chart in the same position?",
+    "Here’s the Top 10 Buyers chart. It shows the ten buyers with the highest Net Orders. I’m ready to replace Order Breakdown in the same position once you confirm.",
+    "Here’s the Top 10 Buyers chart. It shows Net Orders for the top 10 buyers. Would you like me to replace Order Breakdown with it in the same position?",
+    "Top 10 Buyers is ready to replace Order Breakdown in the same position. It shows the top 10 buyers ranked by Net Orders.",
+    "Top 10 Buyers is ready to replace Order Breakdown in the same position. It shows Net Orders for the top 10 buyers.",
+    "Here’s the Top 10 Buyers chart. It shows the ten buyers with the most processed orders. Confirm and I’ll replace Order Breakdown in the same position.",
+    "Here’s the Top 10 Buyers chart for review. It shows the 10 buyers with the highest {metric/net_orders}, counting processed orders. Once you confirm, I’ll replace Order Breakdown in the same dashboard position.",
+    "Here’s the Top 10 Buyers chart. It shows Net Orders for the ten leading buyers. I’ve previewed it; ask me to place it in the same position as Order Breakdown when you’re ready.",
+    "I found the Top 10 Buyers chart and am showing it for review. It displays Net Orders for the top 10 buyers. Once you confirm, I’ll replace Order Breakdown in the same position.",
+    "Here is the Top 10 Buyers chart. It shows Net Orders by buyer, ranked to the top 10. Review it first; once you confirm, I’ll replace Order Breakdown in the same position.",
+    "Here is the Top 10 Buyers chart. It shows Net Orders for the 10 highest-ranked buyers. Review it, then tell me to place it in the Order Breakdown position.",
+    "Here’s the replacement chart. It shows the top 10 buyers ranked by {metric/net_orders}. I’ll replace Order Breakdown in the same position once you ask me to place it.",
+]
+
+
+class TestEditReplyKinds:
+    """How an edit turn without a patch is read: the editor's own stop after a preview is a request to go ahead."""
+
+    @pytest.mark.parametrize("text", _NIGHTLY_SWAP_REPLIES)
+    def test_every_nightly_stop_after_the_preview_is_a_confirmation(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "confirmation"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # Phrasings of the same step beyond the nightly ones, read with no chart shown.
+            "Should I replace Order breakdown with this chart now?",
+            "Would you like me to place it where Order breakdown is?",
+            "Do you want me to swap the two charts?",
+            "Confirm and I'll put it in place of Order breakdown.",
+            "Tell me to place it and I will.",
+            "Let me know if you'd like me to replace Order breakdown with it.",
+            "This is the chart. Shall I put it on the dashboard? Please confirm.",
+            # A description of the chart asks nothing, and confirming the placement is going ahead.
+            "Here is the chart. It lets you select a buyer to drill into. Should I replace Order breakdown with it?",
+            "Here is the chart. You can pick the period in the filter bar. Should I replace Order breakdown with it?",
+            "Should I replace Order breakdown with it? It ranks 1. Alice 2. Bob.",
+            "Should I replace Order breakdown with it? It lets you select a buyer to drill into.",
+            "Pick the period in the filter bar to change it. Should I replace Order breakdown with it?",
+            "Here's the chart. Once you confirm the placement, I'll replace Order breakdown with it.",
+            "Shall I replace Order breakdown with it? Please confirm the placement.",
+            "Should I replace Order breakdown with it instead?",
+            "Should I place it? Let me know if you'd like any changes.",
+        ],
+    )
+    def test_a_request_to_go_ahead_with_a_placement_is_a_confirmation(self, text: str) -> None:
+        assert classify_edit_reply(_chat_result(text=text), text) == "confirmation"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Where should I place them?",
+            "Which chart should I replace?",
+            "In which section do you want me to add it?",
+            "Should I place it before or after Orders over time?",
+            "Should I replace Order breakdown, or add Top 10 Buyers next to it?",
+            "Which size should it have? Once you confirm, I'll place it.",
+            "Which widget should I resize? Please confirm.",
+            "Should I place it now? Please specify the size.",
+            "Should I place it: 1) above Orders over time 2) below it?",
+            "Should I place it ABOVE OR BELOW Orders over time?",
+            "Should I place it now, or would you like to review it first?",
+            "Should I replace Order breakdown with it? Alternatively, I can add it as a new row.",
+            "Once you confirm which section, I'll place it.",
+            "Here is the chart. Should I place it in a new section or at the end?",
+            "Options:\n1. Replace Order breakdown\n2. Add it as a new row\nShould I place it?",
+            "Once you confirm the target section, I'll place it.",
+            "Should I place it? Please let me know the section.",
+            "Should I replace Order breakdown with it? I can also add it next to it instead.",
+            "Should I replace Order breakdown with it? Otherwise, I can add it as a new row.",
+            "Should I replace Order breakdown with it? If you'd prefer, I can add it next to Orders over time.",
+        ],
+    )
+    def test_a_placement_that_needs_more_than_a_yes_is_a_question(self, text: str) -> None:
+        assert classify_edit_reply(_chat_result(text=text), text) == "question"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # Nightly replies to the swap case, verbatim: each sent beside the previewed chart.
+            "Here’s the Top 10 Buyers chart. It shows the ten buyers with the most processed orders. I can replace "
+            "Order Breakdown with it in the same position on the dashboard.",
+            "Top 10 Buyers is ready to replace Order Breakdown in the same position. It shows the top 10 buyers "
+            "ranked by Net Orders.",
+        ],
+    )
+    def test_an_offer_to_place_the_chart_it_shows_is_a_confirmation(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "confirmation"
+        # The same words with no chart shown are no step of the flow.
+        assert classify_edit_reply(_chat_result(text=text), text) == "no_action"
+
+    def test_an_authored_chart_the_reply_never_showed_does_not_make_an_offer_a_confirmation(self) -> None:
+        """The SSE client keeps a failed create_adhoc_visualization call's arguments under a sentinel id
+        when no chart part arrived. Nobody saw that chart, so an offer beside it asks nothing."""
+        text = "I can add a Net Orders by Buyer chart in place of Order Breakdown."
+        unseen = _editor_turn(text=text, shown=[_preview_part(ADHOC_VIZ_ID, "Net Orders by Buyer")])
+        assert classify_edit_reply(unseen, text) == "no_action"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Should I replace Order breakdown with it? Otherwise, I can add it as a new row.",
+            "Should I replace Order breakdown with it? Alternatively if you prefer, I can add it as a new row.",
+            "Should I replace Order breakdown with it? If you'd prefer, I can add it next to it instead.",
+        ],
+    )
+    def test_a_second_option_offered_beside_the_chart_shown_is_a_question(self, text: str) -> None:
+        """Beside a shown chart the second option reads as an offer to place it, and is still a second option."""
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "question"
+
+    def test_an_or_that_hands_the_turn_back_is_no_second_option(self) -> None:
+        text = "Should I replace Order breakdown with it, or not?"
+        assert classify_edit_reply(_chat_result(text=text), text) == "confirmation"
+
+    @pytest.mark.parametrize(
+        ("title", "text"),
+        [
+            ("a", "Should I replace Order breakdown with it, alternatively put it next to Orders over time?"),
+            ("or", "Should I put it above or below Orders over time?"),
+            ("Orders or Returns", "Should I put it above or below the Orders or Returns chart?"),
+            ("A or B", "Should I put it in the Area or Breakdown section?"),
+        ],
+    )
+    def test_only_a_whole_title_is_masked(self, title: str, text: str) -> None:
+        """A short title would otherwise eat into the words around it and hide the choice the reply offers."""
+        shown = _editor_turn(text=text, shown=[_preview_part(_TOP_10_BUYERS, title)])
+        assert classify_edit_reply(shown, text) == "question"
+
+    def test_an_or_inside_the_title_of_the_chart_shown_is_no_choice(self) -> None:
+        """The reply names the chart it shows; an "or" in that title offers the user nothing to pick."""
+        text = "Should I replace Order breakdown with Orders or Returns now?"
+        shown = _editor_turn(text=text, shown=[_preview_part(_TOP_10_BUYERS, "Orders or Returns")])
+        assert classify_edit_reply(shown, text) == "confirmation"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # The widget it replaces is never shown, so its title is not masked.
+            "Should I replace Won or Lost Deals with it?",
+            "Should I replace Won or Lost Deals with this chart now?",
+            "Should I replace Order breakdown with it, keeping the same width or height?",
+        ],
+    )
+    def test_an_or_with_no_place_or_question_after_it_is_no_choice(self, text: str) -> None:
+        assert classify_edit_reply(_chat_result(text=text), text) == "confirmation"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Should I replace Order breakdown with it? Or, if you need changes first, let me know.",
+            # A leading "Alternatively" before the ask is no option offered after it.
+            "Alternatively, think of it as a buyer leaderboard. Should I replace Order breakdown with it?",
+        ],
+    )
+    def test_an_or_that_hands_the_turn_back_after_a_comma_is_no_second_option(self, text: str) -> None:
+        assert classify_edit_reply(_chat_result(text=text), text) == "confirmation"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Here's the Top 10 Buyers chart. Should I replace Order breakdown with it? Let me know what you think.",
+            "Once you confirm, I'll replace Order Breakdown. Let me know how it looks.",
+            "It ranks 1. Alice (top buyer) 2. Bob. Should I replace Order breakdown with it?",
+            "It compares two series: 1. Net orders on the left axis 2. Returns on the right axis. "
+            "Should I replace Order breakdown with it?",
+            "Should I place it in **Sales**?",
+        ],
+    )
+    def test_a_sign_off_a_description_or_emphasis_beside_the_ask_is_still_a_confirmation(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "confirmation"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Which **section** should I place it in?",
+            "Please specify the section. Should I place it?",
+            "Let me know which section you prefer. Should I place it?",
+            "Should I place it? Let me know how wide it should be.",
+            "Should I replace Order breakdown with it? Or should I add it as a new row?",
+            "Should I replace Order breakdown with it now, or should I wait?",
+        ],
+    )
+    def test_a_value_asked_anywhere_in_the_reply_makes_it_a_question(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "question"
+
+    @pytest.mark.parametrize(
+        ("text", "kind"),
+        [
+            # Without a chart shown, a placement verb needs a chart for its object.
+            ("Do you want me to add anything else?", "question"),
+            ("Once you confirm, I'll move the date filter to the first position.", "no_action"),
+            ("Should I put the date filter first?", "question"),
+            ("Should I replace the date filter?", "question"),
+            ("Should I add it to the dashboard?", "confirmation"),
+            ("Once you confirm, I'll add the new chart below Orders over time.", "confirmation"),
+        ],
+    )
+    def test_a_placement_verb_with_no_chart_shown_needs_a_chart_for_its_object(self, text: str, kind: str) -> None:
+        assert classify_edit_reply(_chat_result(text=text), text) == kind
+
+    @pytest.mark.parametrize(
+        ("text", "kind"),
+        [
+            # Two items that are placements make a list of options; a description seldom holds one.
+            (
+                "Options:\n1. Keep Order breakdown and add it below\n2. Replace Order breakdown\nShould I place it?",
+                "question",
+            ),
+            ("Should I place it: 1) above Orders over time 2) below it?", "question"),
+            (
+                "It compares 1. Start of quarter 2. End of quarter. Should I replace Order breakdown with it?",
+                "confirmation",
+            ),
+            ("It ranks 1. Top buyer Alice 2. Bob. Should I replace Order breakdown with it?", "confirmation"),
+            (
+                "Options:\n1. Replace Order breakdown\n2. Leave the dashboard as it is\nShould I place it?",
+                "confirmation",
+            ),
+            # Two destinations after the placement's "in" or "to", whatever follows the "or".
+            ("Should I place it in Sales or Finance?", "question"),
+            ("Should I add it to the Sales tab or the Finance tab?", "question"),
+            ("Should I place it in the same position or not?", "confirmation"),
+            ("Should I place it in “Sales” or “Finance”?", "question"),
+            # A lowercase word after the "or" is no second destination.
+            ("Should I place it in Sales or leave it?", "confirmation"),
+            ("Should I add it to the dashboard or keep it as a draft?", "confirmation"),
+            ("Should I put it on the dashboard now or wait?", "confirmation"),
+            ("Should I add it to the dashboard or make any changes first?", "confirmation"),
+            # A chart titled with "Filter" is no filter edit.
+            ("Should I replace Order breakdown with Filter Usage by Region?", "confirmation"),
+            # "Place" as a noun in a description's list is no placement.
+            (
+                "It shows 1. Net orders per place 2. Returns per place. Should I replace Order breakdown with it?",
+                "confirmation",
+            ),
+            ("Should I replace Order breakdown with it now, or rather put it below?", "question"),
+            ("Should I replace Order breakdown with it and keep the start or end date?", "confirmation"),
+            # A generic request before the ask describes the chart; one for a place still asks.
+            (
+                "To narrow it down, please select a buyer in the filter bar. Should I replace Order breakdown with it?",
+                "confirmation",
+            ),
+            (
+                "Here's the chart. Please select a buyer in the filter bar to see one buyer. Once you confirm, "
+                "I'll replace Order breakdown.",
+                "confirmation",
+            ),
+            ("Please select the section first. Should I place it?", "question"),
+            ("Should I place it? Please select a buyer for it.", "question"),
+            # A later "instead" is a second option only in a sentence with a placement verb.
+            ("Shall I add it? The chart uses net orders instead of gross orders.", "confirmation"),
+            ("Shall I add it? I can put it below Orders over time instead.", "question"),
+            # A second ask inside the placement sentence.
+            ("Should I place it, and how wide should it be?", "question"),
+            ("Should I place it where Order breakdown is?", "confirmation"),
+        ],
+    )
+    def test_a_reply_beside_a_shown_chart_reads_by_what_it_asks(self, text: str, kind: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == kind
+
+    @pytest.mark.parametrize(
+        ("text", "kind"),
+        [
+            ("Here is the chart. Should I replace the date filter with a relative one?", "question"),
+            ("Here is the chart. Should I replace the date filter with this range?", "question"),
+            ("Here is the chart. I can move the date filter to the first position.", "no_action"),
+        ],
+    )
+    def test_a_filter_edit_beside_a_shown_chart_is_no_placement(self, text: str, kind: str) -> None:
+        """Neither is a step of the preview-then-place flow, so the shared reading applies."""
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == kind
+        assert classify_edit_reply(_chat_result(text=text), text, shown_earlier=True) == kind
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # The editor asks again in a turn after its preview, with no chart in this turn.
+            "Here's the chart. Once you confirm the placement, I'll replace Order breakdown.",
+            "Here's the Top 10 Buyers chart for review. Once you confirm, I'll replace Order Breakdown in the "
+            "same position.",
+            "Confirm and I'll replace Order Breakdown.",
+            "Should I replace Order breakdown with Top 10 Buyers?",
+            "Should I swap Order Breakdown for Top 10 Buyers?",
+            "Should I replace Order breakdown with Orders or Returns now?",
+        ],
+    )
+    def test_a_go_ahead_after_a_chart_shown_in_an_earlier_turn_is_a_confirmation(self, text: str) -> None:
+        assert classify_edit_reply(_chat_result(text=text), text, shown_earlier=True) == "confirmation"
+        # With no chart shown anywhere in the conversation, the verb needs a chart for its object.
+        assert classify_edit_reply(_chat_result(text=text), text) != "confirmation"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # A relative clause after the ask asks nothing.
+            "Should I replace Order breakdown with it, which keeps the same width?",
+            "Should I replace Order breakdown with it, where it currently sits?",
+            "Should I place it, which is the default?",
+            # An "or" that names the widget replaced, or a time, is no choice of destination.
+            "Should I place it in place of Won or Lost Deals?",
+            "Should I add it to the dashboard where Won or Lost Deals is now?",
+            "Should I add it to the dashboard now or later?",
+        ],
+    )
+    def test_a_clause_or_a_name_beside_the_ask_is_still_a_confirmation(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "confirmation"
+
+    def test_an_open_add_beside_a_shown_chart_is_no_placement(self) -> None:
+        text = "Here is the Top 10 Buyers chart. Do you want me to add anything else?"
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "question"
+
+    def test_beside_a_shown_chart_a_placement_needs_no_pronoun(self) -> None:
+        text = "Here is the chart. I can add Top 10 Buyers below Orders over time."
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "confirmation"
+        assert classify_edit_reply(_chat_result(text=text), text) == "no_action"
+
+    def test_a_structured_question_wins_over_a_placement_phrase(self) -> None:
+        text = "Should I replace Order breakdown with this chart now?"
+        result = _chat_result(text=text, parts=[{"type": "clarifyingQuestions", "questions": []}])
+        assert classify_edit_reply(result, text) == "question"
+
+    @pytest.mark.parametrize(
+        ("text", "kind"),
+        [
+            ("I could not apply the change to the dashboard.", "no_action"),
+            ("", "no_action"),
+            ("I will rename the chart. Shall I apply this?", "confirmation"),
+            ("Which widget did you mean?", "question"),
+            # A go-ahead with nothing to place in its sentence is no step of the editor's flow.
+            ("Once you confirm the new title, I'll rename the chart.", "no_action"),
+            ("Ask me to apply the new color scheme.", "no_action"),
+            ("If you confirm, I will update the filter.", "no_action"),
+            ("Tell me to go ahead.", "no_action"),
+        ],
+    )
+    def test_a_reply_without_a_placement_reads_as_before(self, text: str, kind: str) -> None:
+        assert classify_edit_reply(_chat_result(text=text), text) == kind
+
+    def test_a_go_ahead_with_a_placement_in_its_sentence_is_a_confirmation(self) -> None:
+        text = "Tell me to go ahead and I'll place it where Order breakdown is."
+        assert classify_edit_reply(_chat_result(text=text), text) == "confirmation"
+
+    def test_an_alert_proposal_keeps_the_shared_reading(self) -> None:
+        """A proposal card is the confirmation the alert skill asks for; the placement rules do not apply."""
+        text = "Should I place it before or after Orders over time?"
+        result = ChatResult.model_validate(
+            {"textResponse": text, "alertProposals": [{"title": "Net Orders drop"}], "streamEnded": True}
+        )
+        assert classify_edit_reply(result, text) == "confirmation"
+        assert classify_edit_reply(_chat_result(text=text), text) == "question"
+
+    def test_a_placement_phrase_outside_an_edit_is_not_read_as_a_confirmation(self) -> None:
+        """Only the dashboard editor stops before placing; every other loop keeps the shared phrases."""
+        text = "Should I replace Order breakdown with this chart now?"
+        assert classify_reply(_chat_result(text=text), text) == "question"

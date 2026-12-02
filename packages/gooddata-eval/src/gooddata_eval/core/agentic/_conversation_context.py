@@ -26,6 +26,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID
 from gooddata_eval.core.config import judge_model
 from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError, LLMJudge, _message_content
 from gooddata_eval.core.models import ChatResult
@@ -77,6 +78,136 @@ _REQUEST_RE = re.compile(
     re.IGNORECASE,
 )
 
+# The dashboard editor shows an existing chart and then stops until the user asks for it to be
+# placed, so that turn ends by asking to go ahead with a placement, in words the approval phrases
+# above do not cover. Read on a dashboard edit only (classify_edit_reply): elsewhere "Should I
+# replace the filter?" is not a step any skill's flow defines.
+_PLACEMENT_VERBS = r"replace|place|put|swap|add|insert|move"
+_PLACEMENT_VERB_RE = re.compile(rf"\b(?:{_PLACEMENT_VERBS})\b", re.IGNORECASE)
+# The verbs name filters and other widgets too ("Do you want me to add anything else?", "Should I replace
+# the date filter?"), so one counts only when a chart is what it places: a pronoun or a chart noun close
+# after it ("put it there", "replace Order breakdown with this chart", "replace Order breakdown with it"),
+# or, once the conversation has shown a chart, any object but a lowercase "filter" (a title such as
+# "Filter Usage" is a chart) or an open "anything else" ("I'll replace Order Breakdown in the same
+# position"). "With it" names the chart, so "replace the date filter with it" still places one.
+_CHART_NOUNS = r"charts?|visualizations?|insights?"
+_PLACED_CHART_RE = re.compile(
+    rf"\b(?:{_PLACEMENT_VERBS})\s+(?:\S+\s+)?(?:it|them)\b"
+    rf"|\b(?:{_PLACEMENT_VERBS})\s+(?:\S+\s+){{0,5}}?(?:{_CHART_NOUNS})\b"
+    rf"|\b(?:{_PLACEMENT_VERBS})\b[^,;]*?\bwith\s+(?:it|them|(?:this|that|the)\s+(?:new\s+)?(?:{_CHART_NOUNS}))\b",
+    re.IGNORECASE,
+)
+_PLACED_ANYTHING_RE = re.compile(
+    rf"\b(?:{_PLACEMENT_VERBS})\b(?!\s+(?:anything|something|more|else|another)\b)"
+    r"(?!\s+(?:\S+\s+){0,3}?(?-i:filters?)\b)",
+    re.IGNORECASE,
+)
+_IF_YOU_WANT_ME_TO = r"\b(?:if|when|once|whether)\s+you(?:['’]d|\s+would)?\s+(?:want|like)\s+me\s+to\s+"
+_PLACEMENT_ASK_RE = re.compile(
+    rf"(?:{_SHOULD_I}|{_WANT_ME_TO}|{_IF_YOU_WANT_ME_TO})(?:{_PLACEMENT_VERBS})\b",
+    re.IGNORECASE,
+)
+# These name no placement of their own ("Once you confirm the new title, I'll rename it"), so they
+# count only in a sentence that places a chart (_PLACED_CHART_RE).
+_GO_AHEAD_RE = re.compile(
+    r"\b(?:once|when|after|if)\s+you\s+confirm\b"
+    r"|\bconfirm,?\s+and\s+i(?:['’]ll|\s+will)\b"
+    rf"|\b(?:tell|ask)\s+me\s+to\s+(?:{_PLACEMENT_VERBS}|{_APPROVAL_VERBS})\b",
+    re.IGNORECASE,
+)
+# Beside a chart the same reply shows, an offer to place it ("I can replace Order breakdown with it",
+# "Top 10 Buyers is ready to replace Order breakdown") is that same stop, put as a statement. Without a
+# chart shown it is no step of the flow, so it stays a reply that did nothing.
+_PLACEMENT_OFFER_RE = re.compile(
+    rf"\b(?:i\s+can|i\s+could|(?:is|are|am|i['’]m)\s+ready\s+to)\s+(?:{_PLACEMENT_VERBS})\b",
+    re.IGNORECASE,
+)
+# "Where should I place them?" and "Which chart should I replace?" ask for something a yes does not
+# supply, so the placement verb in them is no request to go ahead.
+_WH_ASK_RE = re.compile(
+    r"\b(?:where|which|what|how|when|who|whom|whose)\b(?:\s+\w+){0,3}?\s+(?:should|shall|may|can|do|would)\s+(?:i|you)\b",
+    re.IGNORECASE,
+)
+# What a yes does not supply either: something to confirm other than going ahead ("once you confirm
+# which section"; "confirm the placement" is going ahead), a value to provide ("please specify the
+# size", "let me know the section") or a numbered list of placement options. A chart's description
+# ("it lets you select a buyer", "it ranks 1. Alice 2. Bob", "1. Net orders on the left axis") asks
+# nothing ("please select a buyer in the filter bar" included), so a request for a place counts anywhere,
+# any other request only from the first placement sentence on, and a numbered list only when two of its
+# items are placements.
+_CONFIRM_WHAT_RE = re.compile(
+    r"\bconfirm\s+(?:which|where|what|how|the\s+(?:\w+\s+)?(?:size|section|tab|width|height)s?)\b",
+    re.IGNORECASE,
+)
+_PLACE_VALUES = r"size|section|tab|width|height|position|row|column|spot"
+_REQUEST_VERBS = r"select|choose|pick|specify|provide|clarify|share"
+_PLACE_REQUEST_RE = re.compile(
+    rf"\bplease\s+(?:{_REQUEST_VERBS})\s+(?:\S+\s+){{0,2}}?(?:which|where|(?:{_PLACE_VALUES})s?)\b"
+    rf"|\b(?:let\s+me\s+know|tell\s+me)\s+(?:which|where|(?:what|the)\s+(?:\w+\s+)?(?:{_PLACE_VALUES})s?\b"
+    r"|how\s+(?:wide|tall|big|large|many)\b)",
+    re.IGNORECASE,
+)
+_EDIT_REQUEST_RE = re.compile(
+    rf"\bplease\s+(?:{_REQUEST_VERBS})\b|\breply\s+with\b|^\s*(?:select|choose|pick)\s+(?:one|a|an|the)\b",
+    re.IGNORECASE,
+)
+_PLACE_WORDS = (
+    rf"{_PLACEMENT_VERBS}|above|below|before|after|left|right|top|bottom|next\s+to|section|row|tab|instead"
+    r"|at\s+the\s+(?:end|start|beginning)"
+)
+# An item of a numbered list is a placement when it opens with a placement verb ("Replace Order breakdown"),
+# places "it" ("Keep Order breakdown and add it below") or opens with where to put it ("above Orders over
+# time"). The noun ("Net orders per place") is no placement. A chart's
+# description can name a place in every item ("1. Net orders on the left axis"), seldom a placement.
+_LIST_MARKER_RE = re.compile(r"(?:^|(?<=\s))\(?([1-9])[.)](?=\s)")
+_LIST_ITEM_END_RE = re.compile(r"[\n?]|\.(?:\s|$)")
+_ITEM_PLACEMENT_RE = re.compile(
+    rf"^\s*(?:{_PLACEMENT_VERBS})\b|\b(?:{_PLACEMENT_VERBS})\s+(?:\S+\s+)?(?:it|them)\b", re.IGNORECASE
+)
+_ITEM_OPENS_WITH_PLACE_RE = re.compile(
+    r"^\s*(?:above|below|before|after|beside|under|next\s+to|instead\s+of|in\s+place\s+of"
+    r"|at\s+the\s+(?:top|bottom|end|start|beginning))\b",
+    re.IGNORECASE,
+)
+# A second option offered in a sentence after the placement ask: "I can also add it next to it instead".
+# The sentence must offer a placement: "The chart uses net orders instead of gross orders" describes it.
+_LATER_OPTION_RE = re.compile(r"\b(?:instead|otherwise)\b|\bif\s+you(?:['’]d|\s+would)?\s+prefer\b", re.IGNORECASE)
+# "Should I place it before or after Orders over time?" asks where, which a yes does not answer, and
+# so does "Should I place it now, or would you like to review it first?". An "or" that hands the turn
+# back without a second option ("or not?", "or let me know") is no choice. Any case counts: a
+# placement sentence holds no MAQL, the formula spans are masked before this is read.
+# A widget's name can hold an "or" too ("Should I replace Won or Lost Deals with it?", "the same width or
+# height"), so "or" offers a choice only when a place, a placement verb or a question of its own follows it
+# within two words; "alternatively" always does.
+_PLACEMENT_NOT_AN_OPTION = r"not\b|(?:is|are)\s+there\b|anything\b|something\b|if\s+you\b|let\s+me\s+know\b"
+_OR_CHOICE_FOLLOWS = rf"{_PLACE_WORDS}|(?:would|do)\s+you\s+(?:like|want|prefer)|(?:should|shall|can)\s+i"
+_PLACEMENT_CHOICE_RE = re.compile(
+    rf"\bor\b(?![\s,]+(?:{_PLACEMENT_NOT_AN_OPTION}))[\s,]+(?:[\w'’-]+[\s,]+){{0,2}}?(?:{_OR_CHOICE_FOLLOWS})\b"
+    rf"|\balternatively\b(?![\s,]+(?:{_PLACEMENT_NOT_AN_OPTION}))",
+    re.IGNORECASE,
+)
+# "Should I place it in Sales or Finance?" names two destinations: an "or" that follows the placement's
+# "in", "to" or "on" within two words ("in Sales or", "to the Sales tab or") and opens another name
+# ("Finance", "the Finance tab") is a choice. A lowercase word after it is no place ("or leave it", "or
+# keep it as a draft", "now or later"), and the window keeps out a widget's name further on ("in place of
+# Won or Lost Deals").
+_DESTINATION_CHOICE_RE = re.compile(
+    rf"\b(?:{_PLACEMENT_VERBS})\b[^,;]*?\b(?:in|into|to|on|onto)\s+(?:the\s+)?"
+    rf"[“\"'‘]?[\w'’-]+[”\"'’]?(?:\s+[“\"'‘]?[\w'’-]+[”\"'’]?)?\s+or[\s,]+(?:(?:the|a|an)\s+)?(?-i:[“\"'‘]?[A-Z])",
+    re.IGNORECASE,
+)
+# "Should I place it, and how wide should it be?" asks a second thing inside the placement sentence. A
+# relative clause (", which keeps the same width") asks nothing, so the clause must open with "and" or
+# "but" and hold a question verb of its own.
+_SECOND_ASK_RE = re.compile(
+    r"\b(?:and|but)\s+(?:how|which|where|what|when)\b[^?]*\b(?:should|shall|would|do|does|can|could)\b[^?]*\?",
+    re.IGNORECASE,
+)
+_OR_WORD_RE = re.compile(r"\bor\b", re.IGNORECASE)
+_LEADING_CHOICE_RE = re.compile(r"\s*(?:or|alternatively)\b", re.IGNORECASE)
+# "Which **section** should I place it in?": Markdown emphasis would split the words the checks read.
+_EMPHASIS_RE = re.compile(r"\*+|(?<!\w)_+|_+(?!\w)")
+
 _MESSAGE_CHARS = 800
 _TRANSCRIPT_MESSAGES = 40
 
@@ -120,6 +251,101 @@ def asks_in_text(chat_result: ChatResult, rendered_text: str) -> bool:
         return kind == "question"
     sentences = _SENTENCE_END_RE.split(rendered_text.strip())
     return any(s.rstrip().endswith("?") and not _CONFIRMATION_RE.search(s) for s in sentences)
+
+
+def _numbered_placements(text: str) -> int:
+    """How many items of the reply's first numbered list (1., 2., ...) are placements."""
+    markers = list(_LIST_MARKER_RE.finditer(text))
+    start = next((i for i, m in enumerate(markers) if m.group(1) == "1"), None)
+    if start is None:
+        return 0
+    items: list[str] = []
+    for expected, (marker, following) in enumerate(
+        zip(markers[start:], [*markers[start + 1 :], None], strict=False), start=1
+    ):
+        if marker.group(1) != str(expected):
+            break
+        item = text[marker.end() : following.start() if following else len(text)]
+        if following is None or following.group(1) != str(expected + 1):
+            end = _LIST_ITEM_END_RE.search(item)
+            item = item[: end.start()] if end else item
+            items.append(item)
+            break
+        items.append(item)
+    return sum(bool(_ITEM_PLACEMENT_RE.search(i) or _ITEM_OPENS_WITH_PLACE_RE.match(i)) for i in items)
+
+
+def classify_edit_reply(chat_result: ChatResult, rendered_text: str, *, shown_earlier: bool = False) -> ReplyKind:
+    """Kind of a dashboard-edit reply that did not produce the patch.
+
+    ``classify_reply``, plus the editor's own confirmation step: a reply that only asks to go
+    ahead with placing a chart ("Should I replace Order breakdown with it?", "Once you confirm,
+    I'll place it", "ask me to place it when you're ready") is a confirmation, so it is told yes. So is
+    an offer to place it ("I can replace Order breakdown with it") once a chart has been shown: in this
+    reply, or anywhere in the conversation so far (``shown_earlier``), as when the editor asks again in a
+    turn after its preview.
+    Either kind of confirmation turns into a question when the reply also asks for something a yes
+    does not supply: another question ("Which size should it have? Once you confirm, I'll place it."),
+    a choice in the placement itself ("Should I put it before or after Orders over time?", "in Sales or
+    Finance"), a numbered list with two placement items, something to confirm other than going ahead
+    ("once you confirm which section"), a request for a place ("Please specify the size") or, from the
+    ask on, any other request.
+    """
+    if has_structured_question(chat_result):
+        return "question"
+    text = (rendered_text or "").strip()
+    kind = classify_reply(chat_result, text)
+    if chat_result.alert_proposals:
+        return kind
+    plain = _EMPHASIS_RE.sub("", _FORMULA_SPAN_RE.sub(" ", text))
+    sentences = [s for s in _SENTENCE_END_RE.split(plain) if s.strip()]
+    # ADHOC_VIZ_ID stands for a chart the reply did not show, so it makes no offer.
+    created = chat_result.created_visualizations
+    shown = [viz for viz in (created.objects if created else []) if viz.id != ADHOC_VIZ_ID]
+    offers = bool(shown) or shown_earlier
+    placing = [
+        bool(_PLACEMENT_ASK_RE.search(s) or _GO_AHEAD_RE.search(s) or (offers and _PLACEMENT_OFFER_RE.search(s)))
+        and bool(_PLACED_CHART_RE.search(s) or (offers and _PLACED_ANYTHING_RE.search(s)))
+        and not _WH_ASK_RE.search(s)
+        for s in sentences
+    ]
+    if not any(placing):
+        return "question" if kind == "confirmation" and asks_in_text(chat_result, text) else kind
+    # A shown chart's title is a name, so an "or" inside one ("Orders or Returns") is no choice. Only a
+    # title of three words or more with an "or" in it is masked, and only as whole words: a title like
+    # "a" or "or" would otherwise eat into the sentence around it.
+    shown_titles = [
+        re.escape(title)
+        for viz in shown
+        if (title := (viz.title or "").strip()) and len(title.split()) >= 3 and _OR_WORD_RE.search(title)
+    ]
+    title_re = re.compile(rf"(?<!\w)(?:{'|'.join(shown_titles)})(?!\w)", re.IGNORECASE) if shown_titles else None
+    first = placing.index(True)
+    # The second option can come as a sentence of its own after the ask: "Should I replace it? Alternatively, ...".
+    masked = [title_re.sub(" ", s) if title_re else s for s in sentences]
+    if any(
+        _PLACEMENT_CHOICE_RE.search(s) or (is_placing and _DESTINATION_CHOICE_RE.search(s))
+        for i, (s, is_placing) in enumerate(zip(masked, placing, strict=True))
+        if is_placing or (i > first and _LEADING_CHOICE_RE.match(s))
+    ):
+        return "question"
+    # A request for a place counts wherever it stands ("Please specify the section. Should I place it?").
+    if any(_CONFIRM_WHAT_RE.search(s) or _PLACE_REQUEST_RE.search(s) for s in sentences):
+        return "question"
+    if any(_EDIT_REQUEST_RE.search(s) for s in sentences[first:]):
+        return "question"
+    # Any sentence after the ask counts, an offer too: "Should I replace it? Otherwise, I can add it as a new row."
+    if any(_LATER_OPTION_RE.search(s) and _PLACEMENT_VERB_RE.search(s) for s in sentences[first + 1 :]):
+        return "question"
+    if _numbered_placements(plain) >= 2:
+        return "question"
+    asks_more = any(
+        s.rstrip().endswith("?")
+        and not _CONFIRMATION_RE.search(s)
+        and (not is_placing or bool(_SECOND_ASK_RE.search(s)))
+        for s, is_placing in zip(sentences, placing, strict=True)
+    )
+    return "question" if asks_more else "confirmation"
 
 
 @dataclass
