@@ -14,7 +14,7 @@ packages/gooddata-sdk/src/gooddata_sdk/compute/model/filter.py
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.5",
-  "base_commit_sha": "a3acecb6d572872fb004b86a9ce9d50e6f97c2f5",
+  "base_commit_sha": "399b372ad3dc06c851ee47951a0dffa7fa93c1e4",
   "prompts": {},
   "sessions": {
     "s_92e09603bcbee0": {
