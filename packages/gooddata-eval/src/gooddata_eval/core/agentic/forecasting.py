@@ -44,6 +44,7 @@ from gooddata_eval.core.agentic._trace_linker import (
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ChatClient
 from gooddata_eval.core.config import ReasoningEffort
+from gooddata_eval.core.granularity import granularity_of
 from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
@@ -62,6 +63,106 @@ _DEFAULT_K = 1
 # disambiguation rounds plus slack, matching kda_skill's reasoning.
 _DEFAULT_MAX_ITERATIONS = 4
 
+# execute_forecast and the AAC convertor both run an absent forecast_confidence at 0.95.
+_DEFAULT_CONFIDENCE = 0.95
+# The forecast_* keys whose non-null value makes execute_forecast run the chart (its has_forecast_config).
+_FORECAST_KEYS = ("forecast_enabled", "forecast_period", "forecast_confidence", "forecast_seasonal")
+# The members of the platform enum a forecast can trend by. Of-period granularities
+# (MONTH_OF_YEAR) are not trends and match nothing.
+_TREND_GRANULARITIES = ("MINUTE", "HOUR", "DAY", "WEEK", "MONTH", "QUARTER", "YEAR")
+_KNOWN_KEYS = frozenset(
+    {"metric", "forecast_period", "forecast_confidence", "forecast_seasonal", "granularity", "date_dataset"}
+)
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def _string_or_list(key: str, value: object) -> list[str]:
+    values = [value] if isinstance(value, str) else value
+    if not isinstance(values, list) or not values or not all(isinstance(v, str) and v.strip() for v in values):
+        raise ValueError(f"{key} must be a non-empty string or a non-empty list of them, got {value!r}")
+    return values
+
+
+def _validate_expectation(expected_output: object) -> None:
+    """Reject an expectation the run could not score, before the first API call.
+
+    Every check is opt-in, so a misspelt key (``forecast_periods``) or a value of the wrong type would
+    otherwise assert nothing and read green. A ``None`` value is the same as an absent key.
+
+    Raises:
+        ValueError: the expectation is unusable.
+    """
+    if not isinstance(expected_output, dict):
+        raise ValueError(f"expected_output must be an object, got {expected_output!r}")
+    # test_kind routes the item to this evaluator (langfuse_source._infer_test_kind) and stays in it.
+    unknown = sorted(set(expected_output) - _KNOWN_KEYS - {"test_kind"})
+    if unknown:
+        raise ValueError(f"expected_output has unknown keys {unknown}; known keys are {sorted(_KNOWN_KEYS)}")
+
+    metric = expected_output.get("metric")
+    if metric is not None:
+        for uri in _string_or_list("metric", metric):
+            if not uri.startswith(("metric/", "fact/")):
+                raise ValueError(f"metric must be a metric/<id> or fact/<id> reference, got {uri!r}")
+
+    period = expected_output.get("forecast_period")
+    if period is not None and (not isinstance(period, int) or isinstance(period, bool) or period < 1):
+        raise ValueError(f"forecast_period must be a positive integer, got {period!r}")
+
+    confidence = expected_output.get("forecast_confidence")
+    if confidence is not None and (not _is_number(confidence) or not 0 < confidence < 1):
+        raise ValueError(f"forecast_confidence must be a number between 0 and 1 (0.9, not 90), got {confidence!r}")
+
+    seasonal = expected_output.get("forecast_seasonal")
+    if seasonal is not None and not isinstance(seasonal, bool):
+        raise ValueError(f"forecast_seasonal must be true or false, got {seasonal!r}")
+
+    granularity = expected_output.get("granularity")
+    if granularity is not None and (
+        not isinstance(granularity, str) or granularity.upper() not in _TREND_GRANULARITIES
+    ):
+        raise ValueError(f"granularity must be one of {list(_TREND_GRANULARITIES)}, got {granularity!r}")
+
+    date_dataset = expected_output.get("date_dataset")
+    if date_dataset is not None:
+        if granularity is None:
+            raise ValueError("date_dataset narrows the granularity check, so granularity must be set too")
+        for dataset in _string_or_list("date_dataset", date_dataset):
+            # An id may contain dots; a reference or a full date label (order_date.month) may not.
+            if "/" in dataset or granularity_of(dataset) is not None:
+                raise ValueError(f"date_dataset takes a dataset id such as order_date, got {dataset!r}")
+
+
+def _date_attribute(viz_args: dict | None) -> tuple[str, str] | None:
+    """The (dataset, granularity enum) the chart trends by, read from its view_by field.
+
+    ``label/order_date.month`` and ``attribute/order_date.month`` both give
+    ``("order_date", "MONTH")``: the agent's tools accept either. None when the chart has no
+    date trend, or when the field is not one of the trend granularities.
+    """
+    viz = viz_args or {}
+    query = viz.get("query")
+    fields = query.get("fields") if isinstance(query, dict) else None
+    if not isinstance(fields, dict):
+        return None
+    view_by = viz.get("view_by")
+    aliases = view_by if isinstance(view_by, list) else []
+    for alias in aliases:
+        name = alias.get("field") if isinstance(alias, dict) else alias
+        field_def = fields.get(name) if isinstance(name, str) else None
+        using = field_def.get("using") if isinstance(field_def, dict) else field_def
+        if not isinstance(using, str):
+            continue
+        if not using.startswith(("label/", "attribute/")):
+            continue
+        granularity = granularity_of(using)
+        if granularity in _TREND_GRANULARITIES:
+            return using.split("/", 1)[1].rpartition(".")[0], granularity
+    return None
+
 
 def _build_clarification_prompt(agent_message: str, expected_output: dict) -> str:
     """The simulated-user reply, mentioning only the hints the fixture actually supplies.
@@ -72,13 +173,20 @@ def _build_clarification_prompt(agent_message: str, expected_output: dict) -> st
     hints: list[str] = []
     metric = expected_output.get("metric")
     if metric:
-        hints.append(f"the measure to forecast is {metric}")
+        hints.append(f"the measure to forecast is {metric if isinstance(metric, str) else ' or '.join(metric)}")
     period = expected_output.get("forecast_period")
     if period is not None:
         hints.append(f"the forecast horizon is {period} periods ahead")
     granularity = expected_output.get("granularity")
     if granularity:
         hints.append(f"the time granularity is {granularity}")
+    # The agent often asks which date to trend by ("Order date or Date?"). Without this hint the
+    # simulated user answers only the granularity and the agent asks again. The first listed
+    # dataset is the answer; the others are only also accepted by the check.
+    date_dataset = expected_output.get("date_dataset")
+    if date_dataset:
+        first = date_dataset if isinstance(date_dataset, str) else date_dataset[0]
+        hints.append(f"the date dataset to trend by has the id {first}")
     # Both are scored when the fixture pins them, so withholding them here would let the
     # harness fail a run on a value it refused to supply: the agent asks which confidence
     # level to use, the simulated user guesses, and `confidence_correct` reports the guess
@@ -179,8 +287,9 @@ class ForecastEvaluation:
     """Scores for a single forecasting run.
 
     ``triggered``/``executed``/``success``/``turn_completed`` are the process checks every
-    skill kind shares. ``forecast_enabled``, ``period_correct`` and ``metric_correct`` are
-    content checks, and each is True when the fixture did not ask for it -- an unstated
+    skill kind shares. ``forecast_enabled`` and the ``*_correct`` fields (period, metric,
+    confidence, seasonal, granularity) are content checks, and each ``*_correct`` is True when
+    the fixture did not ask for it -- an unstated
     expectation must not fail a run, and must not silently pass one either, which is why
     ``asserted`` records which of them the fixture actually pinned.
     """
@@ -194,8 +303,11 @@ class ForecastEvaluation:
     metric_correct: bool
     confidence_correct: bool
     seasonal_correct: bool
+    granularity_correct: bool
     asserted: list[str] = field(default_factory=list)
     disambiguated: bool = False
+    # "order_date.month": what the chart trends by, for the report. None when it has no date trend.
+    actual_date_attribute: str | None = None
 
     @property
     def strict_pass(self) -> bool:
@@ -210,6 +322,7 @@ class ForecastEvaluation:
                 self.metric_correct,
                 self.confidence_correct,
                 self.seasonal_correct,
+                self.granularity_correct,
             ]
         )
 
@@ -255,6 +368,10 @@ def _evaluate_run(
     config = _forecast_config(viz_args)
     # None is "not set", which the tool treats as disabled -- only an explicit true enables it.
     forecast_enabled = config.get("forecast_enabled") is True
+    # The tool's defaults apply only to a chart it would run. Without forecast config nothing was
+    # checked, so a pinned confidence or seasonality must not read as met. A null key is not config:
+    # the strict schema makes the agent send every key, and the tool drops nulls before its own check.
+    has_forecast_config = any(config.get(key) is not None for key in _FORECAST_KEYS)
 
     asserted: list[str] = []
     expected_period = expected_output.get("forecast_period")
@@ -278,9 +395,15 @@ def _evaluate_run(
         confidence_correct = True
     else:
         asserted.append("forecast_confidence")
+        # An absent value runs at the tool's default, so it is that default, not a mismatch:
+        # "with 95% confidence" is met by an agent that leaves the key out.
         actual_confidence = config.get("forecast_confidence")
-        confidence_correct = isinstance(actual_confidence, int | float) and float(actual_confidence) == float(
-            expected_confidence
+        if actual_confidence is None and has_forecast_config:
+            actual_confidence = _DEFAULT_CONFIDENCE
+        confidence_correct = (
+            isinstance(actual_confidence, int | float)
+            and not isinstance(actual_confidence, bool)
+            and float(actual_confidence) == float(expected_confidence)
         )
 
     expected_seasonal = expected_output.get("forecast_seasonal")
@@ -291,7 +414,22 @@ def _evaluate_run(
         # The tool defaults seasonal to False, so an absent value means "not seasonal" --
         # reading it as a mismatch would fail an agent that simply left the default alone.
         actual_seasonal = config.get("forecast_seasonal")
-        seasonal_correct = bool(actual_seasonal) == bool(expected_seasonal)
+        seasonal_correct = has_forecast_config and bool(actual_seasonal) == bool(expected_seasonal)
+
+    date_attribute = _date_attribute(viz_args)
+    expected_granularity = expected_output.get("granularity")
+    if expected_granularity is None:
+        granularity_correct = True
+    else:
+        asserted.append("granularity")
+        expected_datasets = expected_output.get("date_dataset")
+        if isinstance(expected_datasets, str):
+            expected_datasets = [expected_datasets]
+        granularity_correct = (
+            date_attribute is not None
+            and date_attribute[1] == str(expected_granularity).upper()
+            and (not expected_datasets or date_attribute[0] in expected_datasets)
+        )
 
     return ForecastEvaluation(
         triggered=triggered,
@@ -303,8 +441,10 @@ def _evaluate_run(
         metric_correct=metric_correct,
         confidence_correct=confidence_correct,
         seasonal_correct=seasonal_correct,
+        granularity_correct=granularity_correct,
         asserted=asserted,
         disambiguated=disambiguated,
+        actual_date_attribute=f"{date_attribute[0]}.{date_attribute[1].lower()}" if date_attribute else None,
     )
 
 
@@ -330,6 +470,7 @@ def run_agentic_forecasting(
     """
     if k < 1:
         raise ValueError(f"k must be >= 1, got {k}")
+    _validate_expectation(expected_output)
     run_results: list[ForecastRunResult] = []
     client = ChatClient(
         host=host,
@@ -449,6 +590,7 @@ def run_agentic_forecasting(
                 r.evaluation.metric_correct,
                 r.evaluation.confidence_correct,
                 r.evaluation.seasonal_correct,
+                r.evaluation.granularity_correct,
             ]
         ),
     )
@@ -476,12 +618,16 @@ def _detail(best: ForecastRunResult) -> dict[str, Any]:
         "metric_correct": ev.metric_correct,
         "confidence_correct": ev.confidence_correct,
         "seasonal_correct": ev.seasonal_correct,
+        # Only when pinned: ItemReport.quality_score counts every boolean here, and an always-true
+        # key would raise the score of every item that does not pin a granularity.
+        **({"granularity_correct": ev.granularity_correct} if "granularity" in ev.asserted else {}),
         # Which content checks the fixture pinned. Without it a run where nothing was
         # asserted is indistinguishable in the report from one where everything matched.
         "asserted": ev.asserted,
         "disambiguated": ev.disambiguated,
         "actual_forecast_config": _forecast_config(best.actual_visualization),
         "actual_metrics": sorted(_metric_uris(best.actual_visualization)),
+        "actual_date_attribute": ev.actual_date_attribute,
         "actual_execute_result": best.actual_execute_result,
         "latency_breakdown": build_latency_breakdown(best.tool_call_events, best.reasoning_step_events),
     }
@@ -509,6 +655,8 @@ def evaluate_agentic_forecasting(
     user_context: dict | None = None,
 ) -> AgenticEvalOutcome:
     """Run forecasting evaluation, log to Langfuse, and raise ForecastingAssertionError on failure."""
+    # Before the trace window opens: a malformed item must fail without touching Langfuse or the chat.
+    _validate_expectation(expected_output)
     langfuse, window_start = open_trace_window(langfuse)
     summary = run_agentic_forecasting(
         host=host,
@@ -552,6 +700,7 @@ def evaluate_agentic_forecasting(
                             ("metric", "forecast_metric_correct", ev.metric_correct),
                             ("forecast_confidence", "forecast_confidence_correct", ev.confidence_correct),
                             ("forecast_seasonal", "forecast_seasonal_correct", ev.seasonal_correct),
+                            ("granularity", "forecast_granularity_correct", ev.granularity_correct),
                         )
                         if name in ev.asserted
                     }
@@ -614,7 +763,9 @@ def evaluate_agentic_forecasting(
             f"(triggered={ev.triggered}, executed={ev.executed}, success={ev.success}, "
             f"turn_completed={ev.turn_completed}, forecast_enabled={ev.forecast_enabled}, "
             f"period_correct={ev.period_correct}, metric_correct={ev.metric_correct}, "
-            f"confidence_correct={ev.confidence_correct}, seasonal_correct={ev.seasonal_correct}). "
+            f"confidence_correct={ev.confidence_correct}, seasonal_correct={ev.seasonal_correct}, "
+            f"granularity_correct={ev.granularity_correct}). "
+            f"Actual date attribute: {ev.actual_date_attribute}. "
             f"Actual forecast config: {detail['actual_forecast_config']}. "
             f"Actual execute result: {best.actual_execute_result}."
         )
