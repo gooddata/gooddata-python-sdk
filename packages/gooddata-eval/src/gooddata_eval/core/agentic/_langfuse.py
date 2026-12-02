@@ -9,7 +9,7 @@ import logging
 import os
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -395,7 +395,7 @@ def observe(
     conversation_id: str | None = None,
     item_input: Any = None,
     output: Any = None,
-) -> Iterator[ScoreTarget | None]:
+) -> Generator[ScoreTarget | None, None, None]:
     """Export gd-eval's experiment root span for one run and yield where to score it.
 
     A run belongs to a Langfuse experiment through the attributes on that span, so the span
@@ -557,7 +557,7 @@ _PENDING_SCORES: contextvars.ContextVar[list[dict[str, Any]] | None] = contextva
 
 
 @contextmanager
-def collect_scores(langfuse: HttpxLangfuseClient) -> Iterator[None]:
+def collect_scores(langfuse: HttpxLangfuseClient) -> Generator[None, None, None]:
     """Hold every ``score_safe`` write made in the block and send them as one batch at its end.
 
     The batch is sent even when the drain was cancelled meanwhile, without retrying, so the
