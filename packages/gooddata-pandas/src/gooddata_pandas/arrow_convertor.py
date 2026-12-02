@@ -450,12 +450,12 @@ def reorder_grand_totals(
     # the fill_null ensures that nulls are still marked as non-totals.
     # (pyarrow.compute functions are generated at runtime, so ty cannot see them.)
     row_type_col = table.column(_COL_ROW_TYPE)
-    is_grand_total = pc.fill_null(pc.equal(row_type_col, 2), False)  # ty: ignore[unresolved-attribute]
+    is_grand_total = pc.fill_null(pc.equal(row_type_col, 2), False)  # ty: ignore[missing-attribute]
     grand_total_rows = table.filter(is_grand_total)
     if grand_total_rows.num_rows == 0:
         return table
 
-    not_grand_total = pc.fill_null(pc.not_equal(row_type_col, 2), True)  # ty: ignore[unresolved-attribute]
+    not_grand_total = pc.fill_null(pc.not_equal(row_type_col, 2), True)  # ty: ignore[missing-attribute]
     return pa.concat_tables([grand_total_rows, table.filter(not_grand_total)])
 
 
@@ -702,8 +702,8 @@ def _compute_primary_labels_from_inline(
     # are actually present - otherwise the projected table already is the data rows.
     # (pyarrow.compute functions are generated at runtime, so ty cannot see them.)
     row_type_col = projected.column(_COL_ROW_TYPE)
-    has_total_rows = pc.any(pc.not_equal(row_type_col, 0)).as_py()  # ty: ignore[unresolved-attribute]
-    data_row_mask = pc.equal(row_type_col, 0)  # ty: ignore[unresolved-attribute]
+    has_total_rows = pc.any(pc.not_equal(row_type_col, 0)).as_py()  # ty: ignore[missing-attribute]
+    data_row_mask = pc.equal(row_type_col, 0)  # ty: ignore[missing-attribute]
     data_rows = projected.filter(data_row_mask) if has_total_rows else projected
 
     for j, ref in enumerate(label_refs):

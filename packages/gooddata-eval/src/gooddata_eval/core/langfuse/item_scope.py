@@ -17,7 +17,7 @@ import contextvars
 import hashlib
 import os
 import threading
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
@@ -77,7 +77,7 @@ _SCOPE: contextvars.ContextVar[ItemTraceScope | None] = contextvars.ContextVar("
 
 
 @contextmanager
-def item_scope(scope: ItemTraceScope | None) -> Iterator[None]:
+def item_scope(scope: ItemTraceScope | None) -> Generator[None, None, None]:
     """Make ``scope`` the current item's scope for the duration of the block. None is a no-op."""
     if scope is None:
         yield
