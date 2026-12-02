@@ -190,12 +190,12 @@ packages/gooddata-eval/tests/test_chat_summary_figures.py
   s_bf7263da2341ea::t_1ebe182b8e2945 364-366,411-435,437-443
   s_bf7263da2341ea::t_b309d482d07264 9-10,12-14,167
 packages/gooddata-eval/src/gooddata_eval/cli/agentic_runner.py
-  s_bf7263da2341ea::t_ba032637ab3fa4 19,23,74-75,105,114-115,398-410,412-422,424-426
+  s_bf7263da2341ea::t_ba032637ab3fa4 19,23,74-75,105,114-115,398-410,400-412,412-422,414-424,424-426,426-428
   s_bf7263da2341ea::t_bf0180b6f4c9a4 101-104,144,150
-  s_bf7263da2341ea::t_a9acf7b5ca7a97 427-428
+  s_bf7263da2341ea::t_a9acf7b5ca7a97 427-428,429-430
   s_bf7263da2341ea::t_b776727b457dd2 187-200
   s_bf7263da2341ea::t_e93efc45139390 143,149
-  s_bf7263da2341ea::t_72db88f370fece 411,423
+  s_bf7263da2341ea::t_72db88f370fece 411,413,423,425
 packages/gooddata-eval/src/gooddata_eval/core/dataset/langfuse_source.py
   s_bf7263da2341ea::t_986a1ca9ce547f 71-76,87-94,264
   s_bf7263da2341ea::t_19a2ff628eb6e8 22
@@ -205,9 +205,9 @@ packages/gooddata-eval/tests/test_agentic_runner.py
   s_bf7263da2341ea::t_073d373ec300f7 954-959
   s_bf7263da2341ea::t_2862f84ef1a725 985-991
   s_bf7263da2341ea::t_19a2ff628eb6e8 984
-  s_bf7263da2341ea::t_d6ec8bb6a32eb3 1491-1495,1502-1513
+  s_bf7263da2341ea::t_d6ec8bb6a32eb3 1491-1495,1491-1492,1502-1513,1517-1519,1526-1537
   s_bf7263da2341ea::t_bde490cd9e49e1 299,1174,1323,1394
-  s_bf7263da2341ea::t_b9a2109427c2cf 1496-1501
+  s_bf7263da2341ea::t_b9a2109427c2cf 1496-1501,1520-1525
 packages/gooddata-eval/tests/test_trace_linker.py
   s_bf7263da2341ea::t_0583cbfdd2d9ea 130-131
 packages/gooddata-eval/src/gooddata_eval/core/evaluators/chat_summary.py
