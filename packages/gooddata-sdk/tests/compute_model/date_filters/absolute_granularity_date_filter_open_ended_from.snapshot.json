@@ -1,0 +1,12 @@
+{
+    "absolute_granularity_date_filter": {
+        "_from": "2022",
+        "dataset": {
+            "identifier": {
+                "id": "dataset.id",
+                "type": "dataset"
+            }
+        },
+        "granularity": "YEAR"
+    }
+}

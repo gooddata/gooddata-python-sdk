@@ -1,0 +1,70 @@
+{
+    "attributes": [
+        {
+            "label": {
+                "identifier": {
+                    "id": "label.opportunity.id.name",
+                    "type": "label"
+                }
+            },
+            "local_identifier": "a_label.opportunity.id.name"
+        }
+    ],
+    "filters": [
+        {
+            "absolute_granularity_date_filter": {
+                "_from": "2026-01",
+                "dataset": {
+                    "identifier": {
+                        "id": "closed.dt",
+                        "type": "dataset"
+                    }
+                },
+                "empty_value_handling": "INCLUDE",
+                "granularity": "MONTH",
+                "to": "2026-06"
+            }
+        },
+        {
+            "absolute_granularity_date_filter": {
+                "_from": "2024",
+                "dataset": {
+                    "identifier": {
+                        "id": "closed.dt",
+                        "type": "dataset"
+                    }
+                },
+                "granularity": "YEAR"
+            }
+        },
+        {
+            "absolute_granularity_date_filter": {
+                "dataset": {
+                    "identifier": {
+                        "id": "closed.dt",
+                        "type": "dataset"
+                    }
+                },
+                "granularity": "QUARTER",
+                "to": "2026-3"
+            }
+        }
+    ],
+    "measures": [
+        {
+            "definition": {
+                "measure": {
+                    "compute_ratio": false,
+                    "filters": [],
+                    "item": {
+                        "identifier": {
+                            "id": "aangOxLSeztu",
+                            "type": "metric"
+                        }
+                    }
+                }
+            },
+            "local_identifier": "m_aangOxLSeztu"
+        }
+    ]
+}

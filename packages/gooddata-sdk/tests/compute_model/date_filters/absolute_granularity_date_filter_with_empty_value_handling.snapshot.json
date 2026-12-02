@@ -1,0 +1,14 @@
+{
+    "absolute_granularity_date_filter": {
+        "_from": "2026-05",
+        "dataset": {
+            "identifier": {
+                "id": "dataset.id",
+                "type": "dataset"
+            }
+        },
+        "empty_value_handling": "INCLUDE",
+        "granularity": "WEEK",
+        "to": "2026-10"
+    }
+}

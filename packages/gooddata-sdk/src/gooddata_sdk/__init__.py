@@ -353,6 +353,7 @@ if TYPE_CHECKING:
     )
     from gooddata_sdk.compute.model.filter import (
         AbsoluteDateFilter,
+        AbsoluteGranularityDateFilter,
         AllMetricValueFilter,
         AllTimeDateFilter,
         AttributeFilter,
@@ -402,6 +403,7 @@ if TYPE_CHECKING:
 # are resolved on first access instead (PEP 562). Do not edit by hand -- see the script.
 _LAZY_IMPORTS: dict[str, str] = {
     "AbsoluteDateFilter": "gooddata_sdk.compute.model.filter",
+    "AbsoluteGranularityDateFilter": "gooddata_sdk.compute.model.filter",
     "AllMetricValueFilter": "gooddata_sdk.compute.model.filter",
     "AllTimeDateFilter": "gooddata_sdk.compute.model.filter",
     "ArithmeticMetric": "gooddata_sdk.compute.model.metric",
@@ -690,6 +692,7 @@ _LAZY_IMPORTS: dict[str, str] = {
 __all__ = [
     "__version__",
     "AbsoluteDateFilter",
+    "AbsoluteGranularityDateFilter",
     "AllMetricValueFilter",
     "AllTimeDateFilter",
     "ArithmeticMetric",
