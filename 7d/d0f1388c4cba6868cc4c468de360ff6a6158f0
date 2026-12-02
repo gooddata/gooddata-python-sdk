@@ -1,0 +1,23 @@
+packages/gooddata-eval/tests/test_agentic_document_skill.py
+  s_5d4088aab9d0fc::t_0dcb15a27aabde 1197-1210
+packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
+  s_5d4088aab9d0fc::t_d097030e51376a 1932
+  s_5d4088aab9d0fc::t_ed51e1a201ddea 1933-1934
+  s_5d4088aab9d0fc::t_6000f6f82b7750 63,393-397,1576
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7dd0f1388c4cba6868cc4c468de360ff6a6158f0",
+  "prompts": {},
+  "sessions": {
+    "s_5d4088aab9d0fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9e100a69-0d36-4a72-bfd1-e01470ee0a6f",
+        "model": "unknown"
+      },
+      "human_author": "Jan Tychtl <jan.tychtl@gooddata.com>"
+    }
+  }
+}
