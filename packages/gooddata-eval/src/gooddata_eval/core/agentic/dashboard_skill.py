@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import time
 from collections import Counter
@@ -1038,7 +1039,7 @@ def _check_preserved_widgets(widgets: list[dict], expected: list[dict]) -> list[
 
 
 def _named_tab(dashboard: dict, tab_id: str | None) -> tuple[dict | None, str]:
-    """The tab an entry of ``layout`` or ``filter_bar`` names, and how to refer to it in a failure.
+    """The tab an entry of ``layout``, ``filter_bar`` or ``sizes`` names, and how to refer to it in a failure.
 
     An entry without ``tab`` is for a dashboard with one tab only, root sections included: on a
     dashboard with several it would be a guess which one the case meant, so it is a failure.
@@ -1064,9 +1065,10 @@ def _check_layout(dashboard: dict, new_ids: set[str], expected: list[dict]) -> l
     compared when the entry states it, ``null`` meaning untitled. Its ``visualizations`` list the
     charts, ``[]`` for a section without any, and the widgets that show no visualization are
     left out on both sides. Its ``widgets`` instead list every child: a chart is an id, or
-    ``{"title": ...}`` for one the agent authored, a note ``{"text": ...}`` and a switcher
-    ``{"switcher": [charts]}``, which is how a swap of a note and a chart, or a switcher taken
-    apart, is told from the arrangement asked for.
+    ``{"title": ...}`` for one the agent authored, a note ``{"text": ...}``, a switcher
+    ``{"switcher": [charts]}`` and a container ``{"container": id}``, which is how a swap of a note
+    and a chart, a switcher taken apart, or a chart moved next to a container, is told from the
+    arrangement asked for.
     """
     failures: list[str] = []
     for entry in expected:
@@ -1141,7 +1143,7 @@ def _holds(widget: dict, new_ids: set[str], expected: str | dict) -> bool:
     two kinds matches only the one it renders as.
     """
     shown = _widget_entry(widget)
-    if isinstance(expected, dict) and "text" in expected:
+    if isinstance(expected, dict) and ("text" in expected or "container" in expected):
         return shown == expected
     if isinstance(expected, dict) and "switcher" in expected:
         members = widget.get("visualizations") or []
@@ -1256,6 +1258,154 @@ def _parameters_held(holder: dict, where: str) -> tuple[dict[str, dict], list[st
             continue
         held[parameter_id] = parameter
     return held, failures
+
+
+# How a `sizes` entry names its widget, and what it asks of the widget's size.
+_SIZE_SELECTORS = ("visualization", "text", "switcher", "container", "container_path")
+_SIZE_CHECKS = ("columns", "rows", "min_columns", "min_rows", "grows")
+_SIZE_GROWTHS = ("rows", "columns", "size")
+# The size a widget renders at when its document states none, as gen-ai reads it (`widget_columns` and
+# `widget_rows` in dashboard_widget_sources.py) and the AAC converter writes it: a saved widget
+# without a stored height reaches the agent without `rows`. It is not the size gen-ai gives a chart
+# it adds (`DEFAULT_WIDGET_SIZE`).
+_UNSTATED_WIDGET_SIZE = {"columns": 12, "rows": 22}
+# The width of the dashboard grid (`MAX_WIDGET_COLUMNS` in gen-ai). A widget inside a container counts in
+# the same columns, and gen-ai keeps it no wider than the container.
+_GRID_COLUMNS = _UNSTATED_WIDGET_SIZE["columns"]
+
+
+def _check_sizes(dashboard: dict, base: dict | None, expected: list[dict]) -> list[str]:
+    """Each named widget must have the expected size: exact, at least a minimum, or grown from the base.
+
+    A widget is named by the chart it shows, a note's text (case and spacing ignored), a
+    switcher's charts in order, or a container's id or ``container_path``, on the tab the entry
+    names. Every placement of a named widget is checked, so a second copy cannot hide one with the
+    wrong size. AAC writes the width as ``columns`` and the height as ``rows``; an absent one is the
+    size the widget renders at.
+
+    ``grows`` compares with the widget the same selector names on the dashboard before the change.
+    A ``container_path`` is a position, so after a move it can name another container: name a
+    container by its id there. A note reworded or a switcher whose charts changed is not found
+    before the change. A container's own ``rows`` is compared, not the height its content draws.
+    """
+    failures: list[str] = []
+    for entry in expected:
+        tab, where = _named_tab(dashboard, entry.get("tab"))
+        if tab is None:
+            failures.append(where)
+            continue
+        found, label = _sized_widgets(tab, entry, where)
+        if not found:
+            failures.append(label)
+            continue
+        before: dict | None = None
+        if "grows" in entry:
+            base_tab, base_where = _named_tab(base or {}, entry.get("tab"))
+            if base_tab is None:
+                failures.append(f"{label}: growth is unknown, because before the change {base_where}")
+                continue
+            base_found, _ = _sized_widgets(base_tab, entry, where)
+            if len(base_found) != 1:
+                failures.append(f"{label} is not one widget on the dashboard before the change, so growth is unknown")
+                continue
+            before = base_found[0]
+        for widget in found:
+            failures.extend(_size_mismatch(label, widget, entry, before))
+    return failures
+
+
+def _sized_widgets(tab: dict, entry: dict, where: str) -> tuple[list[dict], str]:
+    """The widgets on ``tab`` that a ``sizes`` entry names, and how to name them in a failure.
+
+    An empty list comes with the reason as the label.
+    """
+    sections = tab.get("sections") or []
+    if "container_path" in entry:
+        container, label = _container_at(sections, entry["container_path"], where)
+        return ([container], label) if container is not None else ([], label)
+    widgets = _all_widgets(sections)
+    if "container" in entry:
+        label = f"{where} container {entry['container']!r}"
+        found = [w for w in widgets if _is_container(w) and w.get("container") == entry["container"]]
+    elif "visualization" in entry:
+        label = f"{where} chart {entry['visualization']!r}"
+        found = [w for w in widgets if not _is_container(w) and w.get("visualization") == entry["visualization"]]
+    elif "text" in entry:
+        label = f"{where} note {entry['text']!r}"
+        found = [
+            w
+            for w in widgets
+            if not _is_container(w)
+            and "visualizations" not in w
+            and isinstance(w.get("content"), str)
+            and _norm(w["content"]) == _norm(entry["text"])
+        ]
+    else:
+        label = f"{where} switcher {entry['switcher']!r}"
+        found = [
+            w
+            for w in widgets
+            if not _is_container(w)
+            and "visualizations" in w
+            and [m.get("visualization") for m in w["visualizations"] or []] == entry["switcher"]
+        ]
+    return (found, label) if found else ([], f"{label} is not on the dashboard")
+
+
+def _all_widgets(sections: list[dict]) -> list[dict]:
+    """Every widget of ``sections`` in document order, each container followed by the widgets inside it."""
+    widgets: list[dict] = []
+    for section in sections:
+        for widget in section.get("widgets") or []:
+            widgets.append(widget)
+            if _is_container(widget):
+                widgets.extend(_all_widgets(widget.get("sections") or []))
+    return widgets
+
+
+def _widget_size(widget: dict, key: str) -> float:
+    """The ``columns`` or ``rows`` a widget renders at: the one it states, or the default.
+
+    Read as gen-ai reads it. ``columns`` counts only as a whole number, so ``6.0`` reads as absent.
+    ``rows`` may be a float, because gen-ai writes a container's computed height as one. Any other
+    value reads as absent.
+    """
+    value = widget.get(key)
+    kinds = (int, float) if key == "rows" else (int,)
+    if isinstance(value, kinds) and not isinstance(value, bool):
+        return value
+    return _UNSTATED_WIDGET_SIZE[key]
+
+
+def _size_mismatch(label: str, widget: dict, entry: dict, before: dict | None) -> list[str]:
+    """Why ``widget`` does not have the size ``entry`` asks for, or nothing."""
+    failures: list[str] = []
+    for key in ("columns", "rows"):
+        actual = _widget_size(widget, key)
+        if key in entry and actual != entry[key]:
+            failures.append(f"{label}: {key} expected {entry[key]!r}, got {actual!r}")
+        minimum = entry.get(f"min_{key}")
+        if minimum is not None and actual < minimum:
+            failures.append(f"{label}: {key} expected at least {minimum!r}, got {actual!r}")
+    if before is not None:
+        failures.extend(_growth_mismatch(label, widget, before, entry["grows"]))
+    return failures
+
+
+def _growth_mismatch(label: str, widget: dict, before: dict, grows: str) -> list[str]:
+    """Why ``widget`` did not grow from ``before`` the way ``grows`` asks, or nothing.
+
+    Neither dimension may shrink. ``rows`` or ``columns`` must then increase, and ``size`` at least one of
+    them: a chart made taller by making it narrower did not grow.
+    """
+    sizes = {key: (_widget_size(before, key), _widget_size(widget, key)) for key in ("columns", "rows")}
+    grew = {key: after > old for key, (old, after) in sizes.items()}
+    shrank = any(after < old for old, after in sizes.values())
+    ok = not shrank and (any(grew.values()) if grows == "size" else grew[grows])
+    if ok:
+        return []
+    changes = ", ".join(f"{key} {old} -> {after}" for key, (old, after) in sizes.items())
+    return [f"{label}: expected it to grow in {grows}, got {changes}"]
 
 
 def _check_filter_bar(dashboard: dict, expected: list[dict]) -> list[str]:
@@ -1553,6 +1703,40 @@ def _has_date_range(expected_output: dict) -> bool:
     return "date_range" in expected_output
 
 
+# Keys the dataset loader reads from an expectation to route the item here; no check reads them.
+_ROUTING_KEYS = frozenset({"test_kind"})
+# Every key an expectation may state. A key outside it is read by no check, so a misspelt one,
+# or one an older evaluator does not know yet, would let the case pass without the check it names.
+_EXPECTATION_KEYS = (
+    frozenset(
+        {
+            "type",
+            "saved_dashboard_id",
+            "visualizations",
+            "min_new_visualizations",
+            "max_new_visualizations",
+            "expects_dashboard",
+            "date_range",
+            "filters",
+            "date_filters",
+            "tab_filters",
+            "tabs",
+            "filter_bar",
+            "layout",
+            "preserved_widgets",
+            "parameters",
+            "sizes",
+            "preview_before_placing",
+            "must_not_contain",
+            "answer_must_include",
+            "answer_must_not_match",
+            "clarification_reply",
+        }
+    )
+    | _ROUTING_KEYS
+)
+
+
 def _validate_expectation(expected_output: dict) -> None:
     """Reject a fixture the run could not score meaningfully, before the first API call.
 
@@ -1561,8 +1745,13 @@ def _validate_expectation(expected_output: dict) -> None:
     agent asks back — passing or crashing depending on what the model chose to do that run.
 
     Raises:
-        ValueError: the expectation is unusable.
+        ValueError: the expectation is unusable, or states a key no check reads.
     """
+    unknown = sorted(expected_output.keys() - _EXPECTATION_KEYS)
+    if unknown:
+        raise ValueError(
+            f"expected_output states {unknown}, which no check reads; known keys: {sorted(_EXPECTATION_KEYS)}"
+        )
     for key in ("answer_must_include", "answer_must_not_match"):
         value = expected_output.get(key)
         if value is None:
@@ -1622,6 +1811,8 @@ def _validate_expectation(expected_output: dict) -> None:
                 "expects_dashboard is false needs an answer assertion; without one the case scores nothing "
                 "beyond the absence of a draft, which an agent that fell over satisfies too"
             )
+        if "sizes" in expected_output:
+            raise ValueError("expects_dashboard is false, so there is no dashboard whose sizes could be checked")
     elif not expected_output.get("visualizations"):
         raise ValueError("expected_output lists no visualizations; every chart check would pass vacuously")
     if _has_date_range(expected_output):
@@ -1685,7 +1876,7 @@ def _validate_expectation(expected_output: dict) -> None:
 
 
 def _validate_layout_expectations(expected_output: dict) -> None:
-    """Shape checks for the opt-in keys on charts, tabs, per-tab filters, preserved widgets, layout and filter bar.
+    """Shape checks for the opt-in keys on charts, tabs, filters, preserved widgets, layout, parameters and sizes.
 
     Raises:
         ValueError: one of them is unusable. Loud for the same reason as the rest of the
@@ -1776,8 +1967,8 @@ def _validate_layout_expectations(expected_output: dict) -> None:
                         _is_widget_entry(w) for w in section["widgets"]
                     ):
                         raise ValueError(
-                            "a layout section's widgets must be chart ids, {'title': ...}, {'text': ...} or "
-                            f"{{'switcher': [charts]}}, got {section!r}"
+                            "a layout section's widgets must be chart ids, {'title': ...}, {'text': ...}, "
+                            f"{{'switcher': [charts]}} or {{'container': id}}, got {section!r}"
                         )
                     continue
                 charts = section["visualizations"]
@@ -1801,6 +1992,88 @@ def _validate_layout_expectations(expected_output: dict) -> None:
     if "parameters" in expected_output:
         for entry in _tab_entries(expected_output, "parameters", {"tab", "parameters"}):
             _validate_parameter_entry(entry)
+    if "sizes" in expected_output:
+        _validate_size_entries(expected_output)
+
+
+def _validate_size_entries(expected_output: dict) -> None:
+    """Each ``sizes`` entry names one widget one way and asks at least one thing of its size.
+
+    Raises:
+        ValueError: not a non-empty list of objects, an unknown key, not exactly one selector,
+            no size check, a size that is not a positive whole number or wider than the grid, a
+            dimension stated both exactly and as a minimum, ``grows`` on a creation case, which has
+            no dashboard before the change to grow from, a widget named twice the same way, or entries
+            with and without ``tab`` side by side: one of the two always fails, on a flat dashboard or
+            a tabbed one. A container named by its id in one entry and by its ``container_path`` in
+            another is not caught: the path resolves only against the dashboard.
+    """
+    entries = expected_output["sizes"]
+    if not isinstance(entries, list) or not entries or not all(isinstance(e, dict) for e in entries):
+        raise ValueError(f"sizes must be a non-empty list of widget size objects, got {entries!r}")
+    tabs = {entry.get("tab") for entry in entries}
+    if None in tabs and len(tabs) > 1:
+        raise ValueError(f"sizes entries either all name a tab or none does, got {entries!r}")
+    named: list[tuple[str | None, str, str]] = []
+    for entry in entries:
+        unknown = sorted(entry.keys() - {"tab", *_SIZE_SELECTORS, *_SIZE_CHECKS})
+        if unknown:
+            raise ValueError(f"a sizes entry cannot state {unknown}, got {entry!r}")
+        selectors = [key for key in _SIZE_SELECTORS if key in entry]
+        if len(selectors) != 1:
+            raise ValueError(f"a sizes entry names its widget by exactly one of {list(_SIZE_SELECTORS)}, got {entry!r}")
+        tab = entry.get("tab")
+        if tab is not None and not (isinstance(tab, str) and tab):
+            raise ValueError(f"a sizes entry's tab must be a tab id, got {entry!r}")
+        selector = selectors[0]
+        if selector == "container_path":
+            try:
+                _container_path(entry)
+            except ValueError:
+                raise ValueError(
+                    f"a sizes entry's container_path must be a non-empty list of {{'section', 'widget_index'}} hops, "
+                    f"got {entry!r}"
+                ) from None
+        elif selector == "container":
+            if not (isinstance(entry["container"], str) and entry["container"]):
+                raise ValueError(f"a sizes entry's container must be a container id, got {entry!r}")
+        elif selector == "switcher":
+            members = entry["switcher"]
+            if not isinstance(members, list) or not members or not all(isinstance(m, str) and m for m in members):
+                raise ValueError(f"a sizes entry's switcher must list the ids of its charts in order, got {entry!r}")
+        elif not (isinstance(entry[selector], str) and entry[selector].strip()):
+            raise ValueError(f"a sizes entry's {selector} must be a non-empty string, got {entry!r}")
+        if not any(key in entry for key in _SIZE_CHECKS):
+            raise ValueError(f"a sizes entry must state one of {list(_SIZE_CHECKS)}, got {entry!r}")
+        for key in ("columns", "rows", "min_columns", "min_rows"):
+            if key not in entry:
+                continue
+            value = entry[key]
+            # A height may be fractional, as gen-ai writes a container's computed height; a width may not.
+            kinds = (int, float) if key.endswith("rows") else (int,)
+            if not (isinstance(value, kinds) and not isinstance(value, bool) and math.isfinite(value) and value > 0):
+                whole = "whole " if key.endswith("columns") else ""
+                raise ValueError(f"a sizes entry's {key} must be a positive {whole}number, got {entry!r}")
+            if key.endswith("columns") and value > _GRID_COLUMNS:
+                raise ValueError(f"a sizes entry's {key} cannot exceed the {_GRID_COLUMNS}-column grid, got {entry!r}")
+        for dimension in ("columns", "rows"):
+            if dimension in entry and f"min_{dimension}" in entry:
+                raise ValueError(f"a sizes entry states {dimension} both exactly and as a minimum, got {entry!r}")
+        if "grows" in entry:
+            if entry["grows"] not in _SIZE_GROWTHS:
+                raise ValueError(f"a sizes entry's grows must be one of {list(_SIZE_GROWTHS)}, got {entry!r}")
+            if not _is_edit(expected_output):
+                raise ValueError(f"grows needs an edit case: a new draft has no size to grow from, got {entry!r}")
+        if selector == "container_path":
+            value: object = _container_path(entry)
+        elif selector == "text":
+            value = _norm(entry["text"])
+        else:
+            value = entry[selector]
+        widget = (entry.get("tab"), selector, repr(value))
+        if widget in named:
+            raise ValueError(f"a sizes entry names a widget another entry names already; merge them, got {entry!r}")
+        named.append(widget)
 
 
 def _validate_parameter_entry(entry: dict) -> None:
@@ -1959,13 +2232,18 @@ def _is_chart_entry(entry: object) -> bool:
 
 
 def _is_widget_entry(entry: object) -> bool:
-    """A child as a layout section's ``widgets`` names it: a chart, ``{"text": ...}`` or ``{"switcher": [charts]}``."""
+    """A child as a layout section's ``widgets`` names it.
+
+    That is a chart, ``{"text": ...}``, ``{"switcher": [charts]}`` or ``{"container": id}``.
+    """
     if _is_chart_entry(entry):
         return True
     if not isinstance(entry, dict) or len(entry) != 1:
         return False
     if "text" in entry:
         return isinstance(entry["text"], str)
+    if "container" in entry:
+        return isinstance(entry["container"], str) and bool(entry["container"])
     charts = entry.get("switcher")
     return isinstance(charts, list) and bool(charts) and all(_is_chart_entry(c) for c in charts)
 
@@ -2023,6 +2301,28 @@ def _validate_tab_attribute_filter(where: str, entry: dict) -> None:
             raise ValueError(f"{where} state.{kind} must be a list, got {state[kind]!r}")
 
 
+# Every check a document case publishes only when it applies, by its score name. A report that
+# gates on the dashboard skill reads these as conditional: present on a trace, it must hold.
+DASHBOARD_CONDITIONAL_SCORES = (
+    "patch_applies",
+    "date_range_correct",
+    "dashboard_filters_correct",
+    "dashboard_date_bindings_correct",
+    "dashboard_tabs_correct",
+    "dashboard_tab_filters_correct",
+    "dashboard_date_filters_correct",
+    "dashboard_widgets_preserved",
+    "dashboard_chart_types_correct",
+    "dashboard_layout_correct",
+    "dashboard_filter_bar_correct",
+    "dashboard_parameters_correct",
+    "dashboard_previewed_before_placing",
+    "dashboard_sizes_correct",
+    "forbidden_charts_absent",
+    "answer_matched",
+)
+
+
 @dataclass(frozen=True)
 class _Applies:
     """Which of the conditional checks the case applies.
@@ -2045,6 +2345,7 @@ class _Applies:
     layout: bool = False
     filter_bar: bool = False
     parameters: bool = False
+    sizes: bool = False
     forbidden: bool = False
     answer: bool = False
     preview: bool = False
@@ -2076,6 +2377,7 @@ class _Applies:
             filter_bar="filter_bar" in expected_output,
             parameters="parameters" in expected_output,
             preview=expected_output.get("preview_before_placing") is True,
+            sizes="sizes" in expected_output,
             forbidden=forbidden,
             answer=answer,
             refusal=refusal,
@@ -2124,6 +2426,7 @@ class DashboardEvaluation:
     filter_bar_correct: bool = False
     parameters_correct: bool = False
     previewed_before_placing: bool = False
+    sizes_correct: bool = False
     forbidden_absent: bool = True
     answer_matched: bool = True
     # Whether EITHER dashboard-producing tool was called at all, successful or not. Only a
@@ -2199,6 +2502,8 @@ class DashboardEvaluation:
             checks["dashboard_parameters_correct"] = self.parameters_correct
         if self.applies.preview:
             checks["dashboard_previewed_before_placing"] = self.previewed_before_placing
+        if self.applies.sizes:
+            checks["dashboard_sizes_correct"] = self.sizes_correct
         if self.applies.forbidden:
             checks["forbidden_charts_absent"] = self.forbidden_absent
         if self.applies.answer:
@@ -2498,6 +2803,7 @@ def evaluate_dashboard_response(
         if applies.preview
         else []
     )
+    size_failures = _check_sizes(document, base if is_edit else None, expected_output["sizes"]) if applies.sizes else []
 
     return DashboardEvaluation(
         drafted=True,
@@ -2522,6 +2828,7 @@ def evaluate_dashboard_response(
         filter_bar_correct=not filter_bar_failures,
         parameters_correct=not parameter_failures,
         previewed_before_placing=not preview_failures,
+        sizes_correct=not size_failures,
         forbidden_absent=not forbidden_failures,
         answer_matched=not answer_failures,
         failures=[
@@ -2540,6 +2847,7 @@ def evaluate_dashboard_response(
             *filter_bar_failures,
             *parameter_failures,
             *preview_failures,
+            *size_failures,
             *new_failures,
             *answer_failures,
         ],
