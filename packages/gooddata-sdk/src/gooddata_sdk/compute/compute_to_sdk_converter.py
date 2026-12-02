@@ -5,6 +5,7 @@ from gooddata_sdk.compute.model.attribute import Attribute
 from gooddata_sdk.compute.model.base import ObjId
 from gooddata_sdk.compute.model.filter import (
     AbsoluteDateFilter,
+    AbsoluteGranularityDateFilter,
     AllTimeDateFilter,
     BoundedFilter,
     CompoundMetricValueFilter,
@@ -139,6 +140,17 @@ class ComputeToSdkConverter:
                 dataset=ref_extract_obj_id(f["dataset"]),
                 from_date=f["from"],
                 to_date=f["to"],
+                empty_value_handling=f.get("emptyValueHandling"),
+            )
+
+        if "absoluteGranularityDateFilter" in filter_dict:
+            f = filter_dict["absoluteGranularityDateFilter"]
+
+            return AbsoluteGranularityDateFilter(
+                dataset=ref_extract_obj_id(f["dataset"]),
+                granularity=f["granularity"],
+                from_literal=f.get("from"),
+                to_literal=f.get("to"),
                 empty_value_handling=f.get("emptyValueHandling"),
             )
 

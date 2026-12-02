@@ -1,0 +1,12 @@
+{
+    "absolute_granularity_date_filter": {
+        "dataset": {
+            "identifier": {
+                "id": "dataset.id",
+                "type": "dataset"
+            }
+        },
+        "granularity": "FISCAL_QUARTER",
+        "to": "2026-3"
+    }
+}

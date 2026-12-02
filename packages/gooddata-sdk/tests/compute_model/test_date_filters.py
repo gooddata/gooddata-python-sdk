@@ -4,9 +4,10 @@ from __future__ import annotations
 import json
 import os
 from importlib.util import find_spec
+from typing import Any, cast
 
 import pytest
-from gooddata_sdk import AbsoluteDateFilter, AllTimeDateFilter, ObjId, RelativeDateFilter
+from gooddata_sdk import AbsoluteDateFilter, AbsoluteGranularityDateFilter, AllTimeDateFilter, ObjId, RelativeDateFilter
 
 _current_dir = os.path.dirname(os.path.abspath(__file__))
 
@@ -67,6 +68,53 @@ test_filters = [
         ),
         {
             "default": "DataSet ID: From 10 days to 1 day ago",
+        },
+    ],
+    [
+        "absolute granularity date filter",
+        AbsoluteGranularityDateFilter(
+            dataset=ObjId(type="dataset", id="dataset.id"),
+            granularity="MONTH",
+            from_literal="2024-01",
+            to_literal="2024-06",
+        ),
+        {
+            "default": "DataSet ID: 2024-01 - 2024-06",
+        },
+    ],
+    [
+        "absolute granularity date filter with empty value handling",
+        AbsoluteGranularityDateFilter(
+            dataset=ObjId(type="dataset", id="dataset.id"),
+            granularity="WEEK",
+            from_literal="2026-05",
+            to_literal="2026-10",
+            empty_value_handling="INCLUDE",
+        ),
+        {
+            "default": "DataSet ID: 2026-05 - 2026-10",
+        },
+    ],
+    [
+        "absolute granularity date filter open ended from",
+        AbsoluteGranularityDateFilter(
+            dataset=ObjId(type="dataset", id="dataset.id"),
+            granularity="YEAR",
+            from_literal="2022",
+        ),
+        {
+            "default": "DataSet ID: from 2022",
+        },
+    ],
+    [
+        "absolute granularity date filter open ended to",
+        AbsoluteGranularityDateFilter(
+            dataset=ObjId(type="dataset", id="dataset.id"),
+            granularity="FISCAL_QUARTER",
+            to_literal="2026-3",
+        ),
+        {
+            "default": "DataSet ID: until 2026-3",
         },
     ],
     [
@@ -146,3 +194,35 @@ def test_relative_date_filter_accepts_all_supported_granularities(granularity):
         to_shift=-1,
     )
     assert f.granularity == granularity
+
+
+def test_absolute_granularity_date_filter_rejects_unknown_granularity():
+    with pytest.raises(ValueError, match="granularity"):
+        AbsoluteGranularityDateFilter(
+            dataset=ObjId(type="dataset", id="dataset.id"),
+            granularity="DECADE",
+            from_literal="2020",
+        )
+
+
+def test_absolute_granularity_date_filter_rejects_unknown_empty_value_handling():
+    with pytest.raises(ValueError, match="empty value handling"):
+        AbsoluteGranularityDateFilter(
+            dataset=ObjId(type="dataset", id="dataset.id"),
+            granularity="YEAR",
+            from_literal="2020",
+            empty_value_handling=cast("Any", "SKIP"),
+        )
+
+
+def test_absolute_granularity_date_filter_is_not_noop():
+    f = AbsoluteGranularityDateFilter(dataset=ObjId(type="dataset", id="dataset.id"), granularity="YEAR")
+    assert not f.is_noop()
+
+
+def test_absolute_granularity_date_filter_equality():
+    dataset = ObjId(type="dataset", id="dataset.id")
+    a = AbsoluteGranularityDateFilter(dataset, "MONTH", "2024-01", "2024-06")
+    assert a == AbsoluteGranularityDateFilter(dataset, "MONTH", "2024-01", "2024-06")
+    assert a != AbsoluteGranularityDateFilter(dataset, "MONTH", "2024-01", "2024-07")
+    assert a != AbsoluteGranularityDateFilter(dataset, "QUARTER", "2024-01", "2024-06")

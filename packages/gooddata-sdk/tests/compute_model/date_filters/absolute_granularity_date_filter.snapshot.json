@@ -1,0 +1,13 @@
+{
+    "absolute_granularity_date_filter": {
+        "_from": "2024-01",
+        "dataset": {
+            "identifier": {
+                "id": "dataset.id",
+                "type": "dataset"
+            }
+        },
+        "granularity": "MONTH",
+        "to": "2024-06"
+    }
+}

@@ -1,0 +1,92 @@
+{
+  "buckets": [
+    {
+      "items": [
+        {
+          "measure": {
+            "definition": {
+              "measureDefinition": {
+                "item": {
+                  "identifier": {
+                    "id": "aangOxLSeztu",
+                    "type": "metric"
+                  }
+                }
+              }
+            },
+            "localIdentifier": "m_aangOxLSeztu"
+          }
+        }
+      ],
+      "localIdentifier": "measures"
+    },
+    {
+      "items": [
+        {
+          "attribute": {
+            "displayForm": {
+              "identifier": {
+                "id": "label.opportunity.id.name",
+                "type": "label"
+              }
+            },
+            "localIdentifier": "a_label.opportunity.id.name"
+          }
+        }
+      ],
+      "localIdentifier": "view"
+    },
+    {
+      "items": [],
+      "localIdentifier": "stack"
+    }
+  ],
+  "filters": [
+    {
+      "absoluteGranularityDateFilter": {
+        "dataSet": {
+          "identifier": {
+            "id": "closed.dt",
+            "type": "dataset"
+          }
+        },
+        "granularity": "GDC.time.month",
+        "from": "2026-01",
+        "to": "2026-06",
+        "emptyValueHandling": "INCLUDE"
+      }
+    },
+    {
+      "absoluteGranularityDateFilter": {
+        "dataSet": {
+          "identifier": {
+            "id": "closed.dt",
+            "type": "dataset"
+          }
+        },
+        "granularity": "GDC.time.year",
+        "from": "2024"
+      }
+    },
+    {
+      "absoluteGranularityDateFilter": {
+        "dataSet": {
+          "identifier": {
+            "id": "closed.dt",
+            "type": "dataset"
+          }
+        },
+        "granularity": "GDC.time.quarter",
+        "to": "2026-3"
+      }
+    }
+  ],
+  "identifier": "AreaChart.absolute_granularity_date_filters",
+  "properties": {
+    "controls": {}
+  },
+  "sorts": [],
+  "title": "AreaChart - absolute granularity date filters",
+  "uri": "AreaChart.absolute_granularity_date_filters",
+  "visualizationUrl": "local:area"
+}
