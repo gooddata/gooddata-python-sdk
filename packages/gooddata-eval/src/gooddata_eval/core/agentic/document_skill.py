@@ -116,6 +116,7 @@ _AAC_PERIOD_GRANULARITIES = frozenset(
 _PLACEHOLDER_RE = re.compile(r"\{\w+\}")
 _SUMMARY_SLOT = "summary"
 _V2 = "2"
+_V3 = "3"
 _V2_HEADING_WIDGETS = frozenset({"title", "heading"})
 _V2_TAKEAWAY_WIDGET = "takeaway"
 # The draft_document result field listing the pages whose takeaway the copilot left for the editor
@@ -181,10 +182,11 @@ def _is_v2(document: dict) -> bool:
 def _pages(document: dict) -> list[Any]:
     """Every page in order, hidden ones included.
 
-    v2 keeps them in ``content``, read from the top level when ``content`` is missing, either as
-    ``pages`` or grouped into ``sections`` that read as one list; ``sections`` wins when both are there.
+    v2, as code or in its declarative form at version "3", keeps them in ``content``, read from the
+    top level when ``content`` is missing, either as ``pages`` or grouped into ``sections`` that read
+    as one list; ``sections`` wins when both are there.
     """
-    if not _is_v2(document):
+    if document.get("version") not in (_V2, _V3):
         return document.get("pages") or []
     content = document.get("content")
     container = content if isinstance(content, dict) else document
