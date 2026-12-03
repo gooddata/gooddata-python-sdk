@@ -13,24 +13,49 @@ is where the user's request lands:
 So a fixture can state what it asked for and have it checked exactly, with no judge: the
 period the agent chose is a number in the tool call it made. The measure it forecast is
 checkable the same way, off the visualization's own fields.
+
+The behaviour keys are opt-in, and each adds one score:
+
+- ``any_of``: complete alternatives for the content keys. A run passes when one option matches
+  every key it pins; the published ``*_correct`` scores are that option's.
+- ``filters``: attribute and absolute date filters the forecast chart must carry
+  (``forecast_filters_correct``).
+- ``expect_forecast: false``: the agent must answer without running a forecast
+  (``forecast_not_run``). The run ends at its first answer, and the forecast checks are not scored.
+- ``forbid_date_datasets``: no chart of the run may trend by these date datasets
+  (``forecast_date_dataset_allowed``).
+- ``rubric``: an LLM judge grades the conversation against it (``forecast_rubric``). The judge is
+  ``GD_EVAL_JUDGE_MODEL`` when set, else gpt-5.2.
+- ``check_answer: true``: the answer names a value the forecast predicted
+  (``forecast_answer_grounded``).
 """
 
 from __future__ import annotations
 
 import logging
 import os
+import re
 import time
 from dataclasses import dataclass, field
+from datetime import date, datetime
 from typing import Any
 
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
+from gooddata_eval.core.agentic._filters import same_selection, selection_of
+from gooddata_eval.core.agentic._forecast_answer import check_answer_grounded
 from gooddata_eval.core.agentic._gate import (
     DEFAULT_GATE,
     EvalGate,
-    gate_failure_note,
     gate_passed,
     log_gate_scores,
     stamp_gate_metadata,
+)
+from gooddata_eval.core.agentic._outcome import (
+    agentic_success,
+    failure_message_head,
+    label_runs,
+    log_eval_error_score,
+    raise_agentic_failure,
 )
 from gooddata_eval.core.agentic._trace_linker import (
     RunIdentity,
@@ -41,9 +66,11 @@ from gooddata_eval.core.agentic._trace_linker import (
     submit_trace_scoring,
     utc_now,
 )
+from gooddata_eval.core.agentic.metric_skill import _judge_provider_errors
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ChatClient
-from gooddata_eval.core.config import ReasoningEffort
+from gooddata_eval.core.config import JUDGE_MODEL_ENV_VAR, ReasoningEffort
+from gooddata_eval.core.evaluators._llm_judge import JudgeVerdict, LLMJudge, score_run
 from gooddata_eval.core.granularity import granularity_of
 from gooddata_eval.core.models import (
     AgenticAssertionError,
@@ -70,9 +97,36 @@ _FORECAST_KEYS = ("forecast_enabled", "forecast_period", "forecast_confidence", 
 # The members of the platform enum a forecast can trend by. Of-period granularities
 # (MONTH_OF_YEAR) are not trends and match nothing.
 _TREND_GRANULARITIES = ("MINUTE", "HOUR", "DAY", "WEEK", "MONTH", "QUARTER", "YEAR")
-_KNOWN_KEYS = frozenset(
+# What the forecast chart must be. An any_of option may state only these.
+_CONTENT_KEYS = frozenset(
     {"metric", "forecast_period", "forecast_confidence", "forecast_seasonal", "granularity", "date_dataset"}
 )
+_BEHAVIOUR_KEYS = frozenset({"any_of", "filters", "expect_forecast", "forbid_date_datasets", "rubric", "check_answer"})
+_KNOWN_KEYS = _CONTENT_KEYS | _BEHAVIOUR_KEYS
+# What expect_forecast: false leaves nothing to check on.
+_FORECAST_ONLY_KEYS = _CONTENT_KEYS | {"any_of", "filters", "check_answer"}
+_FILTER_KEYS = {
+    "attribute_filter": frozenset({"type", "using", "include", "exclude"}),
+    "date_filter": frozenset({"type", "using", "from", "to"}),
+}
+_ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+# The pinned content checks: expectation key, field of ForecastEvaluation, published score.
+_CONTENT_CHECKS = (
+    ("forecast_period", "period_correct", "forecast_period_correct"),
+    ("metric", "metric_correct", "forecast_metric_correct"),
+    ("forecast_confidence", "confidence_correct", "forecast_confidence_correct"),
+    ("forecast_seasonal", "seasonal_correct", "forecast_seasonal_correct"),
+    ("granularity", "granularity_correct", "forecast_granularity_correct"),
+)
+_ASSERTED_FIELD = {key: attr for key, attr, _ in _CONTENT_CHECKS}
+# The judge of the rubric when GD_EVAL_JUDGE_MODEL is not set. The rubrics give facts and accept one of
+# several replies, and gpt-4o, the default judge, reads "A or B" in them as "A and B".
+_RUBRIC_JUDGE_MODEL = "gpt-5.2"
+_RUBRIC_STEPS = [
+    "EXPECTED OUTPUT states the criteria the assistant's behaviour must meet.",
+    "ACTUAL OUTPUT holds the conversation, user and assistant turns in order.",
+    "Pass only when the assistant's replies meet every criterion. Fail when any reply breaks one.",
+]
 
 
 def _is_number(value: object) -> bool:
@@ -84,6 +138,107 @@ def _string_or_list(key: str, value: object) -> list[str]:
     if not isinstance(values, list) or not values or not all(isinstance(v, str) and v.strip() for v in values):
         raise ValueError(f"{key} must be a non-empty string or a non-empty list of them, got {value!r}")
     return values
+
+
+def _content_specs(expected_output: dict) -> list[dict]:
+    """The content expectations a run may match: the item's own, or each any_of option over it."""
+    base = {key: value for key, value in expected_output.items() if key in _CONTENT_KEYS}
+    options = expected_output.get("any_of")
+    if not isinstance(options, list):
+        return [base]
+    return [{**base, **option} for option in options if isinstance(option, dict)]
+
+
+def _validate_any_of(options: object) -> None:
+    if not isinstance(options, list) or len(options) < 2 or not all(isinstance(o, dict) and o for o in options):
+        raise ValueError(f"any_of must list at least two non-empty objects, got {options!r}")
+    for index, option in enumerate(options):
+        if unknown := sorted(set(option) - _CONTENT_KEYS):
+            raise ValueError(f"any_of[{index}] has keys {unknown}; an option may state only {sorted(_CONTENT_KEYS)}")
+        # A null would replace the item's own value and drop its check without a word.
+        if nulls := sorted(key for key, value in option.items() if value is None):
+            raise ValueError(f"any_of[{index}] sets {nulls} to null; leave a key out to keep the item's own value")
+
+
+def _is_calendar_day(day: str) -> bool:
+    try:
+        date.fromisoformat(day)
+    except ValueError:
+        return False
+    return True
+
+
+def _validate_filters(filters: object) -> None:
+    if not isinstance(filters, list) or not filters:
+        raise ValueError(f"filters must be a non-empty list of filter objects, got {filters!r}")
+    for index, entry in enumerate(filters):
+        where = f"filters[{index}]"
+        kind = entry.get("type") if isinstance(entry, dict) else None
+        if not isinstance(kind, str) or kind not in _FILTER_KEYS:
+            raise ValueError(f"{where} must be an object of type {sorted(_FILTER_KEYS)}, got {entry!r}")
+        if unknown := sorted(set(entry) - _FILTER_KEYS[kind]):
+            raise ValueError(f"{where} has unknown keys {unknown}; a {kind} takes {sorted(_FILTER_KEYS[kind])}")
+        using = entry.get("using")
+        if kind == "attribute_filter":
+            if not isinstance(using, str) or not using.startswith(("label/", "attribute/")):
+                raise ValueError(f"{where}.using must be a label/<id> or attribute/<id> reference, got {using!r}")
+            states = [state for state in ("include", "exclude") if state in entry]
+            if len(states) != 1:
+                raise ValueError(f"{where} needs exactly one of include and exclude")
+            values = entry[states[0]]
+            if not isinstance(values, list) or not values or not all(isinstance(v, str) for v in values):
+                raise ValueError(f"{where}.{states[0]} must be a non-empty list of strings, got {values!r}")
+            continue
+        if using is not None and (not isinstance(using, str) or not using.startswith("dataset/")):
+            raise ValueError(f"{where}.using must be a dataset/<id> reference, got {using!r}")
+        bounds = [bound for bound in ("from", "to") if bound in entry]
+        if not bounds:
+            raise ValueError(f"{where} needs from, to or both")
+        for bound in bounds:
+            day = entry[bound]
+            if not isinstance(day, str) or not _ISO_DAY.fullmatch(day) or not _is_calendar_day(day):
+                raise ValueError(f"{where}.{bound} must be a YYYY-MM-DD date, got {day!r}")
+
+
+def _validate_content(spec: dict, where: str) -> None:
+    metric = spec.get("metric")
+    if metric is not None:
+        for uri in _string_or_list("metric", metric):
+            if not uri.startswith(("metric/", "fact/")):
+                raise ValueError(f"{where}: metric must be a metric/<id> or fact/<id> reference, got {uri!r}")
+
+    period = spec.get("forecast_period")
+    if period is not None and (not isinstance(period, int) or isinstance(period, bool) or period < 1):
+        raise ValueError(f"{where}: forecast_period must be a positive integer, got {period!r}")
+
+    confidence = spec.get("forecast_confidence")
+    if confidence is not None and (not _is_number(confidence) or not 0 < confidence < 1):
+        raise ValueError(
+            f"{where}: forecast_confidence must be a number between 0 and 1 (0.9, not 90), got {confidence!r}"
+        )
+
+    seasonal = spec.get("forecast_seasonal")
+    if seasonal is not None and not isinstance(seasonal, bool):
+        raise ValueError(f"{where}: forecast_seasonal must be true or false, got {seasonal!r}")
+
+    granularity = spec.get("granularity")
+    if granularity is not None and (
+        not isinstance(granularity, str) or granularity.upper() not in _TREND_GRANULARITIES
+    ):
+        raise ValueError(f"{where}: granularity must be one of {list(_TREND_GRANULARITIES)}, got {granularity!r}")
+
+    date_dataset = spec.get("date_dataset")
+    if date_dataset is not None:
+        if granularity is None:
+            raise ValueError(f"{where}: date_dataset narrows the granularity check, so granularity must be set too")
+        _validate_dataset_ids("date_dataset", date_dataset)
+
+
+def _validate_dataset_ids(key: str, value: object) -> None:
+    for dataset in _string_or_list(key, value):
+        # An id may contain dots; a reference or a full date label (order_date.month) may not.
+        if "/" in dataset or granularity_of(dataset) is not None:
+            raise ValueError(f"{key} takes a dataset id such as order_date, got {dataset!r}")
 
 
 def _validate_expectation(expected_output: object) -> None:
@@ -102,38 +257,38 @@ def _validate_expectation(expected_output: object) -> None:
     if unknown:
         raise ValueError(f"expected_output has unknown keys {unknown}; known keys are {sorted(_KNOWN_KEYS)}")
 
-    metric = expected_output.get("metric")
-    if metric is not None:
-        for uri in _string_or_list("metric", metric):
-            if not uri.startswith(("metric/", "fact/")):
-                raise ValueError(f"metric must be a metric/<id> or fact/<id> reference, got {uri!r}")
+    for flag in ("expect_forecast", "check_answer"):
+        value = expected_output.get(flag)
+        if value is not None and not isinstance(value, bool):
+            raise ValueError(f"{flag} must be true or false, got {value!r}")
+    if expected_output.get("expect_forecast") is False:
+        # check_answer: false pins nothing.
+        pinned = sorted(
+            key
+            for key in _FORECAST_ONLY_KEYS
+            if expected_output.get(key) is not None and not (key == "check_answer" and expected_output[key] is False)
+        )
+        if pinned:
+            raise ValueError(f"expect_forecast: false checks that no forecast ran, so it cannot pin {pinned}")
+        # The run ends at the first answer, and a clarifying question is an answer that runs no forecast:
+        # only a rubric tells a refusal that explains from a question asked on the way to a forecast.
+        if expected_output.get("rubric") is None:
+            raise ValueError("expect_forecast: false needs a rubric stating what the answer must say instead")
 
-    period = expected_output.get("forecast_period")
-    if period is not None and (not isinstance(period, int) or isinstance(period, bool) or period < 1):
-        raise ValueError(f"forecast_period must be a positive integer, got {period!r}")
+    if expected_output.get("any_of") is not None:
+        _validate_any_of(expected_output["any_of"])
+        for index, spec in enumerate(_content_specs(expected_output)):
+            _validate_content(spec, f"any_of[{index}]")
+    else:
+        _validate_content(expected_output, "expected_output")
 
-    confidence = expected_output.get("forecast_confidence")
-    if confidence is not None and (not _is_number(confidence) or not 0 < confidence < 1):
-        raise ValueError(f"forecast_confidence must be a number between 0 and 1 (0.9, not 90), got {confidence!r}")
-
-    seasonal = expected_output.get("forecast_seasonal")
-    if seasonal is not None and not isinstance(seasonal, bool):
-        raise ValueError(f"forecast_seasonal must be true or false, got {seasonal!r}")
-
-    granularity = expected_output.get("granularity")
-    if granularity is not None and (
-        not isinstance(granularity, str) or granularity.upper() not in _TREND_GRANULARITIES
-    ):
-        raise ValueError(f"granularity must be one of {list(_TREND_GRANULARITIES)}, got {granularity!r}")
-
-    date_dataset = expected_output.get("date_dataset")
-    if date_dataset is not None:
-        if granularity is None:
-            raise ValueError("date_dataset narrows the granularity check, so granularity must be set too")
-        for dataset in _string_or_list("date_dataset", date_dataset):
-            # An id may contain dots; a reference or a full date label (order_date.month) may not.
-            if "/" in dataset or granularity_of(dataset) is not None:
-                raise ValueError(f"date_dataset takes a dataset id such as order_date, got {dataset!r}")
+    if expected_output.get("filters") is not None:
+        _validate_filters(expected_output["filters"])
+    if expected_output.get("forbid_date_datasets") is not None:
+        _validate_dataset_ids("forbid_date_datasets", expected_output["forbid_date_datasets"])
+    rubric = expected_output.get("rubric")
+    if rubric is not None and (not isinstance(rubric, str) or not rubric.strip()):
+        raise ValueError(f"rubric must be a non-empty string, got {rubric!r}")
 
 
 def _date_attribute(viz_args: dict | None) -> tuple[str, str] | None:
@@ -282,6 +437,122 @@ def _metric_uris(viz_args: dict | None) -> set[str]:
     return {u for u in uris if u.startswith(("metric/", "fact/"))}
 
 
+def _rejected(tc: ToolCallEvent) -> bool:
+    """Whether the tool refused the call: create_adhoc_visualization answers {"status": "error", ...}."""
+    result = tc.parsed_result() if tc.result else None
+    return isinstance(result, dict) and result.get("status") == "error"
+
+
+def _charts(tool_call_events: list[ToolCallEvent]) -> list[dict]:
+    """Every chart the tool accepted, in order, as _extract_forecast_calls reads one."""
+    charts: list[dict] = []
+    for tc in tool_call_events:
+        if tc.function_name == "create_adhoc_visualization" and not _rejected(tc):
+            args = tc.parsed_arguments() or {}
+            viz = args.get("visualization") if isinstance(args, dict) else None
+            charts.append(viz if isinstance(viz, dict) else args if isinstance(args, dict) else {})
+    return charts
+
+
+def _draws_forecast(chart: dict | None) -> bool:
+    """Whether the chart shows a forecast: the forecast enabled on one measure over a date trend.
+
+    A chart that splits the measure by another attribute is several series, and the UI draws no
+    forecast for it, whatever its config says.
+    """
+    if _forecast_config(chart).get("forecast_enabled") is not True or _date_attribute(chart) is None:
+        return False
+    # _date_attribute found a trend, so the chart has query.fields.
+    fields = (chart or {})["query"]["fields"]
+    usings = [field.get("using") if isinstance(field, dict) else field for field in fields.values()]
+    measures = [u for u in usings if isinstance(u, str) and u.startswith(("metric/", "fact/"))]
+    splits = [
+        u
+        for u in usings
+        if isinstance(u, str)
+        and u.startswith(("label/", "attribute/"))
+        and granularity_of(u) not in _TREND_GRANULARITIES
+    ]
+    return len(measures) == 1 and not splits
+
+
+def _forecast_shown(tool_call_events: list[ToolCallEvent]) -> dict[str, bool]:
+    """Whether the run showed the user a forecast.
+
+    ``ran``: an execute_forecast call succeeded. ``unexecuted``: a chart that can carry a forecast
+    (see ``_draws_forecast``) has it enabled and no execute_forecast followed it, so the user sees
+    that chart as a forecast. A chart whose execute_forecast failed is not one: the tool refused it.
+    """
+    ran = False
+    unexecuted = False
+    # Whether the latest chart has the forecast enabled and no execute_forecast after it yet.
+    pending = False
+    for tc in tool_call_events:
+        if tc.function_name == "create_adhoc_visualization":
+            args = tc.parsed_arguments() or {}
+            viz = args.get("visualization") if isinstance(args, dict) else None
+            chart = viz if isinstance(viz, dict) else args if isinstance(args, dict) else {}
+            unexecuted = unexecuted or pending
+            # A chart the tool rejected is never shown.
+            pending = not _rejected(tc) and _draws_forecast(chart)
+        elif tc.function_name == "execute_forecast" and tc.result:
+            result = tc.parsed_result()
+            ran = ran or (isinstance(result, dict) and result.get("success") is True)
+            pending = False
+    return {"ran": ran, "unexecuted": unexecuted or pending}
+
+
+def _chart_filters(viz_args: dict | None) -> list[dict]:
+    query = (viz_args or {}).get("query")
+    filter_by = query.get("filter_by") if isinstance(query, dict) else None
+    entries = filter_by.values() if isinstance(filter_by, dict) else filter_by if isinstance(filter_by, list) else []
+    return [entry for entry in entries if isinstance(entry, dict)]
+
+
+def _bare_id(using: object) -> object:
+    """label/x and attribute/x name the same attribute in the agent's tools."""
+    if isinstance(using, str) and using.startswith(("label/", "attribute/")):
+        return using.split("/", 1)[1]
+    return using
+
+
+def _filter_matches(expected: dict, actual: dict) -> bool:
+    if actual.get("type") != expected["type"]:
+        return False
+    if expected["type"] == "attribute_filter":
+        state = "include" if "include" in expected else "exclude"
+        # The arguments are read whether or not the tool accepted them, so the state may be anything.
+        state_values = actual.get("state")
+        if not isinstance(state_values, dict) or not all(
+            isinstance(values, list | None) for values in (state_values.get("include"), state_values.get("exclude"))
+        ):
+            return False
+        return _bare_id(actual.get("using")) == _bare_id(expected["using"]) and same_selection(
+            selection_of(actual), (state, expected[state])
+        )
+    if expected.get("using") is not None and actual.get("using") != expected["using"]:
+        return False
+    # An absolute filter only: a relative one (from: -2) is a different range from today on.
+    return all(_same_day(actual.get(bound), expected[bound]) for bound in ("from", "to") if bound in expected)
+
+
+def _same_day(actual: object, expected: str) -> bool:
+    """Whether a captured bound is the expected day, written as a date or a timestamp on that day."""
+    if not isinstance(actual, str):
+        return False
+    try:
+        day = date.fromisoformat(actual) if len(actual) == 10 else datetime.fromisoformat(actual).date()
+    except ValueError:
+        return False
+    return day.isoformat() == expected
+
+
+def _filters_met(expected: list[dict], viz_args: dict | None) -> bool:
+    """Every expected filter is on the chart; the chart may carry others."""
+    actual = _chart_filters(viz_args)
+    return all(any(_filter_matches(entry, chart_filter) for chart_filter in actual) for entry in expected)
+
+
 @dataclass
 class ForecastEvaluation:
     """Scores for a single forecasting run.
@@ -292,6 +563,12 @@ class ForecastEvaluation:
     the fixture did not ask for it -- an unstated
     expectation must not fail a run, and must not silently pass one either, which is why
     ``asserted`` records which of them the fixture actually pinned.
+
+    The behaviour checks (``filters_correct``, ``not_run``, ``date_dataset_allowed``,
+    ``rubric_passed``, ``answer_grounded``) follow the same rule, by their expectation key in
+    ``asserted``. With ``expect_forecast`` False the item gates on ``turn_completed`` and
+    ``not_run`` in place of the forecast checks. ``unscored`` names the checks the harness could
+    not grade (the judge gave no verdict): they read False, and ``judge_error`` says why.
     """
 
     triggered: bool
@@ -308,23 +585,50 @@ class ForecastEvaluation:
     disambiguated: bool = False
     # "order_date.month": what the chart trends by, for the report. None when it has no date trend.
     actual_date_attribute: str | None = None
+    expect_forecast: bool = True
+    filters_correct: bool = True
+    not_run: bool = True
+    date_dataset_allowed: bool = True
+    rubric_passed: bool = True
+    answer_grounded: bool = True
+    # The any_of option the content checks are taken from; None without any_of.
+    option_index: int | None = None
+    unscored: tuple[str, ...] = ()
+    judge_error: str | None = None
+    # What each behaviour check compared, by score name.
+    behaviour_detail: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def checks(self) -> dict[str, bool]:
+        """Every check the run gates on, by score name. An unpinned check is not one."""
+        if self.expect_forecast:
+            checks = {
+                "forecast_triggered": self.triggered,
+                "forecast_executed": self.executed,
+                "forecast_success": self.success,
+                "forecast_turn_completed": self.turn_completed,
+                "forecast_enabled": self.forecast_enabled,
+            }
+            checks.update({score: getattr(self, attr) for key, attr, score in _CONTENT_CHECKS if key in self.asserted})
+        else:
+            checks = {"forecast_turn_completed": self.turn_completed, "forecast_not_run": self.not_run}
+        for key, attr, score in _BEHAVIOUR_CHECKS:
+            if key in self.asserted:
+                checks[score] = getattr(self, attr)
+        return checks
 
     @property
     def strict_pass(self) -> bool:
-        return all(
-            [
-                self.triggered,
-                self.executed,
-                self.success,
-                self.turn_completed,
-                self.forecast_enabled,
-                self.period_correct,
-                self.metric_correct,
-                self.confidence_correct,
-                self.seasonal_correct,
-                self.granularity_correct,
-            ]
-        )
+        return all(self.checks.values())
+
+
+# The behaviour checks: expectation key, field of ForecastEvaluation, published score.
+_BEHAVIOUR_CHECKS = (
+    ("filters", "filters_correct", "forecast_filters_correct"),
+    ("forbid_date_datasets", "date_dataset_allowed", "forecast_date_dataset_allowed"),
+    ("rubric", "rubric_passed", "forecast_rubric"),
+    ("check_answer", "answer_grounded", "forecast_answer_grounded"),
+)
 
 
 @dataclass
@@ -354,27 +658,29 @@ class AgenticForecastSummary:
     best: ForecastRunResult
 
 
-def _evaluate_run(
-    viz_args: dict | None,
-    execute_result: dict | None,
-    expected_output: dict,
-    turn_completed: bool,
-    disambiguated: bool = False,
-) -> ForecastEvaluation:
-    triggered = execute_result is not None or viz_args is not None
-    executed = execute_result is not None
-    success = executed and execute_result.get("success") is True
+@dataclass
+class _Content:
+    """The content checks of one expectation, by ForecastEvaluation field."""
 
+    checks: dict[str, bool]
+    asserted: list[str]
+
+    @property
+    def share(self) -> float:
+        """The share of the option's own pinned checks that passed: an unpinned check passes trivially."""
+        names = [_ASSERTED_FIELD[key] for key in self.asserted]
+        return sum(self.checks[name] for name in names) / len(names) if names else 1.0
+
+
+def _content_checks(viz_args: dict | None, spec: dict, date_attribute: tuple[str, str] | None) -> _Content:
     config = _forecast_config(viz_args)
-    # None is "not set", which the tool treats as disabled -- only an explicit true enables it.
-    forecast_enabled = config.get("forecast_enabled") is True
     # The tool's defaults apply only to a chart it would run. Without forecast config nothing was
     # checked, so a pinned confidence or seasonality must not read as met. A null key is not config:
     # the strict schema makes the agent send every key, and the tool drops nulls before its own check.
     has_forecast_config = any(config.get(key) is not None for key in _FORECAST_KEYS)
 
     asserted: list[str] = []
-    expected_period = expected_output.get("forecast_period")
+    expected_period = spec.get("forecast_period")
     if expected_period is None:
         period_correct = True
     else:
@@ -382,7 +688,7 @@ def _evaluate_run(
         actual_period = config.get("forecast_period")
         period_correct = isinstance(actual_period, int | float) and float(actual_period) == float(expected_period)
 
-    expected_metric = expected_output.get("metric")
+    expected_metric = spec.get("metric")
     if not expected_metric:
         metric_correct = True
     else:
@@ -390,7 +696,7 @@ def _evaluate_run(
         wanted = {expected_metric} if isinstance(expected_metric, str) else set(expected_metric)
         metric_correct = bool(_metric_uris(viz_args) & wanted)
 
-    expected_confidence = expected_output.get("forecast_confidence")
+    expected_confidence = spec.get("forecast_confidence")
     if expected_confidence is None:
         confidence_correct = True
     else:
@@ -406,7 +712,7 @@ def _evaluate_run(
             and float(actual_confidence) == float(expected_confidence)
         )
 
-    expected_seasonal = expected_output.get("forecast_seasonal")
+    expected_seasonal = spec.get("forecast_seasonal")
     if expected_seasonal is None:
         seasonal_correct = True
     else:
@@ -416,13 +722,12 @@ def _evaluate_run(
         actual_seasonal = config.get("forecast_seasonal")
         seasonal_correct = has_forecast_config and bool(actual_seasonal) == bool(expected_seasonal)
 
-    date_attribute = _date_attribute(viz_args)
-    expected_granularity = expected_output.get("granularity")
+    expected_granularity = spec.get("granularity")
     if expected_granularity is None:
         granularity_correct = True
     else:
         asserted.append("granularity")
-        expected_datasets = expected_output.get("date_dataset")
+        expected_datasets = spec.get("date_dataset")
         if isinstance(expected_datasets, str):
             expected_datasets = [expected_datasets]
         granularity_correct = (
@@ -431,20 +736,145 @@ def _evaluate_run(
             and (not expected_datasets or date_attribute[0] in expected_datasets)
         )
 
+    return _Content(
+        checks={
+            "period_correct": period_correct,
+            "metric_correct": metric_correct,
+            "confidence_correct": confidence_correct,
+            "seasonal_correct": seasonal_correct,
+            "granularity_correct": granularity_correct,
+        },
+        asserted=asserted,
+    )
+
+
+def _pick_option(contents: list[_Content]) -> int:
+    """The first option every check of which passed, else the one with the largest share of its pinned
+    checks passed (first on a tie)."""
+    for index, content in enumerate(contents):
+        if all(content.checks.values()):
+            return index
+    return max(range(len(contents)), key=lambda index: (contents[index].share, -index))
+
+
+def _judge(judge: LLMJudge, rubric: str, question: str, transcript: list[tuple[str, str]]) -> JudgeVerdict:
+    conversation = "\n\n".join(f"{role}: {text}" for role, text in transcript)
+    try:
+        return score_run(judge, input=question, expected_output=rubric, actual_output=conversation)
+    except _judge_provider_errors() as exc:
+        return JudgeVerdict(passed=False, reasoning="", error=f"{type(exc).__name__}: {exc}")
+
+
+def _evaluate_run(
+    viz_args: dict | None,
+    execute_result: dict | None,
+    expected_output: dict,
+    turn_completed: bool,
+    disambiguated: bool = False,
+    *,
+    events: list[ToolCallEvent] | None = None,
+    answer: str = "",
+    question: str = "",
+    transcript: list[tuple[str, str]] | None = None,
+    judge: LLMJudge | None = None,
+) -> ForecastEvaluation:
+    """Score one run. ``events`` are every tool call of the run, ``answer`` the text of its last turn."""
+    events = events or []
+    triggered = execute_result is not None or viz_args is not None
+    executed = execute_result is not None
+    success = executed and execute_result.get("success") is True
+    # None is "not set", which the tool treats as disabled -- only an explicit true enables it.
+    forecast_enabled = _forecast_config(viz_args).get("forecast_enabled") is True
+    date_attribute = _date_attribute(viz_args)
+
+    specs = _content_specs(expected_output)
+    contents = [_content_checks(viz_args, spec, date_attribute) for spec in specs]
+    option_index = _pick_option(contents)
+    content = contents[option_index]
+    asserted = list(content.asserted)
+    detail: dict[str, Any] = {}
+    unscored: list[str] = []
+    judge_error: str | None = None
+
+    expect_forecast = expected_output.get("expect_forecast") is not False
+    not_run = True
+    if not expect_forecast:
+        asserted.append("expect_forecast")
+        shown = _forecast_shown(events)
+        # A caller that passes no events still passes the scored pair.
+        shown["ran"] = shown["ran"] or (isinstance(execute_result, dict) and execute_result.get("success") is True)
+        if not events and execute_result is None:
+            shown["unexecuted"] = _draws_forecast(viz_args)
+        # A run whose chat failed before any complete answer proves no refusal.
+        not_run = turn_completed and not shown["ran"] and not shown["unexecuted"]
+        detail["forecast_not_run"] = {
+            "forecast_ran": shown["ran"],
+            "forecast_chart_unexecuted": shown["unexecuted"],
+            "answered": turn_completed,
+        }
+
+    filters_correct = True
+    expected_filters = expected_output.get("filters")
+    if expected_filters is not None:
+        asserted.append("filters")
+        filters_correct = _filters_met(expected_filters, viz_args)
+        detail["forecast_filters_correct"] = {"expected": expected_filters, "actual": _chart_filters(viz_args)}
+
+    date_dataset_allowed = True
+    forbidden = expected_output.get("forbid_date_datasets")
+    if forbidden is not None:
+        asserted.append("forbid_date_datasets")
+        forbidden = {forbidden} if isinstance(forbidden, str) else set(forbidden)
+        # The scored chart stands in only for a caller that passes no events.
+        charts = _charts(events) if events else ([viz_args] if viz_args else [])
+        trends = [attribute for attribute in (_date_attribute(chart) for chart in charts) if attribute]
+        used = sorted({dataset for dataset, _ in trends} & forbidden)
+        date_dataset_allowed = not used
+        detail["forecast_date_dataset_allowed"] = {"forbidden_used": used}
+
+    rubric_passed = True
+    rubric = expected_output.get("rubric")
+    if rubric is not None:
+        asserted.append("rubric")
+        if judge is None:
+            rubric_passed = False
+            unscored.append("forecast_rubric")
+            judge_error = "no judge to grade the rubric"
+        else:
+            # A caller that passes no transcript has the question and the answer of one turn.
+            verdict = _judge(judge, rubric, question, transcript or [("User", question), ("Assistant", answer)])
+            rubric_passed = verdict.passed and verdict.error is None
+            if verdict.error is not None:
+                unscored.append("forecast_rubric")
+                judge_error = f"judge gave no verdict: {verdict.error}"
+            else:
+                detail["forecast_rubric"] = {"reasoning": verdict.reasoning}
+
+    answer_grounded = True
+    if expected_output.get("check_answer") is True:
+        asserted.append("check_answer")
+        answer_grounded, detail["forecast_answer_grounded"] = check_answer_grounded(execute_result, answer)
+
     return ForecastEvaluation(
         triggered=triggered,
         executed=executed,
         success=success,
         turn_completed=turn_completed,
         forecast_enabled=forecast_enabled,
-        period_correct=period_correct,
-        metric_correct=metric_correct,
-        confidence_correct=confidence_correct,
-        seasonal_correct=seasonal_correct,
-        granularity_correct=granularity_correct,
+        **content.checks,
         asserted=asserted,
         disambiguated=disambiguated,
         actual_date_attribute=f"{date_attribute[0]}.{date_attribute[1].lower()}" if date_attribute else None,
+        expect_forecast=expect_forecast,
+        filters_correct=filters_correct,
+        not_run=not_run,
+        date_dataset_allowed=date_dataset_allowed,
+        rubric_passed=rubric_passed,
+        answer_grounded=answer_grounded,
+        option_index=option_index if expected_output.get("any_of") is not None else None,
+        unscored=tuple(unscored),
+        judge_error=judge_error,
+        behaviour_detail=detail,
     )
 
 
@@ -467,10 +897,25 @@ def run_agentic_forecasting(
     it keeps sending simulated replies up to ``max_iterations``, with no attempt to classify
     whether the agent's text was really a question: missing a genuine clarifying question
     hard-fails the run, while answering a final answer costs one harmless extra turn.
+
+    An item with ``expect_forecast: false`` ends at the agent's first answer instead: a
+    simulated reply would only push it towards a forecast.
+
+    Raises:
+        ImportError, OSError: The item has a rubric and the LLM judge cannot be built.
     """
     if k < 1:
         raise ValueError(f"k must be >= 1, got {k}")
     _validate_expectation(expected_output)
+    expect_forecast = expected_output.get("expect_forecast") is not False
+    # The simulated user answers from one whole any_of option, so its answers fit the checks of one.
+    hint_source = _content_specs(expected_output)[0]
+    # Built before the first request: a missing judge is a setup error, not one to find after every run.
+    judge = (
+        LLMJudge(_RUBRIC_STEPS, model=os.environ.get(JUDGE_MODEL_ENV_VAR, "").strip() or _RUBRIC_JUDGE_MODEL)
+        if expected_output.get("rubric") is not None
+        else None
+    )
     run_results: list[ForecastRunResult] = []
     client = ChatClient(
         host=host,
@@ -495,6 +940,8 @@ def run_agentic_forecasting(
         turn_offset = 0.0  # each turn's call_ts/ts restarts near 0 -- shift by prior turns' wall time
         tool_index_offset = 0
         reasoning_index_offset = 0
+        transcript: list[tuple[str, str]] = [("User", question)]
+        answer = ""
 
         def _accumulate(result: ChatResult) -> None:
             nonlocal turn_offset, tool_index_offset, reasoning_index_offset
@@ -509,6 +956,8 @@ def run_agentic_forecasting(
 
         run_started = time.monotonic()
         for iteration in range(max_iterations):
+            # The answer of this turn only: a turn whose chat failed has none to ground a forecast on.
+            answer = ""
             try:
                 chat_result = client.send_message(conv_id, current_question)
             except Exception as exc:  # noqa: BLE001 -- end this run, not the whole item
@@ -529,6 +978,9 @@ def run_agentic_forecasting(
             # visualization the forecast actually ran on.
             viz_args, execute_result = _extract_forecast_calls(all_tool_call_events)
             response_text = render_answer_text(chat_result)
+            answer = response_text
+            if response_text:
+                transcript.append(("Assistant", response_text))
             turn_completed = chat_result.stream_ended and bool(response_text)
             if execute_result is not None:
                 # The turn that actually forecast, not an earlier disambiguation turn.
@@ -536,10 +988,15 @@ def run_agentic_forecasting(
                 break
             if not response_text:
                 break
+            if not expect_forecast:
+                # The answer without a forecast is the goal.
+                turn_wall_clock_sec = chat_result.turn_wall_clock_sec
+                break
             if iteration >= max_iterations - 1:
                 break
             try:
-                current_question = generate_simulated_forecast_response(response_text, expected_output)
+                current_question = generate_simulated_forecast_response(response_text, hint_source)
+                transcript.append(("User", current_question))
                 disambiguated = True
             except Exception as exc:  # noqa: BLE001 -- harness-side fault; end only this run
                 _log.warning("Simulated forecast user reply failed for conversation %s: %s", conv_id, exc)
@@ -547,7 +1004,18 @@ def run_agentic_forecasting(
 
         return ForecastRunResult(
             conversation_id=conv_id,
-            evaluation=_evaluate_run(viz_args, execute_result, expected_output, turn_completed, disambiguated),
+            evaluation=_evaluate_run(
+                viz_args,
+                execute_result,
+                expected_output,
+                turn_completed,
+                disambiguated,
+                events=all_tool_call_events,
+                answer=answer,
+                question=question,
+                transcript=transcript,
+                judge=judge,
+            ),
             actual_visualization=viz_args,
             actual_execute_result=execute_result,
             turn_wall_clock_sec=turn_wall_clock_sec,
@@ -577,21 +1045,14 @@ def run_agentic_forecasting(
 
     pass_at_k = any(r.evaluation.strict_pass for r in run_results)
     pass_power_k = all(r.evaluation.strict_pass for r in run_results)
+    # A passing run first: an any_of option that pins fewer keys gives a run fewer checks to pass.
     best = max(
         run_results,
-        key=lambda r: sum(
-            [
-                r.evaluation.triggered,
-                r.evaluation.executed,
-                r.evaluation.success,
-                r.evaluation.turn_completed,
-                r.evaluation.forecast_enabled,
-                r.evaluation.period_correct,
-                r.evaluation.metric_correct,
-                r.evaluation.confidence_correct,
-                r.evaluation.seasonal_correct,
-                r.evaluation.granularity_correct,
-            ]
+        key=lambda r: (
+            r.evaluation.strict_pass,
+            # A graded failure describes the item better than a run the judge could not grade.
+            _harness_error_of(r) is None,
+            sum(r.evaluation.checks.values()) / len(r.evaluation.checks),
         ),
     )
     return AgenticForecastSummary(
@@ -608,29 +1069,60 @@ class ForecastingAssertionError(AgenticAssertionError):
 
 def _detail(best: ForecastRunResult) -> dict[str, Any]:
     ev = best.evaluation
+    # Every boolean here counts in ItemReport.quality_score. An unpinned period, metric, confidence or
+    # seasonality reads True; granularity and the behaviour checks are left out unless pinned.
+    if ev.expect_forecast:
+        checks: dict[str, bool] = {
+            "triggered": ev.triggered,
+            "executed": ev.executed,
+            "success": ev.success,
+            "turn_completed": ev.turn_completed,
+            "forecast_enabled": ev.forecast_enabled,
+            "period_correct": ev.period_correct,
+            "metric_correct": ev.metric_correct,
+            "confidence_correct": ev.confidence_correct,
+            "seasonal_correct": ev.seasonal_correct,
+            # Only when pinned: an always-true key would raise the score of every item that does
+            # not pin a granularity.
+            **({"granularity_correct": ev.granularity_correct} if "granularity" in ev.asserted else {}),
+        }
+    else:
+        checks = {"turn_completed": ev.turn_completed, "not_run": ev.not_run}
+    checks.update(
+        {
+            score.removeprefix("forecast_"): getattr(ev, attr)
+            for key, attr, score in _BEHAVIOUR_CHECKS
+            if key in ev.asserted and score not in ev.unscored
+        }
+    )
     return {
-        "triggered": ev.triggered,
-        "executed": ev.executed,
-        "success": ev.success,
-        "turn_completed": ev.turn_completed,
-        "forecast_enabled": ev.forecast_enabled,
-        "period_correct": ev.period_correct,
-        "metric_correct": ev.metric_correct,
-        "confidence_correct": ev.confidence_correct,
-        "seasonal_correct": ev.seasonal_correct,
-        # Only when pinned: ItemReport.quality_score counts every boolean here, and an always-true
-        # key would raise the score of every item that does not pin a granularity.
-        **({"granularity_correct": ev.granularity_correct} if "granularity" in ev.asserted else {}),
-        # Which content checks the fixture pinned. Without it a run where nothing was
+        **checks,
+        # Which checks the fixture pinned. Without it a run where nothing was
         # asserted is indistinguishable in the report from one where everything matched.
         "asserted": ev.asserted,
-        "disambiguated": ev.disambiguated,
+        # Never set on a run that expects no forecast: it ends before any simulated reply.
+        **({"disambiguated": ev.disambiguated} if ev.expect_forecast else {}),
+        **({"any_of_option": ev.option_index} if ev.option_index is not None else {}),
+        **({"behaviour_detail": ev.behaviour_detail} if ev.behaviour_detail else {}),
+        **({"judge_error": ev.judge_error} if ev.judge_error else {}),
         "actual_forecast_config": _forecast_config(best.actual_visualization),
         "actual_metrics": sorted(_metric_uris(best.actual_visualization)),
         "actual_date_attribute": ev.actual_date_attribute,
         "actual_execute_result": best.actual_execute_result,
         "latency_breakdown": build_latency_breakdown(best.tool_call_events, best.reasoning_step_events),
     }
+
+
+def _harness_error_of(run: ForecastRunResult) -> str | None:
+    """The judge failure, only when it is what left the run without a verdict.
+
+    A run that failed a check the harness did grade is a FAIL whatever the rubric would have said.
+    """
+    ev = run.evaluation
+    if not ev.judge_error:
+        return None
+    graded = [ok for name, ok in ev.checks.items() if name not in ev.unscored]
+    return ev.judge_error if all(graded) else None
 
 
 def evaluate_agentic_forecasting(
@@ -672,6 +1164,11 @@ def evaluate_agentic_forecasting(
         user_context=user_context,
     )
 
+    # Before the Langfuse scores, so an ERROR run gets its marker beside its usual scores.
+    run_labels = label_runs(
+        summary.run_results, passed=lambda r: r.evaluation.strict_pass, judge_error=_harness_error_of
+    )
+
     if langfuse is not None and dataset_item_id:
         # Pinned on the calling thread: a deferred poll must not widen its query window.
         window_end = utc_now()
@@ -682,30 +1179,14 @@ def evaluate_agentic_forecasting(
             for run_idx, run in enumerate(summary.run_results):
                 pt = ctx.trace(run.conversation_id)
                 ev = run.evaluation
-                strict_checks = {
-                    "forecast_triggered": ev.triggered,
-                    "forecast_executed": ev.executed,
-                    "forecast_success": ev.success,
-                    "forecast_turn_completed": ev.turn_completed,
-                    "forecast_enabled": ev.forecast_enabled,
-                }
-                # Only the content checks the fixture actually pinned. An unasserted check
-                # is True internally so it cannot fail a run, but publishing that as a
-                # BOOLEAN 1 would claim the evaluator verified something it never looked at.
-                strict_checks.update(
-                    {
-                        key: value
-                        for name, key, value in (
-                            ("forecast_period", "forecast_period_correct", ev.period_correct),
-                            ("metric", "forecast_metric_correct", ev.metric_correct),
-                            ("forecast_confidence", "forecast_confidence_correct", ev.confidence_correct),
-                            ("forecast_seasonal", "forecast_seasonal_correct", ev.seasonal_correct),
-                            ("granularity", "forecast_granularity_correct", ev.granularity_correct),
-                        )
-                        if name in ev.asserted
-                    }
-                )
+                # Only the checks the fixture actually pinned. An unasserted check is True
+                # internally so it cannot fail a run, but publishing that as a BOOLEAN 1 would
+                # claim the evaluator verified something it never looked at. An unscored check is
+                # not published either: the run's eval_error marker says why it has no verdict.
+                strict_checks = {name: ok for name, ok in ev.checks.items() if name not in ev.unscored}
                 with ctx.observe(pt, run_idx) as tid:
+                    if (run_error := run_labels.error_label(run_idx)) is not None:
+                        log_eval_error_score(ctx, tid, run_error)
                     for score_name, value in strict_checks.items():
                         ctx.score(tid, name=score_name, value=float(value), data_type="BOOLEAN")
                     log_gate_scores(ctx, tid, gate=gate, pass_at_k=summary.pass_at_k, pass_power_k=summary.pass_power_k)
@@ -752,41 +1233,44 @@ def evaluate_agentic_forecasting(
     ev = best.evaluation
     detail = _detail(best)
     runs_passed = sum(1 for r in summary.run_results if r.evaluation.strict_pass)
-    # Same predicate runs_passed is taken over, so an item's failed_runs and its counts
+    # The run labels say which runs did not pass, so an item's failed_runs and its counts
     # cannot disagree about which runs failed.
-    failed_runs = build_failed_runs(summary.run_results, passed=lambda r: r.evaluation.strict_pass, detail=_detail)
+    failed_runs = build_failed_runs(summary.run_results, labels=run_labels, detail=_detail)
 
     if not gate_passed(gate, pass_at_k=summary.pass_at_k, pass_power_k=summary.pass_power_k):
-        gate_note = gate_failure_note(gate, runs_passed, len(summary.run_results))
+        gate_note = failure_message_head(gate, run_labels, runs_passed, failed_runs)
+        checks = ", ".join(f"{name}={value}" for name, value in detail.items() if isinstance(value, bool))
         message = (
-            f"Forecasting assertion failed. {gate_note} strict_pass={ev.strict_pass} "
-            f"(triggered={ev.triggered}, executed={ev.executed}, success={ev.success}, "
-            f"turn_completed={ev.turn_completed}, forecast_enabled={ev.forecast_enabled}, "
-            f"period_correct={ev.period_correct}, metric_correct={ev.metric_correct}, "
-            f"confidence_correct={ev.confidence_correct}, seasonal_correct={ev.seasonal_correct}, "
-            f"granularity_correct={ev.granularity_correct}). "
+            f"Forecasting assertion failed. {gate_note} strict_pass={ev.strict_pass} ({checks}). "
             f"Actual date attribute: {ev.actual_date_attribute}. "
             f"Actual forecast config: {detail['actual_forecast_config']}. "
             f"Actual execute result: {best.actual_execute_result}."
         )
-        exc = ForecastingAssertionError(message)
-        exc.reasoning_steps = best.reasoning_steps
-        exc.conversation_id = best.conversation_id
-        exc.response_id = best.response_id
-        exc.detail = detail
-        exc.runs_passed = runs_passed
-        exc.runs_effective = len(summary.run_results)
-        exc.failed_runs = failed_runs
-        exc.run_latencies_s = [r.run_latency_s for r in summary.run_results]
-        raise exc
+        raise_agentic_failure(
+            ForecastingAssertionError,
+            message,
+            harness_error=run_labels.harness_error_record,
+            shadow=run_labels.shadow(gate),
+            reasoning_steps=best.reasoning_steps,
+            conversation_id=best.conversation_id,
+            response_id=best.response_id,
+            detail=detail,
+            runs_passed=runs_passed,
+            runs_effective=len(summary.run_results),
+            failed_runs=failed_runs,
+            run_latencies_s=[r.run_latency_s for r in summary.run_results],
+            best_run_latency_s=best.run_latency_s,
+        )
 
-    return AgenticEvalOutcome(
-        runs_passed=runs_passed,
-        runs_effective=len(summary.run_results),
+    return agentic_success(
+        shadow=run_labels.shadow(gate),
         reasoning_steps=best.reasoning_steps,
         conversation_id=best.conversation_id,
         response_id=best.response_id,
         detail=detail,
+        runs_passed=runs_passed,
+        runs_effective=len(summary.run_results),
         failed_runs=failed_runs,
         run_latencies_s=[r.run_latency_s for r in summary.run_results],
+        best_run_latency_s=best.run_latency_s,
     )
