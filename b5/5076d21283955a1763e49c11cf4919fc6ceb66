@@ -1,5 +1,7 @@
 packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
   s_2634b9e7c292fd::t_19ec8b11644096 119,179-180,225,229-230
+packages/gooddata-eval/tests/test_agentic_document_skill.py
+  s_2634b9e7c292fd::t_12d9ea308e6e04 2146-2159
 ---
 {
   "schema_version": "authorship/3.0.0",
