@@ -15,6 +15,7 @@ from gooddata_sdk.compute.model.filter import (
     AllMetricValueFilter,
     AllTimeDateFilter,
     BoundedFilter,
+    EmptyValueHandling,
     Filter,
     MatchAttributeFilter,
     MetricValueFilter,
@@ -176,6 +177,16 @@ class AttributeSortType(Enum):
 #
 
 
+def _empty_value_handling(date_filter: dict[str, Any]) -> EmptyValueHandling | None:
+    """Read the empty value handling of a stored date filter.
+
+    Saved visualizations store it lowercase (`include` / `exclude` / `only`), whereas the filter classes
+    take the uppercase AFM form.
+    """
+    value = date_filter.get("emptyValueHandling")
+    return cast("EmptyValueHandling", value.upper()) if value else None
+
+
 def _convert_filter_to_computable(filter_obj: dict[str, Any]) -> Filter:
     if "positiveAttributeFilter" in filter_obj:
         f = filter_obj["positiveAttributeFilter"]
@@ -215,7 +226,7 @@ def _convert_filter_to_computable(filter_obj: dict[str, Any]) -> Filter:
             return AllTimeDateFilter(
                 dataset=ref_extract_obj_id(f.get("dataSet") or f.get("dataset")),
                 granularity=granularity,
-                empty_value_handling=f.get("emptyValueHandling"),
+                empty_value_handling=_empty_value_handling(f),
             )
 
         # Extract bounded filter if present
@@ -234,7 +245,7 @@ def _convert_filter_to_computable(filter_obj: dict[str, Any]) -> Filter:
             from_shift=f["from"],
             to_shift=f["to"],
             bounded_filter=bounded_filter,
-            empty_value_handling=f.get("emptyValueHandling"),
+            empty_value_handling=_empty_value_handling(f),
         )
 
     elif "allTimeDateFilter" in filter_obj:
@@ -243,7 +254,7 @@ def _convert_filter_to_computable(filter_obj: dict[str, Any]) -> Filter:
         return AllTimeDateFilter(
             dataset=ref_extract_obj_id(f.get("dataSet") or f.get("dataset")),
             granularity=granularity,
-            empty_value_handling=f.get("emptyValueHandling"),
+            empty_value_handling=_empty_value_handling(f),
         )
 
     elif "absoluteDateFilter" in filter_obj:
@@ -253,7 +264,7 @@ def _convert_filter_to_computable(filter_obj: dict[str, Any]) -> Filter:
             dataset=ref_extract_obj_id(f["dataSet"]),
             from_date=f["from"],
             to_date=f["to"],
-            empty_value_handling=f.get("emptyValueHandling"),
+            empty_value_handling=_empty_value_handling(f),
         )
     elif "absoluteGranularityDateFilter" in filter_obj:
         f = filter_obj["absoluteGranularityDateFilter"]
@@ -263,7 +274,7 @@ def _convert_filter_to_computable(filter_obj: dict[str, Any]) -> Filter:
             granularity=_GRANULARITY_CONVERSION[f["granularity"]],
             from_literal=f.get("from"),
             to_literal=f.get("to"),
-            empty_value_handling=f.get("emptyValueHandling"),
+            empty_value_handling=_empty_value_handling(f),
         )
     elif "measureValueFilter" in filter_obj:
         f = filter_obj["measureValueFilter"]

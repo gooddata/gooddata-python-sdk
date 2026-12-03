@@ -47,7 +47,12 @@ Both the merged spec and the generated code are committed.
 3. **Expect cassette churn.** If the request shape changed, recorded cassettes no longer
    match. Use the `/cassette-update` skill; do not loosen assertions.
 
-4. **Tag renames are breaking.** The generator turns each OpenAPI tag into an `*Api` class
+4. **Check hand-kept mirrors of backend lists.** Not everything follows the generated enums.
+   `_ABSOLUTE_GRANULARITY` in `gooddata_sdk/compute/model/filter.py` mirrors the backend's
+   `DateGranularityLiterals.LITERAL_PATTERNS` and leaves out the `FISCAL_*` values that are in the
+   API enum. Regenerating never updates it, so when `gdc-nas` adds fiscal literal formats, add them there.
+
+5. **Tag renames are breaking.** The generator turns each OpenAPI tag into an `*Api` class
    name (tag `AI` → `AIApi`). A tag renamed upstream in `gdc-nas` renames a public class here
    even if nothing in `gooddata-sdk` imports it — call it out for the changelog.
 

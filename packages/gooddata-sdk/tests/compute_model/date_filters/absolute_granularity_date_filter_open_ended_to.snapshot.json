@@ -6,7 +6,7 @@
                 "type": "dataset"
             }
         },
-        "granularity": "FISCAL_QUARTER",
+        "granularity": "QUARTER",
         "to": "2026-3"
     }
 }
