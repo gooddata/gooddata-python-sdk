@@ -52,7 +52,8 @@
           }
         },
         "from": -10,
-        "to": -1
+        "to": -1,
+        "emptyValueHandling": "include"
       }
     },
     {
@@ -64,7 +65,8 @@
           }
         },
         "from": "2021-07-01 18:23",
-        "to": "2021-07-16 18:23"
+        "to": "2021-07-16 18:23",
+        "emptyValueHandling": "exclude"
       }
     }
   ],
