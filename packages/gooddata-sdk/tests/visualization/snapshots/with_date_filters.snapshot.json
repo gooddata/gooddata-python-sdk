@@ -20,6 +20,7 @@
                         "type": "dataset"
                     }
                 },
+                "empty_value_handling": "INCLUDE",
                 "granularity": "DAY",
                 "to": -1
             }
@@ -33,6 +34,7 @@
                         "type": "dataset"
                     }
                 },
+                "empty_value_handling": "EXCLUDE",
                 "to": "2021-07-16 18:23"
             }
         }

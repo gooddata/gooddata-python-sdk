@@ -53,7 +53,7 @@
         "granularity": "GDC.time.month",
         "from": "2026-01",
         "to": "2026-06",
-        "emptyValueHandling": "INCLUDE"
+        "emptyValueHandling": "include"
       }
     },
     {

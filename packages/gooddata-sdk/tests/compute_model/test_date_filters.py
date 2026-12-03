@@ -110,7 +110,7 @@ test_filters = [
         "absolute granularity date filter open ended to",
         AbsoluteGranularityDateFilter(
             dataset=ObjId(type="dataset", id="dataset.id"),
-            granularity="FISCAL_QUARTER",
+            granularity="QUARTER",
             to_literal="2026-3",
         ),
         {
@@ -205,6 +205,35 @@ def test_absolute_granularity_date_filter_rejects_unknown_granularity():
         )
 
 
+@pytest.mark.parametrize("granularity", ["FISCAL_QUARTER", "FISCAL_YEAR", "FISCAL_MONTH_OF_FISCAL_YEAR"])
+def test_absolute_granularity_date_filter_rejects_fiscal_granularity(granularity):
+    # in the API enum, but the backend has no literal format for them
+    with pytest.raises(ValueError, match="granularity"):
+        AbsoluteGranularityDateFilter(
+            dataset=ObjId(type="dataset", id="dataset.id"),
+            granularity=granularity,
+            from_literal="1",
+        )
+
+
+@pytest.mark.parametrize(
+    "granularity,literal",
+    [
+        ("YEAR", "2026"),
+        ("DAY", "2026-05-14"),
+        ("HOUR", "2026-05-14 13"),
+        ("SECOND", "2026-05-14 13:30:45"),
+        ("DAY_OF_WEEK", "3"),
+        ("QUARTER_OF_YEAR", "2"),
+    ],
+)
+def test_absolute_granularity_date_filter_accepts_backend_granularities(granularity, literal):
+    f = AbsoluteGranularityDateFilter(
+        dataset=ObjId(type="dataset", id="dataset.id"), granularity=granularity, from_literal=literal
+    )
+    assert f.as_api_model().to_dict()["absolute_granularity_date_filter"]["granularity"] == granularity
+
+
 def test_absolute_granularity_date_filter_rejects_unknown_empty_value_handling():
     with pytest.raises(ValueError, match="empty value handling"):
         AbsoluteGranularityDateFilter(
@@ -216,8 +245,15 @@ def test_absolute_granularity_date_filter_rejects_unknown_empty_value_handling()
 
 
 def test_absolute_granularity_date_filter_is_not_noop():
-    f = AbsoluteGranularityDateFilter(dataset=ObjId(type="dataset", id="dataset.id"), granularity="YEAR")
+    f = AbsoluteGranularityDateFilter(
+        dataset=ObjId(type="dataset", id="dataset.id"), granularity="YEAR", from_literal="2026"
+    )
     assert not f.is_noop()
+
+
+def test_absolute_granularity_date_filter_requires_a_bound():
+    with pytest.raises(ValueError, match="at least one"):
+        AbsoluteGranularityDateFilter(dataset=ObjId(type="dataset", id="dataset.id"), granularity="YEAR")
 
 
 def test_absolute_granularity_date_filter_equality():

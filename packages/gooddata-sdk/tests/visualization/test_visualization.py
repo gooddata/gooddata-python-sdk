@@ -37,3 +37,14 @@ def test_attribute_filters_to_api_model(filename, snapshot):
         json.dumps(afm.to_dict(), indent=4, sort_keys=True),
         _visualization_filename_to_snapshot_name(filename),
     )
+
+
+def test_fiscal_absolute_granularity_filter_is_rejected():
+    # the backend has no literal format for fiscal granularities, so the filter is rejected at construction,
+    # which also makes get_filters_description() fail for such a saved visualization
+    vis_obj = load_vis_obj(os.path.join(_resources_dir, "with_absolute_granularity_date_filters.json"))
+    for f in vis_obj["attributes"]["content"]["filters"]:
+        if "absoluteGranularityDateFilter" in f:
+            f["absoluteGranularityDateFilter"]["granularity"] = "GDC.time.fiscal_month"
+    with pytest.raises(ValueError, match="FISCAL_MONTH"):
+        [f.as_computable() for f in Visualization(vis_obj).filters]

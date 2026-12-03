@@ -571,10 +571,34 @@ class AbsoluteDateFilter(Filter):
             return f"{labels.get(self.dataset.id, self.dataset.id)}: {from_date} - {to_date}"
 
 
-# Granularities accepted by AbsoluteGranularityDateFilter. Read from the generated model so the list
-# cannot drift from the API; it is wider than _GRANULARITY (adds the remaining fiscal granularities).
+# Granularities the backend accepts for AbsoluteGranularityDateFilter: the ones that have a literal format
+# (DateGranularityLiterals.LITERAL_PATTERNS). The API enum is wider - the fiscal granularities are in it - but
+# the backend rejects those with "Granularity ... is not supported", so they are left out here to fail early.
+# Add the fiscal ones when the backend supports them: regenerating gooddata-api-client changes nothing here, see
+# the api-client-regen skill.
 _ABSOLUTE_GRANULARITY: frozenset[str] = frozenset(
-    AbsoluteGranularityDateFilterBody.allowed_values[("granularity",)].values()
+    {
+        "YEAR",
+        "QUARTER",
+        "MONTH",
+        "WEEK",
+        "DAY",
+        "HOUR",
+        "MINUTE",
+        "SECOND",
+        "SECOND_OF_MINUTE",
+        "SECOND_OF_DAY",
+        "MINUTE_OF_HOUR",
+        "MINUTE_OF_DAY",
+        "HOUR_OF_DAY",
+        "DAY_OF_WEEK",
+        "DAY_OF_MONTH",
+        "DAY_OF_QUARTER",
+        "DAY_OF_YEAR",
+        "WEEK_OF_YEAR",
+        "MONTH_OF_YEAR",
+        "QUARTER_OF_YEAR",
+    }
 )
 
 
@@ -583,9 +607,10 @@ class AbsoluteGranularityDateFilter(Filter):
 
     Unlike `AbsoluteDateFilter`, which always takes full dates, the format of `from_literal` / `to_literal`
     depends on `granularity` (for example `2026-03` for `MONTH`, `2026-1` for `QUARTER`, `2026` for `YEAR`).
-    The backend validates the literals against the granularity, and rejects a filter with neither bound.
+    The backend validates the literals against the granularity.
 
-    At least one bound is required; omit the other (`None`) to leave the range unbounded on that side.
+    At least one bound is required, like in the backend; omit the other (`None`) to leave the range unbounded
+    on that side.
     """
 
     def __init__(
@@ -597,6 +622,11 @@ class AbsoluteGranularityDateFilter(Filter):
         empty_value_handling: EmptyValueHandling | None = None,
     ) -> None:
         super().__init__()
+
+        if from_literal is None and to_literal is None:
+            raise ValueError(
+                "Absolute granularity date filter requires at least one of `from_literal` or `to_literal`."
+            )
 
         if granularity not in _ABSOLUTE_GRANULARITY:
             raise ValueError(
@@ -672,9 +702,7 @@ class AbsoluteGranularityDateFilter(Filter):
             return f"{name}: {self._from_literal} - {self._to_literal}"
         if self._from_literal is not None:
             return f"{name}: from {self._from_literal}"
-        if self._to_literal is not None:
-            return f"{name}: until {self._to_literal}"
-        return f"{name}: All time"
+        return f"{name}: until {self._to_literal}"
 
 
 _METRIC_VALUE_FILTER_OPERATORS = {
