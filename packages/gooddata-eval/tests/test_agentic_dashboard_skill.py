@@ -1,8 +1,14 @@
 # (C) 2026 GoodData Corporation. All rights reserved.
 # SPDX-License-Identifier: LicenseRef-GoodData-Enterprise
+import copy
+import dataclasses
+import inspect
 import json
+import re
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import gooddata_eval.core.agentic.dashboard_skill as dashboard_skill_module
 import pytest
 from gooddata_eval.core.agentic._conversation_context import CONFIRMATION_REPLY, classify_edit_reply, classify_reply
 from gooddata_eval.core.agentic.dashboard_skill import (
@@ -4697,3 +4703,583 @@ class TestEditReplyKinds:
         """Only the dashboard editor stops before placing; every other loop keeps the shared phrases."""
         text = "Should I replace Order breakdown with this chart now?"
         assert classify_reply(_chat_result(text=text), text) == "question"
+
+
+_NOTE_TEXT = "All figures in EUR"
+_SWITCHER_CHARTS = [_ORDER_VOLUME, _NET_SALES_BY_CATEGORY]
+_GROUP_AT = [{"section": 0, "widget_index": 1}]
+
+
+def _sized_base() -> dict:
+    """A chart, a container holding one chart, a switcher and a note, each with its own size."""
+    return _edit_base_part(
+        [
+            _widget("Order status", _ORDER_STATUS, columns=4),
+            {
+                "container": "group",
+                "columns": 12,
+                "rows": 22,
+                "sections": [{"widgets": [_widget("P", _PRODUCT_BREAKDOWN)]}],
+            },
+            {"columns": 6, "rows": 22, "visualizations": [{"visualization": v} for v in _SWITCHER_CHARTS]},
+            {"content": _NOTE_TEXT, "columns": 6, "rows": 5},
+        ],
+        visualizations=[_ORDER_STATUS, _PRODUCT_BREAKDOWN, *_SWITCHER_CHARTS],
+    )
+
+
+_RETITLE = [{"op": "replace", "path": "/sections/0/widgets/0/title", "value": "Order funnel"}]
+
+
+def _resize(index: int, **size: object) -> list[dict]:
+    return [
+        {"op": "replace", "path": f"/sections/0/widgets/{index}/{key}", "value": value} for key, value in size.items()
+    ]
+
+
+class TestSizes:
+    """``sizes``: each named widget has the expected size, at least a minimum, or grew from the base."""
+
+    def _score(self, operations: list[dict], sizes: list[dict], base: dict | None = None) -> DashboardEvaluation:
+        expected = {
+            "type": "dashboardPatch",
+            "saved_dashboard_id": _OVERVIEW_DASHBOARD,
+            "min_new_visualizations": 0,
+            "sizes": sizes,
+        }
+        # A title change elsewhere keeps the patch non-empty, as gen-ai refuses one that changes nothing.
+        patch = _patch_part([*_RETITLE, *operations], visualizations=[_ORDER_STATUS])
+        return evaluate_dashboard_response(_patch_result(), base or _sized_base(), expected, True, patch_part=patch)
+
+    def test_a_note_keeps_its_size_when_its_words_change(self) -> None:
+        """Changing a note's words must not reset it to full width."""
+        reworded = [{"op": "replace", "path": "/sections/0/widgets/3/content", "value": _NOTE_TEXT + " only"}]
+        sizes = [{"text": _NOTE_TEXT + " only", "columns": 6, "rows": 5}]
+        assert self._score(reworded, sizes).strict_checks["dashboard_sizes_correct"] is True
+        reset = [*reworded, *_resize(3, columns=12, rows=4)]
+        ev = self._score(reset, sizes)
+        assert ev.strict_checks["dashboard_sizes_correct"] is False
+        assert "the dashboard note 'All figures in EUR only': columns expected 6, got 12" in ev.failures
+        assert "the dashboard note 'All figures in EUR only': rows expected 5, got 4" in ev.failures
+
+    def test_a_note_without_text_is_not_found_by_the_word_none(self) -> None:
+        blank = [{"op": "replace", "path": "/sections/0/widgets/3/content", "value": None}]
+        ev = self._score(blank, [{"text": "None", "columns": 6}])
+        assert "the dashboard note 'None' is not on the dashboard" in ev.failures
+
+    def test_a_note_is_found_by_its_text_ignoring_case_and_spacing(self) -> None:
+        assert self._score([], [{"text": "all figures  in eur", "columns": 6}]).sizes_correct
+
+    def test_the_switcher_is_resized_and_not_its_container(self) -> None:
+        """A width for the switcher must not land on the container."""
+        sizes = [{"switcher": _SWITCHER_CHARTS, "columns": 8}, {"container_path": _GROUP_AT, "columns": 12}]
+        assert self._score(_resize(2, columns=8), sizes).sizes_correct
+        ev = self._score(_resize(1, columns=8), sizes)
+        assert f"the dashboard switcher {_SWITCHER_CHARTS!r}: columns expected 8, got 6" in ev.failures
+        assert "the dashboard container at section 0, widget_index 1: columns expected 12, got 8" in ev.failures
+
+    def test_a_switcher_is_named_by_its_charts_in_order(self) -> None:
+        """Another switcher of a different size must not answer for the one the entry names."""
+        other = {"columns": 3, "rows": 22, "visualizations": [{"visualization": _PRODUCT_BREAKDOWN}]}
+        added = [{"op": "add", "path": "/sections/0/widgets/-", "value": other}]
+        assert self._score(added, [{"switcher": _SWITCHER_CHARTS, "columns": 6}]).sizes_correct
+        reordered = self._score(added, [{"switcher": _SWITCHER_CHARTS[::-1], "columns": 6}])
+        assert f"the dashboard switcher {_SWITCHER_CHARTS[::-1]!r} is not on the dashboard" in reordered.failures
+
+    def test_a_minimum_fails_a_widget_below_it(self) -> None:
+        """A switcher one row high, or a chart squeezed below its minimum width, fails."""
+        sizes = [{"switcher": _SWITCHER_CHARTS, "min_rows": 6}, {"visualization": _ORDER_STATUS, "min_columns": 2}]
+        assert self._score(_resize(2, rows=6), sizes).sizes_correct
+        ev = self._score([*_resize(2, rows=1), *_resize(0, columns=1)], sizes)
+        assert f"the dashboard switcher {_SWITCHER_CHARTS!r}: rows expected at least 6, got 1" in ev.failures
+        assert f"the dashboard chart {_ORDER_STATUS!r}: columns expected at least 2, got 1" in ev.failures
+
+    def test_every_placement_of_a_named_chart_is_checked(self) -> None:
+        """A second copy squeezed below the minimum fails even when the first keeps its width."""
+        narrow_copy = {**_widget("Order status", _ORDER_STATUS, columns=1)}
+        ev = self._score(
+            [{"op": "add", "path": "/sections/0/widgets/-", "value": narrow_copy}],
+            [{"visualization": _ORDER_STATUS, "min_columns": 2}],
+        )
+        assert f"the dashboard chart {_ORDER_STATUS!r}: columns expected at least 2, got 1" in ev.failures
+
+    @pytest.mark.parametrize(
+        ("size", "grows", "passes"),
+        [
+            ({"rows": 30}, "rows", True),
+            ({"rows": 16}, "rows", False),
+            ({}, "rows", False),
+            ({"columns": 6}, "size", True),
+            ({"columns": 6, "rows": 16}, "size", False),
+            ({"columns": 2, "rows": 30}, "columns", False),
+            ({"columns": 2, "rows": 30}, "rows", False),
+            ({"columns": 8, "rows": 16}, "columns", False),
+            ({"columns": 8, "rows": 30}, "rows", True),
+        ],
+    )
+    def test_grows_compares_with_the_dashboard_before_the_change(self, size: dict, grows: str, passes: bool) -> None:
+        """'Taller' or 'bigger' must grow the widget, never shrink it or leave it as it was."""
+        ev = self._score(_resize(0, **size), [{"visualization": _ORDER_STATUS, "grows": grows}])
+        assert ev.sizes_correct is passes, ev.failures
+        if not passes:
+            assert any(f"expected it to grow in {grows}" in f for f in ev.failures), ev.failures
+
+    def test_a_size_written_as_a_float_is_a_size(self) -> None:
+        """AAC types ``rows`` as a number, so a converter may write ``22.0``."""
+        sizes = [{"visualization": _ORDER_STATUS, "min_rows": 22}, {"switcher": _SWITCHER_CHARTS, "grows": "rows"}]
+        ev = self._score([*_resize(0, rows=22.0), *_resize(2, rows=30.0)], sizes)
+        assert ev.sizes_correct, ev.failures
+
+    def test_a_width_written_as_a_float_reads_as_absent(self) -> None:
+        """gen-ai counts ``columns`` only as a whole number, so it reads ``6.0`` as absent, which is 12."""
+        ev = self._score(_resize(0, columns=6.0), [{"visualization": _ORDER_STATUS, "columns": 6}])
+        assert f"the dashboard chart {_ORDER_STATUS!r}: columns expected 6, got 12" in ev.failures
+
+    def test_grows_needs_the_widget_on_the_dashboard_before_the_change(self) -> None:
+        added = {**_widget("New", _NET_SALES_BY_CATEGORY), "rows": 30}
+        ev = self._score(
+            [{"op": "add", "path": "/sections/0/widgets/-", "value": added}],
+            [{"visualization": _NET_SALES_BY_CATEGORY, "grows": "rows"}],
+        )
+        assert any("is not one widget on the dashboard before the change" in f for f in ev.failures), ev.failures
+
+    def test_an_absent_size_is_the_size_the_widget_renders_at(self) -> None:
+        """gen-ai and the AAC converter read a missing ``columns`` as 12 and ``rows`` as 22."""
+        no_rows = [{"op": "remove", "path": "/sections/0/widgets/0/rows"}]
+        sizes = [{"visualization": _ORDER_STATUS, "rows": 22}]
+        assert self._score(no_rows, sizes).sizes_correct
+        no_columns = [{"op": "remove", "path": "/sections/0/widgets/1/columns"}]
+        assert self._score(no_columns, [{"container_path": _GROUP_AT, "columns": 12}]).sizes_correct
+        ev = self._score(no_rows, [{"visualization": _ORDER_STATUS, "rows": 16}])
+        assert f"the dashboard chart {_ORDER_STATUS!r}: rows expected 16, got 22" in ev.failures
+        ev = self._score(no_columns, [{"container_path": _GROUP_AT, "columns": 8}])
+        assert "the dashboard container at section 0, widget_index 1: columns expected 8, got 12" in ev.failures
+
+    def test_a_widget_without_a_stored_height_can_grow(self) -> None:
+        base = _sized_base()
+        del base["dashboard"]["sections"][0]["widgets"][0]["rows"]
+        ev = self._score(
+            [{"op": "add", "path": "/sections/0/widgets/0/rows", "value": 30}],
+            [{"visualization": _ORDER_STATUS, "grows": "rows"}],
+            base=base,
+        )
+        assert ev.sizes_correct, ev.failures
+        ev = self._score(
+            [{"op": "add", "path": "/sections/0/widgets/0/rows", "value": 16}],
+            [{"visualization": _ORDER_STATUS, "grows": "rows"}],
+            base=base,
+        )
+        assert (
+            f"the dashboard chart {_ORDER_STATUS!r}: expected it to grow in rows, got columns 4 -> 4, rows 22 -> 16"
+            in ev.failures
+        )
+
+    def test_a_size_that_is_not_a_number_reads_as_absent(self) -> None:
+        """A bool is not a size: ``True`` must not pass for 1 column."""
+        ev = self._score(_resize(0, columns=True), [{"visualization": _ORDER_STATUS, "columns": 1}])
+        assert f"the dashboard chart {_ORDER_STATUS!r}: columns expected 1, got 12" in ev.failures
+
+    def test_grows_needs_one_widget_before_the_change(self) -> None:
+        """With two copies before the change, which one grew is unknown."""
+        base = _sized_base()
+        base["dashboard"]["sections"][0]["widgets"].append(_widget("Order status", _ORDER_STATUS, columns=4))
+        ev = self._score(_resize(0, rows=30), [{"visualization": _ORDER_STATUS, "grows": "rows"}], base=base)
+        assert any("is not one widget on the dashboard before the change" in f for f in ev.failures), ev.failures
+
+    def test_a_widget_that_is_gone_fails(self) -> None:
+        ev = self._score([{"op": "remove", "path": "/sections/0/widgets/3"}], [{"text": _NOTE_TEXT, "columns": 6}])
+        assert "the dashboard note 'All figures in EUR' is not on the dashboard" in ev.failures
+
+    def test_a_missing_container_or_tab_fails(self) -> None:
+        ev = self._score([], [{"container_path": [{"section": 0, "widget_index": 0}], "columns": 12}])
+        assert any("not a container" in f for f in ev.failures), ev.failures
+        ev = self._score([], [{"tab": "nope", "text": _NOTE_TEXT, "columns": 6}])
+        assert "the dashboard has no tab 'nope'" in ev.failures
+
+    def test_a_case_without_sizes_does_not_publish_the_check(self) -> None:
+        ev = evaluate_dashboard_response(
+            _patch_result(),
+            _sized_base(),
+            {"type": "dashboardPatch", "saved_dashboard_id": _OVERVIEW_DASHBOARD, "min_new_visualizations": 0},
+            True,
+            patch_part=_patch_part([], visualizations=[_ORDER_STATUS]),
+        )
+        assert "dashboard_sizes_correct" not in ev.strict_checks
+
+    @pytest.mark.parametrize(
+        ("sizes", "match"),
+        [
+            ([], "non-empty list"),
+            (["x"], "non-empty list"),
+            ([{"text": "n", "columns": 6, "width": 6}], r"cannot state \['width'\]"),
+            ([{"columns": 6}], "exactly one of"),
+            ([{"text": "n", "visualization": "v", "columns": 6}], "exactly one of"),
+            ([{"text": "n"}], "must state one of"),
+            ([{"text": " ", "columns": 6}], "text must be a non-empty string"),
+            ([{"switcher": [], "columns": 6}], "switcher must list the ids"),
+            ([{"container_path": [], "columns": 6}], "container_path must be a non-empty list"),
+            ([{"tab": "", "text": "n", "columns": 6}], "tab must be a tab id"),
+            ([{"text": "n", "columns": 0}], "positive whole number"),
+            ([{"text": "n", "rows": True}], "rows must be a positive number"),
+            ([{"text": "n", "rows": 0.0}], "rows must be a positive number"),
+            ([{"text": "n", "min_rows": float("inf")}], "min_rows must be a positive number"),
+            ([{"text": "n", "columns": 6.5}], "columns must be a positive whole number"),
+            ([{"text": "n", "min_columns": 13}], "cannot exceed the 12-column grid"),
+            ([{"text": "n", "columns": 6, "min_columns": 4}], "both exactly and as a minimum"),
+            ([{"text": "n", "grows": "wider"}], "grows must be one of"),
+        ],
+    )
+    def test_an_unusable_sizes_expectation_is_rejected_up_front(self, sizes: list, match: str) -> None:
+        with pytest.raises(ValueError, match=match):
+            _validate_expectation({**_DE01_EXPECTED, "sizes": sizes})
+
+    def test_grows_is_rejected_on_a_creation_case(self) -> None:
+        with pytest.raises(ValueError, match="grows needs an edit case"):
+            _validate_expectation({**_DC03_EXPECTED, "sizes": [{"visualization": "v", "grows": "rows"}]})
+
+
+def _nested_base() -> dict:
+    """A chart and a switcher inside one container, next to a second container."""
+    inner = [
+        _widget("P", _PRODUCT_BREAKDOWN),
+        {"columns": 6, "rows": 22, "visualizations": [{"visualization": v} for v in _SWITCHER_CHARTS]},
+    ]
+    return _edit_base_part(
+        [
+            {"container": "group", "columns": 12, "rows": 22, "sections": [{"widgets": inner}]},
+            {
+                "container": "other",
+                "columns": 12,
+                "rows": 10,
+                "sections": [{"widgets": [_widget("Order status", _ORDER_STATUS)]}],
+            },
+        ],
+        visualizations=[_ORDER_STATUS, _PRODUCT_BREAKDOWN, *_SWITCHER_CHARTS],
+    )
+
+
+class TestSizesInContainers:
+    """Widgets inside containers, and containers named by id."""
+
+    def _score(self, operations: list[dict], sizes: list[dict], base: dict | None = None) -> DashboardEvaluation:
+        expected = {
+            "type": "dashboardPatch",
+            "saved_dashboard_id": _OVERVIEW_DASHBOARD,
+            "min_new_visualizations": 0,
+            "sizes": sizes,
+        }
+        retitle = [
+            {"op": "replace", "path": "/sections/0/widgets/1/sections/0/widgets/0/title", "value": "Order funnel"}
+        ]
+        patch = _patch_part([*retitle, *operations], visualizations=[_ORDER_STATUS])
+        return evaluate_dashboard_response(_patch_result(), base or _nested_base(), expected, True, patch_part=patch)
+
+    def test_the_switcher_inside_the_container_is_resized_not_the_container(self) -> None:
+        """'Make the switcher inside the container 8 columns wide'."""
+        sizes = [{"switcher": _SWITCHER_CHARTS, "columns": 8}, {"container": "group", "columns": 12}]
+        switcher = "/sections/0/widgets/0/sections/0/widgets/1/columns"
+        assert self._score([{"op": "replace", "path": switcher, "value": 8}], sizes).sizes_correct
+        ev = self._score([{"op": "replace", "path": "/sections/0/widgets/0/columns", "value": 8}], sizes)
+        assert f"the dashboard switcher {_SWITCHER_CHARTS!r}: columns expected 8, got 6" in ev.failures
+        assert "the dashboard container 'group': columns expected 12, got 8" in ev.failures
+
+    def test_a_copy_inside_a_container_is_checked_too(self) -> None:
+        narrow = _widget("P", _PRODUCT_BREAKDOWN, columns=1)
+        ev = self._score(
+            [{"op": "add", "path": "/sections/0/widgets/1/sections/0/widgets/-", "value": narrow}],
+            [{"visualization": _PRODUCT_BREAKDOWN, "min_columns": 2}],
+        )
+        assert f"the dashboard chart {_PRODUCT_BREAKDOWN!r}: columns expected at least 2, got 1" in ev.failures
+
+    def test_a_container_named_by_id_is_followed_across_a_move(self) -> None:
+        """A swap of the two containers must not compare one container's growth against the other."""
+        swap = [{"op": "move", "from": "/sections/0/widgets/1", "path": "/sections/0/widgets/0"}]
+        by_id = self._score(swap, [{"container": "group", "grows": "rows"}])
+        assert any(
+            "container 'group': expected it to grow in rows, got columns 12 -> 12, rows 22 -> 22" in f
+            for f in by_id.failures
+        ), by_id.failures
+        grown = [*swap, {"op": "replace", "path": "/sections/0/widgets/1/rows", "value": 30}]
+        assert self._score(grown, [{"container": "group", "grows": "rows"}]).sizes_correct
+
+    def test_a_tab_missing_before_the_change_is_named_in_the_failure(self) -> None:
+        """A flat dashboard split into tabs: the failure says the tab is missing, not the widget."""
+        base = _nested_base()
+        sections = base["dashboard"]["sections"]
+        split = [
+            {
+                "op": "add",
+                "path": "/tabs",
+                "value": [{"id": "main", "title": "Main", "sections": sections, "filters": {}}],
+            },
+            {"op": "remove", "path": "/sections"},
+        ]
+        expected = {
+            "type": "dashboardPatch",
+            "saved_dashboard_id": _OVERVIEW_DASHBOARD,
+            "min_new_visualizations": 0,
+            "sizes": [{"tab": "main", "container": "group", "grows": "rows"}],
+        }
+        patch = _patch_part(split, visualizations=[_ORDER_STATUS])
+        ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=patch)
+        assert (
+            "tab 'main' container 'group': growth is unknown, because before the change the dashboard has no tab 'main'"
+            in ev.failures
+        ), ev.failures
+
+    def test_a_named_tab_is_read_on_both_sides(self) -> None:
+        base = _nested_base()
+        dashboard = base["dashboard"]
+        sections = dashboard.pop("sections")
+        taller = copy.deepcopy(sections)
+        taller[0]["widgets"][0]["rows"] = 40
+        dashboard["tabs"] = [
+            {"id": "other", "title": "Other", "sections": taller, "filters": {}},
+            {"id": "main", "title": "Main", "sections": sections, "filters": dashboard.pop("filters")},
+        ]
+        grow = [{"op": "replace", "path": "/tabs/1/sections/0/widgets/0/rows", "value": 30}]
+        expected = {
+            "type": "dashboardPatch",
+            "saved_dashboard_id": _OVERVIEW_DASHBOARD,
+            "min_new_visualizations": 0,
+            "sizes": [{"tab": "main", "container": "group", "grows": "rows"}],
+        }
+        patch = _patch_part(grow, visualizations=[_ORDER_STATUS])
+        ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=patch)
+        assert ev.sizes_correct, ev.failures
+
+
+class TestExpectationKeys:
+    """Every key an expectation states must be one a check reads."""
+
+    def test_the_allowed_keys_are_the_keys_the_evaluator_reads(self) -> None:
+        """A key added to a check but not to the list would reject every item that states it.
+
+        A key left in the list after its check is gone would let a stale item pass without it. Only
+        reads spelled on ``expected_output`` are found: a helper that renames the expectation must
+        read it here too.
+        """
+        source = inspect.getsource(dashboard_skill_module)
+        read = set(re.findall(r"""expected_output(?:\.get\(\s*|\[)["']([a-z_]+)["']""", source))
+        read |= set(re.findall(r"""["']([a-z_]+)["']\s+(?:not\s+)?in\s+expected_output""", source))
+        allowed = dashboard_skill_module._EXPECTATION_KEYS - dashboard_skill_module._ROUTING_KEYS
+        assert read == set(allowed)
+
+    def test_a_routing_key_is_accepted(self) -> None:
+        """``test_kind`` in the expectation routes the item, and must not be rejected as unread."""
+        _validate_expectation({**_DE01_EXPECTED, "test_kind": "agentic_dashboard_skill"})
+
+    def test_a_misspelt_key_is_rejected_up_front(self) -> None:
+        with pytest.raises(ValueError, match=r"states \['size'\], which no check reads"):
+            _validate_expectation({**_DE01_EXPECTED, "size": [{"text": "n", "columns": 6}]})
+
+    def test_a_valid_sizes_expectation_is_accepted(self) -> None:
+        _validate_expectation(
+            {
+                **_DE01_EXPECTED,
+                "sizes": [
+                    {"visualization": "v", "rows": 22, "min_columns": 12},
+                    {"container": "group", "grows": "size"},
+                    {"switcher": ["a", "b"], "min_rows": 22},
+                    {"container_path": [{"section": 0, "widget_index": 1}], "columns": 12},
+                ],
+            }
+        )
+
+    def test_sizes_on_a_case_that_expects_no_dashboard_is_rejected(self) -> None:
+        """A refusal publishes no size check, so the entry would assert nothing."""
+        refusal = {"expects_dashboard": False, "answer_must_include": ["cannot"]}
+        _validate_expectation(refusal)
+        with pytest.raises(ValueError, match="no dashboard whose sizes could be checked"):
+            _validate_expectation({**refusal, "sizes": [{"visualization": "v", "columns": 4}]})
+
+    def test_a_widget_named_twice_is_rejected(self) -> None:
+        """Two entries for one widget can ask for sizes that contradict each other."""
+        twice = [{"visualization": "v", "columns": 4}, {"visualization": "v", "columns": 6}]
+        with pytest.raises(ValueError, match="names a widget another entry names already"):
+            _validate_expectation({**_DE01_EXPECTED, "sizes": twice})
+        notes = [{"text": "All figures", "columns": 4}, {"text": "all  FIGURES", "rows": 5}]
+        with pytest.raises(ValueError, match="names a widget another entry names already"):
+            _validate_expectation({**_DE01_EXPECTED, "sizes": notes})
+        _validate_expectation(
+            {
+                **_DE01_EXPECTED,
+                "sizes": [
+                    {"tab": "a", "visualization": "v", "columns": 4},
+                    {"tab": "b", "visualization": "v", "columns": 6},
+                ],
+            }
+        )
+
+    def test_a_container_path_is_compared_hop_by_hop(self) -> None:
+        """The same path with the keys of a hop in another order names the same container."""
+        paths = [
+            {"container_path": [{"section": 0, "widget_index": 1}], "columns": 12},
+            {"container_path": [{"widget_index": 1, "section": 0}], "columns": 8},
+        ]
+        with pytest.raises(ValueError, match="names a widget another entry names already"):
+            _validate_expectation({**_DE01_EXPECTED, "sizes": paths})
+
+    @pytest.mark.parametrize("no_tab", [{}, {"tab": None}])
+    def test_entries_with_and_without_a_tab_are_rejected_together(self, no_tab: dict) -> None:
+        mixed = [{**no_tab, "visualization": "v", "columns": 4}, {"tab": "t", "visualization": "w", "columns": 6}]
+        with pytest.raises(ValueError, match="either all name a tab or none does"):
+            _validate_expectation({**_DE01_EXPECTED, "sizes": mixed})
+
+    def test_a_fractional_height_is_accepted(self) -> None:
+        """gen-ai writes a container's computed height as a float, so an item can expect one."""
+        _validate_expectation({**_DE01_EXPECTED, "sizes": [{"container": "group", "rows": 22.5, "min_columns": 6}]})
+
+    def test_the_width_limit_is_the_grid(self) -> None:
+        _validate_expectation({**_DE01_EXPECTED, "sizes": [{"visualization": "v", "columns": 12}]})
+        with pytest.raises(ValueError, match="cannot exceed the 12-column grid"):
+            _validate_expectation({**_DE01_EXPECTED, "sizes": [{"visualization": "v", "min_columns": 13}]})
+
+    def test_an_empty_container_id_is_rejected(self) -> None:
+        with pytest.raises(ValueError, match="container must be a container id"):
+            _validate_expectation({**_DE01_EXPECTED, "sizes": [{"container": "", "columns": 6}]})
+
+
+class TestLayoutContainerEntries:
+    """A layout section's ``widgets`` can name a container, so a whole section holding one can be checked."""
+
+    _WHOLE = [
+        {
+            "sections": [
+                {
+                    "title": "Products overview",
+                    "widgets": [
+                        _ORDER_STATUS,
+                        {"container": "group"},
+                        {"switcher": _SWITCHER_CHARTS},
+                        {"text": _NOTE_TEXT},
+                    ],
+                }
+            ]
+        }
+    ]
+
+    def _score(self, operations: list[dict], layout: list[dict]) -> DashboardEvaluation:
+        expected = {
+            "type": "dashboardPatch",
+            "saved_dashboard_id": _OVERVIEW_DASHBOARD,
+            "min_new_visualizations": 0,
+            "layout": layout,
+        }
+        patch = _patch_part([*_RETITLE, *operations], visualizations=[_ORDER_STATUS])
+        return evaluate_dashboard_response(_patch_result(), _sized_base(), expected, True, patch_part=patch)
+
+    def test_a_section_holding_a_container_matches_in_order(self) -> None:
+        assert self._score([], self._WHOLE).layout_correct
+
+    def test_a_container_moved_elsewhere_fails(self) -> None:
+        """A change elsewhere must not move the container or the switcher next to it."""
+        moved = [{"op": "move", "from": "/sections/0/widgets/1", "path": "/sections/0/widgets/3"}]
+        ev = self._score(moved, self._WHOLE)
+        assert not ev.layout_correct
+        assert any("{'container': 'group'}" in f for f in ev.failures), ev.failures
+
+    def test_a_container_is_named_by_its_id(self) -> None:
+        other = [
+            {
+                "sections": [
+                    {
+                        "widgets": [
+                            _ORDER_STATUS,
+                            {"container": "other"},
+                            {"switcher": _SWITCHER_CHARTS},
+                            {"text": _NOTE_TEXT},
+                        ]
+                    }
+                ]
+            }
+        ]
+        assert not self._score([], other).layout_correct
+
+    @pytest.mark.parametrize("entry", [{"container": ""}, {"container": 5}, {"container": "group", "text": "x"}])
+    def test_an_unusable_container_entry_is_rejected_up_front(self, entry: dict) -> None:
+        layout = [{"sections": [{"widgets": [entry]}]}]
+        with pytest.raises(ValueError, match="'container': id"):
+            _validate_expectation({**_DE01_EXPECTED, "layout": layout})
+
+
+class TestConditionalScoreNames:
+    """``DASHBOARD_CONDITIONAL_SCORES`` is what a report reads: exactly the checks published only when they apply."""
+
+    _CORE = {
+        "dashboard_drafted",
+        "dashboard_part_present",
+        "dashboard_skill_activated",
+        "saved_dashboard_id_correct",
+        "charts_matched",
+        "new_visualizations_met",
+    }
+
+    def test_the_constant_names_every_conditional_check_and_nothing_else(self) -> None:
+        """A check added to the evaluator but not to the constant would go unread by the report."""
+        applies = dashboard_skill_module._Applies(
+            **{f.name: f.name != "refusal" for f in dataclasses.fields(dashboard_skill_module._Applies)}
+        )
+        evaluation = DashboardEvaluation(
+            drafted=True,
+            part_present=True,
+            charts_matched=True,
+            date_range_correct=True,
+            new_visualizations_met=True,
+            applies=applies,
+        )
+        assert set(evaluation.strict_checks) - self._CORE == set(dashboard_skill_module.DASHBOARD_CONDITIONAL_SCORES)
+
+    def test_a_case_that_applies_none_publishes_the_core_only(self) -> None:
+        applies = dashboard_skill_module._Applies(patch=False, date=False, filters=False)
+        evaluation = DashboardEvaluation(
+            drafted=True,
+            part_present=True,
+            charts_matched=True,
+            date_range_correct=True,
+            new_visualizations_met=True,
+            applies=applies,
+        )
+        assert set(evaluation.strict_checks) == self._CORE
+
+
+_TOTAL_SALES, _GROSS_PROFIT = "adf2b786-32bd-4864-b251-7e2cfe9a006f", "b666412b-3c13-4e80-9b3f-7787558aa3ce"
+_MAP = "6bb6723e-3bcb-4833-96f7-844cf81b56ef"
+
+
+class TestSizesOnARealPatch:
+    """``sizes`` on the parts a live run returned, not on a hand-built shape: gen-ai writes a resize as ``add``."""
+
+    _SIZES = [
+        {"switcher": [_TOTAL_SALES, _GROSS_PROFIT], "columns": 4},
+        {"container": "qa30476_k3", "columns": 12},
+        {"visualization": _MAP, "min_columns": 6},
+    ]
+
+    def _score(self, fixtures_dir: Path, operations: list[dict] | None = None) -> DashboardEvaluation:
+        recorded = json.loads((fixtures_dir / "dashboard_skill_sizes_switcher_in_container.json").read_text())
+        assert isinstance(recorded, dict), "the fixture must be a JSON object"
+        dashboard_part, patch_part = recorded["dashboard_part"], recorded["patch_part"]
+        assert isinstance(dashboard_part, dict), "the fixture's dashboard_part must be an object"
+        assert isinstance(patch_part, dict), "the fixture's patch_part must be an object"
+        if operations is not None:
+            patch_part = {**patch_part, "patch": {**patch_part["patch"], "operations": operations}}
+        expected = {
+            "type": "dashboardPatch",
+            "saved_dashboard_id": "qa30476_layout_dashboard",
+            "visualizations": [{"id": "603bbd58-ea50-4607-ad20-418bd95c06c8", "title": "Top 10 Sellers"}],
+            "min_new_visualizations": 0,
+            "sizes": self._SIZES,
+        }
+        _validate_expectation(expected)
+        return evaluate_dashboard_response(_patch_result(), dashboard_part, expected, True, patch_part=patch_part)
+
+    def test_the_recorded_resize_of_the_switcher_passes(self, fixtures_dir: Path) -> None:
+        ev = self._score(fixtures_dir)
+        assert ev.strict_checks["dashboard_sizes_correct"] is True, ev.failures
+
+    def test_the_same_width_on_the_container_fails(self, fixtures_dir: Path) -> None:
+        """On the recorded dashboard: the width lands on the container instead."""
+        ev = self._score(fixtures_dir, [{"op": "add", "path": "/sections/0/widgets/7/columns", "value": 4}])
+        assert "the dashboard container 'qa30476_k3': columns expected 12, got 4" in ev.failures
+        assert any("switcher" in f and "columns expected 4, got 6" in f for f in ev.failures), ev.failures
