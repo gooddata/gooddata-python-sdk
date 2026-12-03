@@ -56,6 +56,7 @@ def _document_with_refs(version: str, display_form: dict[str, Any], visualizatio
     attribute_filter = {
         "displayForm": display_form,
         "negativeSelection": True,
+        "selectionMode": "multi",
         "attributeElements": {"uris": []},
         "localIdentifier": "document_filter_brand_name",
         "title": "Brand",
@@ -81,6 +82,21 @@ _DOCUMENT_REFS_V3 = _document_with_refs(
     {"identifier": {"id": "brand.name", "type": "label"}},
     {"identifier": {"id": "revenue_by_month", "type": "visualizationObject"}},
 )
+
+
+def _publisher_objects_with_refs(document: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    template = {**_DOCUMENT_TEMPLATE, "version": document["version"], "content": document["content"]}
+    widget = document["content"]["pages"][0]["layout"]["children"][0]
+    page_template = {
+        **_PAGE_TEMPLATE,
+        "version": document["version"],
+        "content": {"layout": widget, "notes": "2026-01-01 10:00", "pageSize": "widescreen"},
+    }
+    return {"documents": [document], "documentTemplates": [template], "pageTemplates": [page_template]}
+
+
+def _without_author(obj: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in obj.items() if key not in _AUTHOR}
 
 
 def _model(analytics: dict[str, Any]) -> CatalogDeclarativeWorkspaceModel:
@@ -118,46 +134,36 @@ def test_objects_round_trip_through_aac(tmp_path: Path) -> None:
 
     analytics = _reloaded_analytics(tmp_path)
 
-    document_without_author = {key: value for key, value in _DOCUMENT.items() if key not in _AUTHOR}
     assert {key: analytics.get(key) for key in _LAYOUT_KEYS} == {
-        "documents": [document_without_author],
-        "documentTemplates": [_DOCUMENT_TEMPLATE],
-        "pageTemplates": [_PAGE_TEMPLATE],
+        "documents": [{**_without_author(_DOCUMENT), "version": "3"}],
+        "documentTemplates": [{**_DOCUMENT_TEMPLATE, "version": "3"}],
+        "pageTemplates": [{**_PAGE_TEMPLATE, "version": "3"}],
     }
 
 
 @pytest.mark.parametrize("document", [_DOCUMENT_REFS_V2, _DOCUMENT_REFS_V3], ids=["version_2", "version_3"])
 def test_document_with_refs_survives_the_declarative_model(document: dict[str, Any]) -> None:
-    template = {**_DOCUMENT_TEMPLATE, "version": document["version"], "content": document["content"]}
-    widget = document["content"]["pages"][0]["layout"]["children"][0]
-    page_template = {
-        **_PAGE_TEMPLATE,
-        "version": document["version"],
-        "content": {"layout": widget, "notes": "2026-01-01 10:00", "pageSize": "widescreen"},
-    }
-    model = _model({"documents": [document], "documentTemplates": [template], "pageTemplates": [page_template]})
+    objects = _publisher_objects_with_refs(document)
 
-    analytics = model.to_api().to_dict(camel_case=True)["analytics"]
+    analytics = _model(objects).to_api().to_dict(camel_case=True)["analytics"]
 
-    assert analytics["documents"][0]["content"] == document["content"]
-    assert analytics["documentTemplates"][0]["content"] == document["content"]
-    assert analytics["pageTemplates"][0]["content"] == page_template["content"]
+    for key in _LAYOUT_KEYS:
+        assert analytics[key][0]["content"] == objects[key][0]["content"]
 
 
 def test_version_3_document_converts_to_yaml_and_back(tmp_path: Path) -> None:
-    store_aac_workspace_to_disk(_model({"documents": [_DOCUMENT_REFS_V3]}), tmp_path / "v3")
-    store_aac_workspace_to_disk(_model({"documents": [_DOCUMENT_REFS_V2]}), tmp_path / "v2")
+    version_2, version_3 = tmp_path / "version_2", tmp_path / "version_3"
+    store_aac_workspace_to_disk(_model(_publisher_objects_with_refs(_DOCUMENT_REFS_V2)), version_2)
+    store_aac_workspace_to_disk(_model(_publisher_objects_with_refs(_DOCUMENT_REFS_V3)), version_3)
 
-    documents = _reloaded_analytics(tmp_path / "v3")["documents"]
-
-    v3_file = (tmp_path / "v3" / "documents" / "doc_1.yaml").read_text(encoding="utf-8")
-    assert v3_file == (tmp_path / "v2" / "documents" / "doc_1.yaml").read_text(encoding="utf-8")
-    assert documents == _reloaded_analytics(tmp_path / "v2")["documents"]
-    assert documents[0]["version"] == "2"
-    assert documents[0]["content"]["filters"][0]["attributeFilter"]["displayForm"] == {
-        "identifier": "brand.name",
-        "type": "displayForm",
-    }
+    files = sorted(path.relative_to(version_3) for path in version_3.rglob("*.yaml"))
+    assert len(files) == len(_LAYOUT_KEYS)
+    assert files == sorted(path.relative_to(version_2) for path in version_2.rglob("*.yaml"))
+    for file in files:
+        assert (version_2 / file).read_bytes() == (version_3 / file).read_bytes()
+    expected = {**_publisher_objects_with_refs(_DOCUMENT_REFS_V3), "documents": [_without_author(_DOCUMENT_REFS_V3)]}
+    analytics = _reloaded_analytics(version_2)
+    assert {key: analytics.get(key) for key in _LAYOUT_KEYS} == expected
 
 
 def test_absolute_period_round_trips(tmp_path: Path) -> None:
@@ -210,7 +216,9 @@ def test_workspace_without_documents_stores_as_today(tmp_path: Path) -> None:
         ("pageTemplates", _PAGE_TEMPLATE, "page_template"),
     ],
 )
-def test_store_refuses_non_v2_object(tmp_path: Path, layout_key: str, obj: dict[str, Any], aac_type: str) -> None:
+def test_store_refuses_object_of_unknown_version(
+    tmp_path: Path, layout_key: str, obj: dict[str, Any], aac_type: str
+) -> None:
     model = _model({"metrics": [_METRIC], layout_key: [{**obj, "version": "1"}]})
     obj_id = obj["id"]
 
@@ -220,19 +228,22 @@ def test_store_refuses_non_v2_object(tmp_path: Path, layout_key: str, obj: dict[
     assert list(tmp_path.rglob("*.yaml")) == []
 
 
-def test_store_names_refused_template(tmp_path: Path) -> None:
-    model = _model({"documentTemplates": [{**_DOCUMENT_TEMPLATE, "content": {"locale": "en-US"}}]})
+@pytest.mark.parametrize("version", ["2", "3"])
+def test_store_names_refused_template(tmp_path: Path, version: str) -> None:
+    template = {**_DOCUMENT_TEMPLATE, "version": version, "content": {"locale": "en-US"}}
+    model = _model({"documentTemplates": [template]})
 
-    with pytest.raises(ValueError, match=r'document_template "tpl_1" \(version "2"\)'):
+    with pytest.raises(ValueError, match=rf'document_template "tpl_1" \(version "{version}"\)'):
         store_aac_workspace_to_disk(model, tmp_path)
 
 
-def test_load_refuses_non_v2_file(tmp_path: Path) -> None:
+@pytest.mark.parametrize("version", ["1", "3"])
+def test_load_refuses_non_v2_file(tmp_path: Path, version: str) -> None:
     fixture = (_FIXTURES_DIR / "documents" / "doc_1.yaml").read_text(encoding="utf-8")
     (tmp_path / "documents").mkdir()
     (tmp_path / "documents" / "doc_1.yaml").write_text(
-        fixture.replace('version: "2"', 'version: "1"'), encoding="utf-8"
+        fixture.replace('version: "2"', f'version: "{version}"'), encoding="utf-8"
     )
 
-    with pytest.raises(ValueError, match=r'document "doc_1" \(version "1"\)'):
+    with pytest.raises(ValueError, match=rf'document "doc_1" \(version "{version}"\)'):
         load_aac_workspace_from_disk(tmp_path)
