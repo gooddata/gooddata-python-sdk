@@ -1,0 +1,297 @@
+{
+ "source": "A live run on staging (gpt-5.6-luna): the parts the agent returned for 'Make the switcher with Total Sales and Gross Profit 4 columns wide.' References trimmed to the visualizations.",
+ "dashboard_part": {
+  "type": "dashboard",
+  "dashboard": {
+   "type": "dashboard",
+   "id": "qa30476_layout_dashboard",
+   "title": "Sales Layout",
+   "filters": {
+    "qa30476_date": {
+     "type": "date_filter",
+     "granularity": "YEAR"
+    }
+   },
+   "sections": [
+    {
+     "title": "Sales",
+     "widgets": [
+      {
+       "id": "qa30476_x",
+       "visualization": "603bbd58-ea50-4607-ad20-418bd95c06c8",
+       "title": "Top 10 Sellers",
+       "columns": 12,
+       "rows": 22
+      },
+      {
+       "container": "qa30476_k1",
+       "columns": 12,
+       "rows": 22,
+       "sections": [
+        {
+         "widgets": [
+          {
+           "id": "qa30476_t",
+           "visualization": "509384d4-aab3-4052-b201-441e2d9c1a31",
+           "title": "Product Sales Breakdown",
+           "columns": 6,
+           "rows": 22
+          },
+          {
+           "id": "qa30476_r",
+           "visualization": "b0a2d8c7-8c48-4918-af8a-3ff99c6ea8f3",
+           "title": "Product Category Breakdown",
+           "columns": 6,
+           "rows": 22
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "container": "qa30476_k2",
+       "columns": 12,
+       "rows": 22,
+       "sections": [
+        {
+         "widgets": [
+          {
+           "id": "qa30476_a",
+           "visualization": "60dd3592-1322-4260-aaad-bd51cdcb1343",
+           "title": "Net Sales Over Time",
+           "columns": 6,
+           "rows": 22
+          },
+          {
+           "id": "qa30476_b",
+           "visualization": "a2b50fff-c7eb-444c-95e6-67037d2544d6",
+           "title": "Orders Over Time",
+           "columns": 6,
+           "rows": 22
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "qa30476_s1",
+       "columns": 6,
+       "rows": 22,
+       "visualizations": [
+        {
+         "id": "qa30476_s1_c",
+         "visualization": "9570eab0-b451-48be-9e24-3c106fe898a2",
+         "title": "Gross Profit Trend"
+        },
+        {
+         "id": "qa30476_s1_h",
+         "visualization": "700d732d-67e1-4658-a6e0-c6b8edbb6d49",
+         "title": "Net Sales"
+        }
+       ]
+      },
+      {
+       "id": "qa30476_p",
+       "visualization": "e32644ad-1921-4b89-a7d2-79f31826e5cf",
+       "title": false,
+       "columns": 6,
+       "rows": 22
+      },
+      {
+       "id": "qa30476_note",
+       "content": "All figures in EUR",
+       "columns": 6,
+       "rows": 5
+      },
+      {
+       "id": "qa30476_q",
+       "visualization": "41a8d4c3-1ab6-4bab-b531-5893912e9b93",
+       "title": "Total Sales Breakdown",
+       "columns": 6,
+       "rows": 22
+      },
+      {
+       "container": "qa30476_k3",
+       "columns": 12,
+       "rows": 22,
+       "sections": [
+        {
+         "widgets": [
+          {
+           "id": "qa30476_g",
+           "visualization": "6bb6723e-3bcb-4833-96f7-844cf81b56ef",
+           "title": "Customer Cities",
+           "columns": 6,
+           "rows": 22
+          },
+          {
+           "id": "qa30476_s2",
+           "columns": 6,
+           "rows": 22,
+           "visualizations": [
+            {
+             "id": "qa30476_s2_s",
+             "visualization": "adf2b786-32bd-4864-b251-7e2cfe9a006f",
+             "title": "Total Sales"
+            },
+            {
+             "id": "qa30476_s2_f",
+             "visualization": "b666412b-3c13-4e80-9b3f-7787558aa3ce",
+             "title": "Gross Profit"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "version": "2"
+  },
+  "saved_dashboard_id": "qa30476_layout_dashboard",
+  "references": {
+   "visualizations": [
+    {
+     "id": "603bbd58-ea50-4607-ad20-418bd95c06c8",
+     "type": "bar_chart",
+     "title": "Top 10 Sellers"
+    },
+    {
+     "id": "509384d4-aab3-4052-b201-441e2d9c1a31",
+     "type": "table",
+     "title": "Product Sales Breakdown"
+    },
+    {
+     "id": "b0a2d8c7-8c48-4918-af8a-3ff99c6ea8f3",
+     "type": "pyramid_chart",
+     "title": "Product Category Breakdown"
+    },
+    {
+     "id": "60dd3592-1322-4260-aaad-bd51cdcb1343",
+     "type": "column_chart",
+     "title": "Net Sales Over Time"
+    },
+    {
+     "id": "a2b50fff-c7eb-444c-95e6-67037d2544d6",
+     "type": "column_chart",
+     "title": "Orders Over Time"
+    },
+    {
+     "id": "9570eab0-b451-48be-9e24-3c106fe898a2",
+     "type": "line_chart",
+     "title": "Gross Profit Trend"
+    },
+    {
+     "id": "700d732d-67e1-4658-a6e0-c6b8edbb6d49",
+     "type": "headline_chart",
+     "title": "Net Sales"
+    },
+    {
+     "id": "e32644ad-1921-4b89-a7d2-79f31826e5cf",
+     "type": "bar_chart",
+     "title": "Net Sales by Product Category (v2)"
+    },
+    {
+     "id": "41a8d4c3-1ab6-4bab-b531-5893912e9b93",
+     "type": "donut_chart",
+     "title": "Total Sales Breakdown"
+    },
+    {
+     "id": "6bb6723e-3bcb-4833-96f7-844cf81b56ef",
+     "type": "geo_chart",
+     "title": "Customer Cities"
+    },
+    {
+     "id": "adf2b786-32bd-4864-b251-7e2cfe9a006f",
+     "type": "headline_chart",
+     "title": "Total Sales"
+    },
+    {
+     "id": "b666412b-3c13-4e80-9b3f-7787558aa3ce",
+     "type": "headline_chart",
+     "title": "Gross Profit"
+    }
+   ],
+   "new_visualizations": []
+  }
+ },
+ "patch_part": {
+  "type": "dashboardPatch",
+  "patch": {
+   "dashboard_id": "qa30476_layout_dashboard",
+   "operations": [
+    {
+     "op": "test",
+     "path": "/sections/0/widgets/7/sections/0/widgets/1",
+     "value": {
+      "id": "qa30476_s2",
+      "columns": 6,
+      "rows": 22,
+      "visualizations": [
+       {
+        "id": "qa30476_s2_s",
+        "visualization": "adf2b786-32bd-4864-b251-7e2cfe9a006f",
+        "title": "Total Sales"
+       },
+       {
+        "id": "qa30476_s2_f",
+        "visualization": "b666412b-3c13-4e80-9b3f-7787558aa3ce",
+        "title": "Gross Profit"
+       }
+      ]
+     }
+    },
+    {
+     "op": "test",
+     "path": "/sections/0/widgets/7",
+     "value": {
+      "container": "qa30476_k3",
+      "columns": 12,
+      "rows": 22,
+      "sections": [
+       {
+        "widgets": [
+         {
+          "id": "qa30476_g",
+          "visualization": "6bb6723e-3bcb-4833-96f7-844cf81b56ef",
+          "title": "Customer Cities",
+          "columns": 6,
+          "rows": 22
+         },
+         {
+          "id": "qa30476_s2",
+          "columns": 6,
+          "rows": 22,
+          "visualizations": [
+           {
+            "id": "qa30476_s2_s",
+            "visualization": "adf2b786-32bd-4864-b251-7e2cfe9a006f",
+            "title": "Total Sales"
+           },
+           {
+            "id": "qa30476_s2_f",
+            "visualization": "b666412b-3c13-4e80-9b3f-7787558aa3ce",
+            "title": "Gross Profit"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "op": "add",
+     "path": "/sections/0/widgets/7/sections/0/widgets/1/columns",
+     "value": 4
+    }
+   ],
+   "references": {
+    "visualizations": [],
+    "new_visualizations": []
+   }
+  }
+ }
+}

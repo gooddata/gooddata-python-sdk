@@ -1234,6 +1234,61 @@ names are `KDA_BEHAVIOUR_SCORES`; an item publishes only those of the keys it se
 }
 ```
 
+### `agentic_dashboard_skill` opt-in checks
+
+A dashboard item is scored on the charts it finds and, on an edit, on the patch applying to the
+saved dashboard. These keys add a check each, published only when the item states the key:
+
+| Key | Score | Passes when |
+|---|---|---|
+| `empty_values` on `date_range`, `date_filters`, or a date entry of `filter_bar` or `tab_filters` | the check of that key | the filter's handling of rows with no date matches. A filter that leaves the key out reads as gen-ai's default: `include` for all time, `exclude` for a range |
+| `parameters` | `dashboard_parameters_correct` | each named tab, or the flat dashboard, holds exactly the listed parameters, compared on the keys an entry states; a tab the item does not name holds none |
+| `sizes` | `dashboard_sizes_correct` | each named widget has the stated `columns` / `rows`, at least `min_columns` / `min_rows`, or `grows` from the dashboard before the change: no dimension shrinks, and `rows` or `columns` increases, or with `size` at least one of them |
+| `preview_before_placing: true` (edit items only) | `dashboard_previewed_before_placing` | every existing chart the patch places was shown to the user in a reply, earlier or with the patch; a patch that places none fails |
+
+A `sizes` entry names its widget one way: `visualization` (a chart), `text` (a note, case and
+spacing ignored), `switcher` (its charts, in order), `container` (its id) or `container_path`,
+optionally on a `tab`. Every placement of the widget is checked. A widget that states no size
+renders at 12 columns by 22 rows, as gen-ai reads it (`widget_columns` and `widget_rows` in
+`dashboard_widget_sources.py`), so an absent size is compared as that. As there, a width that is
+not a whole number reads as absent, so gen-ai reads `6.0` as 12:
+
+```json
+{
+  "type": "dashboardPatch",
+  "saved_dashboard_id": "qa30476_layout_dashboard",
+  "visualizations": [{"id": "603bbd58-ea50-4607-ad20-418bd95c06c8", "title": "Top 10 Sellers"}],
+  "sizes": [
+    {"switcher": ["adf2b786-32bd-4864-b251-7e2cfe9a006f", "b666412b-3c13-4e80-9b3f-7787558aa3ce"], "columns": 4},
+    {"container": "qa30476_k3", "columns": 12},
+    {"visualization": "6bb6723e-3bcb-4833-96f7-844cf81b56ef", "min_columns": 6}
+  ]
+}
+```
+
+The minimum sizes come from the item, not from the evaluator: gen-ai copies the editor's
+minimums from gdc-ui (`MIN_CHART_SIZE_BY_KIND` and the fallback `MIN_CHART_SIZE` in `dashboard_widget_sources.py`), and an item restates the
+one it needs. `layout` can name a container in a section's `widgets` as `{"container": id}`, so a
+whole section holding groups is compared in order.
+
+Rejected before any request: an expectation key no check reads (a misspelt `size`, for example),
+an unknown key in a date expectation or a `sizes` entry, a `sizes` entry with no or two selectors
+or no check, a width that is not a positive integer (`6.0` included) or is wider than 12 columns,
+a height that is not a positive number, a dimension stated both exactly and as a minimum, one
+widget named twice the same way (a `container_path` compared hop by hop), entries with and without
+`tab` side by side, `grows` on a creation item, `sizes` on an item that expects no dashboard,
+`empty_values: only` beside a range, a granularity on an all-time date expectation, a parameter
+`mode` or `value` its type cannot hold, and `preview_before_placing` set to anything but `true` or
+on a creation item. A container named by its id in one entry and by a `container_path` in another
+is not caught, because the path resolves only against the dashboard.
+
+Not checked: `grows` cannot follow a note the change rewords, a switcher whose charts change, or a
+widget on a flat dashboard the change splits into tabs, because the same `tab` is looked up before
+and after the change and the flat dashboard has none. A container is compared on its own `rows`,
+not the height its content draws. Name a container by its id when the change can move it: a
+`container_path` is a position. The names published only when they apply are
+`DASHBOARD_CONDITIONAL_SCORES`.
+
 ### Items asked in a dashboard context (`user_context`)
 
 An item can be asked the way a user asks from an open dashboard or an attached widget.
