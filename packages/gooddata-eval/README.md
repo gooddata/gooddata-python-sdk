@@ -1207,7 +1207,7 @@ Each key below is opt-in and adds one score, which gates `strict_pass` like the 
 | `"expect_clarification": true` | `kda_clarified` | the first turn asks a question and creates no analysis |
 | `"rubric": "<criteria>"` | `kda_rubric` | an LLM judge reads the whole conversation and finds every criterion met |
 | `"check_answer": true` | `kda_answer_grounded` | an analysis ran, and the answer of the turn that ran it names one of its `significant_drivers` |
-| `"check_suggestions": true` | `kda_suggestions` | an analysis ran, and when its answer names a driver, the first suggested action of that turn names one of those drivers |
+| `"check_suggestions": true` | `kda_suggestions` | an analysis ran, and an LLM judge finds no suggested action of that turn off topic (about a metric, driver or scope the answer does not discuss), generic (naming nothing to act on), overriding the analysed period (an unrelated period or an arbitrary short window; a comparison with another period and a driver's trend are allowed), or needing the chat to make sense. A turn without suggested actions passes |
 
 `"user_replies": ["...", ...]` sends scripted messages after the question, one per turn, in the
 same conversation, whatever the agent did. The analysis is scored from the last scripted turn on;
@@ -1215,6 +1215,15 @@ the simulated user takes over after it. `max_iterations` counts from the last sc
 from the question of an item without replies: with the default 4, three simulated replies can follow.
 With `"expect_clarification": true`, the first turn is the one that must ask, and the replies answer
 that question. A clarification asked on a later turn cannot be expressed.
+
+Before a judge reads the conversation, an object reference such as `{metric/<id>}` is written out as
+`<title> (metric/<id>)` from the workspace metadata, and an id the workspace does not have as
+`[unknown metric: <id>]`. When the metadata cannot be read, the reference stays as it is. The judge's
+reasoning is the comment of `kda_rubric` and `kda_suggestions`. The suggestion judge is gpt-5.2 unless
+`GD_EVAL_JUDGE_MODEL` is set.
+
+A turn whose every create the tool rejected, with no analysis run, does not end the run: the simulated
+user answers it, and a later turn that runs the analysis is the one scored.
 
 A driver counts as named when its value appears as a whole word, plural allowed. Date values and
 values shorter than three characters are skipped, and `10,769` matches `10769`.

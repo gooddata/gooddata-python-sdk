@@ -1,5 +1,5 @@
 # (C) 2026 GoodData Corporation. All rights reserved.
-"""Whether a KDA answer, and the suggestions after it, name the drivers the analysis returned.
+"""Whether a KDA answer names the drivers the analysis returned, and the suggestions offered after it.
 
 The execute tool returns ``data.significant_drivers``: one row per attribute value, with its own
 ``delta`` between the periods. The answer is read as text, so a driver counts as named when its
@@ -111,27 +111,14 @@ def suggested_actions(suggestions: Any) -> list[dict[str, Any]]:
     return actions
 
 
-def check_suggestions_name_driver(execute_result: Any, answer: str, suggestions: Any) -> tuple[bool, dict[str, Any]]:
-    """Whether the first suggested action names a driver the answer named.
-
-    True when there are no actions, or the answer names no driver: the rule binds only an answer
-    that highlights drivers by name. False when no analysis ran.
-
-    Raises:
-        ValueError: The suggestions have a shape this check cannot read.
-    """
-    actions = suggested_actions(suggestions)
-    if not _ran(execute_result):
-        return False, {"reason": "no analysis ran"}
-    if not actions:
-        return True, {"first_action": None}
-    first = actions[0]
-    in_answer = named_values(answer, driver_values(execute_result))
-    if not in_answer:
-        return True, {"first_action": first, "drivers_in_answer": []}
-    action_text = f"{first.get('query') or ''} {first.get('label') or ''}"
-    named = named_values(action_text, in_answer)
-    return bool(named), {"first_action": first, "drivers_in_answer": in_answer, "named": named}
+def render_actions(actions: list[dict[str, Any]]) -> str:
+    """The suggested actions as numbered lines a judge can read: the label, then the query it sends."""
+    lines: list[str] = []
+    for i, action in enumerate(actions, 1):
+        label = str(action.get("label") or "").strip()
+        query = str(action.get("query") or "").strip()
+        lines.append(f"{i}. {label}: {query}" if label and query else f"{i}. {label or query}")
+    return "\n".join(lines)
 
 
 def suggestions_from_turn(items: list[dict[str, Any]], turn: int) -> Any:
