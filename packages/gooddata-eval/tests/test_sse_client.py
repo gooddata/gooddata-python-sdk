@@ -1073,6 +1073,7 @@ def _capture_body_client(
     *,
     reasoning_effort: str | None = None,
     document_format: str | None = None,
+    search_options: dict[str, Any] | None = None,
 ) -> ChatClient:
     def handler(request: httpx.Request) -> httpx.Response:
         captured.append(json.loads(request.content))
@@ -1084,6 +1085,7 @@ def _capture_body_client(
         workspace_id="w",
         reasoning_effort=reasoning_effort,
         document_format=document_format,
+        search_options=search_options,
     )
     client._client = httpx.Client(transport=httpx.MockTransport(handler))
     return client
@@ -1651,3 +1653,28 @@ def test_send_clarifying_answers_sends_the_chat_panel_shape():
             "options": {"reasoningEffort": "LOW"},
         }
     ]
+
+
+def test_send_message_sends_search_options_on_every_message() -> None:
+    """gen-ai scopes every turn by the options it carries, so a follow-up turn needs them too."""
+    captured: list[dict[str, Any]] = []
+    client = _capture_body_client(captured, search_options={"excludeTags": ["internal"]})
+    client.send_message("conv", "first")
+    client.send_message("conv", "follow-up")
+    assert [c["options"] for c in captured] == [{"search": {"excludeTags": ["internal"]}}] * 2
+
+
+def test_send_message_sends_search_options_beside_the_other_options() -> None:
+    captured: list[dict[str, Any]] = []
+    _capture_body_client(captured, reasoning_effort="LOW", search_options={"includeTags": ["sales"]}).send_message(
+        "conv", "q"
+    )
+    assert captured[0]["options"] == {"reasoningEffort": "LOW", "search": {"includeTags": ["sales"]}}
+
+
+def test_clarifying_answers_carry_the_search_options_too() -> None:
+    """An answer to a questionnaire is a turn of its own, and gen-ai scopes it by the options it carries."""
+    captured: list[dict[str, Any]] = []
+    client = _capture_body_client(captured, search_options={"excludeTags": ["internal"]})
+    client.send_clarifying_answers("conv", "item-1", [])
+    assert captured[0]["options"] == {"search": {"excludeTags": ["internal"]}}

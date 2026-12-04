@@ -501,6 +501,7 @@ class ChatClient:
         agent_id: str | None = None,
         user_context: dict[str, Any] | None = None,
         document_format: DocumentFormat | None = None,
+        search_options: dict[str, Any] | None = None,
     ):
         """Create a chat client bound to one workspace.
 
@@ -524,6 +525,11 @@ class ChatClient:
         turn in the other format cannot continue it, so follow-up and clarification
         turns carry it too. When None the key is omitted and the server picks the format
         from the ``enablePublisherV2`` feature flag. Any other value raises ``ValueError``.
+
+        ``search_options`` is sent as ``options.search`` on every message, clarifying answers
+        included: the request's search scope, e.g. ``{"excludeTags": ["internal"]}`` (gen-ai's
+        ``SendMessageSearchOptions``). gen-ai scopes every turn by the options it carries, so
+        follow-up turns need it too. When None the key is omitted and nothing is scoped.
         """
         self._base = f"{host.rstrip('/')}/api/v1/ai/workspaces/{workspace_id}/chat/conversations"
         self._auth = {"Authorization": f"Bearer {token}", **_trace_baggage()}
@@ -545,6 +551,7 @@ class ChatClient:
         self._document_format = normalize_document_format(document_format)
         self._agent_id = agent_id
         self._user_context = user_context
+        self._search_options = search_options
         # Run index of each conversation this client has sent to, in first-send order: every
         # agentic kind sends run 0 first, then runs 1..K-1 each on a conversation of its own.
         self._run_index: dict[str, int] = {}
@@ -671,11 +678,13 @@ class ChatClient:
         join_headers, joined = self._join_item_trace(conversation_id)
         headers = {**self._auth, "Accept": "text/event-stream", "Content-Type": "application/json", **join_headers}
         body: dict[str, Any] = {"item": {"role": "user", "content": content}}
-        options: dict[str, str] = {}
+        options: dict[str, Any] = {}
         if self._reasoning_effort is not None:
             options["reasoningEffort"] = self._reasoning_effort
         if self._document_format is not None:
             options["documentFormat"] = self._document_format
+        if self._search_options is not None:
+            options["search"] = self._search_options
         if options:
             body["options"] = options
         # A per-call context overrides the client's. Only sent when there is one: gen-ai
