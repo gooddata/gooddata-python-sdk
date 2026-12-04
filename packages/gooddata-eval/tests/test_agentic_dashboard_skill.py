@@ -3193,6 +3193,49 @@ class TestMaxNewVisualizations:
 
 
 class TestMustNotContain:
+    def test_a_scoped_out_chart_already_on_the_saved_dashboard_is_a_fixture_error(self) -> None:
+        """gen-ai keeps a chart the dashboard already places, so naming one fails every run."""
+        base = _edit_base_part(
+            [_widget("Order status", _ORDER_STATUS, columns=4), _widget("Approval Rate", _SUBSTITUTE)]
+        )
+        expected = {
+            **_DE01_EXPECTED,
+            "visualizations": [{"id": _ORDER_STATUS, "title": "Order status", "columns": 4}],
+            "search_scope": {"exclude_tags": ["internal"]},
+            "must_not_contain": [{"id": _SUBSTITUTE}],
+        }
+        patch_part = _patch_part(
+            [{"op": "add", "path": "/description", "value": "Orders by status"}],
+            visualizations=[_ORDER_STATUS, _SUBSTITUTE],
+        )
+        ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=patch_part)
+        assert not ev.forbidden_absent
+        assert any(f.startswith("fixture error, not a scope failure") and _SUBSTITUTE in f for f in ev.failures)
+
+    @pytest.mark.parametrize("bad_id", ["", "  ", 0, False])
+    def test_a_must_not_contain_id_that_is_not_a_string_is_rejected(self, bad_id: object) -> None:
+        with pytest.raises(ValueError, match="must_not_contain id must be a non-empty string"):
+            _validate_expectation({**_DC05_EXPECTED, "must_not_contain": [{"id": bad_id, "title": "Approval Rate"}]})
+
+    def test_a_scoped_out_chart_failure_names_the_search_scope(self) -> None:
+        part = _dashboard_part(
+            [
+                _widget("Total Customers", _TOTAL_CUSTOMERS),
+                _widget("Active Customers", _ACTIVE_CUSTOMERS),
+                _widget("Approval Rate", _SUBSTITUTE),
+            ],
+            date_filter=_THIS_YEAR_FILTER,
+        )
+        expected = {
+            **_DC05_EXPECTED,
+            "search_scope": {"exclude_tags": ["internal"]},
+            "must_not_contain": [{"id": _SUBSTITUTE}],
+        }
+        ev = evaluate_dashboard_response(_draft_result(), part, expected, skill_activated=True)
+        assert not ev.forbidden_absent
+        assert any("(the request carried search scope {'excludeTags': ['internal']})" in f for f in ev.failures)
+        assert not any("fixture error" in f for f in ev.failures)
+
     def test_a_forbidden_chart_id_on_the_dashboard_fails(self):
         part = _dashboard_part(
             [
@@ -5283,3 +5326,257 @@ class TestSizesOnARealPatch:
         ev = self._score(fixtures_dir, [{"op": "add", "path": "/sections/0/widgets/7/columns", "value": 4}])
         assert "the dashboard container 'qa30476_k3': columns expected 12, got 4" in ev.failures
         assert any("switcher" in f and "columns expected 4, got 6" in f for f in ev.failures), ev.failures
+
+
+# ── dashboard tags and search scope ─────────────────────────────────────────
+def _tagged_draft(tags: object) -> dict:
+    part = _dashboard_part(
+        [_widget("Total Customers", _TOTAL_CUSTOMERS), _widget("Active Customers", _ACTIVE_CUSTOMERS)],
+        date_filter=_THIS_YEAR_FILTER,
+    )
+    if tags is not None:
+        part["dashboard"]["tags"] = tags
+    return part
+
+
+_TAGGED_EXPECTED = {**_DC05_EXPECTED, "dashboard_tags": ["user_custom_dashboard"]}
+# An edit case whose chart keeps its title and width, so only the tag checks decide it.
+_TAG_EDIT_EXPECTED = {
+    **_DE01_EXPECTED,
+    "visualizations": [{"id": _ORDER_STATUS, "title": "Order status", "columns": 4}],
+}
+
+
+class TestDashboardTags:
+    def test_a_draft_carrying_the_tag_passes(self) -> None:
+        ev = evaluate_dashboard_response(
+            _draft_result(), _tagged_draft(["user_custom_dashboard"]), _TAGGED_EXPECTED, True
+        )
+        assert ev.strict_checks["dashboard_tags_correct"] is True
+        assert ev.strict_pass, ev.failures
+
+    def test_extra_tags_are_allowed(self) -> None:
+        part = _tagged_draft(["sales", "user_custom_dashboard"])
+        assert evaluate_dashboard_response(_draft_result(), part, _TAGGED_EXPECTED, True).tags_correct
+
+    def test_a_draft_without_tags_fails(self) -> None:
+        ev = evaluate_dashboard_response(_draft_result(), _tagged_draft(None), _TAGGED_EXPECTED, True)
+        assert ev.strict_checks["dashboard_tags_correct"] is False
+        assert "the dashboard is missing tag(s) ['user_custom_dashboard']; it carries []" in ev.failures
+
+    def test_a_tag_differing_in_case_fails(self) -> None:
+        """GoodData keeps tags as written, so the case asks for the exact tag."""
+        ev = evaluate_dashboard_response(
+            _draft_result(), _tagged_draft(["User_Custom_Dashboard"]), _TAGGED_EXPECTED, True
+        )
+        assert not ev.tags_correct
+
+    def test_surrounding_spaces_are_ignored(self) -> None:
+        part = _tagged_draft([" user_custom_dashboard "])
+        assert evaluate_dashboard_response(_draft_result(), part, _TAGGED_EXPECTED, True).tags_correct
+
+    def test_tags_that_are_not_a_list_count_as_none(self) -> None:
+        ev = evaluate_dashboard_response(
+            _draft_result(), _tagged_draft("user_custom_dashboard"), _TAGGED_EXPECTED, True
+        )
+        assert not ev.tags_correct
+
+    def test_an_edit_reads_the_tags_the_patch_leaves(self) -> None:
+        expected = {**_TAG_EDIT_EXPECTED, "dashboard_tags": ["user_custom_dashboard"]}
+        patch_part = _patch_part(
+            [{"op": "add", "path": "/tags", "value": ["user_custom_dashboard"]}], visualizations=[_ORDER_STATUS]
+        )
+        ev = evaluate_dashboard_response(_patch_result(), _edit_base_part(), expected, True, patch_part=patch_part)
+        assert ev.strict_pass, ev.failures
+
+    def test_an_edit_that_leaves_the_tags_alone_fails(self) -> None:
+        expected = {**_TAG_EDIT_EXPECTED, "dashboard_tags": ["user_custom_dashboard"]}
+        patch_part = _patch_part(
+            [{"op": "add", "path": "/description", "value": "Orders by status"}],
+            visualizations=[_ORDER_STATUS],
+        )
+        ev = evaluate_dashboard_response(_patch_result(), _edit_base_part(), expected, True, patch_part=patch_part)
+        assert ev.strict_checks["dashboard_tags_correct"] is False
+
+    def test_an_edit_on_a_dashboard_that_already_has_the_tag_fails(self) -> None:
+        """Otherwise an edit that never touched the tags would pass on the saved dashboard's own tag."""
+        expected = {**_TAG_EDIT_EXPECTED, "dashboard_tags": ["user_custom_dashboard"]}
+        base = _edit_base_part()
+        base["dashboard"]["tags"] = ["user_custom_dashboard"]
+        patch_part = _patch_part(
+            [{"op": "add", "path": "/description", "value": "Orders by status"}], visualizations=[_ORDER_STATUS]
+        )
+        ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=patch_part)
+        assert ev.strict_checks["dashboard_tags_correct"] is False
+        assert (
+            "the saved dashboard already carries tag(s) ['user_custom_dashboard'], so the edit cannot show it "
+            "added them" in ev.failures
+        )
+
+    def test_an_edit_that_drops_a_saved_tag_fails(self) -> None:
+        """The editor sends the whole tag list, so adding one tag can replace the others."""
+        expected = {**_TAG_EDIT_EXPECTED, "dashboard_tags": ["q4"]}
+        base = _edit_base_part()
+        base["dashboard"]["tags"] = ["sales", "finance"]
+        patch_part = _patch_part([{"op": "add", "path": "/tags", "value": ["q4"]}], visualizations=[_ORDER_STATUS])
+        ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=patch_part)
+        assert "the edit dropped tag(s) ['finance', 'sales'] the saved dashboard carried" in ev.failures
+        assert not ev.tags_correct
+
+    def test_an_edit_that_keeps_the_saved_tags_and_adds_one_passes(self) -> None:
+        expected = {**_TAG_EDIT_EXPECTED, "dashboard_tags": ["q4"]}
+        base = _edit_base_part()
+        base["dashboard"]["tags"] = ["sales", "finance"]
+        patch_part = _patch_part(
+            [{"op": "add", "path": "/tags", "value": ["sales", "finance", "q4"]}], visualizations=[_ORDER_STATUS]
+        )
+        ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=patch_part)
+        assert ev.strict_pass, ev.failures
+
+    def test_a_case_without_the_key_does_not_publish_the_score(self) -> None:
+        ev = evaluate_dashboard_response(_draft_result(), _tagged_draft(None), _DC05_EXPECTED, True)
+        assert "dashboard_tags_correct" not in ev.strict_checks
+        assert ev.strict_pass
+
+    def test_no_draft_fails_the_tag_check(self) -> None:
+        ev = evaluate_dashboard_response(None, None, _TAGGED_EXPECTED, True)
+        assert ev.strict_checks["dashboard_tags_correct"] is False
+
+
+class TestTagAndScopeValidation:
+    def test_valid_keys_are_accepted(self) -> None:
+        _validate_expectation(
+            {
+                **_DC05_EXPECTED,
+                "dashboard_tags": ["user_custom_dashboard"],
+                "search_scope": {"include_tags": ["sales"], "exclude_tags": ["internal"]},
+                "must_not_contain": [{"id": _RETURN_CUSTOMERS}],
+            }
+        )
+
+    @pytest.mark.parametrize("value", [[], "user_custom_dashboard", [""], ["  "], [1], None])
+    def test_unusable_dashboard_tags_are_rejected(self, value: object) -> None:
+        with pytest.raises(ValueError, match="dashboard_tags must"):
+            _validate_expectation({**_DC05_EXPECTED, "dashboard_tags": value})
+
+    def test_dashboard_tags_on_a_refusal_are_rejected(self) -> None:
+        refusal = {
+            "type": "dashboard",
+            "expects_dashboard": False,
+            "answer_must_include": ["cannot"],
+            "dashboard_tags": ["user_custom_dashboard"],
+        }
+        with pytest.raises(ValueError, match="no dashboard whose tags"):
+            _validate_expectation(refusal)
+
+    def test_search_scope_on_a_refusal_is_rejected(self) -> None:
+        refusal = {
+            "type": "dashboard",
+            "expects_dashboard": False,
+            "answer_must_include": ["cannot"],
+            "search_scope": {"exclude_tags": ["internal"]},
+            "must_not_contain": [{"id": _RETURN_CUSTOMERS}],
+        }
+        with pytest.raises(ValueError, match="cannot show the search_scope was applied"):
+            _validate_expectation(refusal)
+
+    @pytest.mark.parametrize(
+        "entry",
+        [
+            {"title": "Return Customers"},
+            {"id": None, "title": "Return Customers"},
+            {"id": "", "title": "Return Customers"},
+            {"id": "  "},
+            {"id": 0},
+        ],
+    )
+    def test_search_scope_needs_ids_in_must_not_contain(self, entry: dict) -> None:
+        with pytest.raises(
+            ValueError, match=r"every must_not_contain entry needs the chart's id|must be a non-empty string"
+        ):
+            _validate_expectation(
+                {**_DC05_EXPECTED, "search_scope": {"exclude_tags": ["internal"]}, "must_not_contain": [entry]}
+            )
+
+    @pytest.mark.parametrize(
+        ("scope", "message"),
+        [
+            ({}, "search_scope must name"),
+            (["internal"], "search_scope must name"),
+            ({"exclude": ["internal"]}, r"search_scope cannot state \['exclude'\]"),
+            ({"exclude_tags": []}, "search_scope.exclude_tags must be a non-empty list"),
+            ({"include_tags": [""]}, "search_scope.include_tags must hold non-empty tag strings"),
+            ({"include_tags": ["a"], "exclude_tags": [" a "]}, r"includes and excludes the same tag\(s\) \['a'\]"),
+        ],
+    )
+    def test_unusable_search_scope_is_rejected(self, scope: object, message: str) -> None:
+        with pytest.raises(ValueError, match=message):
+            _validate_expectation({**_DC05_EXPECTED, "search_scope": scope, "must_not_contain": [{"id": "x"}]})
+
+    def test_a_search_scope_without_must_not_contain_is_rejected(self) -> None:
+        """Nothing would grade the scope: the item passes whether or not gen-ai applies it."""
+        with pytest.raises(ValueError, match="search_scope needs must_not_contain"):
+            _validate_expectation({**_DC05_EXPECTED, "search_scope": {"exclude_tags": ["internal"]}})
+
+
+_SCOPED = {**_DC05_EXPECTED, "must_not_contain": [{"id": _RETURN_CUSTOMERS}]}
+
+
+class TestSearchScopeIsSent:
+    def _run(self, expected_output: dict) -> MagicMock:
+        client = MagicMock()
+        client.send_message.return_value = _chat_result(
+            tool_calls=[_tool_call("draft_dashboard", _draft_result())], parts=[_tagged_draft(None)]
+        )
+        with patch("gooddata_eval.core.agentic.dashboard_skill.ChatClient", return_value=client) as factory:
+            run_agentic_dashboard_skill(
+                host="https://example.invalid",
+                token="token",
+                workspace_id="ws",
+                question="Build a customer dashboard.",
+                expected_output=expected_output,
+                initial_conversation_id="conv-1",
+            )
+        return factory
+
+    def test_the_scope_becomes_the_search_options(self) -> None:
+        factory = self._run({**_SCOPED, "search_scope": {"exclude_tags": ["internal"]}})
+        assert factory.call_args.kwargs["search_options"] == {"excludeTags": ["internal"]}
+
+    def test_both_lists_are_sent(self) -> None:
+        factory = self._run({**_SCOPED, "search_scope": {"include_tags": ["a"], "exclude_tags": ["b"]}})
+        assert factory.call_args.kwargs["search_options"] == {"includeTags": ["a"], "excludeTags": ["b"]}
+
+    def test_no_scope_sends_no_search_options(self) -> None:
+        assert self._run(_DC05_EXPECTED).call_args.kwargs["search_options"] is None
+
+
+class TestDashboardTagsOnARecordedDraft:
+    """A draft recorded live on a staging workspace (2026-12-04, gen-ai on staging that day).
+
+    The user asked for the tag in the question, and the draft tool wrote it onto the document.
+    """
+
+    _EXPECTED = {
+        "type": "dashboard",
+        "visualizations": [
+            {"id": "60dd3592-1322-4260-aaad-bd51cdcb1343", "title": "Net Sales Over Time"},
+            {"id": "a2b50fff-c7eb-444c-95e6-67037d2544d6", "title": "Orders Over Time"},
+        ],
+        "date_range": None,
+        "min_new_visualizations": 0,
+        "dashboard_tags": ["user_custom_dashboard"],
+    }
+
+    def _part(self, fixtures_dir: Path) -> dict:
+        return json.loads((fixtures_dir / "dashboard_skill_tagged_draft.json").read_text())
+
+    def test_the_recorded_draft_passes(self, fixtures_dir: Path) -> None:
+        ev = evaluate_dashboard_response(_draft_result(), self._part(fixtures_dir), self._EXPECTED, True)
+        assert ev.strict_pass, ev.failures
+
+    def test_the_recorded_draft_without_its_tags_fails(self, fixtures_dir: Path) -> None:
+        part = self._part(fixtures_dir)
+        del part["dashboard"]["tags"]
+        ev = evaluate_dashboard_response(_draft_result(), part, self._EXPECTED, True)
+        assert ev.strict_checks["dashboard_tags_correct"] is False
