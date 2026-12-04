@@ -18,8 +18,8 @@ The behaviour keys are opt-in as well, and each adds one score:
   analysis of the last scripted turn, or of a later one, is the one scored.
 - ``rubric``: an LLM judge grades the conversation against it (``kda_rubric``).
 - ``check_answer: true``: the answer names a driver the analysis returned (``kda_answer_grounded``).
-- ``check_suggestions: true``: when the answer names a driver, the first suggested action names one
-  too (``kda_suggestions``).
+- ``check_suggestions: true``: an LLM judge finds every suggested action after the analysis valid under
+  the KDA suggestion rules (``kda_suggestions``).
 """
 
 from __future__ import annotations

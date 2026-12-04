@@ -25,7 +25,8 @@ from gooddata_eval.core.agentic._gate import (
 )
 from gooddata_eval.core.agentic._kda_answer import (
     check_answer_grounded,
-    check_suggestions_name_driver,
+    render_actions,
+    suggested_actions,
     suggestions_from_turn,
 )
 from gooddata_eval.core.agentic._kda_expectation import (
@@ -36,6 +37,7 @@ from gooddata_eval.core.agentic._kda_expectation import (
     check_kda_fields,
     parse_kda_expectation,
 )
+from gooddata_eval.core.agentic._object_titles import ObjectTitles
 from gooddata_eval.core.agentic._outcome import (
     CHAT_FAILURE_EXITS,
     agentic_detail,
@@ -58,7 +60,7 @@ from gooddata_eval.core.agentic._trace_linker import (
 from gooddata_eval.core.agentic.metric_skill import _judge_provider_errors
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ChatClient, ChatError
-from gooddata_eval.core.config import ReasoningEffort
+from gooddata_eval.core.config import JUDGE_MODEL_ENV_VAR, ReasoningEffort
 from gooddata_eval.core.evaluators._llm_judge import JudgeVerdict, LLMJudge, score_run
 from gooddata_eval.core.langfuse.item_scope import item_scope
 from gooddata_eval.core.models import (
@@ -95,6 +97,27 @@ _RUBRIC_STEPS = [
     "ACTUAL OUTPUT holds the conversation, user and assistant turns in order.",
     "Pass only when the assistant's replies meet every criterion. Fail when any reply breaks one.",
 ]
+# The suggestion judge when GD_EVAL_JUDGE_MODEL is not set. It applies four rules to every action, and gpt-4o,
+# the default judge, applied them unevenly: the same vague action passed one run and failed the next.
+_SUGGESTION_JUDGE_MODEL = "gpt-5.2"
+_SUGGESTION_STEPS = [
+    "EXPECTED OUTPUT states what makes a suggested action fail.",
+    "ACTUAL OUTPUT holds the conversation, user and assistant turns in order, then the SUGGESTED ACTIONS "
+    "offered after the last answer.",
+    "Fail when any suggested action clearly breaks a rule. Pass otherwise, also when an action could be worded better.",
+]
+# The suggestion rules of the KDA skill prompt and of the agent's general suggestion rules, which a KDA
+# answer may also follow, as the four failures they guard against: off topic, generic, a period overridden,
+# not standalone.
+# Any action type those rules allow passes; a count is not required.
+_SUGGESTION_RUBRIC = """\
+The assistant ran a key driver analysis and offered the SUGGESTED ACTIONS below. An action fails only when it clearly does one of these:
+1. Off topic: it is about a metric, driver or scope the last assistant answer does not discuss. Only the last answer counts: a driver that only an earlier answer named is off topic (the last answer analyses Training hours, and the action breaks down Sick Leave, a driver of an earlier answer about Total hours). A driver the last answer names, a dimension of the same metric, a closely related metric, and a comparison of the same metric are on topic.
+2. Generic: it names nothing to act on, such as "Break it down further", "Explore more" or "Compare with a different period" without naming one. An action that names the metric, a driver, a dimension or a period is concrete; it need not name all of them, and a short name the answer used ("sales", "West") is fine.
+3. Period overridden: it moves the analysis to an unrelated analysed period (the user asked about Q1 2025 and the action analyses Q4 2025), or puts an arbitrary short window such as "last 30 days" or "past few weeks" on a question about specific periods. Comparing the analysed period with another one (year over year, a different reference period), and showing a driver's trend over time, are allowed.
+4. Not standalone: its query points back to the chat with a word such as "that", "it" or "this" in place of what it acts on ("Break that down by region", "Compare it with last year"). An action that names its metric or subject and a period stands on its own, even when it leaves out the reference period.
+
+An object written as "<title> (<type>/<id>)" is a valid reference to that workspace object; "[unknown <type>: <id>]" names an object the workspace does not have. Name each action that fails and the rule it breaks."""
 
 
 def _hint_source(expected_output: dict) -> dict:
@@ -390,6 +413,16 @@ def _ran_analysis(events: list[ToolCallEvent]) -> bool:
     )
 
 
+def _only_rejected(events: list[ToolCallEvent]) -> bool:
+    """Whether ``events`` hold a create the tool answered without success, and none it accepted.
+
+    A create with no result at all is neither: the turn was cut off, not answered.
+    """
+    answered = [tc for tc in events if tc.function_name == "create_key_driver_analysis" and tc.result]
+    accepted = [tc for tc in answered if (_json_object(tc.parsed_result()) or {}).get("success") is True]
+    return bool(answered) and not accepted
+
+
 def _created(events: list[ToolCallEvent]) -> bool:
     """Whether a create call in ``events`` succeeded."""
     return any(
@@ -411,6 +444,8 @@ def _behaviour_checks(
     spec: KdaExpectation,
     *,
     judge: LLMJudge | None,
+    suggestion_judge: LLMJudge | None,
+    resolve: Callable[[str], str],
     question: str,
     turns: list[ChatResult],
     texts: list[str],
@@ -427,7 +462,8 @@ def _behaviour_checks(
     ``asked_turn`` is the index of the turn that asked for the analysis: the last scripted one.
     ``scored_turn`` is the index of the turn whose analysis is scored, None when no turn ran one.
     The answer and suggestion checks read that turn alone: an earlier clarification may name a
-    driver the analysis answer does not.
+    driver the analysis answer does not. The judges read the conversation with ``resolve`` applied,
+    which writes object references out as their titles.
     """
     result = _BehaviourResult()
     checks = result.checks
@@ -443,8 +479,16 @@ def _behaviour_checks(
         asked = first is not None and read_first_reply(first, asked_in_text=asks_in_text(first, texts[0])).asked
         created = first is not None and _created(first.tool_call_events or [])
         checks["clarified"] = (asked and not created, {"asked": asked, "created_in_first_turn": created})
+    resolved: list[tuple[str, str]] = []
+
+    def _resolved() -> list[tuple[str, str]]:
+        # Looked up only when a judge reads it: each reference costs a metadata request.
+        if not resolved:
+            resolved.extend((role, resolve(text) if role == "Assistant" else text) for role, text in transcript)
+        return resolved
+
     if spec.rubric and judge is not None:
-        verdict = _judge(judge, spec.rubric, question, transcript)
+        verdict = _judge(judge, spec.rubric, question, _resolved())
         if verdict.error is not None:
             result.unscored_check("rubric", f"judge gave no verdict: {verdict.error}")
         else:
@@ -452,13 +496,45 @@ def _behaviour_checks(
     answer = texts[scored_turn] if scored_turn is not None and scored_turn < len(texts) else ""
     if spec.check_answer:
         checks["answer_grounded"] = check_answer_grounded(execute_result, answer)
-    if spec.check_suggestions:
-        try:
-            suggestions = read_suggestions(scored_turn) if scored_turn is not None else None
-            checks["suggestions"] = check_suggestions_name_driver(execute_result, answer, suggestions)
-        except (httpx.HTTPError, ValueError) as exc:
-            result.unscored_check("suggestions", f"{type(exc).__name__}: {exc}")
+    if spec.check_suggestions and suggestion_judge is not None:
+        _check_suggestions(
+            result, suggestion_judge, question, _resolved, scored_turn, execute_result, read_suggestions, resolve
+        )
     return result
+
+
+def _check_suggestions(
+    result: _BehaviourResult,
+    judge: LLMJudge,
+    question: str,
+    transcript: Callable[[], list[tuple[str, str]]],
+    scored_turn: int | None,
+    execute_result: dict | None,
+    read_suggestions: Callable[[int], Any],
+    resolve: Callable[[str], str],
+) -> None:
+    """Whether every action suggested after the analysis meets the KDA suggestion rules.
+
+    No analysis fails; no actions pass: suggestions are optional. The judge reads the whole conversation,
+    so an action that reuses an earlier turn's drivers can be told from one about this answer.
+    """
+    if not (isinstance(execute_result, dict) and execute_result.get("success") is True):
+        result.checks["suggestions"] = (False, {"reason": "no analysis ran"})
+        return
+    try:
+        actions = suggested_actions(read_suggestions(scored_turn) if scored_turn is not None else None)
+    except (httpx.HTTPError, ValueError) as exc:
+        result.unscored_check("suggestions", f"{type(exc).__name__}: {exc}")
+        return
+    if not actions:
+        result.checks["suggestions"] = (True, {"actions": []})
+        return
+    listed = resolve(render_actions(actions))
+    verdict = _judge(judge, _SUGGESTION_RUBRIC, question, [*transcript(), ("SUGGESTED ACTIONS", listed)])
+    if verdict.error is not None:
+        result.unscored_check("suggestions", f"judge gave no verdict: {verdict.error}")
+        return
+    result.checks["suggestions"] = (verdict.passed, {"actions": actions, "reasoning": verdict.reasoning})
 
 
 def run_agentic_kda_skill(
@@ -490,9 +566,13 @@ def run_agentic_kda_skill(
     takes over only after it, and ``max_iterations`` counts from the last scripted turn. An item
     with ``expect_no_create`` gets no simulated reply.
 
+    A turn whose every create the tool rejected, with no analysis run, does not end the run: the
+    agent may ask how to go on, and the simulated user answers. A later turn that runs the analysis
+    is the one scored.
+
     Raises:
         ValueError: The item is malformed. Raised before any request.
-        ImportError, OSError: The item has a rubric and the LLM judge cannot be built.
+        ImportError, OSError: The item has a rubric or ``check_suggestions`` and the LLM judge cannot be built.
     """
     if k < 1:
         # k=0 or negative would otherwise silently run once, indistinguishable from k=1.
@@ -500,6 +580,12 @@ def run_agentic_kda_skill(
     spec = parse_kda_expectation(expected_output)
     # Built before the first request: a missing judge is a setup error, not one to find after every run.
     judge = LLMJudge(_RUBRIC_STEPS) if spec.rubric else None
+    suggestion_judge = (
+        LLMJudge(_SUGGESTION_STEPS, model=os.environ.get(JUDGE_MODEL_ENV_VAR, "").strip() or _SUGGESTION_JUDGE_MODEL)
+        if spec.check_suggestions
+        else None
+    )
+    titles = ObjectTitles(host, token, workspace_id)
     scripted = [question, *spec.user_replies]
     asked_turn = len(scripted) - 1
     # max_iterations counts from the last scripted turn, as it counts from the question without replies.
@@ -575,9 +661,12 @@ def run_agentic_kda_skill(
                     response_id = partial.response_id or response_id
                     _accumulate(partial)
                     if scored:
-                        create_args, execute_result = _extract_kda_calls(partial.tool_call_events or [])
-                        if create_args is not None:
+                        partial_create, partial_execute = _extract_kda_calls(partial.tool_call_events or [])
+                        # A turn cut off before any create keeps the create an earlier turn had rejected.
+                        if partial_create is not None:
+                            create_args, execute_result = partial_create, partial_execute
                             turn_wall_clock_sec = partial.turn_wall_clock_sec
+                            scored_turn = iteration
                 turn_completed = False
                 exit_reason = chat_failure_exit(exc)
                 break
@@ -597,17 +686,19 @@ def run_agentic_kda_skill(
                     exit_reason = LoopExit.AGENT_SILENT
                     break
                 continue
-            create_args, execute_result = _extract_kda_calls(chat_result.tool_call_events or [])
-            if create_args is not None:
+            turn_create, turn_execute = _extract_kda_calls(chat_result.tool_call_events or [])
+            if turn_create is not None:
                 # This turn's own time -- the turn that called create, not any earlier
                 # disambiguation turn or the simulated-reply generation. create and execute
                 # are always called together in the same turn (or not at all), so this is
                 # final either way -- execute_result may still be None (e.g. the skill's
                 # execute tool isn't available at all when data-sharing is off for the org).
+                create_args, execute_result = turn_create, turn_execute
                 turn_wall_clock_sec = chat_result.turn_wall_clock_sec
                 scored_turn = iteration
-                exit_reason = LoopExit.SUCCESS
-                break
+                if turn_execute is not None or not _only_rejected(chat_result.tool_call_events or []):
+                    exit_reason = LoopExit.SUCCESS
+                    break
             if not response_text:
                 exit_reason = LoopExit.AGENT_SILENT
                 break
@@ -636,6 +727,8 @@ def run_agentic_kda_skill(
         behaviour = _behaviour_checks(
             spec,
             judge=judge,
+            suggestion_judge=suggestion_judge,
+            resolve=titles.resolve,
             question=question,
             turns=turn_results,
             texts=texts,
@@ -680,7 +773,10 @@ def run_agentic_kda_skill(
             finally:
                 client.delete_conversation(conv_id)
     finally:
-        client.close()
+        try:
+            client.close()
+        finally:
+            titles.close()
 
     pass_at_k = any(r.evaluation.strict_pass for r in run_results)
     pass_power_k = all(r.evaluation.strict_pass for r in run_results)
@@ -735,6 +831,13 @@ def _behaviour_detail(ev: KdaEvaluation) -> dict:
     if not ev.behaviour:
         return {}
     return {**ev.behaviour, "behaviour_detail": ev.behaviour_detail}
+
+
+def _judge_reasoning(ev: KdaEvaluation, check: str) -> str | None:
+    """Why the judge passed or failed a judged check, for its score's comment; None for other checks."""
+    detail = ev.behaviour_detail.get(check) if check in ev.behaviour else None
+    reasoning = detail.get("reasoning") if isinstance(detail, dict) else None
+    return reasoning if isinstance(reasoning, str) and reasoning else None
 
 
 def _harness_error_of(run: KdaRunResult) -> str | None:
@@ -857,7 +960,13 @@ def evaluate_agentic_kda_skill(
                     if (run_error := run_labels.error_label(run_idx)) is not None:
                         log_eval_error_score(ctx, tid, run_error)
                     for score_name, value in strict_checks.items():
-                        ctx.score(tid, name=score_name, value=float(value), data_type="BOOLEAN")
+                        ctx.score(
+                            tid,
+                            name=score_name,
+                            value=float(value),
+                            data_type="BOOLEAN",
+                            comment=_judge_reasoning(ev, score_name.removeprefix("kda_")),
+                        )
                     ctx.score(tid, name="kda_disambiguated", value=float(ev.disambiguated), data_type="BOOLEAN")
                     ctx.score(tid, name="turns", value=run.total_turns, data_type="NUMERIC")
                     ctx.score(tid, name="steps", value=run.total_steps, data_type="NUMERIC")
