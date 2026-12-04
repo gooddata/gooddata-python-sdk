@@ -3,6 +3,15 @@ packages/gooddata-eval/tests/test_agentic_document_skill.py
 packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
   s_2634b9e7c292fd::t_19ec8b11644096 119,225,229-230
   s_ba26c1bd500bfe::t_2c100c2233bcd1 185-187,189
+packages/gooddata-sdk/pyproject.toml
+  s_2634b9e7c292fd::t_f603cfa9ab10e7 37
+packages/gooddata-sdk/src/gooddata_sdk/catalog/workspace/aac.py
+  s_2634b9e7c292fd::t_7b753940d22387 226,229,235,238,244,247,338,349,360
+packages/gooddata-sdk/tests/catalog/unit_tests/test_aac_documents.py
+  s_2634b9e7c292fd::t_f9e3e84e6e143b 59,87-101,138-140,146,148,150-151,164,166,219-221,231-234,236,240-241,245,248
+  s_2634b9e7c292fd::t_8c4ff549d3a3e7 154-163,165
+uv.lock
+  s_2634b9e7c292fd::t_6d66a7c286050f 1006,1014,1473
 ---
 {
   "schema_version": "authorship/3.0.0",
