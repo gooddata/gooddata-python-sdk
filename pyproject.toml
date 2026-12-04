@@ -59,8 +59,8 @@ members = [
 
 [dependency-groups]
 dev = [
-    "pre-commit~=4.6.2",
-    "gitlint~=0.19.1",
+    "pre-commit~=4.7.0",
+    "gitlint-core~=0.19.1",
 ]
 lint = [
     "ruff~=0.16.6",
@@ -98,11 +98,11 @@ release = [
     "tomlkit>=0.11"
 ]
 tox = [
-    "tox~=4.61.2",
+    "tox~=4.67.19",
     # tox-uv-bare carries the actual plugin; the `tox-uv` wrapper only adds a dependency on
     # the 58MB `uv` PyPI package, which the image already has as a binary and the host has
     # on PATH. Requires `uv` to be on PATH, which holds in both places.
-    "tox-uv-bare~=1.36.0",
+    "tox-uv-bare~=1.37.10",
 ]
 
 [tool.ruff]
