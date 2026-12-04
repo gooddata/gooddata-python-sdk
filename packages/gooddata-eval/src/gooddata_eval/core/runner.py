@@ -125,7 +125,7 @@ class ItemReport:
     @property
     def runs_total(self) -> int:
         """What the item actually ran: the kind's own count when it has one, else K."""
-        return self.runs_effective or self.runs
+        return self.runs if self.runs_effective is None else self.runs_effective
 
     @property
     def pass_power_k(self) -> bool:
