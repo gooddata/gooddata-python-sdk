@@ -7,6 +7,7 @@ import math
 import re
 import time
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -352,7 +353,13 @@ def _check_forbidden(widgets: list[dict], forbidden: list[dict]) -> list[str]:
     return failures
 
 
-def _check_answer(answer: str, must_include: list[str], must_not_match: list[str]) -> list[str]:
+def _check_answer(
+    answer: str,
+    must_include: Sequence[str],
+    must_not_match: Sequence[str],
+    must_not_match_any_turn: Sequence[str] = (),
+    earlier_answers: Sequence[str] = (),
+) -> list[str]:
     """Score the text the user actually reads.
 
     Nothing else in this evaluator looks at the answer: every other check reads the drafted
@@ -365,17 +372,35 @@ def _check_answer(answer: str, must_include: list[str], must_not_match: list[str
     point was made rather than that a sentence was phrased a particular way. ``must_not_match``
     is a regular expression, because what it rules out is usually a shape -- a token, an id, a
     claim pattern -- and not a fixed string.
+
+    ``must_include`` and ``must_not_match`` read ``answer``, the last turn that said anything,
+    which states the outcome. ``must_not_match_any_turn`` also reads ``earlier_answers``, the prose
+    of the turns that spoke before it: a plan proposed in the first turn is replaced by the text of
+    the turn that drafts it, and the user read both. It is a key of its own because an earlier turn
+    may honestly say what the outcome must not ("I couldn't find a churn chart. Should I use
+    Retention instead?") before the agent recovers.
     """
     normalized = _norm(answer)
     failures: list[str] = [
         f"the answer does not mention {phrase!r}" for phrase in must_include if _norm(str(phrase)) not in normalized
     ]
-    for pattern in must_not_match:
-        # Compiled at validation time too, so a bad pattern fails the fixture rather than the
-        # run; compiling again here keeps this function usable on its own.
+    # Compiled at validation time too, so a bad pattern fails the fixture rather than the run;
+    # compiling again here keeps this function usable on its own.
+    for pattern in [*must_not_match, *must_not_match_any_turn]:
         found = re.search(str(pattern), answer, re.IGNORECASE)
         if found:
             failures.append(f"the answer matches {pattern!r}, which it must not (matched {found.group(0)!r})")
+    for pattern in must_not_match_any_turn:
+        if re.search(str(pattern), answer, re.IGNORECASE):
+            continue
+        for turn, earlier in enumerate(earlier_answers, start=1):
+            found = re.search(str(pattern), earlier, re.IGNORECASE)
+            if found:
+                failures.append(
+                    f"earlier reply {turn} of {len(earlier_answers)} with prose matches {pattern!r}, which it "
+                    f"must not (matched {found.group(0)!r})"
+                )
+                break
     return failures
 
 
@@ -1650,16 +1675,17 @@ def _forbidden_visualizations(expected_output: dict) -> list[dict]:
     return expected_output.get("must_not_contain") or []
 
 
-def _answer_assertions(expected_output: dict) -> tuple[list[str], list[str]]:
-    """The answer-text assertions, as ``(must_include, must_not_match)``."""
+def _answer_assertions(expected_output: dict) -> tuple[list[str], list[str], list[str]]:
+    """The answer-text assertions, as ``(must_include, must_not_match, must_not_match_any_turn)``."""
     return (
         list(expected_output.get("answer_must_include") or []),
         list(expected_output.get("answer_must_not_match") or []),
+        list(expected_output.get("answer_must_not_match_any_turn") or []),
     )
 
 
-def _compile_pattern(pattern: object) -> re.Pattern[str]:
-    """Compile one ``answer_must_not_match`` entry, naming the fixture key on failure.
+def _compile_pattern(pattern: object, key: str = "answer_must_not_match") -> re.Pattern[str]:
+    """Compile one ``answer_must_not_match`` or ``answer_must_not_match_any_turn`` entry, naming the key on failure.
 
     Raises:
         ValueError: the pattern does not compile.
@@ -1667,7 +1693,7 @@ def _compile_pattern(pattern: object) -> re.Pattern[str]:
     try:
         return re.compile(str(pattern))
     except re.error as exc:
-        raise ValueError(f"answer_must_not_match carries an invalid regular expression {pattern!r}: {exc}") from exc
+        raise ValueError(f"{key} carries an invalid regular expression {pattern!r}: {exc}") from exc
 
 
 def _expects_dashboard(expected_output: dict) -> bool:
@@ -1730,6 +1756,7 @@ _EXPECTATION_KEYS = (
             "must_not_contain",
             "answer_must_include",
             "answer_must_not_match",
+            "answer_must_not_match_any_turn",
             "clarification_reply",
         }
     )
@@ -1752,7 +1779,7 @@ def _validate_expectation(expected_output: dict) -> None:
         raise ValueError(
             f"expected_output states {unknown}, which no check reads; known keys: {sorted(_EXPECTATION_KEYS)}"
         )
-    for key in ("answer_must_include", "answer_must_not_match"):
+    for key in ("answer_must_include", "answer_must_not_match", "answer_must_not_match_any_turn"):
         value = expected_output.get(key)
         if value is None:
             continue
@@ -1765,11 +1792,13 @@ def _validate_expectation(expected_output: dict) -> None:
             raise ValueError(f"{key} must be a list of strings, got {value!r}")
         if any(not entry.strip() for entry in value):
             raise ValueError(f"{key} carries an empty entry, which asserts nothing: {value!r}")
-    must_include, must_not_match = _answer_assertions(expected_output)
+    must_include, must_not_match, must_not_match_any_turn = _answer_assertions(expected_output)
     # Compiled here so an unparseable pattern fails the fixture before the first API call,
     # rather than raising mid-scoring with a run already spent.
     for pattern in must_not_match:
         _compile_pattern(pattern)
+    for pattern in must_not_match_any_turn:
+        _compile_pattern(pattern, "answer_must_not_match_any_turn")
 
     if "clarification_reply" in expected_output:
         reply = expected_output["clarification_reply"]
@@ -1806,7 +1835,7 @@ def _validate_expectation(expected_output: dict) -> None:
             raise ValueError("expects_dashboard is false, so the case must not list visualizations to find")
         if _is_edit(expected_output):
             raise ValueError("expects_dashboard is false is a creation shape; an edit always produces a patch")
-        if not must_include and not must_not_match:
+        if not must_include and not must_not_match and not must_not_match_any_turn:
             raise ValueError(
                 "expects_dashboard is false needs an answer assertion; without one the case scores nothing "
                 "beyond the absence of a draft, which an agent that fell over satisfies too"
@@ -2576,6 +2605,7 @@ def evaluate_dashboard_response(
     answer_text: str = "",
     producing_tool_called: bool = False,
     shown_visualization_ids: frozenset[str] = frozenset(),
+    earlier_answers: tuple[str, ...] = (),
 ) -> DashboardEvaluation:
     """Score one dashboard response against its expectation.
 
@@ -2588,16 +2618,16 @@ def evaluate_dashboard_response(
     """
     is_edit = _is_edit(expected_output)
     forbidden = _forbidden_visualizations(expected_output)
-    must_include, must_not_match = _answer_assertions(expected_output)
+    must_include, must_not_match, must_not_match_any_turn = _answer_assertions(expected_output)
     expects_dashboard = _expects_dashboard(expected_output)
     applies = _Applies.of(
         expected_output,
         forbidden=bool(forbidden),
-        answer=bool(must_include or must_not_match),
+        answer=bool(must_include or must_not_match or must_not_match_any_turn),
         refusal=not expects_dashboard,
     )
     tool = _producing_tool(expected_output)
-    answer_failures = _check_answer(answer_text, must_include, must_not_match)
+    answer_failures = _check_answer(answer_text, must_include, must_not_match, must_not_match_any_turn, earlier_answers)
 
     if not expects_dashboard:
         # The whole of a refusal case: nothing was drafted, and the answer said the right
@@ -2912,6 +2942,12 @@ def _execute_single_dashboard_run(
     is_edit = _is_edit(expected_output)
     expects_dashboard = _expects_dashboard(expected_output)
     answer_text = ""
+    # The prose of the turn behind answer_text. An earlier turn reaches answer_must_not_match_any_turn by
+    # its prose only: a clarifyingQuestions part carries chart refs as gen-ai's prompt asks, which the UI shows
+    # as chips, so a token in it is no raw token the user reads. The last turn that spoke is answer_text
+    # as rendered, structured parts included, since it states the outcome the answer checks are about.
+    answer_prose = ""
+    earlier_answers: list[str] = []
     tool_result: dict | None = None
     dashboard_part: dict | None = None
     patch_part: dict | None = None
@@ -2989,8 +3025,12 @@ def _execute_single_dashboard_run(
         # produces the draft carries the text describing it, and that text is exactly what the
         # answer assertions are about. Kept as the last turn that said anything, so a silent
         # turn after a spoken one does not erase what the user was shown.
-        response_text = (chat_result.text_response or "").strip() or render_answer_text(chat_result)
-        answer_text = response_text or answer_text
+        prose = (chat_result.text_response or "").strip()
+        response_text = prose or render_answer_text(chat_result)
+        if response_text and answer_prose:
+            earlier_answers.append(answer_prose)
+        if response_text:
+            answer_text, answer_prose = response_text, prose
 
         candidate = _extract_tool_result(chat_result.tool_call_events or [], tool)
         if candidate is not None:
@@ -3086,6 +3126,7 @@ def _execute_single_dashboard_run(
         _skill_activated(all_tool_call_events, _required_skill(expected_output)),
         patch_part=patch_part,
         answer_text=answer_text,
+        earlier_answers=tuple(earlier_answers),
         shown_visualization_ids=frozenset(shown_visualization_ids),
         # Any call, not just a successful one -- see DashboardEvaluation. BOTH tools,
         # not the one this case selected: a refusal is a creation shape, so `tool` is
