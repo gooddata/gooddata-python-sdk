@@ -147,7 +147,7 @@ class JsonApiPublisherDocumentPageTemplateOutAttributes(ModelNormal):
             content (JsonApiPublisherDocumentPageTemplateInAttributesContent):
             is_default (bool): Whether the backend ships this page template as a read-only default.
             title (str):
-            version (str): Version of the content format.
+            version (str): Version of the content format. Version 2 content is stored as version 3.
 
         Keyword Args:
             _check_type (bool): if True, values for parameters in openapi_types
@@ -246,7 +246,7 @@ class JsonApiPublisherDocumentPageTemplateOutAttributes(ModelNormal):
         Args:
             content (JsonApiPublisherDocumentPageTemplateInAttributesContent):
             title (str):
-            version (str): Version of the content format.
+            version (str): Version of the content format. Version 2 content is stored as version 3.
 
         Keyword Args:
             _check_type (bool): if True, values for parameters in openapi_types

@@ -7,7 +7,7 @@ Name | Type | Description | Notes
 **content** | [**PublisherDocumentPageTemplateContent**](PublisherDocumentPageTemplateContent.md) |  | 
 **id** | **str** | Page template ID. | 
 **title** | **str** | Page template title. | 
-**version** | **str** | Version of the content format. | 
+**version** | **str** | Version of the content format. Version 2 content is stored as version 3. | 
 **created_at** | **str, none_type** | Time of the entity creation. | [optional] 
 **created_by** | [**DeclarativeUserIdentifier**](DeclarativeUserIdentifier.md) |  | [optional] 
 **description** | **str** | Page template description. | [optional] 

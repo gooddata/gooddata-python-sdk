@@ -78,6 +78,7 @@ class JsonApiAgentInAttributes(ModelNormal):
             'DASHBOARD_EDITOR': "dashboard_editor",
             'REPORT_BUILDER': "report_builder",
             'DOCUMENT_BUILDER': "document_builder",
+            'DOCUMENT_EDITOR': "document_editor",
         },
         ('skills_mode',): {
             'ALL': "all",

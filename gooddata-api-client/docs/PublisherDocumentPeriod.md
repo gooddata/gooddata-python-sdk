@@ -1,6 +1,6 @@
 # PublisherDocumentPeriod
 
-The period the document covers, absolute or relative to today.
+The period the document covers: absolute days, whole calendar periods, or relative to today.
 
 ## Properties
 Name | Type | Description | Notes

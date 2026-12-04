@@ -7,6 +7,11 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **from_email** | **str** | E-mail address to send notifications from. | [optional]  if omitted the server will use the default value of no-reply@gooddata.com
 **from_email_name** | **str** | An optional e-mail name to send notifications from. | [optional]  if omitted the server will use the default value of "GoodData"
+**auth** | [**S3Auth**](S3Auth.md) |  | [optional] 
+**bucket** | **str** | Name of the bucket. | [optional] 
+**endpoint** | **str, none_type** | Endpoint of an S3-compatible store. Leave empty for AWS. An empty string in a PATCH removes the stored endpoint. | [optional] 
+**prefix** | **str, none_type** | Key prefix under which all files are written. No leading or trailing slash. An empty string in a PATCH removes the stored prefix. | [optional] 
+**region** | **str** | Region of the bucket. | [optional] 
 **host** | **str** | The SMTP server address. | [optional] 
 **password** | **str** | The SMTP server password. | [optional] 
 **port** | **int** | The SMTP server port. | [optional] 

@@ -31,8 +31,10 @@ from gooddata_api_client.exceptions import ApiAttributeError
 
 
 def lazy_import():
+    from gooddata_api_client.model.absolute_granularity_publisher_document_period import AbsoluteGranularityPublisherDocumentPeriod
     from gooddata_api_client.model.absolute_publisher_document_period import AbsolutePublisherDocumentPeriod
     from gooddata_api_client.model.relative_publisher_document_period import RelativePublisherDocumentPeriod
+    globals()['AbsoluteGranularityPublisherDocumentPeriod'] = AbsoluteGranularityPublisherDocumentPeriod
     globals()['AbsolutePublisherDocumentPeriod'] = AbsolutePublisherDocumentPeriod
     globals()['RelativePublisherDocumentPeriod'] = RelativePublisherDocumentPeriod
 
@@ -116,9 +118,11 @@ class JsonApiPublisherDocumentInAttributesPeriod(ModelComposed):
     def discriminator():
         lazy_import()
         val = {
+            'AbsoluteGranularityPublisherDocumentPeriod': AbsoluteGranularityPublisherDocumentPeriod,
             'AbsolutePublisherDocumentPeriod': AbsolutePublisherDocumentPeriod,
             'RelativePublisherDocumentPeriod': RelativePublisherDocumentPeriod,
             'absolute': AbsolutePublisherDocumentPeriod,
+            'absoluteGranularity': AbsoluteGranularityPublisherDocumentPeriod,
             'relative': RelativePublisherDocumentPeriod,
         }
         if not val:
@@ -355,6 +359,7 @@ class JsonApiPublisherDocumentInAttributesPeriod(ModelComposed):
           'allOf': [
           ],
           'oneOf': [
+              AbsoluteGranularityPublisherDocumentPeriod,
               AbsolutePublisherDocumentPeriod,
               RelativePublisherDocumentPeriod,
           ],
