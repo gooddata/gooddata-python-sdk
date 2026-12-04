@@ -6,7 +6,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **content** | [**JsonApiPublisherDocumentTemplateInAttributesContent**](JsonApiPublisherDocumentTemplateInAttributesContent.md) |  | 
 **title** | **str** |  | 
-**version** | **str** | Version of the content format. | 
+**version** | **str** | Version of the content format. Version 2 content is stored as version 3. | 
 **are_relations_valid** | **bool** |  | [optional] 
 **description** | **str** |  | [optional] 
 **tags** | **[str]** |  | [optional] 

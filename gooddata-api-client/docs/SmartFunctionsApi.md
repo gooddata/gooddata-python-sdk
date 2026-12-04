@@ -26,7 +26,7 @@ Method | HTTP request | Description
 [**tags**](SmartFunctionsApi.md#tags) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/tags | Get Analytics Catalog Tags
 [**test_llm_provider**](SmartFunctionsApi.md#test_llm_provider) | **POST** /api/v1/actions/ai/llmProvider/test | Test LLM Provider
 [**test_llm_provider_by_id**](SmartFunctionsApi.md#test_llm_provider_by_id) | **POST** /api/v1/actions/ai/llmProvider/{llmProviderId}/test | Test LLM Provider By Id
-[**trending_objects**](SmartFunctionsApi.md#trending_objects) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/trendingObjects | Get Trending Analytics Catalog Objects
+[**trending_objects**](SmartFunctionsApi.md#trending_objects) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/trendingObjects | Get Trending Analytics Catalog Objects (Removed)
 [**trigger_quality_issues_calculation**](SmartFunctionsApi.md#trigger_quality_issues_calculation) | **POST** /api/v1/actions/workspaces/{workspaceId}/ai/issues/triggerCheck | Trigger Quality Issues Calculation
 [**validate_llm_endpoint**](SmartFunctionsApi.md#validate_llm_endpoint) | **POST** /api/v1/actions/ai/llmEndpoint/test | Validate LLM Endpoint (Removed)
 [**validate_llm_endpoint_by_id**](SmartFunctionsApi.md#validate_llm_endpoint_by_id) | **POST** /api/v1/actions/ai/llmEndpoint/{llmEndpointId}/test | Validate LLM Endpoint By Id (Removed)
@@ -1645,11 +1645,11 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **trending_objects**
-> TrendingObjectsResult trending_objects(workspace_id)
+> trending_objects(workspace_id)
 
-Get Trending Analytics Catalog Objects
+Get Trending Analytics Catalog Objects (Removed)
 
-Returns a list of trending objects for this workspace
+Permanently removed. Always returns 410 Gone.
 
 ### Example
 
@@ -1658,7 +1658,6 @@ Returns a list of trending objects for this workspace
 import time
 import gooddata_api_client
 from gooddata_api_client.api import smart_functions_api
-from gooddata_api_client.model.trending_objects_result import TrendingObjectsResult
 from pprint import pprint
 # Defining the host is optional and defaults to http://localhost
 # See configuration.py for a list of all supported configuration parameters.
@@ -1675,9 +1674,8 @@ with gooddata_api_client.ApiClient() as api_client:
 
     # example passing only required values which don't have defaults set
     try:
-        # Get Trending Analytics Catalog Objects
-        api_response = api_instance.trending_objects(workspace_id)
-        pprint(api_response)
+        # Get Trending Analytics Catalog Objects (Removed)
+        api_instance.trending_objects(workspace_id)
     except gooddata_api_client.ApiException as e:
         print("Exception when calling SmartFunctionsApi->trending_objects: %s\n" % e)
 ```
@@ -1691,7 +1689,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-[**TrendingObjectsResult**](TrendingObjectsResult.md)
+void (empty response body)
 
 ### Authorization
 
@@ -1700,14 +1698,14 @@ No authorization required
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: Not defined
 
 
 ### HTTP response details
 
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-**200** | OK |  -  |
+**410** | Gone |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

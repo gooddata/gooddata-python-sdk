@@ -206,6 +206,13 @@ Class | Method | HTTP request | Description
 *CSPDirectivesApi* | [**patch_entity_csp_directives**](docs/CSPDirectivesApi.md#patch_entity_csp_directives) | **PATCH** /api/v1/entities/cspDirectives/{id} | Patch CSP Directives
 *CSPDirectivesApi* | [**update_entity_csp_directives**](docs/CSPDirectivesApi.md#update_entity_csp_directives) | **PUT** /api/v1/entities/cspDirectives/{id} | Put CSP Directives
 *CacheUsageApi* | [**collect_cache_usage**](docs/CacheUsageApi.md#collect_cache_usage) | **GET** /api/v1/actions/collectCacheUsage | Collect data about the current cache usage
+*CatalogCollectionsApi* | [**create_entity_catalog_collections**](docs/CatalogCollectionsApi.md#create_entity_catalog_collections) | **POST** /api/v1/entities/workspaces/{workspaceId}/catalogCollections | Post Catalog Collections
+*CatalogCollectionsApi* | [**delete_entity_catalog_collections**](docs/CatalogCollectionsApi.md#delete_entity_catalog_collections) | **DELETE** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Delete a Catalog Collection
+*CatalogCollectionsApi* | [**get_all_entities_catalog_collections**](docs/CatalogCollectionsApi.md#get_all_entities_catalog_collections) | **GET** /api/v1/entities/workspaces/{workspaceId}/catalogCollections | Get all Catalog Collections
+*CatalogCollectionsApi* | [**get_entity_catalog_collections**](docs/CatalogCollectionsApi.md#get_entity_catalog_collections) | **GET** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Get a Catalog Collection
+*CatalogCollectionsApi* | [**patch_entity_catalog_collections**](docs/CatalogCollectionsApi.md#patch_entity_catalog_collections) | **PATCH** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Patch a Catalog Collection
+*CatalogCollectionsApi* | [**search_entities_catalog_collections**](docs/CatalogCollectionsApi.md#search_entities_catalog_collections) | **POST** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/search | The search endpoint
+*CatalogCollectionsApi* | [**update_entity_catalog_collections**](docs/CatalogCollectionsApi.md#update_entity_catalog_collections) | **PUT** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Put a Catalog Collection
 *CertificationApi* | [**set_certification**](docs/CertificationApi.md#set_certification) | **POST** /api/v1/actions/workspaces/{workspaceId}/setCertification | Set Certification
 *ComputationApi* | [**cancel_executions**](docs/ComputationApi.md#cancel_executions) | **POST** /api/v1/actions/workspaces/{workspaceId}/execution/afm/cancel | Applies all the given cancel tokens.
 *ComputationApi* | [**change_analysis**](docs/ComputationApi.md#change_analysis) | **POST** /api/v1/actions/workspaces/{workspaceId}/execution/computeChangeAnalysis | Compute change analysis
@@ -600,7 +607,7 @@ Class | Method | HTTP request | Description
 *SmartFunctionsApi* | [**tags**](docs/SmartFunctionsApi.md#tags) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/tags | Get Analytics Catalog Tags
 *SmartFunctionsApi* | [**test_llm_provider**](docs/SmartFunctionsApi.md#test_llm_provider) | **POST** /api/v1/actions/ai/llmProvider/test | Test LLM Provider
 *SmartFunctionsApi* | [**test_llm_provider_by_id**](docs/SmartFunctionsApi.md#test_llm_provider_by_id) | **POST** /api/v1/actions/ai/llmProvider/{llmProviderId}/test | Test LLM Provider By Id
-*SmartFunctionsApi* | [**trending_objects**](docs/SmartFunctionsApi.md#trending_objects) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/trendingObjects | Get Trending Analytics Catalog Objects
+*SmartFunctionsApi* | [**trending_objects**](docs/SmartFunctionsApi.md#trending_objects) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/trendingObjects | Get Trending Analytics Catalog Objects (Removed)
 *SmartFunctionsApi* | [**trigger_quality_issues_calculation**](docs/SmartFunctionsApi.md#trigger_quality_issues_calculation) | **POST** /api/v1/actions/workspaces/{workspaceId}/ai/issues/triggerCheck | Trigger Quality Issues Calculation
 *SmartFunctionsApi* | [**validate_llm_endpoint**](docs/SmartFunctionsApi.md#validate_llm_endpoint) | **POST** /api/v1/actions/ai/llmEndpoint/test | Validate LLM Endpoint (Removed)
 *SmartFunctionsApi* | [**validate_llm_endpoint_by_id**](docs/SmartFunctionsApi.md#validate_llm_endpoint_by_id) | **POST** /api/v1/actions/ai/llmEndpoint/{llmEndpointId}/test | Validate LLM Endpoint By Id (Removed)
@@ -844,7 +851,7 @@ Class | Method | HTTP request | Description
 *ActionsApi* | [**test_llm_provider**](docs/ActionsApi.md#test_llm_provider) | **POST** /api/v1/actions/ai/llmProvider/test | Test LLM Provider
 *ActionsApi* | [**test_llm_provider_by_id**](docs/ActionsApi.md#test_llm_provider_by_id) | **POST** /api/v1/actions/ai/llmProvider/{llmProviderId}/test | Test LLM Provider By Id
 *ActionsApi* | [**test_notification_channel**](docs/ActionsApi.md#test_notification_channel) | **POST** /api/v1/actions/notificationChannels/test | Test notification channel.
-*ActionsApi* | [**trending_objects**](docs/ActionsApi.md#trending_objects) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/trendingObjects | Get Trending Analytics Catalog Objects
+*ActionsApi* | [**trending_objects**](docs/ActionsApi.md#trending_objects) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/trendingObjects | Get Trending Analytics Catalog Objects (Removed)
 *ActionsApi* | [**trigger_automation**](docs/ActionsApi.md#trigger_automation) | **POST** /api/v1/actions/workspaces/{workspaceId}/automations/trigger | Trigger automation.
 *ActionsApi* | [**trigger_existing_automation**](docs/ActionsApi.md#trigger_existing_automation) | **POST** /api/v1/actions/workspaces/{workspaceId}/automations/{automationId}/trigger | Trigger existing automation.
 *ActionsApi* | [**trigger_quality_issues_calculation**](docs/ActionsApi.md#trigger_quality_issues_calculation) | **POST** /api/v1/actions/workspaces/{workspaceId}/ai/issues/triggerCheck | Trigger Quality Issues Calculation
@@ -908,6 +915,13 @@ Class | Method | HTTP request | Description
 *AutomationControllerApi* | [**update_entity_automations**](docs/AutomationControllerApi.md#update_entity_automations) | **PUT** /api/v1/entities/workspaces/{workspaceId}/automations/{objectId} | Put an Automation
 *AutomationOrganizationViewControllerApi* | [**get_all_automations_workspace_automations**](docs/AutomationOrganizationViewControllerApi.md#get_all_automations_workspace_automations) | **GET** /api/v1/entities/organization/workspaceAutomations | Get all Automations across all Workspaces
 *AutomationResultControllerApi* | [**search_entities_automation_results**](docs/AutomationResultControllerApi.md#search_entities_automation_results) | **POST** /api/v1/entities/workspaces/{workspaceId}/automationResults/search | The search endpoint
+*CatalogCollectionControllerApi* | [**create_entity_catalog_collections**](docs/CatalogCollectionControllerApi.md#create_entity_catalog_collections) | **POST** /api/v1/entities/workspaces/{workspaceId}/catalogCollections | Post Catalog Collections
+*CatalogCollectionControllerApi* | [**delete_entity_catalog_collections**](docs/CatalogCollectionControllerApi.md#delete_entity_catalog_collections) | **DELETE** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Delete a Catalog Collection
+*CatalogCollectionControllerApi* | [**get_all_entities_catalog_collections**](docs/CatalogCollectionControllerApi.md#get_all_entities_catalog_collections) | **GET** /api/v1/entities/workspaces/{workspaceId}/catalogCollections | Get all Catalog Collections
+*CatalogCollectionControllerApi* | [**get_entity_catalog_collections**](docs/CatalogCollectionControllerApi.md#get_entity_catalog_collections) | **GET** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Get a Catalog Collection
+*CatalogCollectionControllerApi* | [**patch_entity_catalog_collections**](docs/CatalogCollectionControllerApi.md#patch_entity_catalog_collections) | **PATCH** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Patch a Catalog Collection
+*CatalogCollectionControllerApi* | [**search_entities_catalog_collections**](docs/CatalogCollectionControllerApi.md#search_entities_catalog_collections) | **POST** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/search | The search endpoint
+*CatalogCollectionControllerApi* | [**update_entity_catalog_collections**](docs/CatalogCollectionControllerApi.md#update_entity_catalog_collections) | **PUT** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Put a Catalog Collection
 *ColorPaletteControllerApi* | [**create_entity_color_palettes**](docs/ColorPaletteControllerApi.md#create_entity_color_palettes) | **POST** /api/v1/entities/colorPalettes | Post Color Pallettes
 *ColorPaletteControllerApi* | [**delete_entity_color_palettes**](docs/ColorPaletteControllerApi.md#delete_entity_color_palettes) | **DELETE** /api/v1/entities/colorPalettes/{id} | Delete a Color Pallette
 *ColorPaletteControllerApi* | [**get_all_entities_color_palettes**](docs/ColorPaletteControllerApi.md#get_all_entities_color_palettes) | **GET** /api/v1/entities/colorPalettes | Get all Color Pallettes
@@ -986,6 +1000,7 @@ Class | Method | HTTP request | Description
 *EntitiesApi* | [**create_entity_api_tokens**](docs/EntitiesApi.md#create_entity_api_tokens) | **POST** /api/v1/entities/users/{userId}/apiTokens | Post a new API token for the user
 *EntitiesApi* | [**create_entity_attribute_hierarchies**](docs/EntitiesApi.md#create_entity_attribute_hierarchies) | **POST** /api/v1/entities/workspaces/{workspaceId}/attributeHierarchies | Post Attribute Hierarchies
 *EntitiesApi* | [**create_entity_automations**](docs/EntitiesApi.md#create_entity_automations) | **POST** /api/v1/entities/workspaces/{workspaceId}/automations | Post Automations
+*EntitiesApi* | [**create_entity_catalog_collections**](docs/EntitiesApi.md#create_entity_catalog_collections) | **POST** /api/v1/entities/workspaces/{workspaceId}/catalogCollections | Post Catalog Collections
 *EntitiesApi* | [**create_entity_color_palettes**](docs/EntitiesApi.md#create_entity_color_palettes) | **POST** /api/v1/entities/colorPalettes | Post Color Pallettes
 *EntitiesApi* | [**create_entity_computed_attributes**](docs/EntitiesApi.md#create_entity_computed_attributes) | **POST** /api/v1/entities/workspaces/{workspaceId}/computedAttributes | Post Computed Attributes
 *EntitiesApi* | [**create_entity_csp_directives**](docs/EntitiesApi.md#create_entity_csp_directives) | **POST** /api/v1/entities/cspDirectives | Post CSP Directives
@@ -1034,6 +1049,7 @@ Class | Method | HTTP request | Description
 *EntitiesApi* | [**delete_entity_api_tokens**](docs/EntitiesApi.md#delete_entity_api_tokens) | **DELETE** /api/v1/entities/users/{userId}/apiTokens/{id} | Delete an API Token for a user
 *EntitiesApi* | [**delete_entity_attribute_hierarchies**](docs/EntitiesApi.md#delete_entity_attribute_hierarchies) | **DELETE** /api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/{objectId} | Delete an Attribute Hierarchy
 *EntitiesApi* | [**delete_entity_automations**](docs/EntitiesApi.md#delete_entity_automations) | **DELETE** /api/v1/entities/workspaces/{workspaceId}/automations/{objectId} | Delete an Automation
+*EntitiesApi* | [**delete_entity_catalog_collections**](docs/EntitiesApi.md#delete_entity_catalog_collections) | **DELETE** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Delete a Catalog Collection
 *EntitiesApi* | [**delete_entity_color_palettes**](docs/EntitiesApi.md#delete_entity_color_palettes) | **DELETE** /api/v1/entities/colorPalettes/{id} | Delete a Color Pallette
 *EntitiesApi* | [**delete_entity_computed_attributes**](docs/EntitiesApi.md#delete_entity_computed_attributes) | **DELETE** /api/v1/entities/workspaces/{workspaceId}/computedAttributes/{objectId} | Delete a Computed Attribute
 *EntitiesApi* | [**delete_entity_csp_directives**](docs/EntitiesApi.md#delete_entity_csp_directives) | **DELETE** /api/v1/entities/cspDirectives/{id} | Delete CSP Directives
@@ -1085,6 +1101,7 @@ Class | Method | HTTP request | Description
 *EntitiesApi* | [**get_all_entities_attribute_hierarchies**](docs/EntitiesApi.md#get_all_entities_attribute_hierarchies) | **GET** /api/v1/entities/workspaces/{workspaceId}/attributeHierarchies | Get all Attribute Hierarchies
 *EntitiesApi* | [**get_all_entities_attributes**](docs/EntitiesApi.md#get_all_entities_attributes) | **GET** /api/v1/entities/workspaces/{workspaceId}/attributes | Get all Attributes
 *EntitiesApi* | [**get_all_entities_automations**](docs/EntitiesApi.md#get_all_entities_automations) | **GET** /api/v1/entities/workspaces/{workspaceId}/automations | Get all Automations
+*EntitiesApi* | [**get_all_entities_catalog_collections**](docs/EntitiesApi.md#get_all_entities_catalog_collections) | **GET** /api/v1/entities/workspaces/{workspaceId}/catalogCollections | Get all Catalog Collections
 *EntitiesApi* | [**get_all_entities_color_palettes**](docs/EntitiesApi.md#get_all_entities_color_palettes) | **GET** /api/v1/entities/colorPalettes | Get all Color Pallettes
 *EntitiesApi* | [**get_all_entities_computed_attributes**](docs/EntitiesApi.md#get_all_entities_computed_attributes) | **GET** /api/v1/entities/workspaces/{workspaceId}/computedAttributes | Get all Computed Attributes
 *EntitiesApi* | [**get_all_entities_csp_directives**](docs/EntitiesApi.md#get_all_entities_csp_directives) | **GET** /api/v1/entities/cspDirectives | Get CSP Directives
@@ -1145,6 +1162,7 @@ Class | Method | HTTP request | Description
 *EntitiesApi* | [**get_entity_attribute_hierarchies**](docs/EntitiesApi.md#get_entity_attribute_hierarchies) | **GET** /api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/{objectId} | Get an Attribute Hierarchy
 *EntitiesApi* | [**get_entity_attributes**](docs/EntitiesApi.md#get_entity_attributes) | **GET** /api/v1/entities/workspaces/{workspaceId}/attributes/{objectId} | Get an Attribute
 *EntitiesApi* | [**get_entity_automations**](docs/EntitiesApi.md#get_entity_automations) | **GET** /api/v1/entities/workspaces/{workspaceId}/automations/{objectId} | Get an Automation
+*EntitiesApi* | [**get_entity_catalog_collections**](docs/EntitiesApi.md#get_entity_catalog_collections) | **GET** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Get a Catalog Collection
 *EntitiesApi* | [**get_entity_color_palettes**](docs/EntitiesApi.md#get_entity_color_palettes) | **GET** /api/v1/entities/colorPalettes/{id} | Get Color Pallette
 *EntitiesApi* | [**get_entity_computed_attributes**](docs/EntitiesApi.md#get_entity_computed_attributes) | **GET** /api/v1/entities/workspaces/{workspaceId}/computedAttributes/{objectId} | Get a Computed Attribute
 *EntitiesApi* | [**get_entity_cookie_security_configurations**](docs/EntitiesApi.md#get_entity_cookie_security_configurations) | **GET** /api/v1/entities/admin/cookieSecurityConfigurations/{id} | Get CookieSecurityConfiguration
@@ -1204,6 +1222,7 @@ Class | Method | HTTP request | Description
 *EntitiesApi* | [**patch_entity_attribute_hierarchies**](docs/EntitiesApi.md#patch_entity_attribute_hierarchies) | **PATCH** /api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/{objectId} | Patch an Attribute Hierarchy
 *EntitiesApi* | [**patch_entity_attributes**](docs/EntitiesApi.md#patch_entity_attributes) | **PATCH** /api/v1/entities/workspaces/{workspaceId}/attributes/{objectId} | Patch an Attribute
 *EntitiesApi* | [**patch_entity_automations**](docs/EntitiesApi.md#patch_entity_automations) | **PATCH** /api/v1/entities/workspaces/{workspaceId}/automations/{objectId} | Patch an Automation
+*EntitiesApi* | [**patch_entity_catalog_collections**](docs/EntitiesApi.md#patch_entity_catalog_collections) | **PATCH** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Patch a Catalog Collection
 *EntitiesApi* | [**patch_entity_color_palettes**](docs/EntitiesApi.md#patch_entity_color_palettes) | **PATCH** /api/v1/entities/colorPalettes/{id} | Patch Color Pallette
 *EntitiesApi* | [**patch_entity_computed_attributes**](docs/EntitiesApi.md#patch_entity_computed_attributes) | **PATCH** /api/v1/entities/workspaces/{workspaceId}/computedAttributes/{objectId} | Patch a Computed Attribute
 *EntitiesApi* | [**patch_entity_cookie_security_configurations**](docs/EntitiesApi.md#patch_entity_cookie_security_configurations) | **PATCH** /api/v1/entities/admin/cookieSecurityConfigurations/{id} | Patch CookieSecurityConfiguration
@@ -1254,6 +1273,7 @@ Class | Method | HTTP request | Description
 *EntitiesApi* | [**search_entities_attributes**](docs/EntitiesApi.md#search_entities_attributes) | **POST** /api/v1/entities/workspaces/{workspaceId}/attributes/search | The search endpoint
 *EntitiesApi* | [**search_entities_automation_results**](docs/EntitiesApi.md#search_entities_automation_results) | **POST** /api/v1/entities/workspaces/{workspaceId}/automationResults/search | The search endpoint
 *EntitiesApi* | [**search_entities_automations**](docs/EntitiesApi.md#search_entities_automations) | **POST** /api/v1/entities/workspaces/{workspaceId}/automations/search | The search endpoint
+*EntitiesApi* | [**search_entities_catalog_collections**](docs/EntitiesApi.md#search_entities_catalog_collections) | **POST** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/search | The search endpoint
 *EntitiesApi* | [**search_entities_computed_attributes**](docs/EntitiesApi.md#search_entities_computed_attributes) | **POST** /api/v1/entities/workspaces/{workspaceId}/computedAttributes/search | The search endpoint
 *EntitiesApi* | [**search_entities_custom_application_settings**](docs/EntitiesApi.md#search_entities_custom_application_settings) | **POST** /api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/search | The search endpoint
 *EntitiesApi* | [**search_entities_dashboard_plugins**](docs/EntitiesApi.md#search_entities_dashboard_plugins) | **POST** /api/v1/entities/workspaces/{workspaceId}/dashboardPlugins/search | The search endpoint
@@ -1278,6 +1298,7 @@ Class | Method | HTTP request | Description
 *EntitiesApi* | [**update_entity_analytical_dashboards**](docs/EntitiesApi.md#update_entity_analytical_dashboards) | **PUT** /api/v1/entities/workspaces/{workspaceId}/analyticalDashboards/{objectId} | Put Dashboards
 *EntitiesApi* | [**update_entity_attribute_hierarchies**](docs/EntitiesApi.md#update_entity_attribute_hierarchies) | **PUT** /api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/{objectId} | Put an Attribute Hierarchy
 *EntitiesApi* | [**update_entity_automations**](docs/EntitiesApi.md#update_entity_automations) | **PUT** /api/v1/entities/workspaces/{workspaceId}/automations/{objectId} | Put an Automation
+*EntitiesApi* | [**update_entity_catalog_collections**](docs/EntitiesApi.md#update_entity_catalog_collections) | **PUT** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Put a Catalog Collection
 *EntitiesApi* | [**update_entity_color_palettes**](docs/EntitiesApi.md#update_entity_color_palettes) | **PUT** /api/v1/entities/colorPalettes/{id} | Put Color Pallette
 *EntitiesApi* | [**update_entity_computed_attributes**](docs/EntitiesApi.md#update_entity_computed_attributes) | **PUT** /api/v1/entities/workspaces/{workspaceId}/computedAttributes/{objectId} | Put a Computed Attribute
 *EntitiesApi* | [**update_entity_cookie_security_configurations**](docs/EntitiesApi.md#update_entity_cookie_security_configurations) | **PUT** /api/v1/entities/admin/cookieSecurityConfigurations/{id} | Put CookieSecurityConfiguration
@@ -1601,6 +1622,8 @@ Class | Method | HTTP request | Description
  - [AbsoluteDateFilterAbsoluteDateFilter](docs/AbsoluteDateFilterAbsoluteDateFilter.md)
  - [AbsoluteGranularityDateFilter](docs/AbsoluteGranularityDateFilter.md)
  - [AbsoluteGranularityDateFilterAbsoluteGranularityDateFilter](docs/AbsoluteGranularityDateFilterAbsoluteGranularityDateFilter.md)
+ - [AbsoluteGranularityPublisherDocumentPeriod](docs/AbsoluteGranularityPublisherDocumentPeriod.md)
+ - [AbsoluteGranularityPublisherDocumentPeriodAllOf](docs/AbsoluteGranularityPublisherDocumentPeriodAllOf.md)
  - [AbsolutePublisherDocumentPeriod](docs/AbsolutePublisherDocumentPeriod.md)
  - [AbsolutePublisherDocumentPeriodAllOf](docs/AbsolutePublisherDocumentPeriodAllOf.md)
  - [AbstractMeasureValueFilter](docs/AbstractMeasureValueFilter.md)
@@ -1842,6 +1865,8 @@ Class | Method | HTTP request | Description
  - [DeclarativeAttributeHierarchy](docs/DeclarativeAttributeHierarchy.md)
  - [DeclarativeAutomation](docs/DeclarativeAutomation.md)
  - [DeclarativeCalendar](docs/DeclarativeCalendar.md)
+ - [DeclarativeCatalogCollection](docs/DeclarativeCatalogCollection.md)
+ - [DeclarativeCatalogCollectionIdentifier](docs/DeclarativeCatalogCollectionIdentifier.md)
  - [DeclarativeColorPalette](docs/DeclarativeColorPalette.md)
  - [DeclarativeColumn](docs/DeclarativeColumn.md)
  - [DeclarativeComputedAttribute](docs/DeclarativeComputedAttribute.md)
@@ -2199,6 +2224,22 @@ Class | Method | HTTP request | Description
  - [JsonApiAutomationResultOutWithLinks](docs/JsonApiAutomationResultOutWithLinks.md)
  - [JsonApiAutomationResultToManyLinkage](docs/JsonApiAutomationResultToManyLinkage.md)
  - [JsonApiAutomationToOneLinkage](docs/JsonApiAutomationToOneLinkage.md)
+ - [JsonApiCatalogCollectionIn](docs/JsonApiCatalogCollectionIn.md)
+ - [JsonApiCatalogCollectionInAttributes](docs/JsonApiCatalogCollectionInAttributes.md)
+ - [JsonApiCatalogCollectionInDocument](docs/JsonApiCatalogCollectionInDocument.md)
+ - [JsonApiCatalogCollectionInRelationships](docs/JsonApiCatalogCollectionInRelationships.md)
+ - [JsonApiCatalogCollectionInRelationshipsRoot](docs/JsonApiCatalogCollectionInRelationshipsRoot.md)
+ - [JsonApiCatalogCollectionLinkage](docs/JsonApiCatalogCollectionLinkage.md)
+ - [JsonApiCatalogCollectionOut](docs/JsonApiCatalogCollectionOut.md)
+ - [JsonApiCatalogCollectionOutDocument](docs/JsonApiCatalogCollectionOutDocument.md)
+ - [JsonApiCatalogCollectionOutList](docs/JsonApiCatalogCollectionOutList.md)
+ - [JsonApiCatalogCollectionOutWithLinks](docs/JsonApiCatalogCollectionOutWithLinks.md)
+ - [JsonApiCatalogCollectionPatch](docs/JsonApiCatalogCollectionPatch.md)
+ - [JsonApiCatalogCollectionPatchAttributes](docs/JsonApiCatalogCollectionPatchAttributes.md)
+ - [JsonApiCatalogCollectionPatchDocument](docs/JsonApiCatalogCollectionPatchDocument.md)
+ - [JsonApiCatalogCollectionPostOptionalId](docs/JsonApiCatalogCollectionPostOptionalId.md)
+ - [JsonApiCatalogCollectionPostOptionalIdDocument](docs/JsonApiCatalogCollectionPostOptionalIdDocument.md)
+ - [JsonApiCatalogCollectionToOneLinkage](docs/JsonApiCatalogCollectionToOneLinkage.md)
  - [JsonApiColorPaletteIn](docs/JsonApiColorPaletteIn.md)
  - [JsonApiColorPaletteInAttributes](docs/JsonApiColorPaletteInAttributes.md)
  - [JsonApiColorPaletteInDocument](docs/JsonApiColorPaletteInDocument.md)
@@ -2580,6 +2621,8 @@ Class | Method | HTTP request | Description
  - [JsonApiOrganizationSettingOut](docs/JsonApiOrganizationSettingOut.md)
  - [JsonApiOrganizationSettingOutDocument](docs/JsonApiOrganizationSettingOutDocument.md)
  - [JsonApiOrganizationSettingOutList](docs/JsonApiOrganizationSettingOutList.md)
+ - [JsonApiOrganizationSettingOutListMeta](docs/JsonApiOrganizationSettingOutListMeta.md)
+ - [JsonApiOrganizationSettingOutListMetaDefault](docs/JsonApiOrganizationSettingOutListMetaDefault.md)
  - [JsonApiOrganizationSettingOutWithLinks](docs/JsonApiOrganizationSettingOutWithLinks.md)
  - [JsonApiOrganizationSettingPatch](docs/JsonApiOrganizationSettingPatch.md)
  - [JsonApiOrganizationSettingPatchDocument](docs/JsonApiOrganizationSettingPatchDocument.md)
@@ -3001,69 +3044,33 @@ Class | Method | HTTP request | Description
  - [ProfileFeatures](docs/ProfileFeatures.md)
  - [ProfileLinks](docs/ProfileLinks.md)
  - [ProvisionDatabaseInstanceRequest](docs/ProvisionDatabaseInstanceRequest.md)
- - [PublisherDocumentArbitraryAttributeFilter](docs/PublisherDocumentArbitraryAttributeFilter.md)
- - [PublisherDocumentArbitraryAttributeFilterArbitraryAttributeFilter](docs/PublisherDocumentArbitraryAttributeFilterArbitraryAttributeFilter.md)
  - [PublisherDocumentAreaStyle](docs/PublisherDocumentAreaStyle.md)
  - [PublisherDocumentAreaStyleGap](docs/PublisherDocumentAreaStyleGap.md)
- - [PublisherDocumentAttributeElements](docs/PublisherDocumentAttributeElements.md)
- - [PublisherDocumentAttributeElementsByUri](docs/PublisherDocumentAttributeElementsByUri.md)
- - [PublisherDocumentAttributeElementsByValue](docs/PublisherDocumentAttributeElementsByValue.md)
- - [PublisherDocumentAttributeFilter](docs/PublisherDocumentAttributeFilter.md)
- - [PublisherDocumentAttributeFilterAttributeFilter](docs/PublisherDocumentAttributeFilterAttributeFilter.md)
- - [PublisherDocumentAttributeFilterByDate](docs/PublisherDocumentAttributeFilterByDate.md)
- - [PublisherDocumentAttributeFilterConfig](docs/PublisherDocumentAttributeFilterConfig.md)
- - [PublisherDocumentAttributeFilterParent](docs/PublisherDocumentAttributeFilterParent.md)
- - [PublisherDocumentAttributeFilterParentOver](docs/PublisherDocumentAttributeFilterParentOver.md)
- - [PublisherDocumentAttributeFilterReference](docs/PublisherDocumentAttributeFilterReference.md)
  - [PublisherDocumentAutoVisibility](docs/PublisherDocumentAutoVisibility.md)
  - [PublisherDocumentAutoVisibilityVisible](docs/PublisherDocumentAutoVisibilityVisible.md)
  - [PublisherDocumentAxisDisplay](docs/PublisherDocumentAxisDisplay.md)
  - [PublisherDocumentAxisNameDisplay](docs/PublisherDocumentAxisNameDisplay.md)
  - [PublisherDocumentAxisValuesDisplay](docs/PublisherDocumentAxisValuesDisplay.md)
- - [PublisherDocumentBoundedFilter](docs/PublisherDocumentBoundedFilter.md)
  - [PublisherDocumentChartStyle](docs/PublisherDocumentChartStyle.md)
- - [PublisherDocumentColumn](docs/PublisherDocumentColumn.md)
  - [PublisherDocumentColumnV3](docs/PublisherDocumentColumnV3.md)
- - [PublisherDocumentComparisonCondition](docs/PublisherDocumentComparisonCondition.md)
  - [PublisherDocumentContainerStyle](docs/PublisherDocumentContainerStyle.md)
  - [PublisherDocumentContainerStyleBorderBottomLeftRadius](docs/PublisherDocumentContainerStyleBorderBottomLeftRadius.md)
  - [PublisherDocumentContainerStylePadding](docs/PublisherDocumentContainerStylePadding.md)
  - [PublisherDocumentContent](docs/PublisherDocumentContent.md)
- - [PublisherDocumentContentV2](docs/PublisherDocumentContentV2.md)
  - [PublisherDocumentContentV3](docs/PublisherDocumentContentV3.md)
- - [PublisherDocumentDataSetRef](docs/PublisherDocumentDataSetRef.md)
- - [PublisherDocumentDateFilter](docs/PublisherDocumentDateFilter.md)
- - [PublisherDocumentDateFilterDateFilter](docs/PublisherDocumentDateFilterDateFilter.md)
- - [PublisherDocumentDateFilterDateFilterFrom](docs/PublisherDocumentDateFilterDateFilterFrom.md)
- - [PublisherDocumentDateFilterReference](docs/PublisherDocumentDateFilterReference.md)
  - [PublisherDocumentDefaults](docs/PublisherDocumentDefaults.md)
- - [PublisherDocumentFilter](docs/PublisherDocumentFilter.md)
- - [PublisherDocumentFilterReference](docs/PublisherDocumentFilterReference.md)
  - [PublisherDocumentHeadingWidget](docs/PublisherDocumentHeadingWidget.md)
  - [PublisherDocumentHeadlineStyle](docs/PublisherDocumentHeadlineStyle.md)
  - [PublisherDocumentImageWidget](docs/PublisherDocumentImageWidget.md)
  - [PublisherDocumentImageWidgetStyle](docs/PublisherDocumentImageWidgetStyle.md)
- - [PublisherDocumentLayoutNode](docs/PublisherDocumentLayoutNode.md)
  - [PublisherDocumentLayoutNodeV3](docs/PublisherDocumentLayoutNodeV3.md)
  - [PublisherDocumentLegendDisplay](docs/PublisherDocumentLegendDisplay.md)
- - [PublisherDocumentMatchAttributeFilter](docs/PublisherDocumentMatchAttributeFilter.md)
- - [PublisherDocumentMatchAttributeFilterMatchAttributeFilter](docs/PublisherDocumentMatchAttributeFilterMatchAttributeFilter.md)
- - [PublisherDocumentMeasureValueCondition](docs/PublisherDocumentMeasureValueCondition.md)
- - [PublisherDocumentMeasureValueFilter](docs/PublisherDocumentMeasureValueFilter.md)
- - [PublisherDocumentMeasureValueFilterDashboardMeasureValueFilter](docs/PublisherDocumentMeasureValueFilterDashboardMeasureValueFilter.md)
- - [PublisherDocumentMeasureValueFilterReference](docs/PublisherDocumentMeasureValueFilterReference.md)
- - [PublisherDocumentObjRef](docs/PublisherDocumentObjRef.md)
- - [PublisherDocumentPage](docs/PublisherDocumentPage.md)
  - [PublisherDocumentPageStyle](docs/PublisherDocumentPageStyle.md)
  - [PublisherDocumentPageTemplateContent](docs/PublisherDocumentPageTemplateContent.md)
- - [PublisherDocumentPageTemplateContentV2](docs/PublisherDocumentPageTemplateContentV2.md)
  - [PublisherDocumentPageTemplateContentV3](docs/PublisherDocumentPageTemplateContentV3.md)
  - [PublisherDocumentPageV3](docs/PublisherDocumentPageV3.md)
  - [PublisherDocumentPeriod](docs/PublisherDocumentPeriod.md)
- - [PublisherDocumentRangeCondition](docs/PublisherDocumentRangeCondition.md)
- - [PublisherDocumentRow](docs/PublisherDocumentRow.md)
  - [PublisherDocumentRowV3](docs/PublisherDocumentRowV3.md)
- - [PublisherDocumentSection](docs/PublisherDocumentSection.md)
  - [PublisherDocumentSectionV3](docs/PublisherDocumentSectionV3.md)
  - [PublisherDocumentTableStyle](docs/PublisherDocumentTableStyle.md)
  - [PublisherDocumentTakeawayContext](docs/PublisherDocumentTakeawayContext.md)
@@ -3076,9 +3083,7 @@ Class | Method | HTTP request | Description
  - [PublisherDocumentTitleWidget](docs/PublisherDocumentTitleWidget.md)
  - [PublisherDocumentVisibility](docs/PublisherDocumentVisibility.md)
  - [PublisherDocumentVisualizationDisplay](docs/PublisherDocumentVisualizationDisplay.md)
- - [PublisherDocumentVisualizationRef](docs/PublisherDocumentVisualizationRef.md)
  - [PublisherDocumentVisualizationStyle](docs/PublisherDocumentVisualizationStyle.md)
- - [PublisherDocumentVisualizationWidget](docs/PublisherDocumentVisualizationWidget.md)
  - [PublisherDocumentVisualizationWidgetV3](docs/PublisherDocumentVisualizationWidgetV3.md)
  - [PublisherDocumentWidgetPlaceholder](docs/PublisherDocumentWidgetPlaceholder.md)
  - [PublisherDocumentWidgetTitle](docs/PublisherDocumentWidgetTitle.md)
@@ -3124,6 +3129,11 @@ Class | Method | HTTP request | Description
  - [RulePermission](docs/RulePermission.md)
  - [RunServiceCommandRequest](docs/RunServiceCommandRequest.md)
  - [RunningSection](docs/RunningSection.md)
+ - [S3](docs/S3.md)
+ - [S3AccessKeyAuth](docs/S3AccessKeyAuth.md)
+ - [S3AccessKeyAuthAllOf](docs/S3AccessKeyAuthAllOf.md)
+ - [S3AllOf](docs/S3AllOf.md)
+ - [S3Auth](docs/S3Auth.md)
  - [ScanRequest](docs/ScanRequest.md)
  - [ScanResultPdm](docs/ScanResultPdm.md)
  - [ScanSqlRequest](docs/ScanSqlRequest.md)
@@ -3188,8 +3198,6 @@ Class | Method | HTTP request | Description
  - [TotalDimension](docs/TotalDimension.md)
  - [TotalExecutionResultHeader](docs/TotalExecutionResultHeader.md)
  - [TotalResultHeader](docs/TotalResultHeader.md)
- - [TrendingObjectItem](docs/TrendingObjectItem.md)
- - [TrendingObjectsResult](docs/TrendingObjectsResult.md)
  - [TriggerAutomationRequest](docs/TriggerAutomationRequest.md)
  - [TriggerQualityIssuesCalculationResponse](docs/TriggerQualityIssuesCalculationResponse.md)
  - [UpdateDatabaseDataSourceRequest](docs/UpdateDatabaseDataSourceRequest.md)

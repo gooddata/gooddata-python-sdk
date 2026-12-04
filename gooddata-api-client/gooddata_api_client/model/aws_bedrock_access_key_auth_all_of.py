@@ -155,7 +155,7 @@ class AwsBedrockAccessKeyAuthAllOf(ModelNormal):
                                 _visited_composed_classes = (Animal,)
             access_key_id (str, none_type): AWS Access Key ID.. [optional]  # noqa: E501
             secret_access_key (str, none_type): AWS Secret Access Key.. [optional]  # noqa: E501
-            session_token (str, none_type): AWS Session Token (for temporary credentials).. [optional]  # noqa: E501
+            session_token (str, none_type): AWS Session Token (for temporary credentials). A new access key ID or region sent without a session token may drop the stored session token.. [optional]  # noqa: E501
             type (str): Authentication type.. [optional] if omitted the server will use the default value of "ACCESS_KEY"  # noqa: E501
         """
 
@@ -244,7 +244,7 @@ class AwsBedrockAccessKeyAuthAllOf(ModelNormal):
                                 _visited_composed_classes = (Animal,)
             access_key_id (str, none_type): AWS Access Key ID.. [optional]  # noqa: E501
             secret_access_key (str, none_type): AWS Secret Access Key.. [optional]  # noqa: E501
-            session_token (str, none_type): AWS Session Token (for temporary credentials).. [optional]  # noqa: E501
+            session_token (str, none_type): AWS Session Token (for temporary credentials). A new access key ID or region sent without a session token may drop the stored session token.. [optional]  # noqa: E501
             type (str): Authentication type.. [optional] if omitted the server will use the default value of "ACCESS_KEY"  # noqa: E501
         """
 

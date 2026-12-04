@@ -160,7 +160,7 @@ class AwsBedrockAccessKeyAuth(ModelComposed):
                                 _visited_composed_classes = (Animal,)
             access_key_id (str, none_type): AWS Access Key ID.. [optional]  # noqa: E501
             secret_access_key (str, none_type): AWS Secret Access Key.. [optional]  # noqa: E501
-            session_token (str, none_type): AWS Session Token (for temporary credentials).. [optional]  # noqa: E501
+            session_token (str, none_type): AWS Session Token (for temporary credentials). A new access key ID or region sent without a session token may drop the stored session token.. [optional]  # noqa: E501
         """
 
         type = kwargs.get('type', "ACCESS_KEY")
@@ -268,7 +268,7 @@ class AwsBedrockAccessKeyAuth(ModelComposed):
                                 _visited_composed_classes = (Animal,)
             access_key_id (str, none_type): AWS Access Key ID.. [optional]  # noqa: E501
             secret_access_key (str, none_type): AWS Secret Access Key.. [optional]  # noqa: E501
-            session_token (str, none_type): AWS Session Token (for temporary credentials).. [optional]  # noqa: E501
+            session_token (str, none_type): AWS Session Token (for temporary credentials). A new access key ID or region sent without a session token may drop the stored session token.. [optional]  # noqa: E501
         """
 
         type = kwargs.get('type', "ACCESS_KEY")

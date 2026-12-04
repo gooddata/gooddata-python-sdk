@@ -147,7 +147,6 @@ from gooddata_api_client.model.test_llm_provider_definition_request import TestL
 from gooddata_api_client.model.test_llm_provider_response import TestLlmProviderResponse
 from gooddata_api_client.model.test_request import TestRequest
 from gooddata_api_client.model.test_response import TestResponse
-from gooddata_api_client.model.trending_objects_result import TrendingObjectsResult
 from gooddata_api_client.model.trigger_automation_request import TriggerAutomationRequest
 from gooddata_api_client.model.trigger_quality_issues_calculation_response import TriggerQualityIssuesCalculationResponse
 from gooddata_api_client.model.upload_file_response import UploadFileResponse
@@ -8590,7 +8589,7 @@ class ActionsApi(object):
         )
         self.trending_objects_endpoint = _Endpoint(
             settings={
-                'response_type': (TrendingObjectsResult,),
+                'response_type': None,
                 'auth': [],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/trendingObjects',
                 'operation_id': 'trending_objects',
@@ -8637,9 +8636,7 @@ class ActionsApi(object):
                 }
             },
             headers_map={
-                'accept': [
-                    'application/json'
-                ],
+                'accept': [],
                 'content_type': [],
             },
             api_client=api_client
@@ -22302,9 +22299,9 @@ class ActionsApi(object):
         workspace_id,
         **kwargs
     ):
-        """Get Trending Analytics Catalog Objects  # noqa: E501
+        """Get Trending Analytics Catalog Objects (Removed)  # noqa: E501
 
-        Returns a list of trending objects for this workspace  # noqa: E501
+        Permanently removed. Always returns 410 Gone.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -22347,7 +22344,7 @@ class ActionsApi(object):
             async_req (bool): execute request asynchronously
 
         Returns:
-            TrendingObjectsResult
+            None
                 If the method is called asynchronously, returns the request
                 thread.
         """

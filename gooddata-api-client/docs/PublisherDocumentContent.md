@@ -1,6 +1,6 @@
 # PublisherDocumentContent
 
-Content of a document or a document template, in the shape its `version` names.
+Content of a document or a document template at version 3.
 
 ## Properties
 Name | Type | Description | Notes
