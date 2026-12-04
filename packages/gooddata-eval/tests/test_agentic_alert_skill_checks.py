@@ -6,6 +6,7 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
+from gooddata_eval.core.agentic._alert_update import SavedRecipients
 from gooddata_eval.core.agentic._catalog import CatalogMetricAlert
 from gooddata_eval.core.agentic.alert_skill import (
     ALERT_CONDITIONAL_SCORES,
@@ -25,6 +26,8 @@ from gooddata_eval.core.agentic.alert_skill import (
 )
 from gooddata_eval.core.chat.sse_client import ChatError
 from gooddata_eval.core.models import ChatResult, LoopExit
+
+from tests.conftest import StoredAlert
 
 _ANOMALY = {
     "Metric": "Total Sales (total_sales)",
@@ -46,8 +49,12 @@ _ANOMALY_ARGS = {
 }
 
 
+# The stored alert of every item here that names admin@gooddata.com: the address, kept as an external recipient.
+_STORED = SavedRecipients(internal=(), external=("admin@gooddata.com",))
+
+
 def _evaluate(expected_output: dict, args: dict) -> AlertEvaluation:
-    return _evaluate_alert(_normalize_expected_output(expected_output), args, True, MagicMock(), None)
+    return _evaluate_alert(_normalize_expected_output(expected_output), args, True, MagicMock(), None, saved=_STORED)
 
 
 # --- parsing ---------------------------------------------------------------------------------
@@ -296,7 +303,8 @@ def test_no_alert_item_fails_and_cleans_up_when_the_agent_creates_a_metric() -> 
     assert [c.args[1:] for c in mock_delete_metric.call_args_list] == [("ws1", "churn_rate")]
 
 
-def test_a_metric_the_agent_created_is_deleted_after_its_alert() -> None:
+def test_a_metric_the_agent_created_is_deleted_after_its_alert(stored_alert: StoredAlert) -> None:
+    stored_alert.recipients = _STORED
     client = MagicMock()
     client.send_message.return_value = _metric_turn(create_result='{"id": "alert-1"}')
     order = MagicMock()
@@ -340,7 +348,8 @@ def test_no_alert_item_uses_the_declining_simulated_user() -> None:
     assert "churn rate" in prompt
 
 
-def test_setup_turns_are_sent_first_in_the_same_conversation_and_not_scored() -> None:
+def test_setup_turns_are_sent_first_in_the_same_conversation_and_not_scored(stored_alert: StoredAlert) -> None:
+    stored_alert.recipients = _STORED
     setup = ChatResult.model_validate(
         {
             "text_response": "Here is Net Sales: $105.2 M.",
@@ -362,7 +371,8 @@ def test_setup_turns_are_sent_first_in_the_same_conversation_and_not_scored() ->
     assert run.turns_used == 1
 
 
-def test_setup_turns_reach_the_simulated_user_history() -> None:
+def test_setup_turns_reach_the_simulated_user_history(stored_alert: StoredAlert) -> None:
+    stored_alert.recipients = _STORED
     setup = ChatResult.model_validate({"text_response": "Here is Net Sales: $105.2 M."})
     client = MagicMock()
     client.send_message.side_effect = [setup, _turn("Which channel?"), _turn(create_result='{"id": "a"}')]
@@ -753,6 +763,7 @@ def test_first_proposal_is_scored_although_the_final_alert_is_right() -> None:
         MagicMock(),
         None,
         turns,
+        saved=_STORED,
     )
     checks = ev.checks()
     assert checks["filters_correct"] is True
@@ -767,7 +778,13 @@ def test_first_proposal_is_the_last_one_of_its_turn() -> None:
     expected = {**_BASE, "Filters": [_US], "check_first_proposal": ["filters"]}
     turn = _events(_proposal_event([], []), _proposal_event([_US], []))
     ev = _evaluate_alert(
-        _normalize_expected_output(expected), {**_CREATE_ARGS, "filters": [_US]}, True, MagicMock(), None, [turn]
+        _normalize_expected_output(expected),
+        {**_CREATE_ARGS, "filters": [_US]},
+        True,
+        MagicMock(),
+        None,
+        [turn],
+        saved=_STORED,
     )
     assert ev.checks()["alert_initial_filters_correct"] is True
 
@@ -776,7 +793,13 @@ def test_first_proposal_uses_the_option_the_run_matches() -> None:
     expected = {**_BASE, "check_first_proposal": ["filters"], "any_of": [{"Filters": [_US]}, {"Filters": []}]}
     events = _events(_proposal_event([], [{"label": "admin", "id": None, "email": "admin@gooddata.com"}]))
     ev = _evaluate_alert(
-        _normalize_expected_output(expected), {**_CREATE_ARGS, "filters": []}, True, MagicMock(), None, [events]
+        _normalize_expected_output(expected),
+        {**_CREATE_ARGS, "filters": []},
+        True,
+        MagicMock(),
+        None,
+        [events],
+        saved=_STORED,
     )
     assert ev.strict_pass
 
@@ -787,7 +810,13 @@ def test_first_proposal_ignores_the_other_tool_calls_of_its_turn() -> None:
         {"functionName": "search_objects", "functionArguments": "{}", "result": "{}"}, _proposal_event([_US], [])
     )
     ev = _evaluate_alert(
-        _normalize_expected_output(expected), {**_CREATE_ARGS, "filters": [_US]}, True, MagicMock(), None, [turn]
+        _normalize_expected_output(expected),
+        {**_CREATE_ARGS, "filters": [_US]},
+        True,
+        MagicMock(),
+        None,
+        [turn],
+        saved=_STORED,
     )
     assert ev.checks()["alert_initial_filters_correct"] is True
 
@@ -799,7 +828,13 @@ def test_first_proposal_skips_a_rejected_call() -> None:
         _proposal_event([_US], [{"label": "admin", "id": None, "email": "admin@gooddata.com"}]),
     )
     ev = _evaluate_alert(
-        _normalize_expected_output(expected), {**_CREATE_ARGS, "filters": [_US]}, True, MagicMock(), None, [events]
+        _normalize_expected_output(expected),
+        {**_CREATE_ARGS, "filters": [_US]},
+        True,
+        MagicMock(),
+        None,
+        [events],
+        saved=_STORED,
     )
     assert ev.checks()["alert_initial_filters_correct"] is True
 
@@ -819,7 +854,13 @@ def test_first_proposal_reads_recipients_sent_as_a_json_string() -> None:
 def test_first_proposal_check_fails_without_any_proposal() -> None:
     expected = {**_BASE, "Filters": [_US], "check_first_proposal": ["filters"]}
     ev = _evaluate_alert(
-        _normalize_expected_output(expected), {**_CREATE_ARGS, "filters": [_US]}, True, MagicMock(), None, []
+        _normalize_expected_output(expected),
+        {**_CREATE_ARGS, "filters": [_US]},
+        True,
+        MagicMock(),
+        None,
+        [],
+        saved=_STORED,
     )
     assert ev.checks()["alert_initial_filters_correct"] is False
 
@@ -935,7 +976,8 @@ def test_any_of_display_spelling_is_read() -> None:
     assert [a.threshold for a in expected.alternatives] == [1, 2]
 
 
-def test_any_of_option_for_the_current_user_resolves_it() -> None:
+def test_any_of_option_for_the_current_user_resolves_it(stored_alert: StoredAlert) -> None:
+    stored_alert.recipients = SavedRecipients(internal=(("u1", None),), external=())
     created = ChatResult.model_validate(
         {
             "text_response": "",
@@ -1028,7 +1070,8 @@ def test_an_empty_automation_listing_is_an_empty_workspace() -> None:
         assert _list_automation_ids("http://host", "tok", "ws1") == set()
 
 
-def test_best_run_is_a_passing_run() -> None:
+def test_best_run_is_a_passing_run(stored_alert: StoredAlert) -> None:
+    stored_alert.recipients = _STORED
     expected = {**_BASE, "any_of": [{"Threshold": 1}, {"Threshold": 2}]}
 
     def created(args: dict) -> ChatResult:
@@ -1125,7 +1168,13 @@ def test_first_proposal_without_a_filters_key_reads_as_no_filter() -> None:
         "result": json.dumps({"success": True, "alert_proposal_ref": "p1"}),
     }
     ev = _evaluate_alert(
-        _normalize_expected_output(expected), {**_CREATE_ARGS, "filters": []}, True, MagicMock(), None, [_events(event)]
+        _normalize_expected_output(expected),
+        {**_CREATE_ARGS, "filters": []},
+        True,
+        MagicMock(),
+        None,
+        [_events(event)],
+        saved=_STORED,
     )
     assert ev.checks()["alert_initial_filters_correct"] is True
     assert ev.checks()["alert_initial_recipients_correct"] is True

@@ -446,7 +446,7 @@ def test_a_run_that_created_no_metric_names_only_the_missing_metric() -> None:
 @pytest.mark.parametrize("module_name", ["visualization", "alert_skill", "metric_skill", "dashboard_skill"])
 def test_each_checked_kind_heads_its_message_through_the_shared_renderer(module_name: str) -> None:
     source = inspect.getsource(importlib.import_module(f"gooddata_eval.core.agentic.{module_name}"))
-    assert "failure_message_head(gate, run_labels, runs_passed, failed_runs)" in source
+    assert "failure_message_head(gate, run_labels, runs_passed, failed_runs" in source
     assert "failed_checks=_failed_checks" in source
 
 
@@ -500,12 +500,14 @@ def _alert_evaluation(created: bool, **checks: bool) -> AlertEvaluation:
 def test_an_alert_run_that_created_no_alert_names_only_the_missing_alert() -> None:
     """Every other alert check reads False when nothing was created; naming them all would
     report argument errors for an alert that does not exist."""
-    run = SimpleNamespace(eval=_alert_evaluation(False, title_correct=False))
+    run = SimpleNamespace(eval=_alert_evaluation(False, title_correct=False), harness_error=None)
     assert alert_failed_checks(run) == [{"name": "alert_created"}]
 
 
 def test_an_alert_run_that_created_an_alert_names_each_check_it_failed() -> None:
-    run = SimpleNamespace(eval=_alert_evaluation(True, threshold_correct=False, title_correct=False))
+    run = SimpleNamespace(
+        eval=_alert_evaluation(True, threshold_correct=False, title_correct=False), harness_error=None
+    )
     assert alert_failed_checks(run) == [{"name": "threshold_correct"}, {"name": "title_correct"}]
 
 
