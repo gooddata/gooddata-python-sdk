@@ -1,0 +1,222 @@
+{
+ "type": "dashboard",
+ "dashboard": {
+  "type": "dashboard",
+  "version": "3",
+  "id": "net_sales_and_orders_over_time_501897c7",
+  "title": "Net Sales and Orders Over Time",
+  "tabs": [
+   {
+    "id": "overview",
+    "title": "Overview",
+    "sections": [
+     {
+      "widgets": [
+       {
+        "visualization": "60dd3592-1322-4260-aaad-bd51cdcb1343",
+        "columns": 6,
+        "rows": 22,
+        "title": "Net Sales Over Time",
+        "date": "date"
+       },
+       {
+        "visualization": "a2b50fff-c7eb-444c-95e6-67037d2544d6",
+        "columns": 6,
+        "rows": 22,
+        "title": "Orders Over Time",
+        "date": "date"
+       }
+      ],
+      "title": "Performance Over Time"
+     }
+    ],
+    "filters": {
+     "date": {
+      "type": "date_filter",
+      "granularity": "MONTH"
+     }
+    }
+   }
+  ],
+  "tags": [
+   "user_custom_dashboard"
+  ]
+ },
+ "saved_dashboard_id": null,
+ "references": {
+  "datasets": [
+   {
+    "type": "dataset",
+    "id": "orders",
+    "title": "Orders",
+    "description": "Orders",
+    "tags": [
+     "Orders"
+    ],
+    "fields": {
+     "order_id": {
+      "type": "attribute",
+      "source_column": "",
+      "data_type": "STRING",
+      "title": "Order id",
+      "description": "Order id",
+      "tags": [
+       "Orders"
+      ],
+      "labels": {
+       "order_id": {
+        "source_column": "",
+        "data_type": "STRING",
+        "title": "Order id",
+        "description": "Order id",
+        "tags": [
+         "Orders"
+        ],
+        "value_type": "TEXT"
+       }
+      }
+     },
+     "order_status": {
+      "type": "attribute",
+      "source_column": "",
+      "data_type": "STRING",
+      "title": "Order status",
+      "description": "Order status",
+      "tags": [
+       "Orders"
+      ],
+      "labels": {
+       "order_status": {
+        "source_column": "",
+        "data_type": "STRING",
+        "title": "Order status",
+        "description": "Order status",
+        "tags": [
+         "Orders"
+        ],
+        "value_type": "TEXT"
+       }
+      }
+     }
+    }
+   }
+  ],
+  "datedatasets": [
+   {
+    "type": "date",
+    "id": "date",
+    "title": "Date",
+    "tags": [
+     "Date"
+    ],
+    "granularities": [
+     "DAY",
+     "DAY_OF_MONTH",
+     "DAY_OF_WEEK",
+     "DAY_OF_YEAR",
+     "HOUR",
+     "HOUR_OF_DAY",
+     "MINUTE",
+     "MINUTE_OF_HOUR",
+     "MONTH",
+     "MONTH_OF_YEAR",
+     "QUARTER",
+     "QUARTER_OF_YEAR",
+     "WEEK",
+     "WEEK_OF_YEAR",
+     "YEAR"
+    ]
+   }
+  ],
+  "metrics": [
+   {
+    "type": "metric",
+    "id": "net_sales",
+    "title": "Net Sales",
+    "description": "The sum of all transacted orders adjusted by discounts and returns",
+    "tags": []
+   },
+   {
+    "type": "metric",
+    "id": "of_orders",
+    "title": "# of Orders",
+    "description": "Total number of orders in any status",
+    "tags": []
+   }
+  ],
+  "visualizations": [
+   {
+    "type": "column_chart",
+    "id": "60dd3592-1322-4260-aaad-bd51cdcb1343",
+    "title": "Net Sales Over Time",
+    "query": {
+     "fields": {
+      "442792c638df4c0283af94d95a1d3612_pop": {
+       "title": "Net Sales - year ago",
+       "type": "PREVIOUS_YEAR",
+       "date_filter": "date",
+       "using": "442792c638df4c0283af94d95a1d3612"
+      },
+      "442792c638df4c0283af94d95a1d3612": "metric/net_sales",
+      "1b9548824b3d4ade9666659cf8cda074": {
+       "title": "Date",
+       "using": "label/date.day"
+      }
+     },
+     "filter_by": {
+      "date_month": {
+       "type": "date_filter",
+       "granularity": "MONTH",
+       "from": -11,
+       "to": 0,
+       "using": "date"
+      }
+     }
+    },
+    "metrics": [
+     "442792c638df4c0283af94d95a1d3612_pop",
+     "442792c638df4c0283af94d95a1d3612"
+    ],
+    "view_by": [
+     "1b9548824b3d4ade9666659cf8cda074"
+    ],
+    "config": {
+     "xaxis_visible": true
+    }
+   },
+   {
+    "type": "column_chart",
+    "id": "a2b50fff-c7eb-444c-95e6-67037d2544d6",
+    "title": "Orders Over Time",
+    "query": {
+     "fields": {
+      "ce1c1dc6197f41f9b79ac375cdd23fab": "metric/of_orders",
+      "b1936567b60e422d8d4aa387d04b233d": {
+       "title": "Date",
+       "using": "label/date.day"
+      },
+      "c199d26e0fbd4049b3d332d1dc46386e": "label/order_status"
+     }
+    },
+    "metrics": [
+     "ce1c1dc6197f41f9b79ac375cdd23fab"
+    ],
+    "view_by": [
+     "b1936567b60e422d8d4aa387d04b233d"
+    ],
+    "segment_by": [
+     "c199d26e0fbd4049b3d332d1dc46386e"
+    ],
+    "config": {
+     "legend_position": "top",
+     "colors": {
+      "Processed": 2,
+      "In Cart": 6,
+      "Canceled": 3
+     }
+    }
+   }
+  ],
+  "new_visualizations": []
+ }
+}

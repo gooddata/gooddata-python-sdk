@@ -1299,6 +1299,74 @@ _UNSTATED_WIDGET_SIZE = {"columns": 12, "rows": 22}
 _GRID_COLUMNS = _UNSTATED_WIDGET_SIZE["columns"]
 
 
+def _tag_set(document: dict | None) -> set[str]:
+    raw = (document or {}).get("tags")
+    return {tag.strip() for tag in raw if isinstance(tag, str)} if isinstance(raw, list) else set()
+
+
+def _check_dashboard_tags(dashboard: dict, base: dict | None, expected: list[str]) -> list[str]:
+    """Every expected tag must be on the dashboard the response leaves behind.
+
+    The tags are read off the document itself: gen-ai's draft tool writes them onto the
+    draft (trimmed, duplicates dropped), and an edit changes them in the document the patch
+    produces. Tags are compared trimmed and case-sensitively, as gen-ai's tag scope matches them; extra
+    tags are allowed, so an item names the tags that must be there, not all of them. Trimming
+    matches gen-ai's ``clean_tags``, which trims every tag the draft and patch tools write.
+
+    On an edit (``base`` given) two more things must hold. An expected tag must not be on
+    the saved dashboard already, or an edit that left the tags alone would pass. And every
+    tag the saved dashboard carried must still be there: the editor sends the whole tag
+    list, so an edit that adds a tag can drop the others. An edit that removes or renames a tag
+    therefore cannot be expressed with this key.
+    """
+    actual = _tag_set(dashboard)
+    failures: list[str] = []
+    missing = [tag for tag in expected if tag.strip() not in actual]
+    if missing:
+        failures.append(f"the dashboard is missing tag(s) {missing}; it carries {sorted(actual)}")
+    if base is not None:
+        before = _tag_set(base)
+        already = [tag for tag in expected if tag.strip() in before]
+        if already:
+            failures.append(
+                f"the saved dashboard already carries tag(s) {already}, so the edit cannot show it added them"
+            )
+        dropped = sorted(before - actual)
+        if dropped:
+            failures.append(f"the edit dropped tag(s) {dropped} the saved dashboard carried")
+    return failures
+
+
+def _is_chart_id(value: object) -> bool:
+    """A chart id the dashboard can carry: a non-empty string."""
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _search_options(expected_output: dict) -> dict[str, list[str]] | None:
+    """The ``options.search`` the case's messages carry, from its ``search_scope``, or None."""
+    scope = expected_output.get("search_scope")
+    if scope is None:
+        return None
+    options: dict[str, list[str]] = {}
+    for key, wire in _SEARCH_SCOPE_KEYS.items():
+        if key in scope:
+            options[wire] = list(scope[key])
+    return options
+
+
+# ``search_scope`` key -> the field of gen-ai's ``SendMessageSearchOptions`` it is sent as.
+_SEARCH_SCOPE_KEYS = {"include_tags": "includeTags", "exclude_tags": "excludeTags"}
+
+
+def _validate_tag_list(where: str, value: object) -> list[str]:
+    """A non-empty list of non-empty tag strings, or ValueError naming ``where``."""
+    if not isinstance(value, list) or not value:
+        raise ValueError(f"{where} must be a non-empty list of tags, got {value!r}")
+    if any(not isinstance(tag, str) or not tag.strip() for tag in value):
+        raise ValueError(f"{where} must hold non-empty tag strings, got {value!r}")
+    return value
+
+
 def _check_sizes(dashboard: dict, base: dict | None, expected: list[dict]) -> list[str]:
     """Each named widget must have the expected size: exact, at least a minimum, or grown from the base.
 
@@ -1758,6 +1826,8 @@ _EXPECTATION_KEYS = (
             "answer_must_not_match",
             "answer_must_not_match_any_turn",
             "clarification_reply",
+            "dashboard_tags",
+            "search_scope",
         }
     )
     | _ROUTING_KEYS
@@ -1819,6 +1889,35 @@ def _validate_expectation(expected_output: dict) -> None:
         if not _is_edit(expected_output):
             raise ValueError("preview_before_placing is for an edit case; a new draft places nothing it showed")
 
+    if "dashboard_tags" in expected_output:
+        _validate_tag_list("dashboard_tags", expected_output["dashboard_tags"])
+    if "search_scope" in expected_output:
+        scope = expected_output["search_scope"]
+        if not isinstance(scope, dict) or not scope:
+            raise ValueError(f"search_scope must name include_tags and/or exclude_tags, got {scope!r}")
+        unknown_scope = sorted(scope.keys() - _SEARCH_SCOPE_KEYS.keys())
+        if unknown_scope:
+            raise ValueError(f"search_scope cannot state {unknown_scope}; it takes {sorted(_SEARCH_SCOPE_KEYS)}")
+        lists = {key: _validate_tag_list(f"search_scope.{key}", scope[key]) for key in scope}
+        both = sorted(
+            {t.strip() for t in lists.get("include_tags", [])} & {t.strip() for t in lists.get("exclude_tags", [])}
+        )
+        if both:
+            raise ValueError(f"search_scope includes and excludes the same tag(s) {both}")
+        scoped_out = _forbidden_visualizations(expected_output)
+        if not scoped_out:
+            raise ValueError(
+                "search_scope needs must_not_contain naming the charts the scope keeps out; without it the "
+                "item passes whether or not the scope is applied"
+            )
+        if isinstance(scoped_out, list) and any(
+            not isinstance(e, dict) or not _is_chart_id(e.get("id")) for e in scoped_out
+        ):
+            raise ValueError(
+                "with search_scope, every must_not_contain entry needs the chart's id (a non-empty string): a title also matches a "
+                f"new chart the agent builds under that name, got {scoped_out!r}"
+            )
+
     forbidden = _forbidden_visualizations(expected_output)
     if not isinstance(forbidden, list):
         raise ValueError(f"must_not_contain must be a list of chart expectations, got {forbidden!r}")
@@ -1827,6 +1926,10 @@ def _validate_expectation(expected_output: dict) -> None:
             raise ValueError(f"a must_not_contain entry must be an object, got {entry!r}")
         if entry.get("id") is None and not str(entry.get("title") or "").strip():
             raise ValueError(f"a must_not_contain entry needs an id or a title, got {entry!r}")
+        if entry.get("id") is not None and not _is_chart_id(entry["id"]):
+            raise ValueError(
+                f"a must_not_contain id must be a non-empty string; another value matches no chart, got {entry!r}"
+            )
 
     if not _expects_dashboard(expected_output):
         # The refusal shape. Each of these would otherwise produce a fixture that looks strict
@@ -1842,6 +1945,13 @@ def _validate_expectation(expected_output: dict) -> None:
             )
         if "sizes" in expected_output:
             raise ValueError("expects_dashboard is false, so there is no dashboard whose sizes could be checked")
+        if "dashboard_tags" in expected_output:
+            raise ValueError("expects_dashboard is false, so there is no dashboard whose tags could be checked")
+        if "search_scope" in expected_output:
+            raise ValueError(
+                "expects_dashboard is false, so no chart is placed and must_not_contain cannot show the "
+                "search_scope was applied"
+            )
     elif not expected_output.get("visualizations"):
         raise ValueError("expected_output lists no visualizations; every chart check would pass vacuously")
     if _has_date_range(expected_output):
@@ -2347,6 +2457,7 @@ DASHBOARD_CONDITIONAL_SCORES = (
     "dashboard_parameters_correct",
     "dashboard_previewed_before_placing",
     "dashboard_sizes_correct",
+    "dashboard_tags_correct",
     "forbidden_charts_absent",
     "answer_matched",
 )
@@ -2375,6 +2486,7 @@ class _Applies:
     filter_bar: bool = False
     parameters: bool = False
     sizes: bool = False
+    tags: bool = False
     forbidden: bool = False
     answer: bool = False
     preview: bool = False
@@ -2407,6 +2519,7 @@ class _Applies:
             parameters="parameters" in expected_output,
             preview=expected_output.get("preview_before_placing") is True,
             sizes="sizes" in expected_output,
+            tags="dashboard_tags" in expected_output,
             forbidden=forbidden,
             answer=answer,
             refusal=refusal,
@@ -2456,6 +2569,7 @@ class DashboardEvaluation:
     parameters_correct: bool = False
     previewed_before_placing: bool = False
     sizes_correct: bool = False
+    tags_correct: bool = False
     forbidden_absent: bool = True
     answer_matched: bool = True
     # Whether EITHER dashboard-producing tool was called at all, successful or not. Only a
@@ -2533,6 +2647,8 @@ class DashboardEvaluation:
             checks["dashboard_previewed_before_placing"] = self.previewed_before_placing
         if self.applies.sizes:
             checks["dashboard_sizes_correct"] = self.sizes_correct
+        if self.applies.tags:
+            checks["dashboard_tags_correct"] = self.tags_correct
         if self.applies.forbidden:
             checks["forbidden_charts_absent"] = self.forbidden_absent
         if self.applies.answer:
@@ -2798,6 +2914,16 @@ def evaluate_dashboard_response(
     else:
         title_notes = title_mismatches
     forbidden_failures = _check_forbidden(widgets, forbidden)
+    if forbidden_failures and "search_scope" in expected_output:
+        scope = _search_options(expected_output)
+        already_placed = {w.get("visualization") for w in _widgets_of(base)} if is_edit else set()
+        stuck = [e["id"] for e in forbidden if e.get("id") in already_placed]
+        forbidden_failures = [f"{failure} (the request carried search scope {scope})" for failure in forbidden_failures]
+        if stuck:
+            forbidden_failures.append(
+                f"fixture error, not a scope failure: must_not_contain names {stuck}, already on the saved "
+                "dashboard; gen-ai keeps a chart the dashboard already places, so this item cannot pass"
+            )
     reference_notes = _check_references(widgets, known_ids)
     date_failures = (
         _check_date_range(document, expected_output.get("date_range"), applies.patch)
@@ -2834,6 +2960,11 @@ def evaluate_dashboard_response(
         else []
     )
     size_failures = _check_sizes(document, base if is_edit else None, expected_output["sizes"]) if applies.sizes else []
+    tag_failures = (
+        _check_dashboard_tags(document, base if is_edit else None, expected_output["dashboard_tags"])
+        if applies.tags
+        else []
+    )
 
     return DashboardEvaluation(
         drafted=True,
@@ -2859,6 +2990,7 @@ def evaluate_dashboard_response(
         parameters_correct=not parameter_failures,
         previewed_before_placing=not preview_failures,
         sizes_correct=not size_failures,
+        tags_correct=not tag_failures,
         forbidden_absent=not forbidden_failures,
         answer_matched=not answer_failures,
         failures=[
@@ -2878,6 +3010,7 @@ def evaluate_dashboard_response(
             *parameter_failures,
             *preview_failures,
             *size_failures,
+            *tag_failures,
             *new_failures,
             *answer_failures,
         ],
@@ -3205,6 +3338,7 @@ def run_agentic_dashboard_skill(
         reasoning_effort=reasoning_effort,
         agent_id=agent_id,
         user_context=user_context,
+        search_options=_search_options(expected_output),
     )
 
     try:

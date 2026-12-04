@@ -1254,6 +1254,7 @@ saved dashboard. These keys add a check each, published only when the item state
 | `parameters` | `dashboard_parameters_correct` | each named tab, or the flat dashboard, holds exactly the listed parameters, compared on the keys an entry states; a tab the item does not name holds none |
 | `sizes` | `dashboard_sizes_correct` | each named widget has the stated `columns` / `rows`, at least `min_columns` / `min_rows`, or `grows` from the dashboard before the change: no dimension shrinks, and `rows` or `columns` increases, or with `size` at least one of them |
 | `preview_before_placing: true` (edit items only) | `dashboard_previewed_before_placing` | every existing chart the patch places was shown to the user in a reply, earlier or with the patch; a patch that places none fails |
+| `dashboard_tags` | `dashboard_tags_correct` | the dashboard the response leaves (the draft, or the document the patch produces) carries every listed tag; extra tags are allowed. Tags are compared trimmed (gen-ai's `clean_tags` trims every tag it writes) and case-sensitively (as gen-ai's tag scope matches them), unlike the metric skill's case-folded `tags_include`. On an edit, a listed tag must not be on the saved dashboard already, and every tag the saved dashboard carried must still be there, so an edit that removes or renames a tag cannot be expressed |
 
 A `sizes` entry names its widget one way: `visualization` (a chart), `text` (a note, case and
 spacing ignored), `switcher` (its charts, in order), `container` (its id) or `container_path`,
@@ -1297,6 +1298,46 @@ and after the change and the flat dashboard has none. A container is compared on
 not the height its content draws. Name a container by its id when the change can move it: a
 `container_path` is a position. The names published only when they apply are
 `DASHBOARD_CONDITIONAL_SCORES`.
+
+`search_scope` is not a check: it scopes the run. Its `include_tags` and `exclude_tags` are sent as
+`options.search.includeTags` / `excludeTags` on every message of the run, clarifying answers
+included. An item with a `search_scope` must name the charts the scope keeps out in
+`must_not_contain`, by `id`: a title also matches a new chart the agent builds under the same name.
+Ask for the excluded chart in the question, so the item fails when the scope is not applied, and
+keep a control (the same question without the scope) to show the chart is placed otherwise:
+
+```json
+{
+  "type": "dashboard",
+  "visualizations": [{"id": "60dd3592-1322-4260-aaad-bd51cdcb1343", "title": "Net Sales Over Time"}],
+  "search_scope": {"exclude_tags": ["premium_only"]},
+  "must_not_contain": [{"id": "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c"}],
+  "min_new_visualizations": 0
+}
+```
+
+Not checked: that every placed chart is inside the scope. Only the charts in `must_not_contain`
+are, so an `include_tags` scope is graded only on the out-of-scope charts the item names. Nor does
+the item reach gen-ai's check that refuses an out-of-scope chart the agent already holds the id of
+(from an earlier turn, or a dashboard opened in `user_context`): the agent searches for a chart
+before it places it, the scope hides the chart from that search, and the agent leaves it out before
+the draft tool sees it. The item therefore guards that the scope reaches the search, not that the
+draft tool enforces it. On an
+edit, gen-ai keeps an out-of-scope chart the dashboard already places, so do not name one in
+`must_not_contain` there: such an item fails on every run with a `fixture error` line naming the
+chart. A failure on a chart in `must_not_contain` says that the request carried the scope; it does
+not say the chart is outside it, because `must_not_contain` can also hold charts the question rules
+out.
+
+A `dashboard_tags` item that checks a rule from the agent's personality or memory must not name
+the tag in the question or in a dashboard it opens in `user_context`, and runs with the agent that
+holds the rule (`agent_id`): the check reads only the tag, not where the agent took it from.
+
+Rejected before any request: `dashboard_tags` that is not a non-empty list of non-empty strings, or
+on an item that expects no dashboard; a `search_scope` that is empty, states another key, has an
+empty or non-string tag, both includes and excludes one tag, comes without `must_not_contain`, has a
+`must_not_contain` entry without an `id`, or is on an item that expects no dashboard. On any item, a
+`must_not_contain` `id` that is not a non-empty string is rejected: it would match no chart.
 
 ### Items asked in a dashboard context (`user_context`)
 
