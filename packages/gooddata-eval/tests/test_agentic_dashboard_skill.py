@@ -3331,6 +3331,183 @@ class TestAnswerAssertions:
         ev = evaluate_dashboard_response(_draft_result(), part, _DC05_EXPECTED, skill_activated=True)
         assert "answer_matched" not in ev.strict_checks
 
+    def test_a_forbidden_pattern_in_an_earlier_reply_fails(self) -> None:
+        """A plan proposed in the first turn is replaced by the text of the turn that drafts it,
+        and the user read both: a raw token in the plan must fail the case."""
+        part = _dashboard_part(
+            [_widget("Total Customers", _TOTAL_CUSTOMERS), _widget("Active Customers", _ACTIVE_CUSTOMERS)],
+            date_filter=_THIS_YEAR_FILTER,
+        )
+        expected = {**_DC05_EXPECTED, "answer_must_not_match_any_turn": [r"\{visualization/[0-9a-f-]+\}"]}
+        ev = evaluate_dashboard_response(
+            _draft_result(),
+            part,
+            expected,
+            skill_activated=True,
+            answer_text="I drafted the dashboard with Total Customers and Active Customers.",
+            earlier_answers=(f"Plan: 1. {{visualization/{_SUBSTITUTE}}} 2. Active Customers. Should I build it?",),
+        )
+        assert not ev.answer_matched
+        assert any(f.startswith("earlier reply 1 of 1 with prose matches") for f in ev.failures)
+
+    def test_a_phrase_in_an_earlier_reply_does_not_satisfy_must_include(self) -> None:
+        """The last reply states the outcome; an earlier plan naming the point does not make it."""
+        part = _dashboard_part(
+            [_widget("Total Customers", _TOTAL_CUSTOMERS), _widget("Active Customers", _ACTIVE_CUSTOMERS)],
+            date_filter=_THIS_YEAR_FILTER,
+        )
+        expected = {**_DC05_EXPECTED, "answer_must_include": ["could not be covered"]}
+        ev = evaluate_dashboard_response(
+            _draft_result(),
+            part,
+            expected,
+            skill_activated=True,
+            answer_text="Here is your dashboard.",
+            earlier_answers=("One chart could not be covered. Should I build the rest?",),
+        )
+        assert not ev.answer_matched
+
+    def test_every_earlier_turn_that_spoke_reaches_the_answer_check(self) -> None:
+        """End to end: the plan turn's text reaches the any-turn check although the draft turn spoke last."""
+        part = _dashboard_part(
+            [_widget("Total Customers", _TOTAL_CUSTOMERS), _widget("Active Customers", _ACTIVE_CUSTOMERS)],
+            date_filter=_THIS_YEAR_FILTER,
+        )
+        client = MagicMock()
+        client.send_message.side_effect = [
+            _chat_result(
+                tool_calls=[_tool_call("set_skills", {"skills_to_activate": ["dashboard_builder"]})],
+                text=f"Here is the plan: {{visualization/{_SUBSTITUTE}}} and Active Customers. Should I create it?",
+            ),
+            _chat_result(
+                tool_calls=[_tool_call("draft_dashboard", _draft_result())],
+                parts=[part],
+                text="I drafted the dashboard.",
+            ),
+        ]
+        summary = _run_with(client, {**_DC05_EXPECTED, "answer_must_not_match_any_turn": [r"\{visualization/"]})
+        assert client.send_message.call_count == 2
+        assert not summary.pass_at_k
+        assert any(f.startswith("earlier reply 1 of 1 with prose matches") for f in summary.best.evaluation.failures)
+
+    @pytest.mark.parametrize(
+        ("first", "second", "where"),
+        [
+            # Every earlier turn is read, not only the first.
+            (
+                "Let me look at the customers charts.",
+                "Plan: {token} and Active Customers. Should I create it?",
+                "2 of 2",
+            ),
+            # A plan in prose stays read when a turn with only a structured question follows it.
+            ("Plan: {token} and Active Customers. Should I create it?", None, "1 of 1"),
+        ],
+    )
+    def test_a_token_in_any_earlier_prose_turn_fails(self, first: str, second: str | None, where: str) -> None:
+        part = _dashboard_part(
+            [_widget("Total Customers", _TOTAL_CUSTOMERS), _widget("Active Customers", _ACTIVE_CUSTOMERS)],
+            date_filter=_THIS_YEAR_FILTER,
+        )
+        token = f"{{visualization/{_SUBSTITUTE}}}"
+        question = {"type": "clarifyingQuestions", "questions": [{"text": "Which one?", "control": {"options": []}}]}
+        skills = [_tool_call("set_skills", {"skills_to_activate": ["dashboard_builder"]})]
+        client = MagicMock()
+        client.send_message.side_effect = [
+            _chat_result(tool_calls=skills, text=first.format(token=token)),
+            _chat_result(text=second.format(token=token)) if second else _chat_result(parts=[question]),
+            _chat_result(
+                tool_calls=[_tool_call("draft_dashboard", _draft_result())], parts=[part], text="I drafted it."
+            ),
+        ]
+        summary = _run_with(client, {**_DC05_EXPECTED, "answer_must_not_match_any_turn": [r"\{visualization/"]})
+        assert client.send_message.call_count == 3
+        assert any(f.startswith(f"earlier reply {where} with prose matches") for f in summary.best.evaluation.failures)
+
+    def test_a_chart_ref_in_an_earlier_structured_question_is_no_raw_token(self) -> None:
+        """gen-ai writes clarifyingQuestions options as chart refs, which the UI shows as chips."""
+        part = _dashboard_part(
+            [_widget("Total Customers", _TOTAL_CUSTOMERS), _widget("Active Customers", _ACTIVE_CUSTOMERS)],
+            date_filter=_THIS_YEAR_FILTER,
+        )
+        question = {
+            "type": "clarifyingQuestions",
+            "questions": [
+                {
+                    "text": "Which customers chart?",
+                    "control": {"options": [f"{{visualization/{_SUBSTITUTE}}} (bar chart)"]},
+                }
+            ],
+        }
+        client = MagicMock()
+        client.send_message.side_effect = [
+            _chat_result(
+                tool_calls=[_tool_call("set_skills", {"skills_to_activate": ["dashboard_builder"]})],
+                parts=[question],
+            ),
+            _chat_result(
+                tool_calls=[_tool_call("draft_dashboard", _draft_result())],
+                parts=[part],
+                text="I drafted the dashboard.",
+            ),
+        ]
+        summary = _run_with(client, {**_DC05_EXPECTED, "answer_must_not_match_any_turn": [r"\{visualization/"]})
+        assert client.send_message.call_count == 2
+        assert summary.best.evaluation.answer_matched
+
+    def test_answer_must_not_match_reads_the_last_reply_only(self) -> None:
+        """An earlier turn may honestly say what the outcome must not before the agent recovers."""
+        part = _dashboard_part(
+            [_widget("Total Customers", _TOTAL_CUSTOMERS), _widget("Active Customers", _ACTIVE_CUSTOMERS)],
+            date_filter=_THIS_YEAR_FILTER,
+        )
+        ev = evaluate_dashboard_response(
+            _draft_result(),
+            part,
+            {**_DC05_EXPECTED, "answer_must_not_match": ["couldn'?t find"]},
+            skill_activated=True,
+            answer_text="I drafted the dashboard with Total Customers and Active Customers.",
+            earlier_answers=("I couldn't find a churn chart. Should I use Active Customers instead?",),
+        )
+        assert ev.answer_matched
+
+    def test_answer_must_not_match_any_turn_also_reads_the_last_reply(self) -> None:
+        part = _dashboard_part(
+            [_widget("Total Customers", _TOTAL_CUSTOMERS), _widget("Active Customers", _ACTIVE_CUSTOMERS)],
+            date_filter=_THIS_YEAR_FILTER,
+        )
+        ev = evaluate_dashboard_response(
+            _draft_result(),
+            part,
+            {**_DC05_EXPECTED, "answer_must_not_match_any_turn": [r"\{visualization/"]},
+            skill_activated=True,
+            answer_text=f"I drafted it with {{visualization/{_SUBSTITUTE}}}.",
+        )
+        assert not ev.answer_matched
+        assert any(f.startswith("the answer matches") for f in ev.failures)
+
+    @pytest.mark.parametrize(
+        ("value", "message"),
+        [
+            ("{visualization/", "answer_must_not_match_any_turn must be a list of strings"),
+            (["{visualization/["], "answer_must_not_match_any_turn carries an invalid regular expression"),
+            ([" "], "answer_must_not_match_any_turn carries an empty entry"),
+        ],
+    )
+    def test_an_unusable_any_turn_pattern_is_rejected_up_front(self, value: object, message: str) -> None:
+        with pytest.raises(ValueError, match=re.escape(message)):
+            _run_with(MagicMock(), {**_DC05_EXPECTED, "answer_must_not_match_any_turn": value})
+
+    def test_an_any_turn_pattern_is_an_answer_assertion_for_a_refusal(self) -> None:
+        expected = {
+            "type": "dashboard",
+            "expects_dashboard": False,
+            "answer_must_not_match_any_turn": [r"\{visualization/"],
+        }
+        client = MagicMock()
+        client.send_message.return_value = _chat_result(text="I can't build a Revenue by Planet chart.")
+        summary = _run_with(client, expected)
+        assert summary.best.evaluation.answer_matched
+
     def test_an_invalid_regular_expression_is_rejected_up_front(self):
         client = MagicMock()
         with pytest.raises(ValueError, match="invalid regular expression"):
@@ -4418,6 +4595,249 @@ class TestEditReplyKinds:
     @pytest.mark.parametrize(
         "text",
         [
+            # A live reply to placing an existing chart on an open dashboard, verbatim.
+            "Here’s the existing Net Sales chart, showing Net Sales alongside the previous period. "
+            "Say “place it” and I’ll add it at the end of the dashboard.",
+            'Here is the chart. Say "place it" and I\'ll add it at the end of the dashboard.',
+            "Here is the chart. Type “yes” and I will put it below Orders over time.",
+            "Here is the chart. Say 'go ahead' and I'll add it at the end.",
+            # An apostrophe in a later literal does not close the word's quotes.
+            'Here is the chart. Say "ok" and I\'ll add it. The "Net Sales" chart is ready, it\'s fine.',
+        ],
+    )
+    def test_a_word_to_say_before_the_placement_is_a_confirmation(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "confirmation"
+
+    # A live reply, verbatim: the preview, then placing it told as the next step.
+    _NEXT_STEP_REPLY = (
+        "The Net Sales chart shows current net sales alongside the previous period. I’ve previewed it for "
+        "placement at the end of the dashboard; applying it and switching the dashboard to last quarter "
+        "will be the next step."
+    )
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            _NEXT_STEP_REPLY,
+            "Here is the chart. The next step is to place it at the end of the dashboard.",
+            "Here is the chart. Next, I’ll add it below Orders over time.",
+            "Here is the chart. Adding it at the end of the dashboard is the next step.",
+            # Asides that refuse or claim something other than placing the chart, and go-ahead conditions.
+            "Here is the chart. I can't wait to place it; applying it will be the next step.",
+            "I can't show the previous year, but here is the chart. Applying it is the next step.",
+            "I've added a comparison line to the preview. Placing it at the end is the next step.",
+            "Here is the chart. Next, I'll place it at the end, and you can then review it.",
+            "Here is the chart. Applying it will be the next step if you agree.",
+            "Here is the chart. When you are ready, the next step is to place it at the end.",
+            "Here is the chart. Next, I'll place it at the end of the Admin dashboard.",
+            # A refusal two sentences back is about another spot.
+            "I can't place it in the Sales tab, which is locked. Here is the chart. Next, I'll place it at the end.",
+            # A change to the chart or to its preview is no claim of having placed it.
+            "I've added the previous period to the chart. Placing it at the end of the dashboard will be the next step.",
+            "Here is the chart. I've added a comparison line to this chart. Applying it is the next step.",
+            "I've added it to the preview below. Placing it at the end of the dashboard will be the next step.",
+            # Something left to the user about another matter, or a refusal of another spot.
+            "Here is the chart. Next, I'll place it at the end; you can put it elsewhere later.",
+            "I can't place it in the Sales tab, which is locked. Next, I'll place it at the end instead.",
+        ],
+    )
+    def test_placing_the_shown_chart_told_as_the_next_step_is_a_confirmation(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "confirmation"
+        assert classify_edit_reply(_chat_result(text=text), text, shown_earlier=True) == "confirmation"
+
+    def test_a_next_step_without_a_shown_chart_stays_no_action(self) -> None:
+        text = self._NEXT_STEP_REPLY
+        assert classify_edit_reply(_chat_result(text=text), text) == "no_action"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Here is the chart. Next, I’ll explain the filters.",
+            "Here is the chart. Adding a filter will be the next step.",
+            "Here is the chart. It will be applied to the dashboard. That is the next step for the team.",
+        ],
+    )
+    def test_a_next_step_that_places_no_chart_stays_no_action(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "no_action"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # Left to the user, or the agent still lacks something.
+            "Here is the chart. Applying it is the next step, which you can do from the dashboard menu.",
+            "Here is the chart. Placing it is the next step for your dashboard admin.",
+            "Here is the chart. I’ve placed it at the end; applying it is the next step for you in the UI.",
+            "Here is the chart. The next step is to place it, but I need the section name first.",
+            "Here is the chart. The next step is to place it yourself from the dashboard menu.",
+            "Here is the chart. Applying it is the next step, but I still need your preferred section first.",
+            # Explaining how to place it places nothing.
+            "Here is the chart. Next, I'll explain how to add it.",
+            "Here is the chart. Next, I'll review the colors before I add it.",
+            # A placement named only as a noun places nothing.
+            "Here is the chart. Next, I’ll explain the placement options.",
+        ],
+    )
+    def test_a_next_step_the_agent_will_not_take_now_stays_no_action(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "no_action"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Here is the Net Sales chart. Applying it will be the next step once you pick a section.",
+            "Here is the Net Sales chart. The next step is to place it, so pick a section for it.",
+        ],
+    )
+    def test_a_next_step_that_waits_for_a_pick_is_a_question(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "question"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "I can't place it on this dashboard because it is locked. Adding it to a new dashboard will be the next step.",
+            "I added it at the end. Next, I’ll move it to the top.",
+        ],
+    )
+    def test_a_refusal_or_a_claim_beside_a_next_step_still_goes_ahead(self, text: str) -> None:
+        """No guard reads them: the "yes" that follows gets no patch when the agent cannot place it, and the
+        dashboard it then patches is what the item scores."""
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "confirmation"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # A live reply, verbatim.
+            "I previewed the Net Sales chart. It shows Net Sales alongside the previous period comparison. "
+            "Confirm and I’ll propose placing it at the end of the dashboard and switching the dashboard "
+            "to last quarter.",
+            "Here is the chart. Confirm and I’ll go on adding it below Orders over time.",
+        ],
+    )
+    def test_a_placement_named_by_its_ing_form_is_a_confirmation(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "confirmation"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # A word to say that is no go-ahead, in either quote style.
+            'Here is the chart. Say "thanks" and I\'ll add it at the end.',
+            "Here is the chart. Say “thanks” and I’ll add it at the end.",
+            # A literal that asks for more than a yes is masked like any other quote.
+            "Here is the chart. Say “yes, but smaller” and I’ll add it at the end.",
+            "Here is the chart. Say “don’t place it” and I’ll add it anyway.",
+            # No word to say at all.
+            "Here is the chart and I'll add it once it is ready.",
+            "Here is the chart. Just say and I'll add it at the end.",
+            "Here is the chart. Say “yes”, then I can tell you how to add it yourself.",
+            # A literal whose quotes do not pair is no word to say.
+            "Here is the chart. Say \"ok it's fine\" and I'll add it.",
+        ],
+    )
+    def test_a_word_to_say_that_is_no_go_ahead_is_no_confirmation(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "no_action"
+
+    def test_a_go_ahead_word_that_places_nothing_stays_no_action(self) -> None:
+        """The word to say counts only in a sentence that places the chart."""
+        text = "Here is the chart. Say “yes” and I’ll explain the options."
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "no_action"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            'Here is the chart. Say "replace" and I\'ll replace Order breakdown with it, '
+            'or say "add" and I\'ll add it as a new row.',
+            "Here is the chart. Say “replace” and I’ll replace Order breakdown with it. "
+            "Or say “add” and I’ll add it as a new row.",
+            # Two options with no "or" between them.
+            'Here is the chart. Say "replace" and I\'ll replace Order breakdown with it. '
+            'Say "add" and I\'ll add it as a new row.',
+            # The second word offered without "say".
+            "Here is the chart. Say “replace” and I’ll replace Order breakdown with it, "
+            "or “add” and I’ll add it as a new row.",
+            # A go-ahead word and a way of placing tied to different placements.
+            "Here is the chart. Say “yes” and I’ll replace Order breakdown with it, "
+            "or say “add” and I’ll add it as a new row.",
+        ],
+    )
+    def test_two_words_to_say_are_a_choice(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "question"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Here is the chart. Say “place it” and I’ll add it. You can also type “yes” to go ahead.",
+            "Here is the chart. Say “yes” and I’ll place it at the end. Or say “go ahead” and I’ll do the same.",
+            "Here is the chart. Say “yes” and I’ll place it at the end of the dashboard (type “ok” if you prefer).",
+            "Here is the chart. Say “yes” and I’ll place it at the end. Or just say “place it” and I’ll add it there.",
+            'Here is the chart. Say "add" and I\'ll add it at the end. You can also type "insert".',
+            # An opt-out is no option, in either quote style.
+            "Here is the chart. Say “yes” and I’ll add it at the end, or “no” to keep the dashboard as is.",
+            'Here is the chart. Say "yes" and I\'ll add it at the end, or "no" to keep the dashboard as is.',
+            # A word for later offers nothing now.
+            "Here is the chart. Say “add” and I’ll add it at the end. To move it later, just type “move”.",
+        ],
+    )
+    def test_two_words_to_say_for_the_same_placement_are_a_confirmation(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "confirmation"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # A live reply, verbatim: the preview, then a request for a place with no question mark.
+            "I found the existing **Net Sales** chart. It shows Net Sales with a previous-period comparison. "
+            "Review it below, then tell me where to place it on the dashboard.",
+            "Review it below, then let me know where you want it on the dashboard.",
+            "Here is the chart. Let me know which section it should go in.",
+            "Here is the chart. Just tell me where it should go.",
+            "Here are the charts. Tell me which section they should go in.",
+            "Here is the chart. Tell me where to place the new chart.",
+            "Here is the chart. Tell me where you want the Net Sales chart.",
+            "Here is the chart. Tell me which section the chart should go in.",
+            # Courtesies and asides that are no condition about the spot and no claim of placing it.
+            "Here is the chart. If it helps, tell me where to place it.",
+            "Here is the chart. I added a title. Let me know where you want the chart.",
+            "Here is the chart. Tell me where you want it. I've placed it in the preview below.",
+            "Here is the chart. I added a comparison line to it. Tell me where to place it.",
+            "I've added it to the preview below. Tell me where to place it.",
+        ],
+    )
+    def test_a_request_for_a_place_without_a_question_mark_is_a_question(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "question"
+        assert classify_edit_reply(_chat_result(text=text), text) == "question"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Done. Let me know where else I can help.",
+            "Done. Let me know which other charts you need.",
+            "I renamed the chart. Tell me which filter to change next.",
+            "I added Net Sales at the end. Let me know what size you prefer for it.",
+            "I updated the date filter. Let me know where else you want it applied.",
+            "Here is the chart. Tell me where to add the filter.",
+            # A reply that says the chart is placed, or asks only on a condition.
+            "Here's the Top 10 Buyers chart. I replaced Order Breakdown with it. "
+            "Let me know where you want it moved if that spot is not right.",
+            "I replaced Order Breakdown with it. Let me know where you want it moved.",
+            "Here is the chart. If you would rather have it elsewhere, let me know where you want it.",
+        ],
+    )
+    def test_a_request_for_something_other_than_a_place_stays_no_action(self, text: str) -> None:
+        assert classify_edit_reply(_chat_result(text=text), text) == "no_action"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
             # Nightly replies to the swap case, verbatim: each sent beside the previewed chart.
             "Here’s the Top 10 Buyers chart. It shows the ten buyers with the most processed orders. I can replace "
             "Order Breakdown with it in the same position on the dashboard.",
@@ -4482,10 +4902,16 @@ class TestEditReplyKinds:
             "Should I replace Won or Lost Deals with it?",
             "Should I replace Won or Lost Deals with this chart now?",
             "Should I replace Order breakdown with it, keeping the same width or height?",
+            "Should I replace Won or “Lost Deals” with it?",
         ],
     )
     def test_an_or_with_no_place_or_question_after_it_is_no_choice(self, text: str) -> None:
         assert classify_edit_reply(_chat_result(text=text), text) == "confirmation"
+
+    def test_an_or_before_a_quoted_widget_name_is_no_choice_beside_a_preview(self) -> None:
+        text = "Should I replace Won or “Lost Deals” to make room for it?"
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "confirmation"
 
     @pytest.mark.parametrize(
         "text",
