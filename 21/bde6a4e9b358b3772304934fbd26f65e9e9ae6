@@ -1,13 +1,11 @@
-packages/gooddata-eval/tests/test_agentic_document_skill.py
-  s_2634b9e7c292fd::t_12d9ea308e6e04 2146-2159
 packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
-  s_2634b9e7c292fd::t_19ec8b11644096 119,225,229-230
   s_ba26c1bd500bfe::t_2c100c2233bcd1 185-187,189
+  s_2634b9e7c292fd::t_19ec8b11644096 119
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.7",
-  "base_commit_sha": "06e84a16df12c0a0a53263bb32b6dfb30189d15b",
+  "base_commit_sha": "21bde6a4e9b358b3772304934fbd26f65e9e9ae6",
   "prompts": {},
   "sessions": {
     "s_2634b9e7c292fd": {
