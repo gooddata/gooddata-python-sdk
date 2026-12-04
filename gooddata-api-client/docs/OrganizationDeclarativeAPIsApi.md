@@ -1311,6 +1311,23 @@ with gooddata_api_client.ApiClient() as api_client:
                                 title="Count of goods",
                             ),
                         ],
+                        catalog_collections=[
+                            DeclarativeCatalogCollection(
+                                catch_all=True,
+                                description="description_example",
+                                id="sales",
+                                object_types=[
+                                    "attribute",
+                                ],
+                                order_mode="ASCENDING",
+                                root=DeclarativeCatalogCollectionIdentifier(
+                                    id="sales",
+                                    type="catalogCollection",
+                                ),
+                                tags=["Sales"],
+                                title="Sales",
+                            ),
+                        ],
                         computed_attributes=[
                             DeclarativeComputedAttribute(
                                 certification="CERTIFIED",
@@ -1387,7 +1404,7 @@ with gooddata_api_client.ApiClient() as api_client:
                                     "["brand"]",
                                 ],
                                 title="title_example",
-                                version="2",
+                                version="3",
                             ),
                         ],
                         documents=[
@@ -1412,7 +1429,7 @@ with gooddata_api_client.ApiClient() as api_client:
                                     "["brand"]",
                                 ],
                                 title="title_example",
-                                version="2",
+                                version="3",
                             ),
                         ],
                         export_definitions=[
@@ -1542,7 +1559,7 @@ with gooddata_api_client.ApiClient() as api_client:
                                     "["brand"]",
                                 ],
                                 title="title_example",
-                                version="2",
+                                version="3",
                             ),
                         ],
                         parameters=[

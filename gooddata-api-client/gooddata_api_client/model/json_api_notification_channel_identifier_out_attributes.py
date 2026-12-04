@@ -66,6 +66,7 @@ class JsonApiNotificationChannelIdentifierOutAttributes(ModelNormal):
             'SMTP': "SMTP",
             'DEFAULT_SMTP': "DEFAULT_SMTP",
             'IN_PLATFORM': "IN_PLATFORM",
+            'S3': "S3",
         },
     }
 

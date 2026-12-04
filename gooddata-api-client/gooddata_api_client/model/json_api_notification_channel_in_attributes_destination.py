@@ -33,10 +33,14 @@ from gooddata_api_client.exceptions import ApiAttributeError
 def lazy_import():
     from gooddata_api_client.model.default_smtp import DefaultSmtp
     from gooddata_api_client.model.in_platform import InPlatform
+    from gooddata_api_client.model.s3 import S3
+    from gooddata_api_client.model.s3_auth import S3Auth
     from gooddata_api_client.model.smtp import Smtp
     from gooddata_api_client.model.webhook import Webhook
     globals()['DefaultSmtp'] = DefaultSmtp
     globals()['InPlatform'] = InPlatform
+    globals()['S3'] = S3
+    globals()['S3Auth'] = S3Auth
     globals()['Smtp'] = Smtp
     globals()['Webhook'] = Webhook
 
@@ -78,6 +82,25 @@ class JsonApiNotificationChannelInAttributesDestination(ModelComposed):
     }
 
     validations = {
+        ('bucket',): {
+            'max_length': 63,
+            'min_length': 3,
+        },
+        ('endpoint',): {
+            'max_length': 2048,
+            'regex': {
+                'pattern': r'^$|^https\:\/\/.*',  # noqa: E501
+            },
+        },
+        ('prefix',): {
+            'max_length': 255,
+        },
+        ('region',): {
+            'max_length': 32,
+            'regex': {
+                'pattern': r'[a-z0-9]+(-[a-z0-9]+)*',  # noqa: E501
+            },
+        },
         ('has_secret_key',): {
         },
         ('has_token',): {
@@ -121,6 +144,11 @@ class JsonApiNotificationChannelInAttributesDestination(ModelComposed):
         return {
             'from_email': (str,),  # noqa: E501
             'from_email_name': (str,),  # noqa: E501
+            'auth': (S3Auth,),  # noqa: E501
+            'bucket': (str,),  # noqa: E501
+            'endpoint': (str, none_type,),  # noqa: E501
+            'prefix': (str, none_type,),  # noqa: E501
+            'region': (str,),  # noqa: E501
             'host': (str,),  # noqa: E501
             'password': (str,),  # noqa: E501
             'port': (int,),  # noqa: E501
@@ -141,6 +169,11 @@ class JsonApiNotificationChannelInAttributesDestination(ModelComposed):
     attribute_map = {
         'from_email': 'fromEmail',  # noqa: E501
         'from_email_name': 'fromEmailName',  # noqa: E501
+        'auth': 'auth',  # noqa: E501
+        'bucket': 'bucket',  # noqa: E501
+        'endpoint': 'endpoint',  # noqa: E501
+        'prefix': 'prefix',  # noqa: E501
+        'region': 'region',  # noqa: E501
         'host': 'host',  # noqa: E501
         'password': 'password',  # noqa: E501
         'port': 'port',  # noqa: E501
@@ -196,6 +229,11 @@ class JsonApiNotificationChannelInAttributesDestination(ModelComposed):
                                 _visited_composed_classes = (Animal,)
             from_email (str): E-mail address to send notifications from.. [optional] if omitted the server will use the default value of no-reply@gooddata.com  # noqa: E501
             from_email_name (str): An optional e-mail name to send notifications from.. [optional] if omitted the server will use the default value of "GoodData"  # noqa: E501
+            auth (S3Auth): [optional]  # noqa: E501
+            bucket (str): Name of the bucket.. [optional]  # noqa: E501
+            endpoint (str, none_type): Endpoint of an S3-compatible store. Leave empty for AWS. An empty string in a PATCH removes the stored endpoint.. [optional]  # noqa: E501
+            prefix (str, none_type): Key prefix under which all files are written. No leading or trailing slash. An empty string in a PATCH removes the stored prefix.. [optional]  # noqa: E501
+            region (str): Region of the bucket.. [optional]  # noqa: E501
             host (str): The SMTP server address.. [optional]  # noqa: E501
             password (str): The SMTP server password.. [optional]  # noqa: E501
             port (int): The SMTP server port.. [optional]  # noqa: E501
@@ -311,6 +349,11 @@ class JsonApiNotificationChannelInAttributesDestination(ModelComposed):
                                 _visited_composed_classes = (Animal,)
             from_email (str): E-mail address to send notifications from.. [optional] if omitted the server will use the default value of no-reply@gooddata.com  # noqa: E501
             from_email_name (str): An optional e-mail name to send notifications from.. [optional] if omitted the server will use the default value of "GoodData"  # noqa: E501
+            auth (S3Auth): [optional]  # noqa: E501
+            bucket (str): Name of the bucket.. [optional]  # noqa: E501
+            endpoint (str, none_type): Endpoint of an S3-compatible store. Leave empty for AWS. An empty string in a PATCH removes the stored endpoint.. [optional]  # noqa: E501
+            prefix (str, none_type): Key prefix under which all files are written. No leading or trailing slash. An empty string in a PATCH removes the stored prefix.. [optional]  # noqa: E501
+            region (str): Region of the bucket.. [optional]  # noqa: E501
             host (str): The SMTP server address.. [optional]  # noqa: E501
             password (str): The SMTP server password.. [optional]  # noqa: E501
             port (int): The SMTP server port.. [optional]  # noqa: E501
@@ -394,6 +437,7 @@ class JsonApiNotificationChannelInAttributesDestination(ModelComposed):
           'oneOf': [
               DefaultSmtp,
               InPlatform,
+              S3,
               Smtp,
               Webhook,
           ],

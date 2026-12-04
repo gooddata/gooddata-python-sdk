@@ -149,7 +149,7 @@ Method | HTTP request | Description
 [**test_llm_provider**](ActionsApi.md#test_llm_provider) | **POST** /api/v1/actions/ai/llmProvider/test | Test LLM Provider
 [**test_llm_provider_by_id**](ActionsApi.md#test_llm_provider_by_id) | **POST** /api/v1/actions/ai/llmProvider/{llmProviderId}/test | Test LLM Provider By Id
 [**test_notification_channel**](ActionsApi.md#test_notification_channel) | **POST** /api/v1/actions/notificationChannels/test | Test notification channel.
-[**trending_objects**](ActionsApi.md#trending_objects) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/trendingObjects | Get Trending Analytics Catalog Objects
+[**trending_objects**](ActionsApi.md#trending_objects) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/trendingObjects | Get Trending Analytics Catalog Objects (Removed)
 [**trigger_automation**](ActionsApi.md#trigger_automation) | **POST** /api/v1/actions/workspaces/{workspaceId}/automations/trigger | Trigger automation.
 [**trigger_existing_automation**](ActionsApi.md#trigger_existing_automation) | **POST** /api/v1/actions/workspaces/{workspaceId}/automations/{automationId}/trigger | Trigger existing automation.
 [**trigger_quality_issues_calculation**](ActionsApi.md#trigger_quality_issues_calculation) | **POST** /api/v1/actions/workspaces/{workspaceId}/ai/issues/triggerCheck | Trigger Quality Issues Calculation
@@ -11495,11 +11495,11 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **trending_objects**
-> TrendingObjectsResult trending_objects(workspace_id)
+> trending_objects(workspace_id)
 
-Get Trending Analytics Catalog Objects
+Get Trending Analytics Catalog Objects (Removed)
 
-Returns a list of trending objects for this workspace
+Permanently removed. Always returns 410 Gone.
 
 ### Example
 
@@ -11508,7 +11508,6 @@ Returns a list of trending objects for this workspace
 import time
 import gooddata_api_client
 from gooddata_api_client.api import actions_api
-from gooddata_api_client.model.trending_objects_result import TrendingObjectsResult
 from pprint import pprint
 # Defining the host is optional and defaults to http://localhost
 # See configuration.py for a list of all supported configuration parameters.
@@ -11525,9 +11524,8 @@ with gooddata_api_client.ApiClient() as api_client:
 
     # example passing only required values which don't have defaults set
     try:
-        # Get Trending Analytics Catalog Objects
-        api_response = api_instance.trending_objects(workspace_id)
-        pprint(api_response)
+        # Get Trending Analytics Catalog Objects (Removed)
+        api_instance.trending_objects(workspace_id)
     except gooddata_api_client.ApiException as e:
         print("Exception when calling ActionsApi->trending_objects: %s\n" % e)
 ```
@@ -11541,7 +11539,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-[**TrendingObjectsResult**](TrendingObjectsResult.md)
+void (empty response body)
 
 ### Authorization
 
@@ -11550,14 +11548,14 @@ No authorization required
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: Not defined
 
 
 ### HTTP response details
 
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-**200** | OK |  -  |
+**410** | Gone |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

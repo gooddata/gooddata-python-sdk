@@ -93,6 +93,7 @@ class IdentifierRefIdentifier(ModelNormal):
             'WORKSPACECOLORPALETTE': "workspaceColorPalette",
             'FISCALCALENDAR': "fiscalCalendar",
             'FISCALCALENDARGRANULARITY': "fiscalCalendarGranularity",
+            'CATALOGCOLLECTION': "catalogCollection",
         },
     }
 
