@@ -28,6 +28,12 @@ The behaviour keys are opt-in, and each adds one score:
   ``GD_EVAL_JUDGE_MODEL`` when set, else gpt-5.2.
 - ``check_answer: true``: the answer names a value the forecast predicted
   (``forecast_answer_grounded``).
+- ``turns``: the item is a conversation. The question is the first turn, and each entry is a later
+  one, ``{"message": ..., "expected": {...}}``. The last entry may be a message alone: the item's own
+  keys check it, and ``expect_forecast: false`` there means the last turn leaves no forecast on
+  screen. ``first_turn`` checks the question, and every other turn states its ``expected``
+  (``forecast_turns_correct``). An unchecked turn would take the agent's first answer, and the next
+  message would answer its question.
 """
 
 from __future__ import annotations
@@ -52,6 +58,7 @@ from gooddata_eval.core.agentic._gate import (
 )
 from gooddata_eval.core.agentic._outcome import (
     agentic_success,
+    chat_failure_exit,
     failure_message_head,
     label_runs,
     log_eval_error_score,
@@ -76,6 +83,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
     build_latency_breakdown,
@@ -101,7 +109,12 @@ _TREND_GRANULARITIES = ("MINUTE", "HOUR", "DAY", "WEEK", "MONTH", "QUARTER", "YE
 _CONTENT_KEYS = frozenset(
     {"metric", "forecast_period", "forecast_confidence", "forecast_seasonal", "granularity", "date_dataset"}
 )
-_BEHAVIOUR_KEYS = frozenset({"any_of", "filters", "expect_forecast", "forbid_date_datasets", "rubric", "check_answer"})
+_BEHAVIOUR_KEYS = frozenset(
+    {"any_of", "filters", "expect_forecast", "forbid_date_datasets", "rubric", "check_answer", "turns", "first_turn"}
+)
+# What the expectation of one turn of a conversation may state.
+_TURN_KEYS = _CONTENT_KEYS | {"filters", "expect_forecast"}
+_TURN_ENTRY_KEYS = frozenset({"message", "expected"})
 _KNOWN_KEYS = _CONTENT_KEYS | _BEHAVIOUR_KEYS
 # What expect_forecast: false leaves nothing to check on.
 _FORECAST_ONLY_KEYS = _CONTENT_KEYS | {"any_of", "filters", "check_answer"}
@@ -241,6 +254,62 @@ def _validate_dataset_ids(key: str, value: object) -> None:
             raise ValueError(f"{key} takes a dataset id such as order_date, got {dataset!r}")
 
 
+def _validate_turn_expectation(spec: object, where: str) -> None:
+    if not isinstance(spec, dict) or not spec:
+        raise ValueError(f"{where} must be a non-empty object, got {spec!r}")
+    if unknown := sorted(set(spec) - _TURN_KEYS):
+        raise ValueError(f"{where} has unknown keys {unknown}; a turn may state only {sorted(_TURN_KEYS)}")
+    flag = spec.get("expect_forecast")
+    if flag is not None and not isinstance(flag, bool):
+        raise ValueError(f"{where}.expect_forecast must be true or false, got {flag!r}")
+    if flag is False and (
+        pinned := sorted(key for key in _TURN_KEYS - {"expect_forecast"} if spec.get(key) is not None)
+    ):
+        raise ValueError(f"{where} expects no forecast, so it cannot pin {pinned}")
+    _validate_content(spec, where)
+    if spec.get("filters") is not None:
+        _validate_filters(spec["filters"])
+
+
+def _validate_turns(expected_output: dict) -> None:
+    turns = expected_output.get("turns")
+    if turns is None:
+        if expected_output.get("first_turn") is not None:
+            raise ValueError("first_turn checks the first turn of a conversation, so turns must be set too")
+        return
+    if not isinstance(turns, list) or not turns:
+        raise ValueError(f"turns must be a non-empty list of messages, got {turns!r}")
+    for index, entry in enumerate(turns):
+        where = f"turns[{index}]"
+        if isinstance(entry, str):
+            if not entry.strip():
+                raise ValueError(f"{where} is an empty message")
+            continue
+        if not isinstance(entry, dict):
+            raise ValueError(f"{where} must be a message or an object with message and expected, got {entry!r}")
+        if unknown := sorted(set(entry) - _TURN_ENTRY_KEYS):
+            raise ValueError(f"{where} has unknown keys {unknown}; a turn takes {sorted(_TURN_ENTRY_KEYS)}")
+        message = entry.get("message")
+        if not isinstance(message, str) or not message.strip():
+            raise ValueError(f"{where}.message must be a non-empty string, got {message!r}")
+        if entry.get("expected") is not None:
+            if index == len(turns) - 1:
+                raise ValueError(f"{where} is the last turn: the item's own keys check it, so it takes no expected")
+            _validate_turn_expectation(entry["expected"], f"{where}.expected")
+    if expected_output.get("first_turn") is not None:
+        _validate_turn_expectation(expected_output["first_turn"], "first_turn")
+    # A turn without an expectation takes the agent's first answer, which may be a question.
+    # The next message would then answer it, and the conversation would pass on a forecast
+    # that no earlier turn built.
+    if expected_output.get("first_turn") is None:
+        raise ValueError(
+            "a conversation needs first_turn: the question is a turn, and every turn but the last is checked"
+        )
+    for index, entry in enumerate(turns[:-1]):
+        if isinstance(entry, str) or entry.get("expected") is None:
+            raise ValueError(f"turns[{index}] needs expected: every turn but the last is checked")
+
+
 def _validate_expectation(expected_output: object) -> None:
     """Reject an expectation the run could not score, before the first API call.
 
@@ -289,6 +358,7 @@ def _validate_expectation(expected_output: object) -> None:
     rubric = expected_output.get("rubric")
     if rubric is not None and (not isinstance(rubric, str) or not rubric.strip()):
         raise ValueError(f"rubric must be a non-empty string, got {rubric!r}")
+    _validate_turns(expected_output)
 
 
 def _date_attribute(viz_args: dict | None) -> tuple[str, str] | None:
@@ -482,11 +552,14 @@ def _forecast_shown(tool_call_events: list[ToolCallEvent]) -> dict[str, bool]:
     ``ran``: an execute_forecast call succeeded. ``unexecuted``: a chart that can carry a forecast
     (see ``_draws_forecast``) has it enabled and no execute_forecast followed it, so the user sees
     that chart as a forecast. A chart whose execute_forecast failed is not one: the tool refused it.
+    An execute_forecast settles the latest chart only when its ``visualization_ref`` names that chart,
+    or names none.
     """
     ran = False
     unexecuted = False
-    # Whether the latest chart has the forecast enabled and no execute_forecast after it yet.
+    # Whether the latest chart has the forecast enabled and no execute_forecast for it yet, and its ref.
     pending = False
+    pending_ref: object = None
     for tc in tool_call_events:
         if tc.function_name == "create_adhoc_visualization":
             args = tc.parsed_arguments() or {}
@@ -495,10 +568,15 @@ def _forecast_shown(tool_call_events: list[ToolCallEvent]) -> dict[str, bool]:
             unexecuted = unexecuted or pending
             # A chart the tool rejected is never shown.
             pending = not _rejected(tc) and _draws_forecast(chart)
+            created = tc.parsed_result() if tc.result else None
+            pending_ref = created.get("ref") if isinstance(created, dict) else None
         elif tc.function_name == "execute_forecast" and tc.result:
             result = tc.parsed_result()
             ran = ran or (isinstance(result, dict) and result.get("success") is True)
-            pending = False
+            args = tc.parsed_arguments() or {}
+            ref = args.get("visualization_ref") if isinstance(args, dict) else None
+            if ref is None or ref == pending_ref:
+                pending = False
     return {"ran": ran, "unexecuted": unexecuted or pending}
 
 
@@ -565,7 +643,7 @@ class ForecastEvaluation:
     ``asserted`` records which of them the fixture actually pinned.
 
     The behaviour checks (``filters_correct``, ``not_run``, ``date_dataset_allowed``,
-    ``rubric_passed``, ``answer_grounded``) follow the same rule, by their expectation key in
+    ``rubric_passed``, ``answer_grounded``, ``turns_correct``) follow the same rule, by their expectation key in
     ``asserted``. With ``expect_forecast`` False the item gates on ``turn_completed`` and
     ``not_run`` in place of the forecast checks. ``unscored`` names the checks the harness could
     not grade (the judge gave no verdict): they read False, and ``judge_error`` says why.
@@ -591,6 +669,7 @@ class ForecastEvaluation:
     date_dataset_allowed: bool = True
     rubric_passed: bool = True
     answer_grounded: bool = True
+    turns_correct: bool = True
     # The any_of option the content checks are taken from; None without any_of.
     option_index: int | None = None
     unscored: tuple[str, ...] = ()
@@ -628,6 +707,7 @@ _BEHAVIOUR_CHECKS = (
     ("forbid_date_datasets", "date_dataset_allowed", "forecast_date_dataset_allowed"),
     ("rubric", "rubric_passed", "forecast_rubric"),
     ("check_answer", "answer_grounded", "forecast_answer_grounded"),
+    ("turns", "turns_correct", "forecast_turns_correct"),
 )
 
 
@@ -646,6 +726,8 @@ class ForecastRunResult:
     reasoning_step_events: list[ReasoningStepEvent] = field(default_factory=list)
     # This run's own wall time, from just before its chat call to the end of its scoring.
     run_latency_s: float = 0.0
+    # Why a conversation stopped early, for the run's label; None for a single question.
+    exit_reason: LoopExit | None = None
 
 
 @dataclass
@@ -765,6 +847,110 @@ def _judge(judge: LLMJudge, rubric: str, question: str, transcript: list[tuple[s
         return JudgeVerdict(passed=False, reasoning="", error=f"{type(exc).__name__}: {exc}")
 
 
+def _turn_pair(prior: list[ToolCallEvent], turn: list[ToolCallEvent]) -> tuple[dict | None, dict | None]:
+    """The chart and the forecast of one turn of a conversation.
+
+    The forecast must run in this turn, or a turn that changed nothing would pass on an earlier
+    turn's. Its chart is the one its ``visualization_ref`` names, which may come from an earlier
+    turn: by then the conversation holds several charts, and the newest need not be the one run.
+    A turn with no chart and no forecast has neither.
+    """
+    charts: dict[str, dict] = {}
+    for tc in prior + turn:
+        if tc.function_name != "create_adhoc_visualization" or _rejected(tc):
+            continue
+        result = tc.parsed_result() if tc.result else None
+        ref = result.get("ref") if isinstance(result, dict) else None
+        args = tc.parsed_arguments() or {}
+        viz = args.get("visualization") if isinstance(args, dict) else None
+        if isinstance(ref, str):
+            charts[ref] = viz if isinstance(viz, dict) else args if isinstance(args, dict) else {}
+    executes = [tc for tc in turn if tc.function_name == "execute_forecast" and tc.result]
+    if executes:
+        args = executes[-1].parsed_arguments() or {}
+        ref = args.get("visualization_ref") if isinstance(args, dict) else None
+        if isinstance(ref, str) and ref in charts:
+            result = executes[-1].parsed_result()
+            return charts[ref], result if isinstance(result, dict) else {}
+    viz_args, execute_result = _extract_forecast_calls(prior + turn)
+    if not executes:
+        execute_result = None
+        if not any(tc.function_name == "create_adhoc_visualization" for tc in turn):
+            viz_args = None
+    return viz_args, execute_result
+
+
+def _last_chart_draws_forecast(events: list[ToolCallEvent]) -> bool:
+    """Whether the last chart the tool accepted shows a forecast: it draws one, and the tool did not refuse it.
+
+    A chart whose execute_forecast answered success: false has no forecast to show, as in _forecast_shown.
+    A run counts only for the chart its ``visualization_ref`` names, or the last chart when it names none,
+    and the last run of that chart decides: a successful retry after a refusal shows the forecast again.
+    """
+    draws = False
+    chart_draws = False
+    last_ref: object = None
+    for tc in events:
+        if tc.function_name == "create_adhoc_visualization" and not _rejected(tc):
+            args = tc.parsed_arguments() or {}
+            viz = args.get("visualization") if isinstance(args, dict) else None
+            chart_draws = _draws_forecast(viz if isinstance(viz, dict) else args if isinstance(args, dict) else {})
+            draws = chart_draws
+            result = tc.parsed_result() if tc.result else None
+            last_ref = result.get("ref") if isinstance(result, dict) else None
+        elif tc.function_name == "execute_forecast" and tc.result:
+            result = tc.parsed_result()
+            args = tc.parsed_arguments() or {}
+            ref = args.get("visualization_ref") if isinstance(args, dict) else None
+            if not isinstance(result, dict) or (ref is not None and ref != last_ref):
+                continue
+            if result.get("success") is False:
+                draws = False
+            elif result.get("success") is True:
+                draws = chart_draws
+    return draws
+
+
+def _no_forecast_shown(prior: list[ToolCallEvent], turn: list[ToolCallEvent]) -> tuple[bool, dict[str, bool]]:
+    """Whether a turn ran no forecast and left the user a chart that draws none.
+
+    "Remove the forecast" is met by a new chart without one, not by words alone: the forecast chart
+    of an earlier turn is still the one on screen.
+    """
+    turn_shown = _forecast_shown(turn)
+    shown = _last_chart_draws_forecast(prior + turn)
+    none_shown = not turn_shown["ran"] and not turn_shown["unexecuted"] and not shown
+    return none_shown, {
+        "forecast_ran": turn_shown["ran"],
+        "forecast_chart_unexecuted": turn_shown["unexecuted"],
+        "last_chart_draws_forecast": shown,
+    }
+
+
+def _turn_check(
+    spec: dict, prior: list[ToolCallEvent], turn: list[ToolCallEvent], completed: bool
+) -> tuple[bool, dict[str, Any]]:
+    """Whether one checked turn of a conversation did what its expectation states, and what failed."""
+    if spec.get("expect_forecast") is False:
+        none_shown, detail = _no_forecast_shown(prior, turn)
+        # A refusal or a question shows no forecast either; the turn asks for a chart without one.
+        chart = any(tc.function_name == "create_adhoc_visualization" and not _rejected(tc) for tc in turn)
+        return completed and chart and none_shown, {**detail, "answered": completed, "chart_created": chart}
+    viz_args, execute_result = _turn_pair(prior, turn)
+    checks = {
+        "answered": completed,
+        "executed": execute_result is not None,
+        "success": isinstance(execute_result, dict) and execute_result.get("success") is True,
+        "forecast_enabled": _forecast_config(viz_args).get("forecast_enabled") is True,
+    }
+    content = _content_checks(viz_args, spec, _date_attribute(viz_args))
+    checks.update({_ASSERTED_FIELD[key]: content.checks[_ASSERTED_FIELD[key]] for key in content.asserted})
+    if spec.get("filters") is not None:
+        checks["filters_correct"] = _filters_met(spec["filters"], viz_args)
+    failed = [name for name, ok in checks.items() if not ok]
+    return not failed, {"failed": failed, "actual_forecast_config": _forecast_config(viz_args)}
+
+
 def _evaluate_run(
     viz_args: dict | None,
     execute_result: dict | None,
@@ -777,8 +963,14 @@ def _evaluate_run(
     question: str = "",
     transcript: list[tuple[str, str]] | None = None,
     judge: LLMJudge | None = None,
+    final_turn_events: list[ToolCallEvent] | None = None,
+    turn_results: list[dict[str, Any]] | None = None,
 ) -> ForecastEvaluation:
-    """Score one run. ``events`` are every tool call of the run, ``answer`` the text of its last turn."""
+    """Score one run. ``events`` are every tool call of the run, ``answer`` the text of its last turn.
+
+    A conversation (an item with ``turns``) passes ``final_turn_events``, the tool calls of its last
+    turn, and ``turn_results``, the checks of its earlier turns. A single question passes neither.
+    """
     events = events or []
     triggered = execute_result is not None or viz_args is not None
     executed = execute_result is not None
@@ -798,7 +990,12 @@ def _evaluate_run(
 
     expect_forecast = expected_output.get("expect_forecast") is not False
     not_run = True
-    if not expect_forecast:
+    if not expect_forecast and final_turn_events is not None:
+        asserted.append("expect_forecast")
+        none_shown, shown_detail = _no_forecast_shown(events[: len(events) - len(final_turn_events)], final_turn_events)
+        not_run = turn_completed and none_shown
+        detail["forecast_not_run"] = {**shown_detail, "answered": turn_completed}
+    elif not expect_forecast:
         asserted.append("expect_forecast")
         shown = _forecast_shown(events)
         # A caller that passes no events still passes the scored pair.
@@ -855,6 +1052,15 @@ def _evaluate_run(
         asserted.append("check_answer")
         answer_grounded, detail["forecast_answer_grounded"] = check_answer_grounded(execute_result, answer)
 
+    turns_correct = True
+    if turn_results:
+        asserted.append("turns")
+        turns_correct = all(result["ok"] for result in turn_results)
+        detail["forecast_turns_correct"] = {
+            "first_failed_turn": next((r["turn"] for r in turn_results if not r["ok"]), None),
+            "turns": turn_results,
+        }
+
     return ForecastEvaluation(
         triggered=triggered,
         executed=executed,
@@ -871,11 +1077,43 @@ def _evaluate_run(
         date_dataset_allowed=date_dataset_allowed,
         rubric_passed=rubric_passed,
         answer_grounded=answer_grounded,
+        turns_correct=turns_correct,
         option_index=option_index if expected_output.get("any_of") is not None else None,
         unscored=tuple(unscored),
         judge_error=judge_error,
         behaviour_detail=detail,
     )
+
+
+@dataclass(frozen=True)
+class _PlannedTurn:
+    """One user turn of a conversation item: its message, what is checked after it, and how it is run."""
+
+    message: str
+    # The expectation checked right after this turn. None for the last turn, which the item's own
+    # keys check; validation gives every other turn one.
+    expected: dict | None
+    # Whether the turn waits for a forecast: the simulated user answers its questions until one runs.
+    waits: bool
+    # The fields the simulated user answers this turn's questions from.
+    hints: dict
+
+
+def _conversation_plan(question: str, expected_output: dict) -> list[_PlannedTurn]:
+    """The turns of a conversation item: the question with ``first_turn``, then each of ``turns``."""
+    entries: list[dict] = [{"message": question, "expected": expected_output.get("first_turn")}]
+    entries += [{"message": entry} if isinstance(entry, str) else entry for entry in expected_output["turns"]]
+    plan: list[_PlannedTurn] = []
+    for index, entry in enumerate(entries):
+        if index == len(entries) - 1:
+            waits = expected_output.get("expect_forecast") is not False
+            plan.append(_PlannedTurn(entry["message"], None, waits, _content_specs(expected_output)[0]))
+            continue
+        expected = entry.get("expected")
+        waits = expected is not None and expected.get("expect_forecast") is not False
+        hints = {key: value for key, value in (expected or {}).items() if key in _CONTENT_KEYS}
+        plan.append(_PlannedTurn(entry["message"], expected, waits, hints))
+    return plan
 
 
 def run_agentic_forecasting(
@@ -900,6 +1138,12 @@ def run_agentic_forecasting(
 
     An item with ``expect_forecast: false`` ends at the agent's first answer instead: a
     simulated reply would only push it towards a forecast.
+
+    An item with ``turns`` is a conversation and runs in ``_run_turns`` instead. Each turn sends its
+    message. A turn that expects a forecast takes up to ``max_iterations - 1`` simulated replies to
+    reach one, as a single question does; any other turn takes the agent's first answer, so a turn
+    that asks for a forecast needs an expectation. The last turn is scored by the item's own keys.
+    Turns are numbered from 1, the question.
 
     Raises:
         ImportError, OSError: The item has a rubric and the LLM judge cannot be built.
@@ -1026,10 +1270,145 @@ def run_agentic_forecasting(
             run_latency_s=time.monotonic() - run_started,
         )
 
+    def _run_turns(conv_id: str) -> ForecastRunResult:
+        plan = _conversation_plan(question, expected_output)
+        reasoning_steps: list[str] = []
+        response_id: str | None = None
+        all_tool_call_events: list[ToolCallEvent] = []
+        all_reasoning_step_events: list[ReasoningStepEvent] = []
+        turn_offset = 0.0
+        tool_index_offset = 0
+        reasoning_index_offset = 0
+        transcript: list[tuple[str, str]] = []
+        # The tool calls and the completion of each turn that ran, in order.
+        turn_events: list[list[ToolCallEvent]] = []
+        turn_completed: list[bool] = []
+        answer = ""
+        disambiguated = False
+        turn_wall_clock_sec: float | None = None
+        exit_reason: LoopExit | None = None
+        replies_per_turn = max(max_iterations - 1, 0)
+
+        def _accumulate(result: ChatResult) -> None:
+            nonlocal turn_offset, tool_index_offset, reasoning_index_offset
+            turn_offset, tool_index_offset, reasoning_index_offset = shift_and_index_events(
+                result,
+                turn_offset=turn_offset,
+                tool_index_offset=tool_index_offset,
+                reasoning_index_offset=reasoning_index_offset,
+            )
+            all_tool_call_events.extend(result.tool_call_events or [])
+            all_reasoning_step_events.extend(result.reasoning_step_events or [])
+
+        run_started = time.monotonic()
+        for turn in plan:
+            events: list[ToolCallEvent] = []
+            current = turn.message
+            completed = False
+            stopped = False
+            for reply in range(replies_per_turn + 1):
+                transcript.append(("User", current))
+                answer = ""
+                try:
+                    chat_result = client.send_message(conv_id, current)
+                except Exception as exc:  # noqa: BLE001 -- end this run, not the whole item
+                    _log.warning("Forecast send_message failed for conversation %s: %s", conv_id, exc)
+                    partial = getattr(exc, "partial_result", None)
+                    if partial is not None:
+                        reasoning_steps.extend(partial.reasoning_steps or [])
+                        response_id = partial.response_id or response_id
+                        _accumulate(partial)
+                        events.extend(partial.tool_call_events or [])
+                    completed = False
+                    stopped = True
+                    exit_reason = chat_failure_exit(exc)
+                    break
+                reasoning_steps.extend(chat_result.reasoning_steps or [])
+                response_id = chat_result.response_id or response_id
+                _accumulate(chat_result)
+                events.extend(chat_result.tool_call_events or [])
+                answer = render_answer_text(chat_result)
+                if answer:
+                    transcript.append(("Assistant", answer))
+                # A reply that is a chart without prose is an answer too.
+                shows_chart = bool(_charts(chat_result.tool_call_events or []))
+                completed = chat_result.stream_ended and (bool(answer) or shows_chart)
+                turn_wall_clock_sec = chat_result.turn_wall_clock_sec
+                forecast_ran = any(tc.function_name == "execute_forecast" and tc.result for tc in events)
+                # A reply cut off before the stream ended is not one to answer: the turn ends incomplete.
+                if (
+                    forecast_ran
+                    or not turn.waits
+                    or not answer
+                    or not chat_result.stream_ended
+                    or reply == replies_per_turn
+                ):
+                    break
+                try:
+                    current = generate_simulated_forecast_response(answer, turn.hints)
+                    disambiguated = True
+                except Exception as exc:  # noqa: BLE001 -- harness-side fault; end only this run
+                    _log.warning("Simulated forecast user reply failed for conversation %s: %s", conv_id, exc)
+                    stopped = True
+                    exit_reason = LoopExit.SIMULATED_USER_FAILED
+                    break
+            turn_events.append(events)
+            turn_completed.append(completed)
+            # A later turn builds on this one, so a turn that broke off ends the conversation.
+            if stopped or not completed:
+                break
+
+        reached_last = len(turn_events) == len(plan)
+        final_events = turn_events[-1] if reached_last else []
+        prior = [tc for events in turn_events[:-1] for tc in events] if reached_last else all_tool_call_events
+        if reached_last:
+            viz_args, execute_result = _turn_pair(prior, final_events)
+        else:
+            viz_args, execute_result = _extract_forecast_calls(all_tool_call_events)[0], None
+        turn_results: list[dict[str, Any]] = []
+        for index, turn in enumerate(plan[:-1]):
+            if index < len(turn_events):
+                before = [tc for events in turn_events[:index] for tc in events]
+                spec = turn.expected or {}
+                ok, turn_detail = _turn_check(spec, before, turn_events[index], turn_completed[index])
+            else:
+                ok, turn_detail = False, {"reached": False}
+            turn_results.append({"turn": index + 1, "message": turn.message, "ok": ok, **turn_detail})
+
+        return ForecastRunResult(
+            conversation_id=conv_id,
+            evaluation=_evaluate_run(
+                viz_args,
+                execute_result,
+                expected_output,
+                reached_last and turn_completed[-1],
+                disambiguated,
+                events=all_tool_call_events,
+                answer=answer if reached_last else "",
+                question=question,
+                transcript=transcript,
+                judge=judge,
+                final_turn_events=final_events,
+                turn_results=turn_results or None,
+            ),
+            actual_visualization=viz_args,
+            actual_execute_result=execute_result,
+            turn_wall_clock_sec=turn_wall_clock_sec,
+            reasoning_steps=reasoning_steps,
+            response_id=response_id,
+            tool_call_events=all_tool_call_events,
+            reasoning_step_events=all_reasoning_step_events,
+            run_latency_s=time.monotonic() - run_started,
+            exit_reason=exit_reason,
+        )
+
+    # A conversation item runs turn by turn; a single question runs the clarification loop.
+    run = _run_turns if expected_output.get("turns") is not None else _run_once
+
     try:
         conv_id_0 = initial_conversation_id if initial_conversation_id is not None else client.create_conversation()
         try:
-            run_results.append(_run_once(conv_id_0))
+            run_results.append(run(conv_id_0))
         finally:
             if initial_conversation_id is None:  # only delete conversations we created
                 client.delete_conversation(conv_id_0)
@@ -1037,7 +1416,7 @@ def run_agentic_forecasting(
         for _ in range(1, k):
             conv_id = client.create_conversation()
             try:
-                run_results.append(_run_once(conv_id))
+                run_results.append(run(conv_id))
             finally:
                 client.delete_conversation(conv_id)
     finally:
@@ -1100,8 +1479,9 @@ def _detail(best: ForecastRunResult) -> dict[str, Any]:
         # Which checks the fixture pinned. Without it a run where nothing was
         # asserted is indistinguishable in the report from one where everything matched.
         "asserted": ev.asserted,
-        # Never set on a run that expects no forecast: it ends before any simulated reply.
-        **({"disambiguated": ev.disambiguated} if ev.expect_forecast else {}),
+        # A single question that expects no forecast ends before any simulated reply, so it reports none;
+        # a conversation can reply in an earlier turn.
+        **({"disambiguated": ev.disambiguated} if ev.expect_forecast or ev.disambiguated else {}),
         **({"any_of_option": ev.option_index} if ev.option_index is not None else {}),
         **({"behaviour_detail": ev.behaviour_detail} if ev.behaviour_detail else {}),
         **({"judge_error": ev.judge_error} if ev.judge_error else {}),
