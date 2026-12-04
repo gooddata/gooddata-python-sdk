@@ -7,8 +7,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 from gooddata_eval.core.agentic._kda_answer import (
     check_answer_grounded,
-    check_suggestions_name_driver,
     driver_values,
+    render_actions,
+    suggested_actions,
     suggestions_from_turn,
 )
 from gooddata_eval.core.agentic._kda_expectation import (
@@ -22,6 +23,7 @@ from gooddata_eval.core.agentic.kda_skill import (
     evaluate_agentic_kda_skill,
     run_agentic_kda_skill,
 )
+from gooddata_eval.core.chat.sse_client import ChatError
 from gooddata_eval.core.evaluators._llm_judge import JudgeVerdict
 from gooddata_eval.core.models import ChatResult
 
@@ -286,7 +288,6 @@ def test_an_analysis_with_no_driver_to_name_passes(execute_result: Any) -> None:
 @pytest.mark.parametrize("execute_result", [None, {}, {"success": False, "error": "AFM 400"}])
 def test_no_analysis_means_nothing_grounded(execute_result: Any) -> None:
     assert check_answer_grounded(execute_result, "Outlet fell.") == (False, {"reason": "no analysis ran"})
-    assert check_suggestions_name_driver(execute_result, "Outlet fell.", None)[0] is False
 
 
 def test_an_answer_naming_a_top_driver_is_grounded() -> None:
@@ -391,14 +392,19 @@ def test_a_four_digit_number_is_a_value_not_a_year() -> None:
 
 
 @pytest.mark.parametrize("suggestions", [None, {}, {"actions": []}, {"actions": None}])
-def test_no_suggested_actions_pass(suggestions: Any) -> None:
-    assert check_suggestions_name_driver(_EXECUTE, _ANSWER, suggestions)[0] is True
+def test_no_suggested_actions_read_as_none(suggestions: Any) -> None:
+    assert suggested_actions(suggestions) == []
 
 
 @pytest.mark.parametrize("suggestions", [{"actions": "x"}, {"actions": {"items": []}}, {"actions": ["Outlet trend"]}])
 def test_unreadable_suggestions_raise(suggestions: Any) -> None:
     with pytest.raises(ValueError, match="unreadable suggestion actions"):
-        check_suggestions_name_driver(_EXECUTE, _ANSWER, suggestions)
+        suggested_actions(suggestions)
+
+
+def test_actions_are_listed_with_label_and_query() -> None:
+    actions = [{"label": "Outlet trend", "query": "Show Outlet sales by month"}, {"query": "Compare with June 2023"}]
+    assert render_actions(actions) == "1. Outlet trend: Show Outlet sales by month\n2. Compare with June 2023"
 
 
 def test_suggestions_are_read_from_the_asked_turn_on() -> None:
@@ -424,20 +430,6 @@ def test_an_earlier_turns_suggestions_are_not_the_last_turns() -> None:
         {"role": "assistant", "content": {"text": _ANSWER}},
     ]
     assert suggestions_from_turn(items, 0) is None
-
-
-def test_an_answer_naming_no_driver_binds_no_suggestion() -> None:
-    suggestions = {"actions": [{"query": "Break it down further", "label": "Break down"}]}
-    assert check_suggestions_name_driver(_EXECUTE, "Sales fell.", suggestions)[0] is True
-
-
-def test_the_first_action_must_name_a_driver_from_the_answer() -> None:
-    good = {"actions": [{"query": "Show Outlet sales by month", "label": "Outlet trend"}]}
-    generic = {"actions": [{"query": "Break it down further", "label": "Break down"}, {"query": "Outlet trend"}]}
-    assert check_suggestions_name_driver(_EXECUTE, _ANSWER, good)[0] is True
-    ok, detail = check_suggestions_name_driver(_EXECUTE, _ANSWER, generic)
-    assert not ok
-    assert detail["drivers_in_answer"] == ["outlet"]
 
 
 # --------------------------------------------------------------------------- #
@@ -619,6 +611,38 @@ def test_check_answer_reads_the_turn_that_ran_the_analysis_not_an_earlier_questi
     assert ev.behaviour_detail["answer_grounded"]["named"] == []
 
 
+def _judged(verdict: JudgeVerdict | Exception) -> Any:
+    """Patch both judges to return ``verdict``, or raise it; yields the score_run mock."""
+    kwargs = {"side_effect": verdict} if isinstance(verdict, Exception) else {"return_value": verdict}
+    return _Patches(
+        patch("gooddata_eval.core.agentic.kda_skill.LLMJudge"),
+        patch("gooddata_eval.core.agentic.kda_skill.score_run", **kwargs),
+    )
+
+
+class _Patches:
+    def __init__(self, judge: Any, score: Any) -> None:
+        self._judge, self._score = judge, score
+
+    def __enter__(self) -> MagicMock:
+        self._judge.__enter__()
+        return self._score.__enter__()
+
+    def __exit__(self, *exc: Any) -> None:
+        self._score.__exit__(*exc)
+        self._judge.__exit__(*exc)
+
+
+_PASS = JudgeVerdict(passed=True, reasoning="every action drills into Outlet")
+_SUGGESTED = [
+    {"role": "user", "content": {"text": "Why did it drop?"}},
+    {
+        "role": "assistant",
+        "content": {"suggestions": {"actions": [{"label": "Outlet trend", "query": "Show Outlet sales by month"}]}},
+    },
+]
+
+
 def test_suggestions_are_read_for_the_turn_that_ran_the_analysis() -> None:
     items = [
         {"role": "user", "content": {"text": "Why did it drop?"}},
@@ -627,30 +651,212 @@ def test_suggestions_are_read_for_the_turn_that_ran_the_analysis() -> None:
         {"role": "assistant", "content": {"suggestions": {"actions": [{"query": "Show Outlet sales by month"}]}}},
     ]
     client = _client(_text_turn("Which period do you mean?"), _kda_turn(), items=items)
-    ev = _run(client, _with(_FIELDS, check_suggestions=True)).best.evaluation
+    with _judged(_PASS) as judge:
+        ev = _run(client, _with(_FIELDS, check_suggestions=True)).best.evaluation
     assert ev.strict_checks["suggestions"] is True
-    assert ev.behaviour_detail["suggestions"]["first_action"] == {"query": "Show Outlet sales by month"}
+    assert ev.behaviour_detail["suggestions"]["actions"] == [{"query": "Show Outlet sales by month"}]
+    conversation = judge.call_args.kwargs["actual_output"]
+    assert conversation.endswith("SUGGESTED ACTIONS: 1. Show Outlet sales by month")
+    assert f"Assistant: {_ANSWER}" in conversation
+    assert "1. June" not in conversation
+
+
+def test_the_suggestion_judge_gets_the_suggestion_rules_and_its_reasoning_is_kept() -> None:
+    fail = JudgeVerdict(passed=False, reasoning="action 1 is generic (rule 3)")
+    client = _client(_kda_turn(), items=_SUGGESTED)
+    with _judged(fail) as judge:
+        ev = _run(client, _with(_FIELDS, check_suggestions=True)).best.evaluation
+    assert ev.strict_checks["suggestions"] is False
+    assert ev.behaviour_detail["suggestions"]["reasoning"] == "action 1 is generic (rule 3)"
+    assert "An action fails only when it clearly does one of these" in judge.call_args.kwargs["expected_output"]
+    assert judge.call_args.kwargs["input"] == "Why did it drop?"
 
 
 def test_check_suggestions_reads_the_conversation_before_it_is_deleted() -> None:
-    items = [
-        {"role": "user", "content": {"text": "Why did it drop?"}},
-        {"role": "assistant", "content": {"suggestions": {"actions": [{"query": "Break it down further"}]}}},
-    ]
-    client = _client(_kda_turn(), items=items)
-    ev = _run(client, _with(_FIELDS, check_suggestions=True)).best.evaluation
-    assert ev.strict_checks["suggestions"] is False
+    client = _client(_kda_turn(), items=_SUGGESTED)
+    with _judged(_PASS):
+        _run(client, _with(_FIELDS, check_suggestions=True))
     client.list_items.assert_called_once_with("conv-1")
+
+
+@pytest.mark.parametrize(
+    "items",
+    [
+        [],
+        [
+            {"role": "user", "content": {"text": "Why?"}},
+            {"role": "assistant", "content": {"suggestions": {"actions": []}}},
+        ],
+    ],
+)
+def test_no_suggested_actions_pass_without_the_judge(items: list) -> None:
+    with _judged(_PASS) as judge:
+        ev = _run(_client(_kda_turn(), items=items), _with(_FIELDS, check_suggestions=True)).best.evaluation
+    assert ev.strict_checks["suggestions"] is True
+    assert ev.behaviour_detail["suggestions"] == {"actions": []}
+    judge.assert_not_called()
+
+
+def test_suggestions_fail_when_no_analysis_ran() -> None:
+    failed = _kda_turn(execute={"success": False, "error": "AFM 400"})
+    with _judged(_PASS) as judge:
+        ev = _run(_client(failed, items=_SUGGESTED), _with(_FIELDS, check_suggestions=True)).best.evaluation
+    assert ev.strict_checks["suggestions"] is False
+    assert ev.behaviour_detail["suggestions"] == {"reason": "no analysis ran"}
+    judge.assert_not_called()
+
+
+def test_a_suggestion_judge_without_a_verdict_leaves_the_check_unscored() -> None:
+    with _judged(TimeoutError("judge timed out")):
+        ev = _run(_client(_kda_turn(), items=_SUGGESTED), _with(_FIELDS, check_suggestions=True)).best.evaluation
+    assert ev.unscored == ("suggestions",)
+    assert ev.harness_error == "suggestions: judge gave no verdict: TimeoutError: judge timed out"
 
 
 def test_an_unreadable_conversation_fails_only_the_suggestions_check() -> None:
     client = _client(_kda_turn())
     client.list_items.side_effect = ValueError("no items list")
-    ev = _run(client, _with(_FIELDS, check_suggestions=True)).best.evaluation
+    with _judged(_PASS):
+        ev = _run(client, _with(_FIELDS, check_suggestions=True)).best.evaluation
     assert ev.strict_checks["suggestions"] is False
     assert ev.strict_checks["summary_correct"] is True
     assert ev.unscored == ("suggestions",)
     assert ev.harness_error == "suggestions: ValueError: no items list"
+
+
+def test_the_judges_read_object_references_as_titles() -> None:
+    answer = "{metric/total_sales_amount_daily_store} fell. {label/dim_store.store_format} Outlet led."
+    items = [
+        {"role": "user", "content": {"text": "Why did it drop?"}},
+        {"role": "assistant", "content": {"suggestions": {"actions": [{"query": "Show {metric/x} by month"}]}}},
+    ]
+    titles = MagicMock()
+    titles.resolve.side_effect = lambda text: text.replace(
+        "{metric/total_sales_amount_daily_store}", "Sales (metric/s)"
+    )
+    expected = _with(_FIELDS, rubric="Says which metric fell.", check_suggestions=True)
+    with (
+        _judged(_PASS) as judge,
+        patch("gooddata_eval.core.agentic.kda_skill.ObjectTitles", return_value=titles) as built,
+    ):
+        _run(_client(_kda_turn(text=answer), items=items), expected)
+    built.assert_called_once_with("http://host", "tok", "ws1")
+    rubric_call, suggestion_call = judge.call_args_list
+    assert "Assistant: Sales (metric/s) fell." in rubric_call.kwargs["actual_output"]
+    assert "Assistant: Sales (metric/s) fell." in suggestion_call.kwargs["actual_output"]
+    titles.resolve.assert_any_call("1. Show {metric/x} by month")
+    titles.close.assert_called_once()
+
+
+# --------------------------------------------------------------------------- #
+# A create the tool rejected
+
+
+def _rejected(text: str) -> ChatResult:
+    return _text_turn(text, [_tool("create_key_driver_analysis", _CREATE, {"success": False, "error": "not linked"})])
+
+
+def test_a_rejected_create_followed_by_a_question_gets_a_reply_and_the_next_analysis_is_scored() -> None:
+    client = _client(_rejected("Ship Date is not linked. Use Transaction Date instead?"), _kda_turn())
+    summary, simulate = _run_and_simulate(client, _FIELDS)
+    assert _sent(client) == ["Why did it drop?", "Use June 2024."]
+    simulate.assert_called_once()
+    assert summary.best.exit_reason.value == "success"
+    assert summary.best.evaluation.strict_pass
+
+
+def test_a_rejected_create_retried_in_the_same_turn_ends_the_run() -> None:
+    retried = ChatResult.model_validate(
+        {
+            "textResponse": _ANSWER,
+            "toolCallEvents": [
+                _tool("create_key_driver_analysis", _CREATE, {"success": False, "error": "not linked"}),
+                _tool("create_key_driver_analysis", _CREATE, {"success": True, "kda_ref": "kda_1"}),
+                _tool("execute_key_driver_analysis", {"kda_ref": "kda_1"}, _EXECUTE),
+            ],
+            "reasoningStepCount": 1,
+            "reasoningSteps": [],
+            "stream_ended": True,
+        }
+    )
+    client = _client(retried)
+    summary, simulate = _run_and_simulate(client, _FIELDS)
+    assert client.send_message.call_count == 1
+    simulate.assert_not_called()
+    assert summary.best.evaluation.strict_pass
+
+
+def test_a_rejected_create_on_a_no_create_item_ends_the_run_without_a_reply() -> None:
+    client = _client(_rejected("This metric cannot be used for Key Driver Analysis."))
+    summary, simulate = _run_and_simulate(client, {"expect_no_create": True})
+    assert client.send_message.call_count == 1
+    simulate.assert_not_called()
+    assert summary.best.exit_reason.value == "success"
+
+
+def test_a_silent_rejected_create_ends_the_run() -> None:
+    client = _client(_rejected(""), _kda_turn())
+    summary, simulate = _run_and_simulate(client, _FIELDS)
+    assert client.send_message.call_count == 1
+    simulate.assert_not_called()
+    assert summary.best.exit_reason.value == "agent_silent"
+    assert summary.best.evaluation.triggered and not summary.best.evaluation.executed
+
+
+def test_an_accepted_create_without_an_execute_ends_the_run() -> None:
+    accepted = _text_turn(
+        "The analysis is ready. Open it above to review the results.",
+        [_tool("create_key_driver_analysis", _CREATE, {"success": True, "kda_ref": "kda_1"})],
+    )
+    client = _client(accepted, _kda_turn())
+    summary, simulate = _run_and_simulate(client, _FIELDS)
+    assert client.send_message.call_count == 1
+    simulate.assert_not_called()
+    assert summary.best.exit_reason.value == "success"
+    ev = summary.best.evaluation
+    assert ev.triggered and not ev.executed
+
+
+def test_a_chat_failure_after_a_rejected_create_scores_the_turn_that_failed() -> None:
+    rejected = _rejected("Outlet stores look like the cause. Ship Date is not linked; use Transaction Date?")
+    cut_off = ChatError("stream died", partial_result=_kda_turn(text=""))
+    summary = _run(_client(rejected, cut_off), _with(_FIELDS, check_answer=True))
+    ev = summary.best.evaluation
+    assert ev.executed
+    assert ev.behaviour_detail["answer_grounded"]["named"] == []
+
+
+def test_a_create_answered_with_a_plain_error_counts_as_rejected() -> None:
+    error = _text_turn("Which date should I use?", [_tool("create_key_driver_analysis", _CREATE, "Error: not linked")])
+    client = _client(error, _kda_turn())
+    summary, simulate = _run_and_simulate(client, _FIELDS)
+    simulate.assert_called_once()
+    assert summary.best.evaluation.strict_pass
+
+
+def test_a_chat_failure_after_a_rejected_create_keeps_that_create() -> None:
+    cut_off = ChatError("stream died", partial_result=_text_turn(""))
+    client = _client(_rejected("Ship Date is not linked. Use Transaction Date?"), cut_off)
+    summary = _run(client, _FIELDS)
+    ev = summary.best.evaluation
+    assert ev.triggered and not ev.executed
+    assert summary.best.actual_create_args == _CREATE
+
+
+def test_no_title_is_looked_up_when_no_judge_reads_the_conversation() -> None:
+    failed = _kda_turn(text="{metric/x} fell.", execute={"success": False, "error": "AFM 400"})
+    titles = MagicMock()
+    with _judged(_PASS), patch("gooddata_eval.core.agentic.kda_skill.ObjectTitles", return_value=titles):
+        _run(_client(failed, items=_SUGGESTED), _with(_FIELDS, check_suggestions=True))
+    titles.resolve.assert_not_called()
+
+
+def test_a_rejected_create_until_the_budget_runs_out_is_scored_as_not_executed() -> None:
+    client = _client(_rejected("Which date should I use?"), _rejected("Which date should I use?"))
+    summary = _run(client, _FIELDS, max_iterations=2)
+    assert summary.best.exit_reason.value == "budget_exhausted"
+    ev = summary.best.evaluation
+    assert ev.triggered and not ev.executed and not ev.strict_pass
 
 
 def test_the_simulated_user_keeps_its_turns_after_the_scripted_replies() -> None:
@@ -780,3 +986,27 @@ def test_a_failing_behaviour_check_is_reported_with_what_it_compared() -> None:
     (failed_run,) = exc_info.value.failed_runs
     assert {"name": "not_created", "actual": {"analysis_ran": True, "answered": True}} in failed_run["failed_checks"]
     assert exc_info.value.detail["not_created"] is False
+
+
+def test_the_judges_reasoning_is_the_comment_of_its_score() -> None:
+    capture: dict = {}
+    verdict = JudgeVerdict(passed=True, reasoning="it names Outlet as the driver")
+    with _judged(verdict):
+        _evaluate(_client(_kda_turn(), items=_SUGGESTED), _with(_FIELDS, rubric="x", check_suggestions=True), capture)
+    ctx = MagicMock()
+    capture["write_scores"](ctx)
+    comments = {c.kwargs["name"]: c.kwargs.get("comment") for c in ctx.score.call_args_list}
+    assert comments["kda_rubric"] == "it names Outlet as the driver"
+    assert comments["kda_suggestions"] == "it names Outlet as the driver"
+    assert comments["kda_summary_correct"] is None
+
+
+def test_the_suggestion_judge_is_gpt_5_2_unless_the_judge_model_is_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GD_EVAL_JUDGE_MODEL", raising=False)
+    with _judged(_PASS), patch("gooddata_eval.core.agentic.kda_skill.LLMJudge") as built:
+        _run(_client(_kda_turn(), items=_SUGGESTED), _with(_FIELDS, check_suggestions=True))
+    assert built.call_args.kwargs["model"] == "gpt-5.2"
+    monkeypatch.setenv("GD_EVAL_JUDGE_MODEL", "gpt-4.1")
+    with _judged(_PASS), patch("gooddata_eval.core.agentic.kda_skill.LLMJudge") as built:
+        _run(_client(_kda_turn(), items=_SUGGESTED), _with(_FIELDS, check_suggestions=True))
+    assert built.call_args.kwargs["model"] == "gpt-4.1"
