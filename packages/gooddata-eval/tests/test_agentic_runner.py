@@ -1020,7 +1020,7 @@ _CLIENT_CONTEXT_KINDS = [
     ("guardrail", "run_agentic_guardrail", "evaluate_agentic_guardrail", "Refuses."),
     ("general_question", "run_agentic_general_question", "evaluate_agentic_general_question", "Describes it."),
     ("kda_skill", "run_agentic_kda_skill", "evaluate_agentic_kda_skill", {}),
-    ("what_if", "run_agentic_what_if", "evaluate_agentic_what_if", {}),
+    ("what_if", "run_agentic_what_if", "evaluate_agentic_what_if", {"metric_id": "spend"}),
     ("anomaly_detection", "run_agentic_anomaly_detection", "evaluate_agentic_anomaly_detection", {}),
     ("document_skill", "run_agentic_document_skill", "evaluate_agentic_document_skill", {}),
     ("knowledge", "run_agentic_knowledge", "evaluate_agentic_knowledge", {}),
