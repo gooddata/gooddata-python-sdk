@@ -441,6 +441,56 @@ def test_parse_sse_lines_adhoc_fallback_synthesizes_id_when_args_have_none(caplo
     assert result.created_visualizations.objects[0].type == "line_chart"
 
 
+def _adhoc_call(call_id: str, viz: dict, show_to_user: bool | None) -> str:
+    arguments: dict = {"visualization": viz}
+    if show_to_user is not None:
+        arguments["show_to_user"] = show_to_user
+    content = {"type": "toolCall", "callId": call_id, "name": "create_adhoc_visualization", "arguments": arguments}
+    return "data: " + json.dumps({"item": {"role": "assistant", "content": content}})
+
+
+_PROBE_VIZ = {
+    "type": "headline_chart",
+    "query": {"fields": {"m_epoch": {"using": "metric/last_updated_epoch"}}, "filter_by": None},
+    "metrics": ["m_epoch"],
+}
+_ANSWER_VIZ = {
+    "type": "bar_chart",
+    "query": {"fields": {"m": {"using": "metric/revenue"}, "d": {"using": "label/region"}}, "filter_by": {}},
+    "metrics": ["m"],
+    "view_by": ["d"],
+}
+_TEXT_ONLY_ANSWER = (
+    'data: {"item": {"role": "assistant", "content": {"type": "text", "text": "I could not build it."}}}'
+)
+
+
+def test_parse_sse_lines_hidden_adhoc_chart_is_not_the_fallback_answer():
+    """A turn whose only chart was created with `show_to_user: false` has no chart to score."""
+    lines = [_adhoc_call("c1", _PROBE_VIZ, show_to_user=False), _TEXT_ONLY_ANSWER]
+    result = parse_sse_lines(lines)
+    assert result.created_visualizations is None
+    # The call itself is still recorded, so a report can show what the agent looked up.
+    assert [e.function_name for e in result.tool_call_events] == ["create_adhoc_visualization"]
+
+
+@pytest.mark.parametrize("probe_first", [True, False], ids=["probe-then-answer", "answer-then-probe"])
+def test_parse_sse_lines_fallback_skips_hidden_chart_whatever_its_position(probe_first: bool):
+    probe = _adhoc_call("c1", _PROBE_VIZ, show_to_user=False)
+    answer = _adhoc_call("c2", _ANSWER_VIZ, show_to_user=None)
+    lines = [probe, answer, _TEXT_ONLY_ANSWER] if probe_first else [answer, probe, _TEXT_ONLY_ANSWER]
+    result = parse_sse_lines(lines)
+    assert result.created_visualizations is not None
+    assert result.created_visualizations.objects[0].type == "bar_chart"
+
+
+def test_parse_sse_lines_fallback_keeps_chart_shown_explicitly():
+    lines = [_adhoc_call("c1", _ANSWER_VIZ, show_to_user=True), _TEXT_ONLY_ANSWER]
+    result = parse_sse_lines(lines)
+    assert result.created_visualizations is not None
+    assert result.created_visualizations.objects[0].type == "bar_chart"
+
+
 def test_parse_sse_lines_counts_reasoning_steps():
     lines = [
         'data: {"item": {"role": "assistant", "content": {"type": "reasoning", "summary": "step one"}}}',

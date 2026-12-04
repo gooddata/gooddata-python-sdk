@@ -284,9 +284,14 @@ def _handle_tool_call(content: dict[str, Any], acc: _SseAccumulator) -> None:
     )
     # Stash visualization definition from create_adhoc_visualization so we can
     # evaluate the agent's intended answer even when the data source call fails.
+    # A chart created with `show_to_user: false` is the agent's own lookup (a probe for the
+    # latest data date, say), never the answer, so it is not a fallback candidate: a turn
+    # whose only chart is hidden is scored as having no chart. Only an explicit `false`
+    # hides a chart; a call that leaves the flag out shows it.
     if content.get("name") == "create_adhoc_visualization":
-        viz = (content.get("arguments") or {}).get("visualization")
-        if viz and isinstance(viz, dict):
+        arguments = content.get("arguments") or {}
+        viz = arguments.get("visualization")
+        if viz and isinstance(viz, dict) and arguments.get("show_to_user") is not False:
             acc.adhoc_viz_args.append(viz)
 
 
