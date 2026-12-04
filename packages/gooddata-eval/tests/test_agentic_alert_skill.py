@@ -5,6 +5,7 @@ from contextlib import ExitStack, contextmanager
 from unittest.mock import MagicMock, patch
 
 import pytest
+from gooddata_eval.core.agentic._alert_update import SavedRecipients
 from gooddata_eval.core.agentic._catalog import AnomalyDetectionGranularity
 from gooddata_eval.core.agentic.alert_skill import (
     AlertEvaluation,
@@ -30,6 +31,8 @@ from gooddata_eval.core.agentic.alert_skill import (
 )
 from gooddata_eval.core.chat.sse_client import ChatError, TurnIncompleteError, TurnTimeoutError
 from gooddata_eval.core.models import ChatResult, LoopExit
+
+from tests.conftest import StoredAlert
 
 _DATE_FILTER = {
     "relativeDateFilter": {
@@ -227,6 +230,12 @@ def test_check_recipients_matches_internal_recipients_via_resolved_user_id():
     ]
     assert _check_recipients(expected, {"internal_recipients": ["user.abc123"]}, sdk=mock_sdk) is True
     mock_sdk._client.entities_api.get_all_entities_users.assert_called_once_with(filter="email=in=('user@example.com')")
+
+
+def test_check_recipients_reads_a_json_encoded_internal_recipient_list() -> None:
+    # Some models send the list JSON-encoded into a string; gen-ai decodes it before calling the server.
+    expected = _normalize_expected_output({"Recipient(s)": "me"})
+    assert _check_recipients(expected, {"internal_recipients": '["admin"]'}, current_user_id="admin") is True
 
 
 def test_check_recipients_matches_internal_recipients_as_a_bare_string():
@@ -472,12 +481,8 @@ def test_sim_user_still_volunteers_an_email_recipient() -> None:
     assert "Proactively include your email recipient" in prompt
 
 
-@pytest.mark.parametrize(
-    "internal_recipients",
-    # As sent in the tool call: a JSON list, or that list JSON-encoded into a string.
-    ['["admin"]', '"[\\"admin\\"]"'],
-)
-def test_run_agentic_alert_skill_scores_a_current_user_alert(internal_recipients: str) -> None:
+def test_run_agentic_alert_skill_scores_a_current_user_alert(stored_alert: StoredAlert) -> None:
+    stored_alert.recipients = SavedRecipients(internal=(("admin", None),), external=())
     asked_turn = ChatResult.model_validate({"text_response": "Which dashboard?", "tool_call_events": []})
     created_turn = ChatResult.model_validate(
         {
@@ -486,7 +491,7 @@ def test_run_agentic_alert_skill_scores_a_current_user_alert(internal_recipients
                 {
                     "functionName": "create_metric_alert",
                     "functionArguments": (
-                        f'{{"operator": "LESS_THAN", "threshold": 30000, "internal_recipients": {internal_recipients}}}'
+                        '{"operator": "LESS_THAN", "threshold": 30000, "internal_recipients": ["admin"]}'
                     ),
                     "result": '{"id": "alert-1"}',
                 }
