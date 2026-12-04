@@ -467,8 +467,69 @@ def update_sim_user_prompt(question: str, title: str) -> str:
     )
 
 
+def _absent_as(value: Any, empty: Any) -> Any:
+    """``empty`` for a missing or null value; any other value as it is, so a malformed one still fails validation."""
+    return empty if value is None else value
+
+
+@dataclass(frozen=True)
+class SavedRecipients:
+    """Who a stored alert notifies: what the server saved, after every correction on the way to it."""
+
+    internal: tuple[tuple[str, str | None], ...]
+    """``(user id, email)`` of each internal recipient; the email is None for a user without one."""
+    external: tuple[str, ...]
+    """Each external email address."""
+
+    @classmethod
+    def from_response(cls, body: dict, alert_id: str) -> SavedRecipients:
+        """Read a ``GET automations/{id}?include=recipients`` body; a malformed one raises ``ValueError``."""
+        data = body.get("data")
+        if not isinstance(data, dict):
+            raise ValueError(f"Automation {alert_id} response has no data object")
+        attributes = _absent_as(data.get("attributes"), {})
+        relationships = _absent_as(data.get("relationships"), {})
+        if not isinstance(attributes, dict) or not isinstance(relationships, dict):
+            raise ValueError(f"Automation {alert_id} response has no attributes object or a malformed relationships")
+        recipients = _absent_as(relationships.get("recipients"), {})
+        if not isinstance(recipients, dict):
+            raise ValueError(f"Automation {alert_id} response has malformed recipients")
+        linkage = _absent_as(recipients.get("data"), [])
+        external = _absent_as(attributes.get("externalRecipients"), [])
+        included = _absent_as(body.get("included"), [])
+        if not all(isinstance(x, list) for x in (linkage, external, included)):
+            raise ValueError(f"Automation {alert_id} response has malformed recipients")
+        emails: dict[str, object] = {}
+        for entry in included:
+            if isinstance(entry, dict) and entry.get("type") == "user" and isinstance(entry.get("id"), str):
+                user_attributes = entry.get("attributes")
+                emails[entry["id"]] = user_attributes.get("email") if isinstance(user_attributes, dict) else None
+        internal: list[tuple[str, str | None]] = []
+        for ref in linkage:
+            if not isinstance(ref, dict) or not isinstance(ref.get("id"), str):
+                raise ValueError(f"Automation {alert_id} lists a recipient without an id")
+            if ref["id"] not in emails:
+                # Unknown is not "no email": an expected address could not be matched to this user.
+                raise ValueError(f"Automation {alert_id} links user {ref['id']}, but its response does not include it")
+            email = emails.get(ref["id"])
+            internal.append((ref["id"], email if isinstance(email, str) and email else None))
+        addresses: list[str] = []
+        for entry in external:
+            if not isinstance(entry, dict) or not isinstance(entry.get("email"), str):
+                raise ValueError(f"Automation {alert_id} lists an external recipient without an email")
+            addresses.append(entry["email"])
+        return cls(internal=tuple(internal), external=tuple(addresses))
+
+    def as_record(self) -> dict[str, Any]:
+        """The JSON-ready form a run's detail carries."""
+        return {
+            "internal": [{"id": user_id, "email": email} for user_id, email in self.internal],
+            "external": list(self.external),
+        }
+
+
 class AutomationApi:
-    """The workspace automation entities one update run creates, reads and deletes."""
+    """The workspace automation entities an alert run creates, reads and deletes."""
 
     def __init__(
         self, host: str, token: str, workspace_id: str, *, transport: httpx.BaseTransport | None = None
@@ -508,6 +569,18 @@ class AutomationApi:
         if not isinstance(attributes, dict) or not isinstance(relationships, dict):
             raise ValueError(f"Automation {alert_id} response has no attributes object or a malformed relationships")
         return {"attributes": attributes, "relationships": relationships}
+
+    def recipients(self, alert_id: str) -> SavedRecipients | None:
+        """Who the stored alert notifies; None when it does not exist.
+
+        Each internal recipient comes with the email of its user, read from the ``included`` users, so an
+        expected email can be matched to an internal recipient without a separate user lookup.
+        """
+        resp = self._client.get(f"{self._automations}/{alert_id}", params={"include": "recipients"})
+        if resp.status_code == 404:
+            return None
+        resp.raise_for_status()
+        return SavedRecipients.from_response(_envelope(resp), alert_id)
 
     def ids_titled(self, title: str) -> list[str]:
         ids: list[str] = []

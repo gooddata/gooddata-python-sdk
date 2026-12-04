@@ -22,6 +22,7 @@ from gooddata_eval.core.agentic._alert_update import (
     AlertUpdateEvaluation,
     AlertUpdateExpectation,
     AutomationApi,
+    SavedRecipients,
     evaluate_update,
     needs_channel,
     setup_entity,
@@ -604,6 +605,42 @@ def _resolve_current_user_id(host: str, token: str) -> str | None:
     return user_id if isinstance(user_id, str) and user_id else None
 
 
+def _resolve_user_email(host: str, token: str, user_id: str) -> tuple[str | None, str | None]:
+    """Email of user ``user_id`` (None when the user has none), and why it could not be read.
+
+    A user without an email is not an error; a failed lookup is, since the owner's address is then unknown.
+    """
+    try:
+        resp = httpx.get(
+            f"{host.rstrip('/')}/api/v1/entities/users/{user_id}",
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=30.0,
+        )
+        resp.raise_for_status()
+        body = resp.json()
+        data = body.get("data") if isinstance(body, dict) else None
+        attributes = data.get("attributes", {}) if isinstance(data, dict) else None
+        if not isinstance(attributes, dict):
+            raise ValueError("the user response has no data.attributes object")
+        email = attributes.get("email")
+        if email is not None and not isinstance(email, str):
+            raise ValueError(f"the user's email is a {type(email).__name__}, not a string")
+    except Exception as exc:
+        print(f"[RECIPIENTS] Reading the email of user {user_id} failed: {exc}")
+        return None, f"reading the email of user {user_id} failed: {type(exc).__name__}: {exc}"
+    return email or None, None
+
+
+def _owner_email_could_match(expected: CatalogMetricAlert, saved: SavedRecipients, current_user_id: str | None) -> bool:
+    """Whether some stored address, were it the current user's unknown email, would make the recipients match."""
+    options = expected.alternatives or (expected,)
+    return any(
+        _saved_recipients_match(option, saved, current_user_id, address)
+        for option in options
+        for address in saved.external
+    )
+
+
 def _split_current_user(recipients: list[str]) -> tuple[bool, list[str]]:
     """Whether ``recipients`` names the current user, and the email recipients besides it."""
     emails = [r for r in recipients if r != _CURRENT_USER_RECIPIENT]
@@ -644,6 +681,46 @@ def _check_recipients(
         if internal_recipient_ids & set(act_internal):
             return True
     return False
+
+
+def _saved_recipients_match(
+    expected: CatalogMetricAlert,
+    saved: SavedRecipients,
+    current_user_id: str | None = None,
+    current_user_email: str | None = None,
+) -> bool:
+    """Whether the stored alert notifies exactly the expected recipients, no one missing and no one extra.
+
+    ``me`` is the internal recipient whose id is ``current_user_id``, and an external address equal to
+    ``current_user_email``: the server keeps an address over the same member's id. An expected email is an external
+    address equal to it, or an internal recipient whose user has that email; emails compare whole and
+    case-insensitively, so an address is never matched to a user by its local part. One person stored
+    twice, as their user and as their address, is still one recipient; one person expected twice, as
+    ``me`` and as their address, is matched by every stored entry of theirs.
+    """
+    if not expected.recipients:
+        return True
+    # Every stored recipient as (user id, email); an external address has no user id.
+    stored: list[tuple[str | None, str | None]] = [*saved.internal, *((None, e) for e in saved.external)]
+    # Every expected recipient is matched against all stored entries, so two that name one person
+    # can share them; the stored entries no expected recipient matched are the extra ones.
+    matched: set[int] = set()
+    for wanted in expected.recipients:
+        if wanted == _CURRENT_USER_RECIPIENT:
+            if current_user_id is None:
+                return False
+            hits = {i for i, r in enumerate(stored) if r[0] == current_user_id}
+            # The current user's own address, stored next to their user or instead of it, is the same person.
+            own = {r[1].casefold() for i, r in enumerate(stored) if i in hits and r[1] is not None}
+            if current_user_email is not None:
+                own.add(current_user_email.casefold())
+            hits |= {i for i, r in enumerate(stored) if r[0] is None and r[1] is not None and r[1].casefold() in own}
+        else:
+            hits = {i for i, r in enumerate(stored) if r[1] is not None and r[1].casefold() == wanted.casefold()}
+        if not hits:
+            return False
+        matched |= hits
+    return len(matched) == len(stored)
 
 
 def generate_simulated_alert_response(
@@ -1030,6 +1107,17 @@ class AlertRunResult:
     # This run's own wall time, across all its turns -- mirrors the single-shot
     # path's best_run_latency_s (see core/runner.py's _run_one_item).
     run_latency_s: float = 0.0
+    # Who the stored alert notifies, as read back after the run; ``{"found": False}`` when the alert the
+    # create call reported does not exist, None when it was not read.
+    saved_recipients: dict[str, Any] | None = None
+    # Why the recipients could not be graded: the stored alert, or the owner's email it may hold, was not read.
+    # recipients_correct then reads False without a verdict.
+    harness_error: str | None = None
+
+    @property
+    def judge_error(self) -> str | None:
+        """The name ``build_failed_runs`` reads a run's ungraded verdict under."""
+        return self.harness_error
 
 
 @dataclass
@@ -1565,16 +1653,31 @@ def _evaluate_alert(
     sdk: GoodDataSdk,
     current_user_id: str | None,
     proposal_turns: list[list[ToolCallEvent]] | None = None,
+    *,
+    saved: SavedRecipients | None = None,
+    current_user_email: str | None = None,
 ) -> AlertEvaluation:
-    """Score the created alert's arguments; a conditional check is ``None`` when the item states no value.
+    """Score the created alert; a conditional check is ``None`` when the item states no value.
 
+    Recipients are scored on ``saved``, read from the stored alert: the server and gen-ai correct the
+    recipients between the arguments and the alert, so the arguments do not show who is notified. None
+    means the stored alert could not be found. Every other check reads the arguments.
     ``proposal_turns`` holds the tool calls of each scored turn, read for the first-proposal checks.
     """
 
     if expected.alternatives:
         # The option the run comes closest to; a full match on any option passes.
         evaluations = [
-            _evaluate_alert(option, actual_args, alert_created, sdk, current_user_id, proposal_turns)
+            _evaluate_alert(
+                option,
+                actual_args,
+                alert_created,
+                sdk,
+                current_user_id,
+                proposal_turns,
+                saved=saved,
+                current_user_email=current_user_email,
+            )
             for option in expected.alternatives
         ]
         return max(evaluations, key=lambda ev: (ev.strict_pass, sum(ev.checks().values())))
@@ -1591,7 +1694,10 @@ def _evaluate_alert(
         filters_correct=alert_created and _check_filters(expected, actual_args),
         metric_correct=alert_created and _check_metric(expected, actual_args),
         recipients_correct=alert_created
-        and _check_recipients(expected, actual_args, sdk=sdk, current_user_id=current_user_id),
+        and (
+            not expected.recipients
+            or (saved is not None and _saved_recipients_match(expected, saved, current_user_id, current_user_email))
+        ),
         attributes_correct=alert_created and _check_attributes(expected, actual_args),
         granularity_correct=alert_created and _check_granularity(expected, actual_args),
         comparison_correct=None
@@ -1609,6 +1715,40 @@ def _evaluate_alert(
         alert_initial_filters_correct=initial_filters,
         alert_initial_recipients_correct=initial_recipients,
     )
+
+
+def _states_recipients(expected: CatalogMetricAlert) -> bool:
+    """Whether the item, or any of its ``any_of`` options, names a recipient to score."""
+    return any(option.recipients for option in (expected.alternatives or (expected,)))
+
+
+def _read_saved_recipients(
+    api: AutomationApi, alert_id: str | None, named_id: str | None = None, existing_ids: set[str] | None = None
+) -> tuple[SavedRecipients | None, str | None]:
+    """The stored alert's recipients (None when it does not exist), and the harness error that left them unread.
+
+    ``alert_id`` comes from the create result; when the result carries none (a plain-text error, say), the
+    alert is looked up by ``named_id``, the ``automation_id`` the agent passed, which the server keeps as the
+    alert's id. ``existing_ids`` is the workspace's automations before the run: an alert by that id that
+    existed before was not saved by this run, and a create that failed on the conflict would be scored on
+    it, so it is not read, nor is any named id when that listing failed. An alert the workspace does not
+    hold was never saved: that is the agent's failure, so it is not an error. A failed read is the harness's.
+    """
+    if alert_id is None and named_id is not None:
+        if existing_ids is None:
+            return None, f"the workspace's automations were not listed, so alert {named_id} may predate the run"
+        if named_id in existing_ids:
+            return None, f"alert {named_id} existed before the run, so it does not show what the run saved"
+    alert_id = alert_id or named_id
+    if alert_id is None:
+        return None, "neither the create_metric_alert result nor its arguments carry an alert id to read"
+    try:
+        saved = api.recipients(alert_id)
+    except (httpx.HTTPError, ValueError) as exc:
+        return None, f"reading the stored alert {alert_id} failed: {type(exc).__name__}: {exc}"
+    if saved is None:
+        print(f"[RECIPIENTS] Alert {alert_id} was reported created, but the workspace does not hold it")
+    return saved, None
 
 
 def run_agentic_alert_skill(
@@ -1651,6 +1791,10 @@ def run_agentic_alert_skill(
         if current_user_id is None:
             # A harness fault: report it as an item error, not as the agent's recipient mistake.
             raise RuntimeError("Cannot score a current-user alert: the token owner's user id could not be resolved")
+    # The server may store the owner as their address instead of their user; None leaves `me` to the id.
+    current_user_email, email_error = (
+        _resolve_user_email(host, token, current_user_id) if current_user_id else (None, None)
+    )
     run_results: list[AlertRunResult] = []
     client = ChatClient(
         host=host,
@@ -1661,6 +1805,7 @@ def run_agentic_alert_skill(
         user_context=user_context,
     )
     sdk = GoodDataSdk.create(host, token)
+    automation_api = AutomationApi(host, token, workspace_id)
 
     def _run_once(conv_id: str) -> AlertRunResult:
         alert_ids_to_delete: list[str] = []
@@ -1686,6 +1831,9 @@ def run_agentic_alert_skill(
             alert_id: str | None = None
             actual_args: dict = {}
             alert_created = False
+            saved: SavedRecipients | None = None
+            saved_record: dict[str, Any] | None = None
+            harness_error: str | None = None
             reasoning_steps: list[str] = []
             response_id: str | None = None
             all_reasoning_step_events: list[ReasoningStepEvent] = []
@@ -1853,7 +2001,35 @@ def run_agentic_alert_skill(
                     alert_not_proposed=declined,
                 )
             else:
-                ev = _evaluate_alert(expected, actual_args, alert_created, sdk, current_user_id, scored_turns)
+                # Read before the `finally` below deletes the alert.
+                if alert_created and _states_recipients(expected):
+                    named_id = actual_args.get("automation_id")
+                    saved, harness_error = _read_saved_recipients(
+                        automation_api,
+                        alert_id,
+                        named_id if isinstance(named_id, str) and named_id else None,
+                        existing_ids,
+                    )
+                    if harness_error is None:
+                        saved_record = saved.as_record() if saved is not None else {"found": False}
+                ev = _evaluate_alert(
+                    expected,
+                    actual_args,
+                    alert_created,
+                    sdk,
+                    current_user_id,
+                    scored_turns,
+                    saved=saved,
+                    current_user_email=current_user_email,
+                )
+                # The owner's email could not be read, and the stored alert holds an address it may be.
+                if (
+                    email_error is not None
+                    and saved is not None
+                    and not ev.recipients_correct
+                    and _owner_email_could_match(expected, saved, current_user_id)
+                ):
+                    harness_error = email_error
             return AlertRunResult(
                 conversation_id=conv_id,
                 alert_id=alert_id,
@@ -1868,6 +2044,8 @@ def run_agentic_alert_skill(
                 exit_reason=exit_reason,
                 turns_used=turns_used,
                 run_latency_s=time.monotonic() - run_started,
+                saved_recipients=saved_record,
+                harness_error=harness_error,
             )
         finally:
             for created_id in dict.fromkeys(alert_ids_to_delete):
@@ -1898,6 +2076,7 @@ def run_agentic_alert_skill(
                 client.delete_conversation(conv_id)
     finally:
         client.close()
+        automation_api.close()
     return _summarize(run_results)
 
 
@@ -2131,25 +2310,52 @@ def _run_detail(run: AlertRunResult) -> dict:
     for this kind that means the full per-field check breakdown and the arguments the run sent.
     """
     return {
-        **run.eval.checks(),
+        **_scored_checks(run),
         "actual_alert_arguments": run.actual_alert_arguments,
         # Why the loop stopped. alert_created=False alone cannot tell a refusal from a run
         # that hit max_iterations while still on track -- see LoopExit. Per-run rather than
         # best-only: on a failing run it is the first thing worth reading.
         "exit_reason": run.exit_reason.value,
         "turns_used": run.turns_used,
+        **_stored_alert_detail(run),
         **timeline_detail(run.tool_call_events, run.reasoning_step_events),
     }
+
+
+def _stored_alert_detail(run: AlertRunResult) -> dict:
+    """What reading the stored alert found, for a run that read it; nothing for one that did not."""
+    if run.saved_recipients is None and run.harness_error is None:
+        return {}
+    return {"saved_recipients": run.saved_recipients, "harness_error": run.harness_error}
+
+
+def _harness_error_of(run: AlertRunResult) -> str | None:
+    """The run's harness error, for its label, only when the unread recipients are all that failed it.
+
+    A run that also failed a check the harness did grade is the agent's FAIL (see ``classify_run``).
+    """
+    if run.harness_error is None:
+        return None
+    failing = {name for name, ok in run.eval.checks().items() if not ok}
+    return run.harness_error if failing <= {"recipients_correct"} else None
+
+
+def _scored_checks(run: AlertRunResult) -> dict[str, bool]:
+    """The run's checks with Langfuse scores: recipients_correct is left out when the stored alert was not read."""
+    checks = run.eval.checks()
+    if run.harness_error is not None:
+        checks.pop("recipients_correct", None)
+    return checks
 
 
 def _failed_checks(run: AlertRunResult) -> list[dict]:
     """The checks this run failed, by name. The arguments the run sent are in its detail.
 
     Every other check reads False when no alert was created, or for an update item when no update
-    call succeeded, so then only that one is named.
+    call succeeded, so then only that one is named. Recipients the harness could not read failed no check.
     """
     prerequisite = run.eval.prerequisite if isinstance(run.eval, AlertUpdateEvaluation) else "alert_created"
-    return failed_checks_from(run.eval.checks(), prerequisite=prerequisite)
+    return failed_checks_from(_scored_checks(run), prerequisite=prerequisite)
 
 
 def evaluate_agentic_alert_skill(
@@ -2209,7 +2415,7 @@ def evaluate_agentic_alert_skill(
         )
 
     # Before the Langfuse scores, so an ERROR run gets its marker beside its usual scores.
-    run_labels = label_runs(summary.run_results, passed=lambda r: r.eval.strict_pass)
+    run_labels = label_runs(summary.run_results, passed=lambda r: r.eval.strict_pass, judge_error=_harness_error_of)
 
     if langfuse is not None and dataset_item_id:
         # Pinned on the calling thread: a deferred poll must not widen its query window.
@@ -2220,7 +2426,7 @@ def evaluate_agentic_alert_skill(
 
             for run_idx, run in enumerate(summary.run_results):
                 pt = ctx.trace(run.conversation_id)
-                strict_checks = run.eval.checks()
+                strict_checks = _scored_checks(run)
                 with ctx.observe(pt, run_idx, conversation_id=run.conversation_id, output=strict_checks) as tid:
                     if (run_error := run_labels.error_label(run_idx)) is not None:
                         log_eval_error_score(ctx, tid, run_error)
@@ -2253,6 +2459,8 @@ def evaluate_agentic_alert_skill(
 
     runs_passed = sum(1 for r in summary.run_results if r.eval.strict_pass)
     runs_effective = len(summary.run_results)
+    # Runs labelled ERROR because the stored alert was not read: the CLI reports them as runs_ungraded.
+    unscored = sum(1 for r in summary.run_results if not r.eval.strict_pass and _harness_error_of(r) is not None)
 
     best = summary.best
     ev = best.eval
@@ -2262,13 +2470,16 @@ def evaluate_agentic_alert_skill(
     detail = agentic_detail(
         best.tool_call_events,
         best.reasoning_step_events,
-        **ev.checks(),
+        **_scored_checks(best),
         actual_alert_arguments=best.actual_alert_arguments,
         # Why the loop stopped. alert_created=False alone cannot tell a refusal from a run
         # that hit max_iterations while still on track -- see LoopExit.
         exit_reason=best.exit_reason.value,
         turns_used=best.turns_used,
         max_iterations=max_iterations,
+        **_stored_alert_detail(best),
+        # Only present when it happened, so the usual detail is unchanged.
+        **({"unscored_runs": unscored} if unscored else {}),
     )
     # Same predicate runs_passed is taken over, so an item's failed_runs and its counts
     # cannot disagree about which runs failed.
@@ -2280,11 +2491,11 @@ def evaluate_agentic_alert_skill(
     )
 
     if not gate_passed(gate, pass_at_k=summary.pass_at_k, pass_power_k=summary.pass_power_k):
-        gate_note = failure_message_head(gate, run_labels, runs_passed, failed_runs)
+        gate_note = failure_message_head(gate, run_labels, runs_passed, failed_runs, unscored)
         raise_agentic_failure(
             AlertSkillAssertionError,
             f"Alert skill assertion failed. {gate_note} strict_pass={ev.strict_pass}. "
-            f"Checks: {ev.checks()}. "
+            f"Checks: {_scored_checks(best)}. "
             f"Actual args: {best.actual_alert_arguments}",
             harness_error=run_labels.harness_error_record,
             shadow=run_labels.shadow(gate),
