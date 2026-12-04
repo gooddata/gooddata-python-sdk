@@ -19,6 +19,7 @@ from pydantic import ValidationError
 
 from gooddata_eval.core.langfuse._env import make_http_client
 from gooddata_eval.core.models import (
+    AgenticSummaryInput,
     AgentSwitcherInput,
     CatalogInput,
     DatasetItem,
@@ -65,6 +66,30 @@ def _summary_input_from_raw(raw: dict, expected_output: Any) -> SummaryInput | N
     """Locate a dashboard_summary item's `summary_input`."""
     candidate = _first_of(dict, "summary_input", raw.get("input"), raw.get("metadata"), expected_output)
     return SummaryInput.model_validate(candidate) if candidate is not None else None
+
+
+def _agentic_summary_input_from_raw(raw: dict) -> AgenticSummaryInput | None:
+    """Locate an agentic_summary item's `agentic_summary_input`, from the item input or its metadata.
+
+    Raises:
+        ValueError: The value found is not a valid `agentic_summary_input` object.
+    """
+    candidate = None
+    for source in (raw.get("input"), raw.get("metadata")):
+        if not isinstance(source, dict) or source.get("agentic_summary_input") is None:
+            continue
+        candidate = source["agentic_summary_input"]
+        if not isinstance(candidate, dict):
+            raise ValueError(
+                f"Item {raw.get('id')!r}: agentic_summary_input must be a JSON object, got {type(candidate).__name__}"
+            )
+        break
+    if candidate is None:
+        return None
+    try:
+        return AgenticSummaryInput.model_validate(candidate)
+    except ValidationError as exc:
+        raise ValueError(f"Item {raw.get('id')!r} has an invalid `agentic_summary_input`: {exc}") from exc
 
 
 def _catalog_input_from_raw(raw: dict, expected_output: Any) -> CatalogInput | None:
@@ -212,9 +237,10 @@ def _item_from_raw(raw: dict, *, dataset_name: str, test_kind: str) -> DatasetIt
     catalog_input = _catalog_input_from_raw(raw, expected_output)
     agent_switcher_input = _agent_switcher_input_from_raw(raw, expected_output)
     memory_input = _memory_input_from_raw(raw, expected_output)
-    # An item carrying `takeaway_input`, `catalog_input`, `agent_switcher_input` or `memory_input` can only be of
-    # that kind, so it stands in for the CLI default; an explicit test_kind or a structural match
-    # still wins.
+    agentic_summary_input = _agentic_summary_input_from_raw(raw)
+    # An item carrying `takeaway_input`, `catalog_input`, `agent_switcher_input`, `memory_input` or
+    # `agentic_summary_input` can only be of that kind, so it stands in for the CLI default; an explicit
+    # test_kind or a structural match still wins.
     default_kind = test_kind
     if catalog_input is not None:
         default_kind = "catalog_metadata"
@@ -224,6 +250,8 @@ def _item_from_raw(raw: dict, *, dataset_name: str, test_kind: str) -> DatasetIt
         default_kind = "agentic_agent_switcher"
     if memory_input is not None:
         default_kind = "agentic_memory"
+    if agentic_summary_input is not None:
+        default_kind = "agentic_summary"
     resolved_kind = _infer_test_kind(expected_output, default_kind, raw.get("metadata"))
     return DatasetItem(
         id=str(raw["id"]),
@@ -236,6 +264,7 @@ def _item_from_raw(raw: dict, *, dataset_name: str, test_kind: str) -> DatasetIt
         catalog_input=catalog_input,
         agent_switcher_input=agent_switcher_input,
         memory_input=memory_input,
+        agentic_summary_input=agentic_summary_input,
         user_context=_user_context_from_raw(raw),
     )
 

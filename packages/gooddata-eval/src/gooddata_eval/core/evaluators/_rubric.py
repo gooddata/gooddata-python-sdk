@@ -1,8 +1,10 @@
 # (C) 2026 GoodData Corporation
 """Per-criterion LLM-judge grading shared by the rubric-scored single-shot evaluators."""
 
-from collections.abc import Sequence
-from typing import Any
+from collections.abc import Iterable, Sequence
+from typing import Any, cast
+
+from pydantic import ValidationError
 
 from gooddata_eval.core.evaluators._llm_judge import LLMJudge, score_run
 from gooddata_eval.core.evaluators.base import ItemEvaluation
@@ -92,3 +94,43 @@ def grade_rubric(
         )
 
     return ItemEvaluation(passed=passed, rank_key=(int(passed), quality), detail=detail)
+
+
+JUDGED_KEYS = ("must_include", "must_not_include", "rubric")
+
+
+def needs_judge(*expected: Any) -> bool:
+    """Whether any of these expectations has a criterion for the judge; code checks need none."""
+
+    def criteria(e: dict, key: str) -> list:
+        raw = e.get(key) or []
+        return [c for c in (raw if isinstance(raw, list) else [raw]) if str(c).strip()]
+
+    return any(isinstance(e, dict) and any(criteria(e, k) for k in JUDGED_KEYS) for e in expected)
+
+
+class _NoJudge:
+    """Stands in when no criterion needs a judge, so a base install (no `llm-judge` extra) still grades."""
+
+    model = None
+
+    def score(self, input: str, expected_output: str, actual_output: str) -> tuple[bool, str]:
+        raise AssertionError("no criterion asked for a judge")
+
+
+def rubric_judges(
+    positive_steps: list[str], violation_steps: list[str], model: str | None = None, *, needed: bool = True
+) -> tuple[LLMJudge, LLMJudge]:
+    """The positive and the violation judge with a kind's own steps; stand-ins when `needed` is false."""
+    if not needed:
+        return cast(LLMJudge, _NoJudge()), cast(LLMJudge, _NoJudge())
+    return LLMJudge(positive_steps, model=model), LLMJudge(violation_steps, model=model)
+
+
+def validation_problems(exc: ValidationError, *, hidden: Iterable[str] = ()) -> str:
+    """Pydantic's errors on one line (`format.no_heading: Extra inputs are not permitted; ...`).
+
+    `hidden`: union branch names pydantic puts in the path (`literal[False]`), left out.
+    """
+    skip = set(hidden)
+    return "; ".join(".".join(str(p) for p in e["loc"] if p not in skip) + f": {e['msg']}" for e in exc.errors())
