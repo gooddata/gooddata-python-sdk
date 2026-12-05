@@ -49,7 +49,9 @@ from gooddata_a2a_client.identity import (
     UserResolver,
 )
 from gooddata_a2a_client.readers import Reader, ReaderRegistry, read_task, register_reader
+from gooddata_a2a_client.render import to_markdown
 from gooddata_a2a_client.store import ConversationState, ConversationStore, InMemoryStore, RedisStore, conversation_key
+from gooddata_a2a_client.sync import GoodDataAgentSync
 from gooddata_a2a_client.turn import ArtifactUpdate, Final, Progress, StateChange, TurnEvent
 
 __all__ = [
@@ -75,6 +77,7 @@ __all__ = [
     "FoundObject",
     "GoodDataAgent",
     "GoodDataAgentError",
+    "GoodDataAgentSync",
     "IdentityContext",
     "IdentityMissing",
     "InMemoryStore",
@@ -105,4 +108,5 @@ __all__ = [
     "normalize_host",
     "read_task",
     "register_reader",
+    "to_markdown",
 ]
