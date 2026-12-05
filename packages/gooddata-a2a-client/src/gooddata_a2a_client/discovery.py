@@ -22,6 +22,11 @@ from gooddata_a2a_client.identity import Credential
 
 _logger = get_logger(__name__)
 
+UNPINNED_WARNING = (
+    "No agent id set for %s: GoodData answers with the most recently modified agent each user can access, "
+    "so different users may get different agents. Set the agent id to pin one."
+)
+
 JSONRPC = "JSONRPC"
 CARD_TTL_S = 600.0
 _CARD_TIMEOUT_S = 30.0
@@ -120,11 +125,7 @@ class Discovery:
         """
         if "/agents/" not in endpoint and endpoint not in self._warned_default:
             self._warned_default.add(endpoint)
-            _logger.warning(
-                "No agent id set for %s: GoodData answers with the most recently modified agent each user "
-                "can access, so different users may get different agents. Set the agent id to pin one.",
-                endpoint,
-            )
+            _logger.warning(UNPINNED_WARNING, endpoint)
         document = await self._card_document(endpoint, credential)
         if document is None:
             if protocol == "1.0":

@@ -1,5 +1,6 @@
 # (C) 2026 GoodData Corporation
 import base64
+import logging
 from typing import Any
 
 import httpx
@@ -61,8 +62,10 @@ async def test_per_user_setup_passes_when_the_registered_key_matches(rsa_keypair
     assert server.posts[0].authorization != "Bearer admin-token"
 
 
-async def test_no_agent_id_is_a_skipped_step_with_advice() -> None:
-    report = await run(FakeGoodDataServer(streams=["search_results"]), cfg=config(FakeGoodDataServer()))
+async def test_no_agent_id_is_a_skipped_step_with_advice(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING):
+        report = await run(FakeGoodDataServer(streams=["search_results"]), cfg=config(FakeGoodDataServer()))
+    assert "No agent id set" not in caplog.text
     agent = next(s for s in report.steps if s.name == "agent")
     assert agent.status == "skipped"
     assert "GOODDATA_AGENT" in agent.detail

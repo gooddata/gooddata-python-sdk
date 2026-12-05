@@ -33,9 +33,7 @@ def test_import_does_not_pull_in_gooddata_sdk_or_start_a_loop() -> None:
 
 
 def test_cli_version(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit) as exit_info:
-        main(["--version"])
-    assert exit_info.value.code == 0
+    assert main(["--version"]) == 0
     assert capsys.readouterr().out.strip() == f"gd-a2a {gooddata_a2a_client.__version__}"
 
 

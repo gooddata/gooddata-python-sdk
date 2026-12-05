@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import base64
+import logging
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal
@@ -11,6 +12,7 @@ from typing import Any, Literal
 import httpx
 from pydantic import BaseModel, ConfigDict
 
+from gooddata_a2a_client import discovery as _discovery
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client.agent import GoodDataAgent
 from gooddata_a2a_client.config import AgentConfig
@@ -35,6 +37,7 @@ StepStatus = Literal["ok", "failed", "skipped"]
 
 SMOKE_QUESTION = "How many metrics are in this workspace? Answer in one short sentence."
 _TIMEOUT_S = 30.0
+_UNPINNED_PREFIX = _discovery.UNPINNED_WARNING.split("%s", 1)[0]
 
 
 class DoctorStep(BaseModel):
@@ -76,6 +79,12 @@ class DoctorReport(BaseModel):
     def ok(self) -> bool:
         """Whether no check failed."""
         return all(step.status != "failed" for step in self.steps)
+
+
+class _DropUnpinnedWarning(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        # The redacting filter runs first and may have formatted the message already.
+        return not record.getMessage().startswith(_UNPINNED_PREFIX)
 
 
 class _Failed(Exception):
@@ -160,6 +169,17 @@ class _Doctor:
             ("agent", self.agent),
             ("smoke_turn", self.smoke_turn),
         ]
+        # The agent step reports an unpinned agent; the discovery warning would repeat it on every card read.
+        quiet = _DropUnpinnedWarning()
+        discovery_logger = logging.getLogger(_discovery.__name__)
+        discovery_logger.addFilter(quiet)
+        try:
+            await self._run(checks)
+        finally:
+            discovery_logger.removeFilter(quiet)
+        return DoctorReport(steps=tuple(self.steps), protocol_version=self.protocol, smoke_latency_ms=self.smoke_ms)
+
+    async def _run(self, checks: list[tuple[StepName, Callable[[], Awaitable[str]]]]) -> None:
         for name, check in checks:
             started = time.monotonic()
             try:
@@ -172,7 +192,6 @@ class _Doctor:
             self.steps.append(step.model_copy(update={"elapsed_ms": round((time.monotonic() - started) * 1000)}))
             if step.status == "failed":
                 break
-        return DoctorReport(steps=tuple(self.steps), protocol_version=self.protocol, smoke_latency_ms=self.smoke_ms)
 
     async def host(self) -> str:
         url = f"{self.config.host}/api/v1/profile"
