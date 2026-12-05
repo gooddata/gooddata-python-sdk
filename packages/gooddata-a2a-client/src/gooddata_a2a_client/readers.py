@@ -31,8 +31,8 @@ Reader = Callable[[tuple[JsonValue, ...]], BaseModel | None]
 BUILT_IN = frozenset({"visualization", "visualization-data", "clarifying-questions", "suggestions", "search-results"})
 INPUT_REQUIRED_FALLBACK = "(The agent needs more information. Please clarify or provide additional context.)"
 ROWS_NOT_SHARED = (
-    "GoodData did not send the chart's rows. Usually the workspace does not share data with the AI "
-    "(enableAiOnData is off)."
+    "GoodData did not send the chart's rows. If this happens every time, the workspace may not share "
+    "data with the AI (enableAiOnData is off)."
 )
 
 
