@@ -1,0 +1,766 @@
+{
+ "protocol": "1.0",
+ "source": "recorded 2026-12-05, GoodData Cloud, ecommerce demo workspace",
+ "turns": [
+  {
+   "question": "Forecast net sales for the next 3 months.",
+   "events": [
+    {
+     "task": {
+      "id": "34691db8-13d9-435b-bb29-de3386aac8a2",
+      "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+      "status": {
+       "state": "TASK_STATE_SUBMITTED"
+      },
+      "history": [
+       {
+        "messageId": "4787d41e123446c5b6c5466793ac63eb",
+        "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+        "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+        "role": "ROLE_USER",
+        "parts": [
+         {
+          "text": "Forecast net sales for the next 3 months."
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+      "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+      "status": {
+       "state": "TASK_STATE_WORKING",
+       "message": {
+        "messageId": "a9499b6c-e3bb-4143-bcae-8ad8e5e83d75",
+        "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+        "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "**Planning for forecasting skills**\n\nI need to focus on building my forecasting skills. I think I'll set my skills to include both \"forecasting\" and \"visualization.\" This will allow me to chart the forecast effectively. I'll activate the forecasting skill, and for visualization, I can utilize it for creating clear charts. My next step will be to call the function to set these skills, ensuring I'm fully prepared to provide accurate forecasts and visual representations!"
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+      "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+      "status": {
+       "state": "TASK_STATE_WORKING",
+       "message": {
+        "messageId": "48ccf6ff-fdc2-4ae9-9037-dd69c871ea7a",
+        "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+        "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "Using skills: Forecasting, Data visualization"
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+      "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+      "status": {
+       "state": "TASK_STATE_WORKING",
+       "message": {
+        "messageId": "1caa69c6-712b-4be8-90ef-3bbbe6313cb6",
+        "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+        "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "**Creating sales forecast visualization**\n\nI need to search for net sales metrics and set the date dimension to months. To create a line chart, I’ll configure it with forecast_enabled set to true and a forecast_period of 3 months. Choosing a confidence level of 0.8 seems reasonable, and maybe I should set forecast_seasonal to true by default. I’ll use search_objects for net sales and set up the adhoc visualization before executing the forecast. Finally, I’ll respond with the visualization and a textual summary of expected values for the next three months."
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+      "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+      "status": {
+       "state": "TASK_STATE_WORKING",
+       "message": {
+        "messageId": "bd5ae2da-c94d-42b4-861a-a4a6436db38c",
+        "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+        "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "**Searching for net sales data**\n\nI need to find the {metric/net_sales} data, but first, I have to check for compatibility with AFM measures. It seems I’m also looking for a date month label to pair with this information. Let’s explore how I can best gather that data and ensure everything aligns properly. I want to make sure I have all the correct details before proceeding!"
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+      "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+      "status": {
+       "state": "TASK_STATE_WORKING",
+       "message": {
+        "messageId": "614d837c-c5d4-4265-8e73-ea51dd891408",
+        "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+        "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "**Examining dataset configuration**\n\nI have the dataset id \"date\" and I'm considering using order date for net sales instead of the generic date. However, it seems the generic \"date\" works too, although there's some confusion regarding order_date compatibility. I’ll proceed using date.month for labeling and ensure I treat default_view as absent if it's an empty string. I aim to create a line chart for m_net_sales with a monthly label, and it looks like we'll set up forecasting for the next three periods."
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+      "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+      "status": {
+       "state": "TASK_STATE_WORKING",
+       "message": {
+        "messageId": "058c5410-ffed-417e-a6b1-ee74fd858c6f",
+        "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+        "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "**Analyzing forecast data**\n\nI’m noticing that the forecast includes a duplicate attribute for December 2026, which could affect how we interpret the predictions. The model uses the last period as a starting point and predicts three subsequent months, but it seems to treat December as an origin point too. To be clear, I think I should focus on predictions for January, February, and March of 2027 and exclude the duplicate December prediction to ensure clarity.\n\n**Formatting values with precision**\n\nI need to provide values with confidence intervals using formatting. I should use plain numbers with two decimals, since matching the source values is best. The final display will likely look something like this: 6,353,631.50. There's also the question of whether to include currency symbols, but I don't have that information right now. I should calculate the sum for the three months and present it clearly. That adds up to 19,944,824.00, which I’ll format consistently as well.\n\n**Calculating summary ranges**\n\nI need to provide a sum with an approximate range since I can’t sum intervals directly. I'll add the lower bounds together and the upper bounds as well: 3,531,063 + 1,786,514.375 + 5,629,668 gives me 10,947,245.375 for the lower bound and 9,176,200 + 7,823,664.5 + 11,942,538 equals 28,942,402.5 for the upper. I’ll mention that I have 80% confidence in these figures. My final response will include a visualization reference and summary, proposing to forecast the next six months, adjusting confidence as needed.\n\n**Planning forecast suggestions**\n\nI think a better approach is to forecast for the next six months and set the confidence level to 95%. I could compare the forecast to the Net Sales Goal in a table, which sounds useful! I should include just a couple of suggestions, like forecasting net sales for both six months and three months with the specified confidence. I’ll also show the net sales goal alongside the forecast by month, possibly using a line chart. But I’ll keep it simple and structured, ensuring it’s based on monthly history up to December 2026."
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "artifactUpdate": {
+      "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+      "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+      "artifact": {
+       "artifactId": "599c962f-6991-43f6-9cbd-508064c6d5cb",
+       "name": "visualization",
+       "description": "Analytics visualization",
+       "parts": [
+        {
+         "data": {
+          "view_by": [
+           "d_month"
+          ],
+          "query": {
+           "sort_by": [
+            {
+             "by": "d_month",
+             "direction": "ASC",
+             "type": "attribute_sort"
+            }
+           ],
+           "fields": {
+            "m_net_sales": "metric/net_sales",
+            "d_month": {
+             "using": "label/date.month"
+            }
+           }
+          },
+          "id": "net_sales_forecast_next_3_months_1df0688b",
+          "config": {
+           "forecast_confidence": 0.8,
+           "forecast_period": 3,
+           "forecast_enabled": true
+          },
+          "type": "line_chart",
+          "metrics": [
+           "m_net_sales"
+          ],
+          "title": "Net Sales Forecast (Next 3 Months)"
+         },
+         "metadata": {
+          "artifact_name": "visualization"
+         }
+        }
+       ]
+      },
+      "lastChunk": true
+     }
+    },
+    {
+     "artifactUpdate": {
+      "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+      "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+      "artifact": {
+       "artifactId": "831f3c1c-06f3-432b-a007-d8d520ce0afb",
+       "name": "visualization-data",
+       "description": "Query result rows",
+       "parts": [
+        {
+         "data": {
+          "visualizationId": "net_sales_forecast_next_3_months_1df0688b",
+          "rowCount": 63,
+          "rows": [
+           {
+            "Date - Month/Year": "2021-10",
+            "Net Sales": 5629766.16
+           },
+           {
+            "Date - Month/Year": "2021-11",
+            "Net Sales": 5322996.15
+           },
+           {
+            "Date - Month/Year": "2021-12",
+            "Net Sales": 5344014.92
+           },
+           {
+            "Date - Month/Year": "2022-01",
+            "Net Sales": 5095105.41
+           },
+           {
+            "Date - Month/Year": "2022-02",
+            "Net Sales": 4900814.76
+           },
+           {
+            "Date - Month/Year": "2022-03",
+            "Net Sales": 5413631.57
+           },
+           {
+            "Date - Month/Year": "2022-04",
+            "Net Sales": 5128439.28
+           },
+           {
+            "Date - Month/Year": "2022-05",
+            "Net Sales": 5466459.86
+           },
+           {
+            "Date - Month/Year": "2022-06",
+            "Net Sales": 5262583.87
+           },
+           {
+            "Date - Month/Year": "2022-07",
+            "Net Sales": 5551770.12
+           },
+           {
+            "Date - Month/Year": "2022-08",
+            "Net Sales": 5547975.55
+           },
+           {
+            "Date - Month/Year": "2022-09",
+            "Net Sales": 5512276.5600000005
+           },
+           {
+            "Date - Month/Year": "2022-10",
+            "Net Sales": 5466599.17
+           },
+           {
+            "Date - Month/Year": "2022-11",
+            "Net Sales": 5018043.09
+           },
+           {
+            "Date - Month/Year": "2022-12",
+            "Net Sales": 5337436.260000001
+           },
+           {
+            "Date - Month/Year": "2023-01",
+            "Net Sales": 5410787.32
+           },
+           {
+            "Date - Month/Year": "2023-02",
+            "Net Sales": 4933299.87
+           },
+           {
+            "Date - Month/Year": "2023-03",
+            "Net Sales": 5529705.510000001
+           },
+           {
+            "Date - Month/Year": "2023-04",
+            "Net Sales": 5025746.49
+           },
+           {
+            "Date - Month/Year": "2023-05",
+            "Net Sales": 5367996.760000001
+           },
+           {
+            "Date - Month/Year": "2023-06",
+            "Net Sales": 5140872.3100000005
+           },
+           {
+            "Date - Month/Year": "2023-07",
+            "Net Sales": 5146660.720000001
+           },
+           {
+            "Date - Month/Year": "2023-08",
+            "Net Sales": 5484833.95
+           },
+           {
+            "Date - Month/Year": "2023-09",
+            "Net Sales": 5446591.91
+           },
+           {
+            "Date - Month/Year": "2023-10",
+            "Net Sales": 5350445.59
+           },
+           {
+            "Date - Month/Year": "2023-11",
+            "Net Sales": 5007702.8100000005
+           },
+           {
+            "Date - Month/Year": "2023-12",
+            "Net Sales": 5552182.46
+           },
+           {
+            "Date - Month/Year": "2024-01",
+            "Net Sales": 5501225.69
+           },
+           {
+            "Date - Month/Year": "2024-02",
+            "Net Sales": 5332455.140000001
+           },
+           {
+            "Date - Month/Year": "2024-03",
+            "Net Sales": 5316475.37
+           },
+           {
+            "Date - Month/Year": "2024-04",
+            "Net Sales": 5188759.010000001
+           },
+           {
+            "Date - Month/Year": "2024-05",
+            "Net Sales": 5548126.140000001
+           },
+           {
+            "Date - Month/Year": "2024-06",
+            "Net Sales": 5225644.73
+           },
+           {
+            "Date - Month/Year": "2024-07",
+            "Net Sales": 5314428.220000001
+           },
+           {
+            "Date - Month/Year": "2024-08",
+            "Net Sales": 5346996.8
+           },
+           {
+            "Date - Month/Year": "2024-09",
+            "Net Sales": 5121745.54
+           },
+           {
+            "Date - Month/Year": "2024-10",
+            "Net Sales": 5253901.59
+           },
+           {
+            "Date - Month/Year": "2024-11",
+            "Net Sales": 5132116.84
+           },
+           {
+            "Date - Month/Year": "2024-12",
+            "Net Sales": 5297770.470000001
+           },
+           {
+            "Date - Month/Year": "2025-01",
+            "Net Sales": 5370267.11
+           },
+           {
+            "Date - Month/Year": "2025-02",
+            "Net Sales": 4934282.82
+           },
+           {
+            "Date - Month/Year": "2025-03",
+            "Net Sales": 5538839.16
+           },
+           {
+            "Date - Month/Year": "2025-04",
+            "Net Sales": 5355752.19
+           },
+           {
+            "Date - Month/Year": "2025-05",
+            "Net Sales": 5243195.28
+           },
+           {
+            "Date - Month/Year": "2025-06",
+            "Net Sales": 4665836.600000001
+           },
+           {
+            "Date - Month/Year": "2025-07",
+            "Net Sales": 5311558.54
+           },
+           {
+            "Date - Month/Year": "2025-08",
+            "Net Sales": 5288311.5200000005
+           },
+           {
+            "Date - Month/Year": "2025-09",
+            "Net Sales": 5428565.600000001
+           },
+           {
+            "Date - Month/Year": "2025-10",
+            "Net Sales": 9985778.950000001
+           },
+           {
+            "Date - Month/Year": "2025-11",
+            "Net Sales": 15581734.25
+           },
+           {
+            "Date - Month/Year": "2025-12",
+            "Net Sales": 15200066.55
+           },
+           {
+            "Date - Month/Year": "2026-01",
+            "Net Sales": 6992090.100000001
+           },
+           {
+            "Date - Month/Year": "2026-02",
+            "Net Sales": 9708473.3
+           },
+           {
+            "Date - Month/Year": "2026-03",
+            "Net Sales": 8347238.550000001
+           },
+           {
+            "Date - Month/Year": "2026-04",
+            "Net Sales": 7746112.65
+           },
+           {
+            "Date - Month/Year": "2026-05",
+            "Net Sales": 8674747.200000001
+           },
+           {
+            "Date - Month/Year": "2026-06",
+            "Net Sales": 8286387.2
+           },
+           {
+            "Date - Month/Year": "2026-07",
+            "Net Sales": 8011249.600000001
+           },
+           {
+            "Date - Month/Year": "2026-08",
+            "Net Sales": 7374422.550000001
+           },
+           {
+            "Date - Month/Year": "2026-09",
+            "Net Sales": 8904156.75
+           },
+           {
+            "Date - Month/Year": "2026-10",
+            "Net Sales": 9499051.4
+           },
+           {
+            "Date - Month/Year": "2026-11",
+            "Net Sales": 15688818.8
+           },
+           {
+            "Date - Month/Year": "2026-12",
+            "Net Sales": 1411178.35
+           }
+          ],
+          "formattedRows": [
+           {
+            "Date - Month/Year": "2021-10",
+            "Net Sales": "$5.6 M"
+           },
+           {
+            "Date - Month/Year": "2021-11",
+            "Net Sales": "$5.3 M"
+           },
+           {
+            "Date - Month/Year": "2021-12",
+            "Net Sales": "$5.3 M"
+           },
+           {
+            "Date - Month/Year": "2022-01",
+            "Net Sales": "$5.1 M"
+           },
+           {
+            "Date - Month/Year": "2022-02",
+            "Net Sales": "$4.9 M"
+           },
+           {
+            "Date - Month/Year": "2022-03",
+            "Net Sales": "$5.4 M"
+           },
+           {
+            "Date - Month/Year": "2022-04",
+            "Net Sales": "$5.1 M"
+           },
+           {
+            "Date - Month/Year": "2022-05",
+            "Net Sales": "$5.5 M"
+           },
+           {
+            "Date - Month/Year": "2022-06",
+            "Net Sales": "$5.3 M"
+           },
+           {
+            "Date - Month/Year": "2022-07",
+            "Net Sales": "$5.6 M"
+           },
+           {
+            "Date - Month/Year": "2022-08",
+            "Net Sales": "$5.5 M"
+           },
+           {
+            "Date - Month/Year": "2022-09",
+            "Net Sales": "$5.5 M"
+           },
+           {
+            "Date - Month/Year": "2022-10",
+            "Net Sales": "$5.5 M"
+           },
+           {
+            "Date - Month/Year": "2022-11",
+            "Net Sales": "$5.0 M"
+           },
+           {
+            "Date - Month/Year": "2022-12",
+            "Net Sales": "$5.3 M"
+           },
+           {
+            "Date - Month/Year": "2023-01",
+            "Net Sales": "$5.4 M"
+           },
+           {
+            "Date - Month/Year": "2023-02",
+            "Net Sales": "$4.9 M"
+           },
+           {
+            "Date - Month/Year": "2023-03",
+            "Net Sales": "$5.5 M"
+           },
+           {
+            "Date - Month/Year": "2023-04",
+            "Net Sales": "$5.0 M"
+           },
+           {
+            "Date - Month/Year": "2023-05",
+            "Net Sales": "$5.4 M"
+           },
+           {
+            "Date - Month/Year": "2023-06",
+            "Net Sales": "$5.1 M"
+           },
+           {
+            "Date - Month/Year": "2023-07",
+            "Net Sales": "$5.1 M"
+           },
+           {
+            "Date - Month/Year": "2023-08",
+            "Net Sales": "$5.5 M"
+           },
+           {
+            "Date - Month/Year": "2023-09",
+            "Net Sales": "$5.4 M"
+           },
+           {
+            "Date - Month/Year": "2023-10",
+            "Net Sales": "$5.4 M"
+           },
+           {
+            "Date - Month/Year": "2023-11",
+            "Net Sales": "$5.0 M"
+           },
+           {
+            "Date - Month/Year": "2023-12",
+            "Net Sales": "$5.6 M"
+           },
+           {
+            "Date - Month/Year": "2024-01",
+            "Net Sales": "$5.5 M"
+           },
+           {
+            "Date - Month/Year": "2024-02",
+            "Net Sales": "$5.3 M"
+           },
+           {
+            "Date - Month/Year": "2024-03",
+            "Net Sales": "$5.3 M"
+           },
+           {
+            "Date - Month/Year": "2024-04",
+            "Net Sales": "$5.2 M"
+           },
+           {
+            "Date - Month/Year": "2024-05",
+            "Net Sales": "$5.5 M"
+           },
+           {
+            "Date - Month/Year": "2024-06",
+            "Net Sales": "$5.2 M"
+           },
+           {
+            "Date - Month/Year": "2024-07",
+            "Net Sales": "$5.3 M"
+           },
+           {
+            "Date - Month/Year": "2024-08",
+            "Net Sales": "$5.3 M"
+           },
+           {
+            "Date - Month/Year": "2024-09",
+            "Net Sales": "$5.1 M"
+           },
+           {
+            "Date - Month/Year": "2024-10",
+            "Net Sales": "$5.3 M"
+           },
+           {
+            "Date - Month/Year": "2024-11",
+            "Net Sales": "$5.1 M"
+           },
+           {
+            "Date - Month/Year": "2024-12",
+            "Net Sales": "$5.3 M"
+           },
+           {
+            "Date - Month/Year": "2025-01",
+            "Net Sales": "$5.4 M"
+           },
+           {
+            "Date - Month/Year": "2025-02",
+            "Net Sales": "$4.9 M"
+           },
+           {
+            "Date - Month/Year": "2025-03",
+            "Net Sales": "$5.5 M"
+           },
+           {
+            "Date - Month/Year": "2025-04",
+            "Net Sales": "$5.4 M"
+           },
+           {
+            "Date - Month/Year": "2025-05",
+            "Net Sales": "$5.2 M"
+           },
+           {
+            "Date - Month/Year": "2025-06",
+            "Net Sales": "$4.7 M"
+           },
+           {
+            "Date - Month/Year": "2025-07",
+            "Net Sales": "$5.3 M"
+           },
+           {
+            "Date - Month/Year": "2025-08",
+            "Net Sales": "$5.3 M"
+           },
+           {
+            "Date - Month/Year": "2025-09",
+            "Net Sales": "$5.4 M"
+           },
+           {
+            "Date - Month/Year": "2025-10",
+            "Net Sales": "$10.0 M"
+           },
+           {
+            "Date - Month/Year": "2025-11",
+            "Net Sales": "$15.6 M"
+           },
+           {
+            "Date - Month/Year": "2025-12",
+            "Net Sales": "$15.2 M"
+           },
+           {
+            "Date - Month/Year": "2026-01",
+            "Net Sales": "$7.0 M"
+           },
+           {
+            "Date - Month/Year": "2026-02",
+            "Net Sales": "$9.7 M"
+           },
+           {
+            "Date - Month/Year": "2026-03",
+            "Net Sales": "$8.3 M"
+           },
+           {
+            "Date - Month/Year": "2026-04",
+            "Net Sales": "$7.7 M"
+           },
+           {
+            "Date - Month/Year": "2026-05",
+            "Net Sales": "$8.7 M"
+           },
+           {
+            "Date - Month/Year": "2026-06",
+            "Net Sales": "$8.3 M"
+           },
+           {
+            "Date - Month/Year": "2026-07",
+            "Net Sales": "$8.0 M"
+           },
+           {
+            "Date - Month/Year": "2026-08",
+            "Net Sales": "$7.4 M"
+           },
+           {
+            "Date - Month/Year": "2026-09",
+            "Net Sales": "$8.9 M"
+           },
+           {
+            "Date - Month/Year": "2026-10",
+            "Net Sales": "$9.5 M"
+           },
+           {
+            "Date - Month/Year": "2026-11",
+            "Net Sales": "$15.7 M"
+           },
+           {
+            "Date - Month/Year": "2026-12",
+            "Net Sales": "$1.4 M"
+           }
+          ],
+          "columns": [
+           {
+            "type": "attribute",
+            "name": "Date - Month/Year"
+           },
+           {
+            "format": "[>=1000000000000]$#,,,,.0 T;\n[>=1000000000]$#,,,.0 B;\n[>=1000000]$#,,.0 M;\n[>=1000]$#,.0 K;\n[>=0]$#,##0;\n[<=-1000000000000]-$#,,,,.0 T;\n[<=-1000000000]-$#,,,.0 B;\n[<=-1000000]-$#,,.0 M;\n[<=-1000]-$#,.0 K;\n[<0]-$#,##0",
+            "type": "metric",
+            "name": "Net Sales"
+           }
+          ],
+          "truncated": false
+         },
+         "metadata": {
+          "artifact_name": "visualization-data"
+         }
+        }
+       ]
+      },
+      "lastChunk": true
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+      "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+      "status": {
+       "state": "TASK_STATE_COMPLETED",
+       "message": {
+        "messageId": "5610c800-0ce9-446f-90c1-465526e6651b",
+        "contextId": "572dfad8-ba41-4d0e-827c-519837ad7fad",
+        "taskId": "34691db8-13d9-435b-bb29-de3386aac8a2",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "Here’s the **{metric/net_sales} forecast for the next 3 months** (monthly), based on your historical trend up through **2026-12** with an **80% confidence interval**:\n\n- **2027-01:** **6,353,631.50** (range **3,531,063.00** to **9,176,200.00**)\n- **2027-02:** **4,805,089.50** (range **1,786,514.38** to **7,823,664.50**)\n- **2027-03:** **8,786,103.00** (range **5,629,668.00** to **11,942,538.00**)\n\n**Total for the 3 forecast months (sum of monthly forecasts): 19,944,824.00**"
+         }
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
