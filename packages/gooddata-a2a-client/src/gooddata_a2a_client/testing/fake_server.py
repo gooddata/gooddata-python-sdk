@@ -8,6 +8,7 @@ object lookups the client makes, and records every request so tests can assert w
 
 from __future__ import annotations
 
+import base64
 import json
 from collections import deque
 from collections.abc import Mapping, Sequence
@@ -111,6 +112,14 @@ class FakeGoodDataServer:
         titles: Object reference such as `metric/net_sales` to its title, served by the entities API.
         post_failures: What the next POSTs fail with before a turn is replayed: an HTTP status, or an
             `httpx.TransportError` subclass to raise.
+        agents: The agent ids that exist; a card request for another named agent gets 404. None
+            means every agent id exists.
+        jwks: Registered key ids to the base64url modulus `n`, served by the JWK list. With it set,
+            the profile endpoint refuses a JWT whose `kid` is not registered. None means the token
+            is not an organization admin: the JWK list answers 403 and JWTs are not checked.
+        llm_providers: How many LLM providers the organization has; None answers 403.
+        workspace_access: Whether the workspace entity is visible to the caller.
+        profile_user: The user id the profile endpoint returns for a static token; a JWT gets its `sub`.
         requests: Every request received, in order.
     """
 
@@ -121,6 +130,11 @@ class FakeGoodDataServer:
     users: Mapping[str, str] = field(default_factory=dict)
     titles: Mapping[str, str] = field(default_factory=dict)
     post_failures: Sequence[Failure] = ()
+    agents: Sequence[str] | None = None
+    jwks: Mapping[str, str] | None = None
+    llm_providers: int | None = 1
+    workspace_access: bool = True
+    profile_user: str = "admin"
     requests: list[RecordedRequest] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -173,6 +187,24 @@ class FakeGoodDataServer:
                 return self._card(agent)
             if request.method == "POST":
                 return self._post(request, body)
+        if request.method == "GET" and path == "/api/v1/profile":
+            return self._profile(request)
+        if request.method == "GET" and path == "/api/v1/entities/jwks":
+            if self.jwks is None:
+                return httpx.Response(403, json={"title": "Forbidden", "status": 403})
+            data = [
+                {"id": kid, "attributes": {"content": {"kid": kid, "n": n, "alg": "RS256"}}}
+                for kid, n in self.jwks.items()
+            ]
+            return httpx.Response(200, json={"data": data})
+        if request.method == "GET" and path == "/api/v1/entities/llmProviders":
+            if self.llm_providers is None:
+                return httpx.Response(403, json={"title": "Forbidden", "status": 403})
+            return httpx.Response(200, json={"data": [{"id": f"llm{i}"} for i in range(self.llm_providers)]})
+        if request.method == "GET" and path == f"/api/v1/entities/workspaces/{self.workspace}":
+            if not self.workspace_access:
+                return httpx.Response(404, json={"title": "Not Found", "status": 404})
+            return httpx.Response(200, json={"data": {"id": self.workspace, "type": "workspace"}})
         if request.method == "GET" and path == "/api/v1/entities/users":
             return self._users(request)
         if request.method == "GET" and path.startswith(f"/api/v1/entities/workspaces/{self.workspace}/"):
@@ -180,6 +212,8 @@ class FakeGoodDataServer:
         return httpx.Response(404, json={"title": "Not Found", "status": 404})
 
     def _card(self, agent: str | None) -> httpx.Response:
+        if agent is not None and self.agents is not None and agent not in self.agents:
+            return httpx.Response(404, json={"title": "Not Found", "status": 404, "detail": "Agent not found"})
         if self.card in ("dual", "v03"):
             template = resources.files(_PACKAGE).joinpath("cards", f"{self.card}.json").read_text(encoding="utf-8")
             text = template.replace("{endpoint}", self.endpoint(agent)).replace("{host}", self.host)
@@ -217,6 +251,16 @@ class FakeGoodDataServer:
             return None
         self._turn += 1
         return turns[self._turn - 1]
+
+    def _profile(self, request: httpx.Request) -> httpx.Response:
+        token = request.headers.get("authorization", "").removeprefix("Bearer ")
+        parts = token.split(".")
+        if len(parts) != 3:
+            return httpx.Response(200, json={"userId": self.profile_user, "organizationId": "org"})
+        header, claims = (json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4))) for p in parts[:2])
+        if self.jwks is not None and header.get("kid") not in self.jwks:
+            return httpx.Response(401, json={"title": "Unauthorized", "status": 401})
+        return httpx.Response(200, json={"userId": claims.get("sub"), "organizationId": "org"})
 
     def _users(self, request: httpx.Request) -> httpx.Response:
         expression = unquote(request.url.params.get("filter", ""))

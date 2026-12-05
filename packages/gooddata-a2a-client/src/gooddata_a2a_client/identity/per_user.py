@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import jwt
-from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey
+from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey, RSAPublicKey
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 from pydantic import SecretStr
 
@@ -130,6 +130,11 @@ class PerUserJwt:
         for user_id in [u for u, (_, expires) in self._tokens.items() if expires <= now]:
             del self._tokens[user_id]
             self._locks.pop(user_id, None)
+
+    @property
+    def public_key(self) -> RSAPublicKey | None:
+        """The public half of the signing key; None when a signer callback signs."""
+        return self._key.public_key() if self._key is not None else None
 
     def describe(self) -> str:
         """Return a description naming the key id, without key material."""
