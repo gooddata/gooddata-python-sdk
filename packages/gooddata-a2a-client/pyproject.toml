@@ -1,0 +1,77 @@
+# (C) 2026 GoodData Corporation
+[project]
+name = "gooddata-a2a-client"
+version = "1.82.0"
+description = "Put GoodData's AI agent into your own orchestrator over A2A, as each of your users."
+readme = "README.md"
+license = "MIT"
+authors = [
+    {name = "GoodData", email = "support@gooddata.com"}
+]
+keywords = ["gooddata", "a2a", "agent", "ai", "analytics", "orchestrator", "llm"]
+requires-python = ">=3.11"
+dependencies = [
+    "a2a-sdk>=1.4,<2",
+    "httpx>=0.28.1,<1.0",
+    "pydantic>=2.11,<3.0",
+    "pyjwt[crypto]>=2.8,<3.0",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: AsyncIO",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development :: Libraries",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+# Conversation store shared by several instances of the orchestrator.
+redis = ["redis>=5.0,<8.0"]
+# One-time setup and diagnosis (JWK registration, doctor). The runtime path never imports it.
+admin = ["gooddata-sdk~=1.82.0"]
+
+[project.scripts]
+gd-a2a = "gooddata_a2a_client.cli.main:main"
+
+[project.urls]
+Source = "https://github.com/gooddata/gooddata-python-sdk"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.5",
+    # The extras themselves, so a plain `uv run` has the Redis store and the admin helpers.
+    # They stay optional for anyone installing the published package.
+    "gooddata-a2a-client[redis,admin]",
+]
+test = [
+    "pytest~=9.1.1",
+    "pytest-cov~=7.1.0",
+    "pytest-json-report==1.5.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gooddata_a2a_client"]
+
+[tool.coverage.run]
+source = ["gooddata_a2a_client"]
+
+[tool.coverage.paths]
+source = [
+    "src/gooddata_a2a_client",
+    "**/site-packages/gooddata_a2a_client",
+]
+
+[tool.ty.analysis]
+allowed-unresolved-imports = ["gooddata_api_client.**"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest]
+strict = true
