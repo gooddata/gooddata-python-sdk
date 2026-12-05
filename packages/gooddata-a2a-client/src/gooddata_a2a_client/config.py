@@ -72,6 +72,47 @@ class Deadlines(BaseModel):
     idle_s: float = 90.0
 
 
+class RetryPolicy(BaseModel):
+    """When a turn is sent again after a failure.
+
+    Only failures where GoodData cannot have started the turn are retried: a refused connection, or
+    HTTP 429, 502, 503 or 504 before the stream began. Once the stream has begun, or after a read
+    timeout, sending again could run the question twice, so the error is raised instead.
+
+    Attributes:
+        enabled: Whether to retry at all.
+        max_retries: Retries after the first attempt.
+        backoff_base_s: Delay before the first retry; doubled for each next one, with up to 25 %
+            random jitter.
+        backoff_max_s: The longest delay, also the cap for a server's `Retry-After`.
+        retry_statuses: HTTP statuses that are retried.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    enabled: bool = True
+    max_retries: int = 2
+    backoff_base_s: float = 0.5
+    backoff_max_s: float = 4.0
+    retry_statuses: frozenset[int] = frozenset({429, 502, 503, 504})
+
+    def delay(self, retry: int, *, retry_after_s: float | None = None, jitter: float = 0.0) -> float:
+        """Return how long to wait before a retry.
+
+        Args:
+            retry: The retry number, starting at 1.
+            retry_after_s: The server's `Retry-After`, in seconds, when it sent one.
+            jitter: A random number in [0, 1) that spreads retries of concurrent turns.
+
+        Returns:
+            The delay in seconds, never above `backoff_max_s`.
+        """
+        if retry_after_s is not None:
+            return min(max(retry_after_s, 0.0), self.backoff_max_s)
+        base = self.backoff_base_s * 2 ** (retry - 1)
+        return min(base * (1 + 0.25 * jitter), self.backoff_max_s)
+
+
 class AgentConfig(BaseModel):
     """Everything needed to reach GoodData's agent.
 
@@ -88,6 +129,7 @@ class AgentConfig(BaseModel):
         jwt_private_key: The RSA private key (PEM) matching `jwt_kid`.
         protocol: The A2A protocol version: `auto` takes 1.0 when the agent offers it.
         deadlines: Time budgets for one turn.
+        retry: When a failed turn is sent again.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -100,6 +142,7 @@ class AgentConfig(BaseModel):
     jwt_private_key: SecretStr | None = None
     protocol: ProtocolVersion = "auto"
     deadlines: Deadlines = Deadlines()
+    retry: RetryPolicy = RetryPolicy()
 
     @field_validator("host")
     @classmethod
