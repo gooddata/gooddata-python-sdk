@@ -7,11 +7,13 @@ typed answer with its charts and rows.
 """
 
 from gooddata_a2a_client._version import __version__
+from gooddata_a2a_client.config import AgentConfig, Deadlines, normalize_host
 from gooddata_a2a_client.errors import (
     A2ANotEnabled,
     AgentNotFound,
     AuthError,
     AuthRejected,
+    ConfigError,
     GoodDataAgentError,
     IdentityMissing,
     ProtocolError,
@@ -21,19 +23,41 @@ from gooddata_a2a_client.errors import (
     TurnTimeout,
     UserNotFound,
 )
+from gooddata_a2a_client.identity import (
+    AuthProvider,
+    Credential,
+    EmailUserResolver,
+    IdentityContext,
+    MappingUserResolver,
+    PerUserJwt,
+    StaticToken,
+    UserResolver,
+)
 
 __all__ = [
     "A2ANotEnabled",
+    "AgentConfig",
     "AgentNotFound",
     "AuthError",
+    "AuthProvider",
     "AuthRejected",
+    "ConfigError",
+    "Credential",
+    "Deadlines",
+    "EmailUserResolver",
     "GoodDataAgentError",
+    "IdentityContext",
     "IdentityMissing",
+    "MappingUserResolver",
+    "PerUserJwt",
     "ProtocolError",
+    "StaticToken",
     "StreamClosed",
     "TransientError",
     "TurnFailed",
     "TurnTimeout",
     "UserNotFound",
+    "UserResolver",
     "__version__",
+    "normalize_host",
 ]

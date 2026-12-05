@@ -4,6 +4,7 @@ from gooddata_a2a_client import (
     A2ANotEnabled,
     AuthError,
     AuthRejected,
+    ConfigError,
     GoodDataAgentError,
     IdentityMissing,
     ProtocolError,
@@ -24,6 +25,7 @@ PEM = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END P
     [
         A2ANotEnabled,
         AuthRejected,
+        ConfigError,
         IdentityMissing,
         ProtocolError,
         StreamClosed,

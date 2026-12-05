@@ -1,8 +1,9 @@
 # (C) 2026 GoodData Corporation
-"""Scrub credentials from text before it reaches a log record, a repr or an exception."""
+"""Keep credentials out of log records, reprs and exceptions."""
 
 from __future__ import annotations
 
+import logging
 import re
 
 _REDACTED = "[REDACTED]"
@@ -34,3 +35,43 @@ def redact(text: str) -> str:
 def _redact_match(match: re.Match[str]) -> str:
     scheme = match.group(1) if match.re.groups else None
     return f"{scheme} {_REDACTED}" if scheme else _REDACTED
+
+
+class RedactingFilter(logging.Filter):
+    """Scrub credentials from a record's final message before any handler sees it."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Render the message once, redact it, and drop the arguments.
+
+        Args:
+            record: The record being logged.
+
+        Returns:
+            Always True: the record is kept, only its text changes.
+        """
+        message = record.getMessage()
+        cleaned = redact(message)
+        if cleaned != message or record.args:
+            record.msg = cleaned
+            record.args = None
+        return True
+
+
+_FILTER = RedactingFilter()
+
+
+def get_logger(name: str) -> logging.Logger:
+    """Return the module logger with the redacting filter attached.
+
+    Logger filters are not inherited by child loggers, so every module gets its own.
+
+    Args:
+        name: The module's `__name__`.
+
+    Returns:
+        The logger for `name`.
+    """
+    logger = logging.getLogger(name)
+    if _FILTER not in logger.filters:
+        logger.addFilter(_FILTER)
+    return logger

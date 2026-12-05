@@ -1030,6 +1030,7 @@ dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "pyjwt", extra = ["crypto"] },
+    { name = "pyyaml" },
 ]
 
 [package.optional-dependencies]
@@ -1058,6 +1059,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1,<1.0" },
     { name = "pydantic", specifier = ">=2.11,<3.0" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.8,<3.0" },
+    { name = "pyyaml", specifier = ">=6.0,<7.0" },
     { name = "redis", marker = "extra == 'redis'", specifier = ">=5.0,<8.0" },
 ]
 provides-extras = ["redis", "admin"]

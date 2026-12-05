@@ -27,6 +27,12 @@ class GoodDataAgentError(Exception):
         super().__init__(self.user_message if self.detail is None else f"{self.user_message} ({self.detail})")
 
 
+class ConfigError(GoodDataAgentError):
+    """The client is configured wrongly: a missing host or credential, or conflicting settings."""
+
+    default_message = "The GoodData connection is not configured correctly."
+
+
 class AuthError(GoodDataAgentError):
     """The end user could not be turned into a GoodData credential, or GoodData refused it."""
 
