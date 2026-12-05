@@ -286,3 +286,10 @@ def test_setup_jwk_needs_an_admin_token(
     assert run(["setup", "jwk", "list"], server) == 3
     assert "organization admin token" in capsys.readouterr().err
     assert run(["setup", "jwk", "register", "--kid", "k1", "--cert", str(tmp_path / "missing.pem")], server) == 2
+
+
+def test_verbose_logs_the_turn(caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(logging.getLogger("gooddata_a2a_client"), "level", logging.NOTSET)
+    with caplog.at_level(logging.INFO):
+        assert run(["ask", "Top 5", "-q", "--verbose"], FakeGoodDataServer(streams=["chart_follow_up"])) == 0
+    assert any(r.getMessage().startswith("A2A turn: trace=") for r in caplog.records)

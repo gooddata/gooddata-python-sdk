@@ -8,6 +8,7 @@ import time
 from collections.abc import AsyncIterator, Callable
 from typing import Protocol
 
+from gooddata_a2a_client._http import new_trace
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client._wire import TaskFolder, WireEvent
 from gooddata_a2a_client.answer import Answer, Provenance, State, _Frozen, to_state
@@ -85,6 +86,7 @@ class TurnTransport(Protocol):
         context_id: str | None = None,
         read_timeout_s: float | None = None,
         on_retry: OnRetry | None = None,
+        traceparent: str | None = None,
     ) -> AsyncIterator[WireEvent]:
         """Send the question and yield the stream's events."""
         ...
@@ -174,7 +176,9 @@ class TurnRunner:
         folder = TaskFolder()
         lines: list[str] = []
         retries = 0
+        events_seen = 0
         first_event_ms: int | None = None
+        trace_id, traceparent = new_trace()
 
         def count_retry(attempt: int, error: GoodDataAgentError) -> None:
             nonlocal retries
@@ -190,8 +194,24 @@ class TurnRunner:
                 latency_ms=round((self._clock() - started) * 1000),
                 first_event_ms=first_event_ms,
                 retries=retries,
+                trace_id=trace_id,
             )
             return read.model_copy(update={"progress": tuple(lines), "provenance": provenance})
+
+        def summary() -> str:
+            task = folder.task or {}
+            context = task.get("contextId") or context_id or "-"
+            return (
+                f"trace={trace_id} endpoint={agent.endpoint} protocol={agent.protocol_version} "
+                f"context={context} task={folder.task_id or '-'} state={folder.state or '-'} events={events_seen} "
+                f"first_event_ms={first_event_ms} latency_ms={round((self._clock() - started) * 1000)} retries={retries}"
+            )
+
+        def failed(error: GoodDataAgentError) -> GoodDataAgentError:
+            # The ids let a failure be found in GoodData's logs and traces, and reported precisely.
+            error.add_note_to_detail(f"[trace {trace_id}, task {folder.task_id or '-'}]")
+            _logger.warning("A2A turn failed: %s error=%s %s", summary(), type(error).__name__, error.detail)
+            return error
 
         events = self._transport.stream(
             agent,
@@ -200,6 +220,7 @@ class TurnRunner:
             context_id=context_id,
             read_timeout_s=deadlines.idle_s,
             on_retry=count_retry,
+            traceparent=traceparent,
         )
         iterator = aiter(events)
         try:
@@ -215,13 +236,15 @@ class TurnRunner:
                 except StopAsyncIteration:
                     break
                 except TimeoutError as timeout:
-                    raise _timeout(
-                        deadlines, first_event_ms, elapsed, gap, answer if folder.task else None
+                    raise failed(
+                        _timeout(deadlines, first_event_ms, elapsed, gap, answer if folder.task else None)
                     ) from timeout
                 except GoodDataAgentError as error:
                     if folder.task:
                         error.answer = answer()
+                    failed(error)
                     raise
+                events_seen += 1
                 if first_event_ms is None:
                     first_event_ms = round((self._clock() - started) * 1000)
                 previous = folder.state
@@ -238,14 +261,15 @@ class TurnRunner:
                 detail=f"The stream ended in state {folder.state!r}." if folder.task else "The stream sent no events."
             )
             error.answer = answer() if folder.task else None
-            raise error
+            raise failed(error)
         result = answer()
         if self._titles is not None:
             result = await self._titles.apply(result, workspace=workspace, credential=credential)
         if result.state in _FAILED_STATES:
-            failed = TurnFailed(result.text or None, detail=f"The task ended {result.state}.")
-            failed.answer = result
-            raise failed
+            ended = TurnFailed(result.text or None, detail=f"The task ended {result.state}.")
+            ended.answer = result
+            raise failed(ended)
+        _logger.info("A2A turn: %s", summary())
         yield Final(answer=result)
 
     @staticmethod

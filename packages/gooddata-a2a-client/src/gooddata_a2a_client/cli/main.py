@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import logging
 import sys
 from collections.abc import Callable, Coroutine, Mapping, Sequence
 from typing import Any, TypeVar
@@ -13,6 +14,7 @@ from typing import Any, TypeVar
 import httpx
 from google.protobuf.json_format import MessageToDict
 
+from gooddata_a2a_client._http import headers as request_headers
 from gooddata_a2a_client._version import __version__
 from gooddata_a2a_client.agent import GoodDataAgent, failed_answer
 from gooddata_a2a_client.answer import Answer
@@ -108,6 +110,9 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--workspace", "-w", help="the workspace id (default: GOODDATA_WORKSPACE)")
     common.add_argument("--agent", help="the agent id (default: GOODDATA_AGENT)")
     common.add_argument("--protocol", choices=("auto", "1.0", "0.3"), help="the A2A protocol version")
+    common.add_argument(
+        "--verbose", "-v", action="store_true", help="log each turn (trace and task ids, timings) to stderr"
+    )
     identity = argparse.ArgumentParser(add_help=False)
     identity.add_argument("--as", dest="user", metavar="USER", help="the end user: an email or GoodData user id")
 
@@ -189,6 +194,9 @@ def main(
     if args.command is None:
         parser.print_help()
         return EXIT_OK
+    if getattr(args, "verbose", False):
+        logging.basicConfig(format="%(levelname)s %(name)s: %(message)s")
+        logging.getLogger("gooddata_a2a_client").setLevel(logging.INFO)
     run: Command = args.run
     try:
         return run(args, Context(environ, transport))
@@ -261,7 +269,7 @@ def _whoami(args: argparse.Namespace, ctx: Context) -> int:
         async with ctx.http(config) as http:
             credential = await auth.credential_for(args.user, IdentityContext(http=http, host=config.host))
             response = await http.get(
-                f"{config.host}/api/v1/profile", headers={"Authorization": credential.authorization()}
+                f"{config.host}/api/v1/profile", headers=request_headers(credential.authorization())
             )
         if response.status_code in (401, 403):
             raise _refused(response.status_code)

@@ -12,6 +12,7 @@ from urllib.parse import quote
 
 import httpx
 
+from gooddata_a2a_client._http import headers as request_headers
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client.answer import Answer, ClarifyingQuestion, Suggestion
 from gooddata_a2a_client.identity import Credential
@@ -152,7 +153,7 @@ class TitleResolver:
         try:
             response = await self._http.get(
                 url,
-                headers={"Authorization": credential.authorization(), "Accept": "application/vnd.gooddata.api+json"},
+                headers=request_headers(credential.authorization(), accept="application/vnd.gooddata.api+json"),
                 timeout=_TITLE_TIMEOUT_S,
             )
             response.raise_for_status()

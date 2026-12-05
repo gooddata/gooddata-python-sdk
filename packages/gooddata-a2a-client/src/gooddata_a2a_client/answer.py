@@ -168,6 +168,7 @@ class Provenance(_Frozen):
         latency_ms: The whole turn, in milliseconds.
         first_event_ms: Until the first event of the stream, in milliseconds.
         retries: How many times the request was sent again.
+        trace_id: The W3C trace id the turn was sent with, to find it in GoodData's traces.
     """
 
     protocol_version: Literal["1.0", "0.3"]
@@ -177,6 +178,7 @@ class Provenance(_Frozen):
     latency_ms: int = 0
     first_event_ms: int | None = None
     retries: int = 0
+    trace_id: str | None = None
 
 
 class ErrorInfo(_Frozen):

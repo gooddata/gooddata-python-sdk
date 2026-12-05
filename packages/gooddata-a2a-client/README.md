@@ -182,6 +182,20 @@ Every error is a `GoodDataAgentError` with `user_message`, safe to show the end 
 Pass `safe=True` to get an `Answer` with `state="failed"` and `error` set instead of an exception.
 The client retries only failures where the turn cannot have started, such as a refused connection.
 
+## Know what your calls did
+
+Every request carries `User-Agent: gooddata-a2a-client/<version>`, so GoodData can tell this
+client's traffic apart. Each turn starts its own W3C trace (`traceparent` header); its id is in
+`answer.provenance.trace_id`. The client logs one line per turn on the `gooddata_a2a_client.turn`
+logger, at `INFO` when it completes and at `WARNING` when it fails:
+
+```text
+A2A turn: trace=13aee8e6... endpoint=... protocol=1.0 context=f152c061-... task=847123a2-... state=completed events=9 first_event_ms=3131 latency_ms=20609 retries=0
+```
+
+A failed turn also names its trace and task in the error's `detail`. Quote those ids when you
+report a problem to GoodData. `gd-a2a ask --verbose` prints the line to stderr.
+
 ## Pin the agent
 
 Without an agent id, GoodData answers with the most recently modified agent each user can access,

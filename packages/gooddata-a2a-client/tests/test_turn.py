@@ -1,5 +1,7 @@
 # (C) 2026 GoodData Corporation
 import asyncio
+import logging
+import re
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
@@ -50,6 +52,7 @@ class Scripted:
         self.fail_after = fail_after
         self.closed = False
         self.context_ids: list[str | None] = []
+        self.traceparents: list[str | None] = []
 
     async def stream(
         self,
@@ -60,8 +63,10 @@ class Scripted:
         context_id: str | None = None,
         read_timeout_s: float | None = None,
         on_retry: OnRetry | None = None,
+        traceparent: str | None = None,
     ) -> AsyncIterator[WireEvent]:
         self.context_ids.append(context_id)
+        self.traceparents.append(traceparent)
         try:
             for attempt in range(1, self.retries + 1):
                 if on_retry is not None:
@@ -213,3 +218,44 @@ async def test_leaving_the_stream_early_closes_the_transport() -> None:
         break
     await events.aclose()
     assert transport.closed
+
+
+async def test_each_turn_has_its_own_trace_named_in_provenance_and_the_log(caplog: pytest.LogCaptureFixture) -> None:
+    transport = Scripted(recorded("chart_follow_up"))
+    with caplog.at_level(logging.INFO, logger="gooddata_a2a_client.turn"):
+        first = await run(transport, context_id="ctx-1")
+        second = await run(transport)
+    provenance = first[-1].answer.provenance
+    assert provenance is not None
+    trace_id = provenance.trace_id
+    assert trace_id is not None
+    assert re.fullmatch(r"[0-9a-f]{32}", trace_id)
+    version, sent_trace, span, flags = (transport.traceparents[0] or "").split("-")
+    assert (version, sent_trace, flags) == ("00", trace_id, "01")
+    assert re.fullmatch(r"[0-9a-f]{16}", span)
+    assert second[-1].answer.provenance.trace_id != trace_id
+    (line, _) = [r.getMessage() for r in caplog.records if r.getMessage().startswith("A2A turn:")]
+    assert f"trace={trace_id}" in line
+    assert "state=completed" in line
+    assert f"task={first[-1].answer.task_id}" in line
+    assert "tok" not in line
+
+
+@pytest.mark.parametrize(
+    ("transport", "error"),
+    [
+        (Scripted(recorded("chart_follow_up"), fail_after=3), TransientError),
+        (Scripted(recorded("failed")), TurnFailed),
+        (Scripted(recorded("chart_follow_up")[:3]), StreamClosed),
+    ],
+)
+async def test_a_failed_turn_names_its_trace_and_task(
+    caplog: pytest.LogCaptureFixture, transport: Scripted, error: type[Exception]
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="gooddata_a2a_client.turn"), pytest.raises(error) as info:
+        await run(transport)
+    trace_id = (transport.traceparents[0] or "").split("-")[1]
+    assert f"[trace {trace_id}, task " in (info.value.detail or "")
+    assert f"[trace {trace_id}, task " in str(info.value)
+    (record,) = [r for r in caplog.records if r.getMessage().startswith("A2A turn failed:")]
+    assert f"error={error.__name__}" in record.getMessage()

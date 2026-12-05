@@ -39,6 +39,11 @@ class GoodDataAgentError(Exception):
         self.detail = redact(detail) if detail else None
         super().__init__(self.user_message if self.detail is None else f"{self.user_message} ({self.detail})")
 
+    def add_note_to_detail(self, note: str) -> None:
+        """Append `note`, such as the task and trace ids, to `detail` and to the error's text."""
+        self.detail = redact(f"{self.detail} {note}" if self.detail else note)
+        self.args = (f"{self.user_message} ({self.detail})",)
+
 
 class ConfigError(GoodDataAgentError):
     """The client is configured wrongly: a missing host or credential, or conflicting settings."""

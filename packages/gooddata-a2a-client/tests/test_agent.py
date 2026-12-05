@@ -20,6 +20,7 @@ from gooddata_a2a_client import (
     TransientError,
     TurnFailed,
 )
+from gooddata_a2a_client._http import USER_AGENT
 from gooddata_a2a_client.config import RetryPolicy
 from gooddata_a2a_client.readers import default_registry
 from gooddata_a2a_client.testing import FakeGoodDataServer, FakeRedis
@@ -223,3 +224,12 @@ async def test_a_custom_store_and_auth_are_used() -> None:
         await make(server, http, store=store, auth=StaticToken("other")).ask("q", thread="t")
     assert len(store) == 1
     assert server.posts[0].authorization == "Bearer other"
+
+
+async def test_every_request_names_the_client_and_the_turn_sends_a_traceparent() -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up"], titles=TITLES)
+    async with server.client() as http:
+        answer = await make(server, http).ask("Top 5 products")
+    assert {r.headers.get("user-agent") for r in server.requests} == {USER_AGENT}
+    assert answer.provenance is not None
+    assert server.posts[0].headers.get("traceparent", "").split("-")[1] == answer.provenance.trace_id

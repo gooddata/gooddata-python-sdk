@@ -13,6 +13,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict
 
 from gooddata_a2a_client import discovery as _discovery
+from gooddata_a2a_client._http import headers as request_headers
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client.agent import GoodDataAgent
 from gooddata_a2a_client.config import AgentConfig
@@ -261,7 +262,7 @@ class _Doctor:
         credential = self._credential()
         try:
             response = await self.http.get(
-                f"{self.config.host}/api/v1/profile", headers={"Authorization": credential.authorization()}
+                f"{self.config.host}/api/v1/profile", headers=request_headers(credential.authorization())
             )
         except httpx.TransportError as error:
             raise _Failed(
@@ -290,7 +291,7 @@ class _Doctor:
             raise _Failed("No workspace.", "Pass --workspace or set GOODDATA_WORKSPACE.")
         response = await self.http.get(
             f"{self.config.host}/api/v1/entities/workspaces/{self.workspace}",
-            headers={"Authorization": self._credential().authorization()},
+            headers=request_headers(self._credential().authorization()),
         )
         if response.status_code in (403, 404):
             raise _Failed(
@@ -395,7 +396,7 @@ class _Doctor:
 
     def _admin_headers(self) -> dict[str, str]:
         token = self.config.token
-        return {"Authorization": f"Bearer {token.get_secret_value()}"} if token else {}
+        return request_headers(f"Bearer {token.get_secret_value()}" if token else None)
 
     async def _admin_list(self, path: str) -> list[dict[str, Any]]:
         if self.config.token is None:

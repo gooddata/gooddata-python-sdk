@@ -10,6 +10,7 @@ from collections.abc import Awaitable, Callable, Mapping
 import httpx
 from pydantic import SecretStr
 
+from gooddata_a2a_client._http import headers as request_headers
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client.errors import AuthError, AuthRejected, ConfigError, TransientError, UserNotFound
 from gooddata_a2a_client.identity.base import IdentityContext
@@ -134,7 +135,7 @@ class EmailUserResolver:
             response = await context.http.get(
                 f"{context.host}/api/v1/entities/users",
                 params={"filter": f"email=='{email}'"},
-                headers={"Authorization": f"Bearer {self._token.get_secret_value()}", "Accept": _JSON_API},
+                headers=request_headers(f"Bearer {self._token.get_secret_value()}", accept=_JSON_API),
                 timeout=_LOOKUP_TIMEOUT_S,
             )
         except httpx.TransportError as error:

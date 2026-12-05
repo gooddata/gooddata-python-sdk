@@ -14,6 +14,7 @@ from a2a.client.errors import A2AClientTimeoutError
 from a2a.types import Message, Part, Role, SendMessageRequest
 from a2a.utils.errors import A2AError, InternalError
 
+from gooddata_a2a_client._http import headers as request_headers
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client._wire import WireEvent, from_stream_response
 from gooddata_a2a_client.config import RetryPolicy
@@ -75,6 +76,7 @@ class A2ATransport:
         context_id: str | None = None,
         read_timeout_s: float | None = None,
         on_retry: OnRetry | None = None,
+        traceparent: str | None = None,
     ) -> AsyncIterator[WireEvent]:
         """Send `question` and yield the stream's events.
 
@@ -85,6 +87,7 @@ class A2ATransport:
             context_id: GoodData's conversation id from an earlier turn; None starts a conversation.
             read_timeout_s: The longest wait for the next bytes of the stream.
             on_retry: Called with the retry number and the error before each retry.
+            traceparent: The W3C `traceparent` header of the turn; retries send the same one.
 
         Yields:
             The events in the canonical shape.
@@ -104,9 +107,10 @@ class A2ATransport:
         request = SendMessageRequest(message=message)
         attempt = 0
         while True:
-            context = ClientCallContext(
-                service_parameters={"Authorization": credential.authorization()}, timeout=read_timeout_s
-            )
+            parameters = request_headers(credential.authorization())
+            if traceparent is not None:
+                parameters["traceparent"] = traceparent
+            context = ClientCallContext(service_parameters=parameters, timeout=read_timeout_s)
             started = False
             try:
                 async for response in client.send_message(request, context=context):

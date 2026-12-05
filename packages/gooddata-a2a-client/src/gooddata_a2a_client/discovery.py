@@ -15,6 +15,7 @@ from a2a.compat.v0_3.versions import is_legacy_version
 from a2a.types import AgentCapabilities, AgentCard, AgentInterface
 from google.protobuf.json_format import ParseError
 
+from gooddata_a2a_client._http import headers as request_headers
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client.config import ProtocolVersion
 from gooddata_a2a_client.errors import A2ANotEnabled, AgentNotFound, AuthRejected, ConfigError, ProtocolError
@@ -152,7 +153,7 @@ class Discovery:
         try:
             response = await self._http.get(
                 endpoint,
-                headers={"Authorization": credential.authorization(), "Accept": "application/json"},
+                headers=request_headers(credential.authorization(), accept="application/json"),
                 timeout=_CARD_TIMEOUT_S,
             )
         except httpx.TransportError as error:
