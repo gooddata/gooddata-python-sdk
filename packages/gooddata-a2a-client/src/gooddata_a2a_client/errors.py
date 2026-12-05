@@ -7,13 +7,26 @@ and `detail`, meant for logs. Both are scrubbed of credentials when the error is
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from gooddata_a2a_client._redact import redact
+
+if TYPE_CHECKING:
+    from gooddata_a2a_client.answer import Answer
 
 
 class GoodDataAgentError(Exception):
-    """Base class of every error this package raises."""
+    """Base class of every error this package raises.
+
+    Attributes:
+        user_message: Text safe to show the end user.
+        detail: Diagnostic text for logs, or None.
+        answer: What arrived before the turn failed, such as a chart from a task that then ended
+            `failed`; None when nothing did.
+    """
 
     default_message = "GoodData could not answer this time. Please try again."
+    answer: Answer | None = None
 
     def __init__(self, user_message: str | None = None, *, detail: str | None = None) -> None:
         """Create the error.

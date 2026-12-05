@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
-from typing import Any, get_args
+from typing import Any
 
 from pydantic import BaseModel, JsonValue
 
@@ -16,9 +16,9 @@ from gooddata_a2a_client.answer import (
     Column,
     FoundObject,
     ReaderResult,
-    State,
     Suggestion,
     UnhandledArtifact,
+    to_state,
 )
 from gooddata_a2a_client.enrich import normalize_rows
 from gooddata_a2a_client.errors import ConfigError
@@ -107,7 +107,7 @@ def read_task(task: Mapping[str, Any], *, registry: ReaderRegistry | None = None
     registry = default_registry if registry is None else registry
     raw_status = task.get("status")
     status: dict[str, Any] = raw_status if isinstance(raw_status, dict) else {}
-    state = _state(status.get("state"))
+    state = to_state(status.get("state"))
     artifacts = [a for a in task.get("artifacts") or [] if isinstance(a, dict)]
     by_name: dict[str, list[dict[str, Any]]] = {}
     for artifact in artifacts:
@@ -146,13 +146,6 @@ def _text(task: Mapping[str, Any], status: Mapping[str, Any], artifacts: list[di
     if not text and state == "input-required":
         return INPUT_REQUIRED_FALLBACK
     return text
-
-
-def _state(value: Any) -> State:
-    for state in get_args(State):
-        if value == state:
-            return state
-    return "unknown"
 
 
 def _texts(parts: Any) -> list[str]:

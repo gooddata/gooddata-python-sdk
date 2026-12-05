@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, JsonValue, SerializeAsAny, computed_field
 
@@ -19,6 +19,14 @@ State = Literal[
     "unknown",
 ]
 """The A2A task states, spelled the same for both protocol versions."""
+
+
+def to_state(value: object) -> State:
+    """Return `value` as a `State`; anything that is not one is `unknown`."""
+    for state in get_args(State):
+        if value == state:
+            return state
+    return "unknown"
 
 
 class _Frozen(BaseModel):

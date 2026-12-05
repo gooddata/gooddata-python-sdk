@@ -7,6 +7,7 @@ typed answer with its charts and rows.
 """
 
 from gooddata_a2a_client._version import __version__
+from gooddata_a2a_client.agent import GoodDataAgent
 from gooddata_a2a_client.answer import (
     Answer,
     Chart,
@@ -48,12 +49,15 @@ from gooddata_a2a_client.identity import (
     UserResolver,
 )
 from gooddata_a2a_client.readers import Reader, ReaderRegistry, read_task, register_reader
+from gooddata_a2a_client.store import ConversationState, ConversationStore, InMemoryStore, RedisStore, conversation_key
+from gooddata_a2a_client.turn import ArtifactUpdate, Final, Progress, StateChange, TurnEvent
 
 __all__ = [
     "A2ANotEnabled",
     "AgentConfig",
     "AgentNotFound",
     "Answer",
+    "ArtifactUpdate",
     "AuthError",
     "AuthProvider",
     "AuthRejected",
@@ -61,33 +65,43 @@ __all__ = [
     "ClarifyingQuestion",
     "Column",
     "ConfigError",
+    "ConversationState",
+    "ConversationStore",
     "Credential",
     "Deadlines",
     "EmailUserResolver",
     "ErrorInfo",
+    "Final",
     "FoundObject",
+    "GoodDataAgent",
     "GoodDataAgentError",
     "IdentityContext",
     "IdentityMissing",
+    "InMemoryStore",
     "MappingUserResolver",
     "PerUserJwt",
+    "Progress",
     "ProtocolError",
     "Provenance",
     "Reader",
     "ReaderRegistry",
     "ReaderResult",
+    "RedisStore",
     "State",
+    "StateChange",
     "StaticToken",
     "StreamClosed",
     "Suggestion",
     "TitleResolver",
     "TransientError",
+    "TurnEvent",
     "TurnFailed",
     "TurnTimeout",
     "UnhandledArtifact",
     "UserNotFound",
     "UserResolver",
     "__version__",
+    "conversation_key",
     "normalize_host",
     "read_task",
     "register_reader",

@@ -6,6 +6,7 @@ states its source: `recorded` for a real turn, `derived` for a failure case cut 
 real turn.
 """
 
+from gooddata_a2a_client.testing.fake_redis import FakeRedis
 from gooddata_a2a_client.testing.fake_server import (
     DEFAULT_HOST,
     DEFAULT_WORKSPACE,
@@ -20,6 +21,7 @@ __all__ = [
     "DEFAULT_HOST",
     "DEFAULT_WORKSPACE",
     "FakeGoodDataServer",
+    "FakeRedis",
     "RecordedRequest",
     "RecordedTurn",
     "load_stream",
