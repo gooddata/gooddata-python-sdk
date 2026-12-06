@@ -40,6 +40,8 @@ _OBJECT_KINDS = {
     "labels": "label",
     "facts": "fact",
     "datasets": "dataset",
+    "analyticalDashboards": "dashboard",
+    "visualizationObjects": "visualization",
 }
 
 
