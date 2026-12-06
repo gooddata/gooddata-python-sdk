@@ -21,13 +21,15 @@ _logger = get_logger(__name__)
 
 # The agent writes workspace objects as MAQL references, `{metric/net_sales}`, which GoodData's
 # own chat shows as the object's title.
-REFERENCE = re.compile(r"\{(metric|attribute|label|fact|dataset)/([^{}\s]+)\}")
+REFERENCE = re.compile(r"\{(metric|attribute|label|fact|dataset|dashboard|visualization)/([^{}\s]+)\}")
 _COLLECTIONS = {
     "metric": "metrics",
     "attribute": "attributes",
     "label": "labels",
     "fact": "facts",
     "dataset": "datasets",
+    "dashboard": "analyticalDashboards",
+    "visualization": "visualizationObjects",
 }
 _SUFFIX = re.compile(r"\s*\(\d+\)$")
 _TITLE_TIMEOUT_S = 10.0

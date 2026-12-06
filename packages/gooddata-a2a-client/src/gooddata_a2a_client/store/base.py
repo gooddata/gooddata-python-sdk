@@ -4,11 +4,15 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Literal, Protocol
+from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict
 
+from gooddata_a2a_client.answer import WriteIntent
+from gooddata_a2a_client.store.federation import FederationState
+
 KEY_PREFIX = "gd-a2a:conv:v1:"
+FEDERATION_KEY_PREFIX = "gd-a2a:fed:v1:"
 DEFAULT_TTL_S = 86_400
 
 
@@ -22,6 +26,8 @@ class ConversationState(BaseModel):
         context_id: GoodData's conversation id, sent with the next question.
         protocol_version: The A2A version the conversation was held in.
         updated_at: When the state was saved, in seconds since the epoch.
+        input_rounds: How many turns in a row ended asking the user a question.
+        pending_write: The change the last answer proposed, waiting for the user to confirm it.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -29,6 +35,8 @@ class ConversationState(BaseModel):
     context_id: str
     protocol_version: Literal["1.0", "0.3"]
     updated_at: float
+    input_rounds: int = 0
+    pending_write: WriteIntent | None = None
 
 
 class ConversationStore(Protocol):
@@ -44,6 +52,23 @@ class ConversationStore(Protocol):
 
     async def delete(self, key: str) -> None:
         """Remove the state saved under `key`, if any."""
+        ...
+
+
+@runtime_checkable
+class FederationStore(Protocol):
+    """Where a federated agent keeps which workspaces a thread talked to; `InMemoryStore` and `RedisStore` do."""
+
+    async def get_federation(self, key: str) -> FederationState | None:
+        """Return the federation state saved under `key`, or None when there is none or it expired."""
+        ...
+
+    async def set_federation(self, key: str, state: FederationState, ttl_s: int) -> None:
+        """Save `state` under `key` for `ttl_s` seconds."""
+        ...
+
+    async def delete_federation(self, key: str) -> None:
+        """Remove the federation state saved under `key`, if any."""
         ...
 
 
@@ -65,3 +90,18 @@ def conversation_key(*, thread: str, workspace: str, agent: str | None, user_id:
     """
     raw = "\x1f".join((workspace, agent or "-", user_id or "-", thread))
     return KEY_PREFIX + hashlib.sha256(raw.encode()).hexdigest()
+
+
+def federation_key(*, set_id: str, user_key: str | None, thread: str) -> str:
+    """Return the store key of one federated thread.
+
+    Args:
+        set_id: The workspace set's id, from `WorkspaceSet.set_id`.
+        user_key: The user part of the conversation key, from `GoodDataAgent.conversation_user()`.
+        thread: Your chat thread or session id.
+
+    Returns:
+        `gd-a2a:fed:v1:` followed by a SHA-256 hex digest.
+    """
+    raw = "\x1f".join((set_id, user_key or "-", thread))
+    return FEDERATION_KEY_PREFIX + hashlib.sha256(raw.encode()).hexdigest()

@@ -6,7 +6,9 @@ from typing import Any
 import httpx
 import pytest
 from gooddata_a2a_client import AgentConfig, AuthRejected, ConfigError, Final, GoodDataAgentSync, Progress
-from gooddata_a2a_client.testing import FakeGoodDataServer
+from gooddata_a2a_client.federation import FederatedFinal, RuleRouter, WorkspaceSet
+from gooddata_a2a_client.sync import FederatedAgentSync, WorkspaceDirectorySync
+from gooddata_a2a_client.testing import FakeGoodDataServer, WorkspaceScenario
 
 
 def make(server: FakeGoodDataServer, **kwargs: Any) -> GoodDataAgentSync:
@@ -123,3 +125,44 @@ def test_from_env() -> None:
     with GoodDataAgentSync.from_env(environ, http=server.client()) as agent:
         assert agent.config.workspace == server.workspace
         assert agent.ask("q", safe=True).state == "failed"
+
+
+FEDERATION = {
+    "sales": WorkspaceScenario(streams=["chart_follow_up"], title="Sales", parent="tenant"),
+    "support": WorkspaceScenario(streams=["search_results"], title="Support", parent="tenant"),
+}
+
+
+def federated(agent: GoodDataAgentSync) -> FederatedAgentSync:
+    router = RuleRouter([(r"revenue", "sales"), (r"tickets", "support")], mode="all")
+    return FederatedAgentSync(agent, WorkspaceSet.of("sales", "support"), router=router)
+
+
+def test_federated_and_directory_facades_share_the_agents_loop() -> None:
+    server = FakeGoodDataServer(scenarios=FEDERATION)
+    with make(server) as agent:
+        answer = federated(agent).ask("revenue and tickets", thread="t")
+        events = list(federated(agent).stream("revenue", thread="t2"))
+        directory = WorkspaceDirectorySync(agent)
+        assert [w.id for w in directory.list()] == ["sales", "support"]
+        assert directory.get("sales").parent_id == "tenant"
+        children = WorkspaceSet.children_of(directory.directory, "tenant")
+        assert len(agent.run(children.resolve())) == 2
+        federated(agent).forget("t")
+    assert list(answer.answers_by_workspace) == ["sales", "support"]
+    assert isinstance(events[-1], FederatedFinal)
+    with pytest.raises(RuntimeError, match="closed"):
+        federated(agent).ask("revenue")
+    with pytest.raises(RuntimeError, match="closed"):
+        directory.list()
+    assert worker_threads() == 0
+
+
+def test_federated_facade_works_inside_a_running_loop() -> None:
+    server = FakeGoodDataServer(scenarios=FEDERATION)
+
+    async def notebook_cell() -> list[str]:
+        with make(server) as agent:
+            return list(federated(agent).ask("tickets").answers_by_workspace)
+
+    assert asyncio.run(notebook_cell()) == ["support"]

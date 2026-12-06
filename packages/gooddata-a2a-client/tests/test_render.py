@@ -16,6 +16,14 @@ from gooddata_a2a_client import (
     to_markdown,
 )
 from gooddata_a2a_client._wire import TaskFolder, from_json
+from gooddata_a2a_client.federation import (
+    AttributedChart,
+    FederatedAnswer,
+    PendingInput,
+    WorkspaceAnswer,
+    WorkspaceRef,
+    template_synthesis,
+)
 from gooddata_a2a_client.readers import read_task
 from gooddata_a2a_client.render import NO_TEXT
 from gooddata_a2a_client.testing import load_stream, stream_names
@@ -106,3 +114,42 @@ def test_empty_text_errors_suggestions_and_unhandled() -> None:
         "Done.\n\n**You could also ask:**\n- By month\n\n"
         "_GoodData also returned results this view cannot show: kda, unnamed._\n"
     )
+
+
+def federated_answer() -> FederatedAnswer:
+    sales = answer_from("chart_follow_up", "1.0")
+    workspaces = (
+        WorkspaceAnswer(workspace_id="sales", title="Sales", status="answered", answer=sales),
+        WorkspaceAnswer(
+            workspace_id="support",
+            title="Support",
+            status="failed",
+            error=ErrorInfo(code="TurnTimeout", user_message="GoodData took too long to answer."),
+        ),
+    )
+    synthesis = template_synthesis(workspaces)
+    return FederatedAnswer(
+        merged_text=synthesis.text,
+        workspaces=workspaces,
+        charts=tuple(AttributedChart(workspace_id="sales", workspace_title="Sales", chart=c) for c in sales.charts),
+        state="partial",
+        synthesis=synthesis,
+    )
+
+
+def test_golden_federated_markdown() -> None:
+    rendered = to_markdown(federated_answer())
+    path = GOLDEN / "federated.md"
+    if os.environ.get("GOLDEN_UPDATE"):
+        path.write_text(rendered, encoding="utf-8")
+    assert rendered == path.read_text(encoding="utf-8")
+
+
+def test_federated_markdown_lists_the_choices_when_the_user_must_choose() -> None:
+    refs = (WorkspaceRef(id="sales", title="Sales"), WorkspaceRef(id="support", title="Support"))
+    answer = FederatedAnswer(
+        merged_text="Which should I use?",
+        state="input-required",
+        pending=PendingInput(kind="choose_workspace", text="Which should I use?", choices=refs),
+    )
+    assert to_markdown(answer) == "Which should I use?\n\n- Sales\n- Support\n"

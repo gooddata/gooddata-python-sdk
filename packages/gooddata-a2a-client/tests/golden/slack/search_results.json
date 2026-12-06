@@ -1,0 +1,147 @@
+{
+  "text": "Found *10* metrics related to orders and sales. (They’re listed in the results panel.)",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Found *10* metrics related to orders and sales. (They’re listed in the results panel.)"
+      }
+    },
+    {
+      "type": "data_table",
+      "caption": "Metrics",
+      "page_size": 10,
+      "rows": [
+        [
+          {
+            "type": "raw_text",
+            "text": "Name"
+          },
+          {
+            "type": "raw_text",
+            "text": "Description"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "Total Sales"
+          },
+          {
+            "type": "raw_text",
+            "text": "The sum of all transacted orders"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "Net Sales"
+          },
+          {
+            "type": "raw_text",
+            "text": "The sum of all transacted orders adjusted by discounts and returns"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "Net Orders"
+          },
+          {
+            "type": "raw_text",
+            "text": "Total number of orders that have been processed"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "% Sell Through"
+          },
+          {
+            "type": "raw_text",
+            "text": "–"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "# of Orders"
+          },
+          {
+            "type": "raw_text",
+            "text": "Total number of orders in any status"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "Orders all time"
+          },
+          {
+            "type": "raw_text",
+            "text": "Number of orders ignoring parent (dashboard) filters, i.e. the all-time total."
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "Order Amount"
+          },
+          {
+            "type": "raw_text",
+            "text": "Total order amount irrespective of order status"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "# of Single Orders"
+          },
+          {
+            "type": "raw_text",
+            "text": "–"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "COGS [Orders]"
+          },
+          {
+            "type": "raw_text",
+            "text": "Cost of goods sold"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "# of Orders by Customer"
+          },
+          {
+            "type": "raw_text",
+            "text": "–"
+          }
+        ]
+      ]
+    }
+  ],
+  "fallback_blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Found *10* metrics related to orders and sales. (They’re listed in the results panel.)"
+      }
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Slack could not show the workspace objects GoodData found."
+        }
+      ]
+    }
+  ]
+}

@@ -20,15 +20,19 @@ from gooddata_a2a_client.answer import (
     State,
     Suggestion,
     UnhandledArtifact,
+    WriteIntent,
 )
 from gooddata_a2a_client.config import AgentConfig, Deadlines
+from gooddata_a2a_client.discovery import WorkspaceDirectory
 from gooddata_a2a_client.errors import (
     A2ANotEnabled,
     AgentNotFound,
     AuthError,
     AuthRejected,
+    ClarificationLimit,
     ConfigError,
     GoodDataAgentError,
+    GuardrailBlocked,
     IdentityMissing,
     ProtocolError,
     StreamClosed,
@@ -36,7 +40,9 @@ from gooddata_a2a_client.errors import (
     TurnFailed,
     TurnTimeout,
     UserNotFound,
+    WriteRefused,
 )
+from gooddata_a2a_client.federation import FederatedAgent, FederatedAnswer, WorkspaceRef, WorkspaceSet
 from gooddata_a2a_client.identity import (
     AuthProvider,
     Credential,
@@ -47,14 +53,27 @@ from gooddata_a2a_client.identity import (
     StaticToken,
     UserResolver,
 )
+from gooddata_a2a_client.observability import Instrumentation, OtelInstrumentation
+from gooddata_a2a_client.policies import ClarificationPolicy, Hooks, WritePolicy, detect_write_intent
 from gooddata_a2a_client.readers import Reader
-from gooddata_a2a_client.render import to_markdown
+from gooddata_a2a_client.render import (
+    AdaptiveCard,
+    SlackMessage,
+    VegaLiteSpec,
+    to_adaptive_card,
+    to_markdown,
+    to_slack_blocks,
+    to_slack_mrkdwn,
+    to_vega_lite,
+)
 from gooddata_a2a_client.store import ConversationState, ConversationStore, InMemoryStore, RedisStore
-from gooddata_a2a_client.sync import GoodDataAgentSync
+from gooddata_a2a_client.surfaces import BackgroundTurns, Heartbeat, ProgressThrottle
+from gooddata_a2a_client.sync import FederatedAgentSync, GoodDataAgentSync, WorkspaceDirectorySync
 from gooddata_a2a_client.turn import ArtifactUpdate, Final, Progress, StateChange, TurnEvent
 
 __all__ = [
     "A2ANotEnabled",
+    "AdaptiveCard",
     "AgentConfig",
     "AgentNotFound",
     "Answer",
@@ -62,7 +81,10 @@ __all__ = [
     "AuthError",
     "AuthProvider",
     "AuthRejected",
+    "BackgroundTurns",
     "Chart",
+    "ClarificationLimit",
+    "ClarificationPolicy",
     "ClarifyingQuestion",
     "Column",
     "ConfigError",
@@ -72,22 +94,32 @@ __all__ = [
     "Deadlines",
     "EmailUserResolver",
     "ErrorInfo",
+    "FederatedAgent",
+    "FederatedAgentSync",
+    "FederatedAnswer",
     "Final",
     "FoundObject",
     "GoodDataAgent",
     "GoodDataAgentError",
     "GoodDataAgentSync",
+    "GuardrailBlocked",
+    "Heartbeat",
+    "Hooks",
     "IdentityContext",
     "IdentityMissing",
     "InMemoryStore",
+    "Instrumentation",
     "MappingUserResolver",
+    "OtelInstrumentation",
     "PerUserJwt",
     "Progress",
+    "ProgressThrottle",
     "ProtocolError",
     "Provenance",
     "Reader",
     "ReaderResult",
     "RedisStore",
+    "SlackMessage",
     "State",
     "StateChange",
     "StaticToken",
@@ -100,6 +132,19 @@ __all__ = [
     "UnhandledArtifact",
     "UserNotFound",
     "UserResolver",
+    "VegaLiteSpec",
+    "WorkspaceDirectory",
+    "WorkspaceDirectorySync",
+    "WorkspaceRef",
+    "WorkspaceSet",
+    "WriteIntent",
+    "WritePolicy",
+    "WriteRefused",
     "__version__",
+    "to_adaptive_card",
     "to_markdown",
+    "to_slack_blocks",
+    "to_slack_mrkdwn",
+    "detect_write_intent",
+    "to_vega_lite",
 ]

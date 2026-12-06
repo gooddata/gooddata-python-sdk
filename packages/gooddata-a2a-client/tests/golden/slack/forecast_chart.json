@@ -1,0 +1,869 @@
+{
+  "text": "Here’s the *{metric/net_sales} forecast for the next 3 months* (monthly), based on your historical trend up through *2026-12* with an *80% confidence interval*:\n\n- *2027-01:* *6,353,631.50* (range *3,531,063.00* to *9,176,200.00*)\n- *2027-02:* *4,805,089.50* (range *1,786,514.38* to *7,823,664.50*)\n- *2027-03:* *8,786,103.00* (range *5,629,668.00* to *11,942,538.00*)\n\n*Total for the 3 forecast months (sum of monthly forecasts): 19,944,824.00*",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Here’s the *{metric/net_sales} forecast for the next 3 months* (monthly), based on your historical trend up through *2026-12* with an *80% confidence interval*:\n\n- *2027-01:* *6,353,631.50* (range *3,531,063.00* to *9,176,200.00*)\n- *2027-02:* *4,805,089.50* (range *1,786,514.38* to *7,823,664.50*)\n- *2027-03:* *8,786,103.00* (range *5,629,668.00* to *11,942,538.00*)\n\n*Total for the 3 forecast months (sum of monthly forecasts): 19,944,824.00*"
+      }
+    },
+    {
+      "type": "data_visualization",
+      "title": "Net Sales Forecast (Next 3 Months)",
+      "chart": {
+        "type": "line",
+        "series": [
+          {
+            "name": "Net Sales",
+            "data": [
+              {
+                "label": "2025-05",
+                "value": 5243195.28
+              },
+              {
+                "label": "2025-06",
+                "value": 4665836.600000001
+              },
+              {
+                "label": "2025-07",
+                "value": 5311558.54
+              },
+              {
+                "label": "2025-08",
+                "value": 5288311.5200000005
+              },
+              {
+                "label": "2025-09",
+                "value": 5428565.600000001
+              },
+              {
+                "label": "2025-10",
+                "value": 9985778.950000001
+              },
+              {
+                "label": "2025-11",
+                "value": 15581734.25
+              },
+              {
+                "label": "2025-12",
+                "value": 15200066.55
+              },
+              {
+                "label": "2026-01",
+                "value": 6992090.100000001
+              },
+              {
+                "label": "2026-02",
+                "value": 9708473.3
+              },
+              {
+                "label": "2026-03",
+                "value": 8347238.550000001
+              },
+              {
+                "label": "2026-04",
+                "value": 7746112.65
+              },
+              {
+                "label": "2026-05",
+                "value": 8674747.200000001
+              },
+              {
+                "label": "2026-06",
+                "value": 8286387.2
+              },
+              {
+                "label": "2026-07",
+                "value": 8011249.600000001
+              },
+              {
+                "label": "2026-08",
+                "value": 7374422.550000001
+              },
+              {
+                "label": "2026-09",
+                "value": 8904156.75
+              },
+              {
+                "label": "2026-10",
+                "value": 9499051.4
+              },
+              {
+                "label": "2026-11",
+                "value": 15688818.8
+              },
+              {
+                "label": "2026-12",
+                "value": 1411178.35
+              }
+            ]
+          }
+        ],
+        "axis_config": {
+          "categories": [
+            "2025-05",
+            "2025-06",
+            "2025-07",
+            "2025-08",
+            "2025-09",
+            "2025-10",
+            "2025-11",
+            "2025-12",
+            "2026-01",
+            "2026-02",
+            "2026-03",
+            "2026-04",
+            "2026-05",
+            "2026-06",
+            "2026-07",
+            "2026-08",
+            "2026-09",
+            "2026-10",
+            "2026-11",
+            "2026-12"
+          ],
+          "x_label": "Date - Month/Year",
+          "y_label": "Net Sales"
+        }
+      }
+    },
+    {
+      "type": "data_table",
+      "caption": "Net Sales Forecast (Next 3 Months)",
+      "page_size": 10,
+      "rows": [
+        [
+          {
+            "type": "raw_text",
+            "text": "Date - Month/Year"
+          },
+          {
+            "type": "raw_text",
+            "text": "Net Sales"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2021-10"
+          },
+          {
+            "type": "raw_number",
+            "value": 5629766.16,
+            "text": "$5.6 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2021-11"
+          },
+          {
+            "type": "raw_number",
+            "value": 5322996.15,
+            "text": "$5.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2021-12"
+          },
+          {
+            "type": "raw_number",
+            "value": 5344014.92,
+            "text": "$5.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2022-01"
+          },
+          {
+            "type": "raw_number",
+            "value": 5095105.41,
+            "text": "$5.1 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2022-02"
+          },
+          {
+            "type": "raw_number",
+            "value": 4900814.76,
+            "text": "$4.9 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2022-03"
+          },
+          {
+            "type": "raw_number",
+            "value": 5413631.57,
+            "text": "$5.4 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2022-04"
+          },
+          {
+            "type": "raw_number",
+            "value": 5128439.28,
+            "text": "$5.1 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2022-05"
+          },
+          {
+            "type": "raw_number",
+            "value": 5466459.86,
+            "text": "$5.5 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2022-06"
+          },
+          {
+            "type": "raw_number",
+            "value": 5262583.87,
+            "text": "$5.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2022-07"
+          },
+          {
+            "type": "raw_number",
+            "value": 5551770.12,
+            "text": "$5.6 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2022-08"
+          },
+          {
+            "type": "raw_number",
+            "value": 5547975.55,
+            "text": "$5.5 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2022-09"
+          },
+          {
+            "type": "raw_number",
+            "value": 5512276.5600000005,
+            "text": "$5.5 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2022-10"
+          },
+          {
+            "type": "raw_number",
+            "value": 5466599.17,
+            "text": "$5.5 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2022-11"
+          },
+          {
+            "type": "raw_number",
+            "value": 5018043.09,
+            "text": "$5.0 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2022-12"
+          },
+          {
+            "type": "raw_number",
+            "value": 5337436.260000001,
+            "text": "$5.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2023-01"
+          },
+          {
+            "type": "raw_number",
+            "value": 5410787.32,
+            "text": "$5.4 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2023-02"
+          },
+          {
+            "type": "raw_number",
+            "value": 4933299.87,
+            "text": "$4.9 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2023-03"
+          },
+          {
+            "type": "raw_number",
+            "value": 5529705.510000001,
+            "text": "$5.5 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2023-04"
+          },
+          {
+            "type": "raw_number",
+            "value": 5025746.49,
+            "text": "$5.0 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2023-05"
+          },
+          {
+            "type": "raw_number",
+            "value": 5367996.760000001,
+            "text": "$5.4 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2023-06"
+          },
+          {
+            "type": "raw_number",
+            "value": 5140872.3100000005,
+            "text": "$5.1 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2023-07"
+          },
+          {
+            "type": "raw_number",
+            "value": 5146660.720000001,
+            "text": "$5.1 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2023-08"
+          },
+          {
+            "type": "raw_number",
+            "value": 5484833.95,
+            "text": "$5.5 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2023-09"
+          },
+          {
+            "type": "raw_number",
+            "value": 5446591.91,
+            "text": "$5.4 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2023-10"
+          },
+          {
+            "type": "raw_number",
+            "value": 5350445.59,
+            "text": "$5.4 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2023-11"
+          },
+          {
+            "type": "raw_number",
+            "value": 5007702.8100000005,
+            "text": "$5.0 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2023-12"
+          },
+          {
+            "type": "raw_number",
+            "value": 5552182.46,
+            "text": "$5.6 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2024-01"
+          },
+          {
+            "type": "raw_number",
+            "value": 5501225.69,
+            "text": "$5.5 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2024-02"
+          },
+          {
+            "type": "raw_number",
+            "value": 5332455.140000001,
+            "text": "$5.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2024-03"
+          },
+          {
+            "type": "raw_number",
+            "value": 5316475.37,
+            "text": "$5.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2024-04"
+          },
+          {
+            "type": "raw_number",
+            "value": 5188759.010000001,
+            "text": "$5.2 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2024-05"
+          },
+          {
+            "type": "raw_number",
+            "value": 5548126.140000001,
+            "text": "$5.5 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2024-06"
+          },
+          {
+            "type": "raw_number",
+            "value": 5225644.73,
+            "text": "$5.2 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2024-07"
+          },
+          {
+            "type": "raw_number",
+            "value": 5314428.220000001,
+            "text": "$5.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2024-08"
+          },
+          {
+            "type": "raw_number",
+            "value": 5346996.8,
+            "text": "$5.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2024-09"
+          },
+          {
+            "type": "raw_number",
+            "value": 5121745.54,
+            "text": "$5.1 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2024-10"
+          },
+          {
+            "type": "raw_number",
+            "value": 5253901.59,
+            "text": "$5.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2024-11"
+          },
+          {
+            "type": "raw_number",
+            "value": 5132116.84,
+            "text": "$5.1 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2024-12"
+          },
+          {
+            "type": "raw_number",
+            "value": 5297770.470000001,
+            "text": "$5.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2025-01"
+          },
+          {
+            "type": "raw_number",
+            "value": 5370267.11,
+            "text": "$5.4 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2025-02"
+          },
+          {
+            "type": "raw_number",
+            "value": 4934282.82,
+            "text": "$4.9 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2025-03"
+          },
+          {
+            "type": "raw_number",
+            "value": 5538839.16,
+            "text": "$5.5 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2025-04"
+          },
+          {
+            "type": "raw_number",
+            "value": 5355752.19,
+            "text": "$5.4 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2025-05"
+          },
+          {
+            "type": "raw_number",
+            "value": 5243195.28,
+            "text": "$5.2 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2025-06"
+          },
+          {
+            "type": "raw_number",
+            "value": 4665836.600000001,
+            "text": "$4.7 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2025-07"
+          },
+          {
+            "type": "raw_number",
+            "value": 5311558.54,
+            "text": "$5.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2025-08"
+          },
+          {
+            "type": "raw_number",
+            "value": 5288311.5200000005,
+            "text": "$5.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2025-09"
+          },
+          {
+            "type": "raw_number",
+            "value": 5428565.600000001,
+            "text": "$5.4 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2025-10"
+          },
+          {
+            "type": "raw_number",
+            "value": 9985778.950000001,
+            "text": "$10.0 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2025-11"
+          },
+          {
+            "type": "raw_number",
+            "value": 15581734.25,
+            "text": "$15.6 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2025-12"
+          },
+          {
+            "type": "raw_number",
+            "value": 15200066.55,
+            "text": "$15.2 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2026-01"
+          },
+          {
+            "type": "raw_number",
+            "value": 6992090.100000001,
+            "text": "$7.0 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2026-02"
+          },
+          {
+            "type": "raw_number",
+            "value": 9708473.3,
+            "text": "$9.7 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2026-03"
+          },
+          {
+            "type": "raw_number",
+            "value": 8347238.550000001,
+            "text": "$8.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2026-04"
+          },
+          {
+            "type": "raw_number",
+            "value": 7746112.65,
+            "text": "$7.7 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2026-05"
+          },
+          {
+            "type": "raw_number",
+            "value": 8674747.200000001,
+            "text": "$8.7 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2026-06"
+          },
+          {
+            "type": "raw_number",
+            "value": 8286387.2,
+            "text": "$8.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2026-07"
+          },
+          {
+            "type": "raw_number",
+            "value": 8011249.600000001,
+            "text": "$8.0 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2026-08"
+          },
+          {
+            "type": "raw_number",
+            "value": 7374422.550000001,
+            "text": "$7.4 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2026-09"
+          },
+          {
+            "type": "raw_number",
+            "value": 8904156.75,
+            "text": "$8.9 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2026-10"
+          },
+          {
+            "type": "raw_number",
+            "value": 9499051.4,
+            "text": "$9.5 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2026-11"
+          },
+          {
+            "type": "raw_number",
+            "value": 15688818.8,
+            "text": "$15.7 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "2026-12"
+          },
+          {
+            "type": "raw_number",
+            "value": 1411178.35,
+            "text": "$1.4 M"
+          }
+        ]
+      ]
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "The chart shows the last 20 of 63 categories."
+        }
+      ]
+    }
+  ],
+  "fallback_blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Here’s the *{metric/net_sales} forecast for the next 3 months* (monthly), based on your historical trend up through *2026-12* with an *80% confidence interval*:\n\n- *2027-01:* *6,353,631.50* (range *3,531,063.00* to *9,176,200.00*)\n- *2027-02:* *4,805,089.50* (range *1,786,514.38* to *7,823,664.50*)\n- *2027-03:* *8,786,103.00* (range *5,629,668.00* to *11,942,538.00*)\n\n*Total for the 3 forecast months (sum of monthly forecasts): 19,944,824.00*"
+      }
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "*Net Sales Forecast (Next 3 Months)*: Slack could not show this chart."
+        }
+      ]
+    }
+  ]
+}

@@ -142,10 +142,25 @@ def _text(task: Mapping[str, Any], status: Mapping[str, Any], artifacts: list[di
             m for m in task.get("history") or [] if isinstance(m, dict) and str(m.get("role")).lower() == "agent"
         ]
         texts = next((t for m in reversed(agent_messages) if (t := _texts(m.get("parts")))), [])
-    text = "\n\n".join(texts).strip()
+    text = "\n\n".join(texts).strip() or _proposal_text(artifacts)
     if not text and state == "input-required":
         return INPUT_REQUIRED_FALLBACK
     return text
+
+
+def _proposal_text(artifacts: list[dict[str, Any]]) -> str:
+    # A proposal (such as `alert-proposal`) may arrive with no message: its title and its question
+    # ("Should I create this alert?") are what the user is asked.
+    for artifact in reversed(artifacts):
+        if not str(artifact.get("name") or "").lower().endswith("proposal"):
+            continue
+        for part in artifact.get("parts") or []:
+            data = part.get("data") if isinstance(part, dict) else None
+            if isinstance(data, dict):
+                lines = [_str(data.get("title")).strip(), _str(data.get("cta")).strip()]
+                if any(lines):
+                    return "\n\n".join(line for line in lines if line)
+    return ""
 
 
 def _texts(parts: Any) -> list[str]:

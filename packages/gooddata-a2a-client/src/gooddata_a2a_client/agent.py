@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import time
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncGenerator, Mapping
+from contextlib import aclosing
 from pathlib import Path
 from types import TracebackType
 from typing import Any
@@ -12,13 +14,19 @@ from typing import Any
 import httpx
 
 from gooddata_a2a_client._redact import get_logger
-from gooddata_a2a_client.answer import Answer, ErrorInfo
+from gooddata_a2a_client._relay import relay
+from gooddata_a2a_client.answer import Answer, ErrorInfo, WriteIntent
 from gooddata_a2a_client.config import AgentConfig
 from gooddata_a2a_client.discovery import Discovery, ResolvedAgent, endpoint_url
 from gooddata_a2a_client.enrich import TitleResolver
-from gooddata_a2a_client.errors import ConfigError, GoodDataAgentError
+from gooddata_a2a_client.errors import ClarificationLimit, ConfigError, GoodDataAgentError, WriteRefused
 from gooddata_a2a_client.identity import AuthProvider, Credential, IdentityContext
+from gooddata_a2a_client.observability.base import NO_INSTRUMENTATION, AttributeValue, Instrumentation
+from gooddata_a2a_client.policies.clarification import ClarificationPolicy
+from gooddata_a2a_client.policies.hooks import HookContext, Hooks
+from gooddata_a2a_client.policies.write import WritePolicy, detect_write_intent
 from gooddata_a2a_client.readers import Reader, default_registry
+from gooddata_a2a_client.rest import EntityClient
 from gooddata_a2a_client.store import DEFAULT_TTL_S, ConversationState, ConversationStore, InMemoryStore
 from gooddata_a2a_client.store import conversation_key as make_key
 from gooddata_a2a_client.transport import A2ATransport
@@ -51,6 +59,10 @@ class GoodDataAgent:
         store: ConversationStore | None = None,
         http: httpx.AsyncClient | None = None,
         conversation_ttl_s: int = DEFAULT_TTL_S,
+        instrumentation: Instrumentation | None = None,
+        clarification: ClarificationPolicy | None = None,
+        hooks: Hooks | None = None,
+        write: WritePolicy | None = None,
     ) -> None:
         """Create the agent.
 
@@ -60,6 +72,13 @@ class GoodDataAgent:
             store: Where conversations are remembered; an `InMemoryStore` when None.
             http: The HTTP client to use; one is created, and closed by `aclose()`, when None.
             conversation_ttl_s: How long a thread's conversation is remembered after its last turn.
+            instrumentation: Receives spans and measurements of each turn, such as
+                `OtelInstrumentation()`; nothing is recorded when None.
+            clarification: Limits how many times in a row the agent may ask back, and may answer
+                for the user; no limit when None.
+            hooks: Your checks before each question is sent and on each final answer.
+            write: Checks a follow-up to a change the agent proposed, such as creating an alert,
+                before it is sent; any follow-up is sent when None.
 
         Raises:
             ConfigError: The configuration has no usable credential.
@@ -73,12 +92,18 @@ class GoodDataAgent:
         self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(_CONNECT_TIMEOUT_S, read=read_s))
         self._ttl_s = conversation_ttl_s
         self._registry = default_registry.copy()
+        self._instrumentation = instrumentation or NO_INSTRUMENTATION
+        self._clarification = clarification
+        self._hooks = hooks
+        self._write = write
         self._discovery = Discovery(self._http)
+        self._entities = EntityClient(self._http, config.host, self._auth)
         self._runner = TurnRunner(
             A2ATransport(self._http, retry=config.retry),
             titles=TitleResolver(self._http, config.host),
             deadlines=config.deadlines,
             registry=self._registry,
+            instrumentation=self._instrumentation,
         )
 
     @classmethod
@@ -140,14 +165,19 @@ class GoodDataAgent:
         Raises:
             GoodDataAgentError: Any of its subclasses, unless `safe` is set.
         """
-        async for event in self.stream(
+        events = self.stream(
             question, user=user, thread=thread, workspace=workspace, agent=agent, safe=safe, keep_raw=keep_raw
-        ):
-            if isinstance(event, Final):
-                return event.answer
-        raise AssertionError("A turn always ends with a Final event.")
+        )
+        final: Answer | None = None
+        async with aclosing(events):
+            async for event in events:
+                if isinstance(event, Final):
+                    final = event.answer
+        if final is None:
+            raise AssertionError("A turn always ends with a Final event.")
+        return final
 
-    async def stream(
+    def stream(
         self,
         question: str,
         *,
@@ -157,7 +187,7 @@ class GoodDataAgent:
         agent: str | None = None,
         safe: bool = False,
         keep_raw: bool = False,
-    ) -> AsyncIterator[TurnEvent]:
+    ) -> AsyncGenerator[TurnEvent]:
         """Ask one question and yield progress while the agent works, then the answer.
 
         Takes the same arguments as `ask()`.
@@ -169,42 +199,115 @@ class GoodDataAgent:
             GoodDataAgentError: Any of its subclasses, unless `safe` is set; with `safe`, the
                 failure arrives as a `Final` whose answer has state `failed`.
         """
+        # The turn runs in a task of its own, so its spans never stay open in your task when
+        # you stop reading early.
+        return relay(
+            self._stream(
+                question, user=user, thread=thread, workspace=workspace, agent=agent, safe=safe, keep_raw=keep_raw
+            ),
+            name="gooddata-a2a-turn",
+        )
+
+    async def _stream(
+        self,
+        question: str,
+        *,
+        user: str | None,
+        thread: str | None,
+        workspace: str | None,
+        agent: str | None,
+        safe: bool,
+        keep_raw: bool,
+    ) -> AsyncGenerator[TurnEvent]:
         agent_id = agent if agent is not None else self.config.agent
-        try:
-            workspace_id = self._workspace(workspace)
-            credential = await self._credential(user)
-            resolved = await self._discovery.resolve(
-                endpoint_url(self.config.host, workspace_id, agent_id), credential, self.config.protocol
-            )
-            key = (
-                make_key(thread=thread, workspace=workspace_id, agent=agent_id, user_id=_user_key(credential, user))
-                if thread
-                else None
-            )
-            state = await self._store.get(key) if key else None
+        instrumentation = self._instrumentation
+        attributes: dict[str, AttributeValue] = {"gooddata.workspace": workspace or self.config.workspace or ""}
+        if agent_id:
+            attributes["gooddata.agent"] = agent_id
+        if instrumentation.record_prompts:
+            attributes["gooddata.prompt"] = question
+        failure: GoodDataAgentError | None = None
+        context: HookContext | None = None
+        with instrumentation.span("gooddata.a2a.turn", attributes) as span:
             try:
-                async for event in self._runner.run(
-                    resolved,
-                    question=question,
-                    credential=credential,
-                    workspace=workspace_id,
-                    context_id=state.context_id if state else None,
-                    agent_id=agent_id,
-                    auth=self._auth.describe(),
-                    keep_raw=keep_raw,
-                ):
-                    if isinstance(event, Final) and key:
-                        await self._remember(key, event.answer, resolved)
-                    yield event
+                workspace_id = self._workspace(workspace)
+                context = HookContext(workspace=workspace_id, agent=agent_id, user=user, thread=thread)
+                if self._hooks is not None:
+                    question = await self._hooks.prepare(question, context)
+                with instrumentation.span("auth"):
+                    credential = await self._credential(user)
+                user_key = _user_key(credential, user)
+                if user_key:
+                    span.set_attribute("gooddata.user.hash", user_hash(user_key))
+                with instrumentation.span("resolve"):
+                    resolved = await self._discovery.resolve(
+                        endpoint_url(self.config.host, workspace_id, agent_id), credential, self.config.protocol
+                    )
+                span.set_attribute("a2a.protocol_version", resolved.protocol_version)
+                key = (
+                    make_key(thread=thread, workspace=workspace_id, agent=agent_id, user_id=user_key)
+                    if thread
+                    else None
+                )
+                state = await self._store.get(key) if key else None
+                context_id = state.context_id if state else None
+                rounds = state.input_rounds if state else 0
+                pending = state.pending_write if state else None
+                while True:
+                    if pending is not None and not await self._check_write(question, pending):
+                        # The proposal stays behind in the old conversation, out of reach.
+                        context_id = None
+                        rounds = 0
+                    final: Answer | None = None
+                    try:
+                        async for event in self._runner.run(
+                            resolved,
+                            question=question,
+                            credential=credential,
+                            workspace=workspace_id,
+                            context_id=context_id,
+                            agent_id=agent_id,
+                            auth=self._auth.describe(),
+                            keep_raw=keep_raw,
+                            span=span,
+                        ):
+                            if isinstance(event, Final):
+                                final = event.answer
+                            else:
+                                yield event
+                    except GoodDataAgentError as error:
+                        if key and error.answer is not None:
+                            # A proposal that arrived before the failure still waits on that conversation.
+                            proposed = detect_write_intent(error.answer) if self._write is not None else None
+                            await self._remember(key, error.answer, resolved, rounds=0, pending_write=proposed)
+                        raise
+                    if final is None:
+                        raise AssertionError("A turn always ends with a Final event.")
+                    rounds = rounds + 1 if final.needs_input else 0
+                    context_id = final.context_id or context_id
+                    pending = detect_write_intent(final) if self._write is not None else None
+                    if key:
+                        await self._remember(key, final, resolved, rounds=rounds, pending_write=pending)
+                    # Never answer a proposal for the user: the reply could carry the change out.
+                    reply = await self._clarify(final, rounds, key, auto_answer=pending is None)
+                    if reply is None:
+                        break
+                    question = reply
+                if self._hooks is not None:
+                    final = await self._hooks.receive(final, context)
+                yield Final(answer=final)
             except GoodDataAgentError as error:
-                if key and error.answer is not None:
-                    await self._remember(key, error.answer, resolved)
-                raise
-        except GoodDataAgentError as error:
-            if not safe:
-                raise
-            _logger.warning("Turn failed (%s): %s", type(error).__name__, error.detail or error.user_message)
-            yield Final(answer=failed_answer(error))
+                span.record_error(error)
+                if not safe:
+                    raise
+                failure = error
+        if failure is not None:
+            _logger.warning("Turn failed (%s): %s", type(failure).__name__, failure.detail or failure.user_message)
+            failed = failed_answer(failure)
+            if self._hooks is not None and context is not None:
+                # A failed answer can carry a partial chart and GoodData's own text: check it too.
+                failed = await self._hooks.receive(failed, context)
+            yield Final(answer=failed)
 
     async def forget(
         self, thread: str, *, user: str | None = None, workspace: str | None = None, agent: str | None = None
@@ -242,6 +345,24 @@ class GoodDataAgent:
         endpoint = endpoint_url(self.config.host, self._workspace(workspace), agent_id)
         return await self._discovery.resolve(endpoint, credential, self.config.protocol)
 
+    @property
+    def store(self) -> ConversationStore:
+        """Where this agent remembers conversations."""
+        return self._store
+
+    @property
+    def instrumentation(self) -> Instrumentation:
+        """Where this agent reports spans and measurements."""
+        return self._instrumentation
+
+    async def conversation_user(self, user: str | None) -> str | None:
+        """Return the user part of `user`'s conversation keys.
+
+        The GoodData user id when per-user identity knows it; with a static token, `user` itself.
+        Federation keys its own state the same way, so two users on one thread never share it.
+        """
+        return _user_key(await self._credential(user), user)
+
     def register_reader(self, name: str, reader: Reader) -> None:
         """Read artifacts called `name` with `reader` in this agent's answers; see `register_reader()`."""
         self._registry.register(name, reader)
@@ -268,15 +389,60 @@ class GoodDataAgent:
     async def _credential(self, user: str | None) -> Credential:
         return await self._auth.credential_for(user, IdentityContext(http=self._http, host=self.config.host))
 
-    async def _remember(self, key: str, answer: Answer, resolved: ResolvedAgent) -> None:
+    async def _remember(
+        self,
+        key: str,
+        answer: Answer,
+        resolved: ResolvedAgent,
+        *,
+        rounds: int,
+        pending_write: WriteIntent | None = None,
+    ) -> None:
         if not answer.context_id:
             return
         state = ConversationState(
             context_id=answer.context_id,
             protocol_version=resolved.protocol_version,
             updated_at=time.time(),
+            input_rounds=rounds,
+            pending_write=pending_write,
         )
         await self._store.set(key, state, self._ttl_s)
+
+    async def _check_write(self, question: str, pending: WriteIntent) -> bool:
+        """Return whether `question` may go on the conversation that holds the proposal `pending`.
+
+        When the policy does not allow the change, a follow-up that plainly asks to go ahead raises
+        `WriteRefused` before anything is sent; any other is to start a new conversation.
+        """
+        policy = self._write
+        if policy is None or await policy.allows(pending):
+            return True
+        attributes: dict[str, AttributeValue] = {"gooddata.write.kind": pending.kind}
+        if policy.is_execution(question, pending):
+            self._instrumentation.add("gooddata.a2a.write.refused", 1, attributes)
+            raise WriteRefused(detail=f"Refused to carry out the proposed {pending.kind} change ({pending.artifact}).")
+        self._instrumentation.add("gooddata.a2a.write.new_conversations", 1, attributes)
+        return False
+
+    async def _clarify(self, answer: Answer, rounds: int, key: str | None, *, auto_answer: bool = True) -> str | None:
+        """Return the reply to send for the user, or None to end the turn; raise at the round limit."""
+        policy = self._clarification
+        if policy is None or not answer.needs_input:
+            return None
+        if rounds > policy.max_rounds:
+            if key:
+                await self._store.delete(key)
+            self._instrumentation.add("gooddata.a2a.clarification.limits")
+            error = ClarificationLimit(detail=f"The agent asked back {rounds} times in a row.")
+            error.answer = answer
+            raise error
+        if not auto_answer:
+            return None
+        reply = await policy.reply(answer)
+        if reply is not None:
+            self._instrumentation.add("gooddata.a2a.clarification.rounds")
+        return reply
 
 
 def failed_answer(error: GoodDataAgentError) -> Answer:
@@ -291,6 +457,11 @@ def failed_answer(error: GoodDataAgentError) -> Answer:
         return Answer(text=error.user_message, raw_text=error.user_message, state="failed", error=info)
     text = partial.text if partial.state == "failed" and partial.text else error.user_message
     return partial.model_copy(update={"text": text, "state": "failed", "error": info})
+
+
+def user_hash(user_key: str) -> str:
+    """Return the first 16 hex digits of the SHA-256 of `user_key`: enough to group a user's spans, not to name them."""
+    return hashlib.sha256(user_key.encode()).hexdigest()[:16]
 
 
 def _user_key(credential: Credential, user: str | None) -> str | None:
