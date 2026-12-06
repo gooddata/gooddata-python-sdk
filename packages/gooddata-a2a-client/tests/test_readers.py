@@ -6,15 +6,19 @@ from gooddata_a2a_client import (
     Answer,
     ConfigError,
     Credential,
-    ReaderRegistry,
     Suggestion,
-    TitleResolver,
-    read_task,
-    register_reader,
 )
 from gooddata_a2a_client._wire import TaskFolder, from_json
 from gooddata_a2a_client.discovery import Discovery
-from gooddata_a2a_client.readers import INPUT_REQUIRED_FALLBACK, ROWS_NOT_SHARED, default_registry
+from gooddata_a2a_client.enrich import TitleResolver
+from gooddata_a2a_client.readers import (
+    INPUT_REQUIRED_FALLBACK,
+    ROWS_NOT_SHARED,
+    ReaderRegistry,
+    default_registry,
+    read_task,
+    register_reader,
+)
 from gooddata_a2a_client.testing import FakeGoodDataServer, load_stream
 from gooddata_a2a_client.transport import A2ATransport
 from pydantic import BaseModel, JsonValue, SecretStr

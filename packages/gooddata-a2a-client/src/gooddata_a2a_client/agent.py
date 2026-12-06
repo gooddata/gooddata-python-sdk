@@ -95,18 +95,20 @@ class GoodDataAgent:
         return cls(AgentConfig.from_env(environ, **overrides), auth=auth, store=store, http=http)
 
     @classmethod
-    def from_profile(
+    def create_from_profile(
         cls,
-        name: str = "default",
-        path: str | Path | None = None,
+        profile: str = "default",
+        profiles_path: str | Path | None = None,
         *,
         auth: AuthProvider | None = None,
         store: ConversationStore | None = None,
         http: httpx.AsyncClient | None = None,
         **overrides: Any,
     ) -> GoodDataAgent:
-        """Create the agent from a GoodData SDK profile; see `AgentConfig.from_profile()`."""
-        return cls(AgentConfig.from_profile(name, path, **overrides), auth=auth, store=store, http=http)
+        """Create the agent from a GoodData SDK profile; see `AgentConfig.create_from_profile()`."""
+        return cls(
+            AgentConfig.create_from_profile(profile, profiles_path, **overrides), auth=auth, store=store, http=http
+        )
 
     async def ask(
         self,

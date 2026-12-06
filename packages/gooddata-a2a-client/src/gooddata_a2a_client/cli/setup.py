@@ -14,6 +14,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
+from gooddata_a2a_client._http import CLIENT_AGENT
 from gooddata_a2a_client.errors import AuthRejected, ConfigError, TransientError
 
 if TYPE_CHECKING:
@@ -147,7 +148,7 @@ def _sdk(args: argparse.Namespace, ctx: Context) -> tuple[ModuleType, Any]:
     if config.token is None:
         raise ConfigError(detail="setup jwk needs an organization admin token in GOODDATA_TOKEN.")
     sdk_module = importlib.import_module("gooddata_sdk")
-    return admin, sdk_module.GoodDataSdk.create(config.host, config.token.get_secret_value())
+    return admin, sdk_module.GoodDataSdk.create(config.host, config.token.get_secret_value(), CLIENT_AGENT)
 
 
 def _call(function: Any, *args: Any, **kwargs: Any) -> Any:

@@ -21,7 +21,6 @@ import sys
 from pathlib import Path
 
 import httpx
-from gooddata_a2a_client import normalize_host
 
 DEFINITION = Path(__file__).with_name("example_agent.json")
 MEDIA_TYPE = "application/vnd.gooddata.api+json"
@@ -38,7 +37,7 @@ def main() -> int:
 
     definition = json.loads(DEFINITION.read_text())
     agent_id = definition["id"]
-    url = f"{normalize_host(host)}/api/v1/entities/agents"
+    url = f"{host.rstrip('/')}/api/v1/entities/agents"
     headers = {"Authorization": f"Bearer {token}", "Content-Type": MEDIA_TYPE, "Accept": MEDIA_TYPE}
     document = {"data": {"type": "agent", **definition}}
 

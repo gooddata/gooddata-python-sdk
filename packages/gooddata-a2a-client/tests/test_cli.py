@@ -195,6 +195,7 @@ def test_doctor_json_parses_as_a_report(capsys: pytest.CaptureFixture[str], rsa_
 class Org:
     sdk: FakeSdk = field(default_factory=FakeSdk)
     calls: list[tuple[str, str]] = field(default_factory=list)
+    user_agents: list[Any] = field(default_factory=list)
 
     @property
     def kids(self) -> list[str]:
@@ -207,6 +208,7 @@ def org(monkeypatch: pytest.MonkeyPatch) -> Org:
 
     def create(host: str, token: str, *args: Any, **kwargs: Any) -> FakeSdk:
         fake.calls.append((host, token))
+        fake.user_agents.append(args[0] if args else kwargs.get("extra_user_agent_"))
         return fake.sdk
 
     monkeypatch.setattr("gooddata_sdk.GoodDataSdk.create", create)
@@ -239,6 +241,7 @@ def test_setup_jwk_end_to_end(
     assert [i["kid"] for i in json.loads(capsys.readouterr().out)] == ["k2"]
     assert run(["setup", "jwk", "delete", "--kid", "k1"], server) == 2
     assert org.calls[0] == (server.host, "admin-token")
+    assert org.user_agents[0].startswith("gooddata-a2a-client/")
 
 
 def test_setup_jwk_certificate_from_a_private_key(tmp_path: Path, rsa_keypair: KeyPair, org: Org) -> None:

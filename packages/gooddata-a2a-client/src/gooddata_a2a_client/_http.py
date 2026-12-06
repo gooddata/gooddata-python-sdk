@@ -7,7 +7,12 @@ import secrets
 
 from gooddata_a2a_client._version import __version__
 
-USER_AGENT = f"gooddata-a2a-client/{__version__}"
+CLIENT_AGENT = f"gooddata-a2a-client/{__version__}"
+"""This package's own part of the `User-Agent`; `setup jwk` hands it to `GoodDataSdk.create()`."""
+
+# The same shape as the traffic of the SDK and its siblings, such as gooddata-pandas: the SDK
+# first, then the package. The packages of this repository share one version.
+USER_AGENT = f"gooddata-python-sdk/{__version__} {CLIENT_AGENT}"
 
 
 def headers(authorization: str | None = None, *, accept: str | None = None) -> dict[str, str]:

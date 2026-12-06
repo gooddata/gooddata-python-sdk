@@ -184,10 +184,11 @@ The client retries only failures where the turn cannot have started, such as a r
 
 ## Know what your calls did
 
-Every request carries `User-Agent: gooddata-a2a-client/<version>`, so GoodData can tell this
-client's traffic apart. Each turn starts its own W3C trace (`traceparent` header); its id is in
-`answer.provenance.trace_id`. The client logs one line per turn on the `gooddata_a2a_client.turn`
-logger, at `INFO` when it completes and at `WARNING` when it fails:
+Every request carries `User-Agent: gooddata-python-sdk/<version> gooddata-a2a-client/<version>`,
+so GoodData can tell this client's traffic apart. Each turn starts its own W3C trace
+(`traceparent` header); its id is in `answer.provenance.trace_id`. The client logs one line per
+turn on the `gooddata_a2a_client.turn` logger, at `INFO` when it completes and at `WARNING` when
+it fails:
 
 ```text
 A2A turn: trace=13aee8e6... endpoint=... protocol=1.0 context=f152c061-... task=847123a2-... state=completed events=9 first_event_ms=3131 latency_ms=20609 retries=0
@@ -213,8 +214,9 @@ production; the client logs a warning when it is missing.
 | `gd-a2a doctor [--as USER]` | Check the setup step by step; print the fix for the first problem |
 | `gd-a2a setup jwk generate\|certificate\|register\|list\|rotate\|delete` | Manage the signing key |
 
-Every command reads the `GOODDATA_*` variables, or a GoodData SDK profile with `--profile`.
-`--workspace`, `--agent` and `--protocol` override them.
+Every command reads the `GOODDATA_*` variables. With `--profile`, the host and token come from
+that GoodData SDK profile, and the variables fill what it lacks, such as the agent and the JWT key.
+`--workspace`, `--agent` and `--protocol` override both.
 
 Exit codes: `0` answered (also when the agent asks a question back), `1` the task failed, `2` usage
 or configuration error, `3` authentication, `4` A2A not enabled or agent not found, `5` timeout,

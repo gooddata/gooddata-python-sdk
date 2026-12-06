@@ -2,7 +2,8 @@
 from pathlib import Path
 
 import pytest
-from gooddata_a2a_client import AgentConfig, ConfigError, PerUserJwt, StaticToken, normalize_host
+from gooddata_a2a_client import AgentConfig, ConfigError, PerUserJwt, StaticToken
+from gooddata_a2a_client.config import normalize_host
 
 from tests.conftest import KeyPair
 
@@ -109,23 +110,45 @@ def write(tmp_path: Path, content: str) -> Path:
     return path
 
 
-def test_from_profile_reads_the_default_profile_and_env_token(tmp_path: Path) -> None:
-    config = AgentConfig.from_profile(path=write(tmp_path, AAC_PROFILES), environ={"GD_DEV_TOKEN": "from-env"})
+def test_create_from_profile_reads_the_default_profile_and_env_token(tmp_path: Path) -> None:
+    config = AgentConfig.create_from_profile(
+        profiles_path=write(tmp_path, AAC_PROFILES), environ={"GD_DEV_TOKEN": "from-env"}
+    )
     assert config.host == "https://dev.example.com"
     assert config.workspace == "demo"
     assert config.token is not None and config.token.get_secret_value() == "from-env"
 
 
-def test_from_profile_reads_a_named_profile_with_overrides(tmp_path: Path) -> None:
-    config = AgentConfig.from_profile("prod", path=write(tmp_path, AAC_PROFILES), environ={}, agent="analyst")
+def test_create_from_profile_reads_a_named_profile_with_overrides(tmp_path: Path) -> None:
+    config = AgentConfig.create_from_profile(
+        "prod", profiles_path=write(tmp_path, AAC_PROFILES), environ={}, agent="analyst"
+    )
     assert config.host == "https://prod.example.com"
     assert config.token is not None and config.token.get_secret_value() == "literal-token"
     assert config.agent == "analyst"
 
 
-def test_from_profile_reads_the_legacy_format(tmp_path: Path) -> None:
-    config = AgentConfig.from_profile(path=write(tmp_path, LEGACY_PROFILES), environ={})
+def test_create_from_profile_reads_the_legacy_format(tmp_path: Path) -> None:
+    config = AgentConfig.create_from_profile(profiles_path=write(tmp_path, LEGACY_PROFILES), environ={})
     assert config.host == "https://legacy.example.com"
+
+
+def test_create_from_profile_takes_what_a_profile_lacks_from_the_environment(tmp_path: Path) -> None:
+    environ = {
+        "GOODDATA_HOST": "https://elsewhere.example.com",
+        "GOODDATA_TOKEN": "env-token",
+        "GOODDATA_WORKSPACE": "env-workspace",
+        "GOODDATA_AGENT": "env-agent",
+        "GOODDATA_JWT_KID": "k1",
+        "GOODDATA_JWT_PRIVATE_KEY": "pem",
+    }
+    config = AgentConfig.create_from_profile("prod", profiles_path=write(tmp_path, AAC_PROFILES), environ=environ)
+    assert config.host == "https://prod.example.com"
+    assert config.token is not None and config.token.get_secret_value() == "literal-token"
+    assert (config.workspace, config.agent, config.jwt_kid) == ("env-workspace", "env-agent", "k1")
+    assert config.jwt_private_key is not None
+    dev = {**environ, "GD_DEV_TOKEN": "dev-token"}
+    assert AgentConfig.create_from_profile(profiles_path=write(tmp_path, AAC_PROFILES), environ=dev).workspace == "demo"
 
 
 @pytest.mark.parametrize(
@@ -137,14 +160,14 @@ def test_from_profile_reads_the_legacy_format(tmp_path: Path) -> None:
         ("", "default", "empty"),
     ],
 )
-def test_from_profile_errors(tmp_path: Path, content: str, name: str, message: str) -> None:
+def test_create_from_profile_errors(tmp_path: Path, content: str, name: str, message: str) -> None:
     with pytest.raises(ConfigError, match=message):
-        AgentConfig.from_profile(name, path=write(tmp_path, content), environ={})
+        AgentConfig.create_from_profile(name, profiles_path=write(tmp_path, content), environ={})
 
 
-def test_from_profile_missing_file(tmp_path: Path) -> None:
+def test_create_from_profile_missing_file(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="Cannot read"):
-        AgentConfig.from_profile(path=tmp_path / "missing.yaml")
+        AgentConfig.create_from_profile(profiles_path=tmp_path / "missing.yaml")
 
 
 def test_auth_provider_is_static_with_only_a_token() -> None:

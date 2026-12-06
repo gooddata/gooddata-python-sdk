@@ -168,31 +168,17 @@ class AgentConfig(BaseModel):
         Raises:
             ConfigError: The host is missing, both key variables are set, or the key file is unreadable.
         """
-        env = os.environ if environ is None else environ
-        key = env.get(ENV_JWT_PRIVATE_KEY) or None
-        key_file = env.get(ENV_JWT_PRIVATE_KEY_FILE) or None
-        if key and key_file:
-            raise ConfigError(detail=f"Set {ENV_JWT_PRIVATE_KEY} or {ENV_JWT_PRIVATE_KEY_FILE}, not both.")
-        if key_file:
-            key = _read_key_file(key_file)
-        values: dict[str, Any] = {
-            "host": env.get(ENV_HOST) or "",
-            "token": env.get(ENV_TOKEN) or None,
-            "workspace": env.get(ENV_WORKSPACE) or None,
-            "agent": env.get(ENV_AGENT) or None,
-            "jwt_kid": env.get(ENV_JWT_KID) or None,
-            "jwt_private_key": key,
-        }
+        values = _env_values(os.environ if environ is None else environ)
         values.update(overrides)
         if not values["host"]:
             raise ConfigError(detail=f"{ENV_HOST} is not set.")
         return cls(**values)
 
     @classmethod
-    def from_profile(
+    def create_from_profile(
         cls,
-        name: str = "default",
-        path: str | Path | None = None,
+        profile: str = "default",
+        profiles_path: str | Path | None = None,
         environ: Mapping[str, str] | None = None,
         **overrides: Any,
     ) -> AgentConfig:
@@ -201,11 +187,15 @@ class AgentConfig(BaseModel):
         Both formats the SDK accepts work: the current one (`profiles:` plus `default_profile:`, with
         `token: $VARIABLE` read from the environment) and the legacy one (profiles at the top level).
 
+        The host and token come from the profile only. The environment variables of `from_env()`
+        fill what a profile does not hold: the agent, the JWT key id and key, and the workspace
+        when the profile names none. `overrides` win over both.
+
         Args:
-            name: The profile name; `default` means the file's `default_profile` in the current format.
-            path: The profiles file; `~/.gooddata/profiles.yaml` when None.
-            environ: Where `$VARIABLE` tokens are read from; `os.environ` when None.
-            **overrides: Fields that replace what the profile says, such as `agent`.
+            profile: The profile name; `default` means the file's `default_profile` in the current format.
+            profiles_path: The profiles file; `~/.gooddata/profiles.yaml` when None.
+            environ: Where `$VARIABLE` tokens and the other variables are read from; `os.environ` when None.
+            **overrides: Fields that replace what the profile and the environment say, such as `agent`.
 
         Returns:
             The configuration.
@@ -213,19 +203,21 @@ class AgentConfig(BaseModel):
         Raises:
             ConfigError: The file or the profile is missing or invalid.
         """
-        profile = _read_profile(name, Path(path) if path is not None else PROFILES_PATH)
+        name = profile
+        entry = _read_profile(name, Path(profiles_path) if profiles_path is not None else PROFILES_PATH)
         env = os.environ if environ is None else environ
-        token = profile.get("token")
+        token = entry.get("token")
         if isinstance(token, str) and token.startswith("$"):
             variable = token[1:]
             if variable not in env:
                 raise ConfigError(detail=f"Profile {name!r} reads its token from ${variable}, which is not set.")
             token = env[variable]
-        values: dict[str, Any] = {
-            "host": profile.get("host") or "",
-            "token": token or None,
-            "workspace": profile.get("workspace_id") or None,
-        }
+        values = _env_values(env)
+        values.update(
+            host=entry.get("host") or "",
+            token=token or None,
+            workspace=entry.get("workspace_id") or values["workspace"],
+        )
         values.update(overrides)
         if not values["host"]:
             raise ConfigError(detail=f"Profile {name!r} has no host.")
@@ -257,6 +249,23 @@ def _read_key_file(path: str) -> str:
         return Path(path).read_text()
     except OSError as error:
         raise ConfigError(detail=f"Cannot read {ENV_JWT_PRIVATE_KEY_FILE}: {error.strerror}") from error
+
+
+def _env_values(env: Mapping[str, str]) -> dict[str, Any]:
+    key = env.get(ENV_JWT_PRIVATE_KEY) or None
+    key_file = env.get(ENV_JWT_PRIVATE_KEY_FILE) or None
+    if key and key_file:
+        raise ConfigError(detail=f"Set {ENV_JWT_PRIVATE_KEY} or {ENV_JWT_PRIVATE_KEY_FILE}, not both.")
+    if key_file:
+        key = _read_key_file(key_file)
+    return {
+        "host": env.get(ENV_HOST) or "",
+        "token": env.get(ENV_TOKEN) or None,
+        "workspace": env.get(ENV_WORKSPACE) or None,
+        "agent": env.get(ENV_AGENT) or None,
+        "jwt_kid": env.get(ENV_JWT_KID) or None,
+        "jwt_private_key": key,
+    }
 
 
 def _read_profile(name: str, path: Path) -> dict[str, Any]:

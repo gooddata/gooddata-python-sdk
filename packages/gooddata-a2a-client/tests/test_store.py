@@ -2,7 +2,8 @@
 from typing import Any
 
 import pytest
-from gooddata_a2a_client import ConfigError, ConversationState, InMemoryStore, RedisStore, conversation_key
+from gooddata_a2a_client import ConfigError, ConversationState, InMemoryStore, RedisStore
+from gooddata_a2a_client.store import conversation_key
 from gooddata_a2a_client.testing import FakeRedis
 
 pytestmark = pytest.mark.anyio

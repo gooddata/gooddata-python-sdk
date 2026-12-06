@@ -13,10 +13,10 @@ from gooddata_a2a_client import (
     FoundObject,
     Suggestion,
     UnhandledArtifact,
-    read_task,
     to_markdown,
 )
 from gooddata_a2a_client._wire import TaskFolder, from_json
+from gooddata_a2a_client.readers import read_task
 from gooddata_a2a_client.render import NO_TEXT
 from gooddata_a2a_client.testing import load_stream, stream_names
 

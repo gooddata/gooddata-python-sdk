@@ -70,19 +70,20 @@ class Context:
         self.transport = transport
 
     def config(self, args: argparse.Namespace) -> AgentConfig:
-        """Read the configuration from the profile or the environment, with the command line on top."""
+        """Read the configuration from the profile and the environment, with the command line on top."""
         overrides = {
             key: value
             for key, value in (("workspace", args.workspace), ("agent", args.agent), ("protocol", args.protocol))
             if value is not None
         }
         if args.profile:
-            return AgentConfig.from_profile(args.profile, environ=self.environ, **overrides)
+            return AgentConfig.create_from_profile(args.profile, environ=self.environ, **overrides)
         return AgentConfig.from_env(self.environ, **overrides)
 
     def http(self, config: AgentConfig) -> httpx.AsyncClient:
         """Return a new HTTP client; the caller closes it."""
-        timeout = httpx.Timeout(_CONNECT_TIMEOUT_S, read=config.deadlines.idle_s)
+        read_s = max(config.deadlines.first_event_s, config.deadlines.idle_s)
+        timeout = httpx.Timeout(_CONNECT_TIMEOUT_S, read=read_s)
         return httpx.AsyncClient(transport=self.transport, timeout=timeout)
 
 

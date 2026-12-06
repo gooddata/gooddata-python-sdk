@@ -4,8 +4,14 @@ from typing import Any
 
 import httpx
 import pytest
-from gooddata_a2a_client import Answer, ClarifyingQuestion, Credential, Suggestion, TitleResolver
-from gooddata_a2a_client.enrich import drop_repeated_metrics, normalize_rows, references, replace_references
+from gooddata_a2a_client import Answer, ClarifyingQuestion, Credential, Suggestion
+from gooddata_a2a_client.enrich import (
+    TitleResolver,
+    drop_repeated_metrics,
+    normalize_rows,
+    references,
+    replace_references,
+)
 from gooddata_a2a_client.testing import FakeGoodDataServer
 from pydantic import SecretStr
 
