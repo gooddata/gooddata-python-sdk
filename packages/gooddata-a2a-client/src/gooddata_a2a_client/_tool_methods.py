@@ -174,7 +174,8 @@ class ToolMethods:
         Args:
             identity_from: Returns the end user from the request context, sync or async.
             thread_from: Returns the thread from the request context; `session_thread` when None.
-            spec: The ask tool's name, description and schema; the default takes only the question.
+            spec: The ask tool's name, description and schema; the default takes only the question
+                and tells the model to make each question stand on its own (`ASK_DESCRIPTION`).
                 `tool_spec(workspace_arg=True)` lets the model name a workspace for a single agent.
             allow_writes: Let a model carry out changes GoodData proposes, such as creating an alert.
             options: `directory`, `name`, `progress_interval_s`, `token_verifier` and `auth`; see

@@ -112,6 +112,23 @@ class TestMcpContract(AdapterContract):
         return CallResult(is_error=result.is_error, text=text(result), data=result.structured_content)
 
 
+async def test_the_default_description_says_each_question_must_stand_on_its_own() -> None:
+    agent = make_agent(FakeGoodDataServer(streams=[]), write=READ_ONLY)
+
+    async def descriptions(built: Any) -> dict[str, str | None]:
+        async with mcp.Client(built) as client:
+            return {t.name: t.description for t in (await client.list_tools()).tools}
+
+    default = await descriptions(agent.as_mcp_server(identity_from=lambda ctx: "jane"))
+    assert default["ask_analytics"] == adapter.ASK_DESCRIPTION
+    assert "stand on its own" in adapter.ASK_DESCRIPTION
+    assert "original question and the user's reply" in adapter.ASK_DESCRIPTION
+    own = tool_spec(description="Ask GoodData.")
+    assert (await descriptions(agent.as_mcp_server(identity_from=lambda ctx: "jane", spec=own)))[
+        "ask_analytics"
+    ] == "Ask GoodData."
+
+
 async def test_the_server_offers_the_ask_tool_and_list_workspaces_and_nothing_else() -> None:
     agent = make_agent(FakeGoodDataServer(streams=[]), write=READ_ONLY)
     single = await schemas(agent.as_mcp_server(identity_from=lambda ctx: "jane"))

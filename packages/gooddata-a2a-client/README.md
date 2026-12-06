@@ -501,7 +501,10 @@ with any argument the tool does not declare is refused before anything is sent, 
 Follow-ups continue a conversation within one MCP session that the transport created and checks
 (`Mcp-Session-Id` on the session-based protocol). On the sessionless protocol (`2026-07-28`) and
 on stdio there is no such session, so each question stands alone unless you pass `thread_from=`
-reading a conversation id from the request.
+reading a conversation id from the request. Claude Code, for one, speaks `2026-07-28` on both
+transports. So the default description tells the model to make each question stand on its own,
+and to repeat the original question with the user's reply when GoodData asks back
+(`adapters.mcp_server.ASK_DESCRIPTION`); pass your own `spec` to change it.
 
 `serve_mcp()` is for a single process: Streamable HTTP with `identity_from`, or stdio, which has
 no verified caller and so runs only with a fixed `user=`, for one person on their own machine.
@@ -514,6 +517,11 @@ A model calls tools without a person reading each call, so a builder refuses an 
 agent has `WritePolicy(read_only=True)` or `WritePolicy(confirm=...)`, and an agent with no
 `WritePolicy` counts as unchecked. Pass `allow_writes=True`
 to accept that the model may carry out changes GoodData proposes, such as creating an alert.
+
+The agent runs one turn of a conversation at a time, but only within its own process. If writes
+are on and several instances share a Redis or SQL store, run one instance, or route each
+conversation to the same instance (sticky sessions). Otherwise two turns of one conversation can
+run at once on two instances, and a confirmed change can be carried out twice.
 
 ## Errors
 

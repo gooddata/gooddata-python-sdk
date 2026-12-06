@@ -61,6 +61,14 @@ IdentityFrom = Callable[[Context], str | None | Awaitable[str | None]]
 ThreadFrom = Callable[[Context], str | None]
 Served = GoodDataAgent | FederatedAgent
 
+ASK_DESCRIPTION = (
+    "Answer a business question from GoodData analytics, as the current user and with that user's "
+    "data permissions. Returns the answer as text, with any charts and their data. Each call may "
+    "start a new conversation, so make the question stand on its own: keep the user's words and add "
+    "what they refer to from earlier turns, such as the metric, filters or period. When the answer "
+    "asks back, call again with the original question and the user's reply together."
+)
+"""The default description of the ask tool: most MCP clients send no session, so nothing links two calls."""
 LIST_WORKSPACES = "list_workspaces"
 LIST_DESCRIPTION = "List the GoodData workspaces the current user can ask about, with what each holds."
 _NO_ARGUMENTS: Mapping[str, JsonValue] = {"type": "object", "properties": {}, "additionalProperties": False}
@@ -113,7 +121,7 @@ def build_mcp_server(
     if not isinstance(target, GoodDataAgent | FederatedAgent):
         raise ConfigError(detail="The MCP server needs a GoodDataAgent or a FederatedAgent.")
     federated = isinstance(target, FederatedAgent)
-    spec = spec or tool_spec()
+    spec = spec or tool_spec(description=ASK_DESCRIPTION)
     if federated and spec.takes_workspace:
         raise ConfigError(detail="A federated target routes questions itself; use a spec without workspace_arg.")
     turns = _Turns(target, identity_from, thread_from, progress_interval_s)

@@ -118,10 +118,15 @@ class GoodDataAgent(ToolMethods):
         auth: AuthProvider | None = None,
         store: ConversationStore | None = None,
         http: httpx.AsyncClient | None = None,
+        write: WritePolicy | None = None,
         **overrides: Any,
     ) -> GoodDataAgent:
-        """Create the agent from `GOODDATA_*` environment variables; see `AgentConfig.from_env()`."""
-        return cls(AgentConfig.from_env(environ, **overrides), auth=auth, store=store, http=http)
+        """Create the agent from `GOODDATA_*` environment variables; see `AgentConfig.from_env()`.
+
+        `auth`, `store`, `http` and `write` go to the agent, as in `GoodDataAgent()`; `write` is
+        what the tool builders check. Every other keyword overrides an `AgentConfig` field.
+        """
+        return cls(AgentConfig.from_env(environ, **overrides), auth=auth, store=store, http=http, write=write)
 
     @classmethod
     def create_from_profile(
@@ -132,11 +137,20 @@ class GoodDataAgent(ToolMethods):
         auth: AuthProvider | None = None,
         store: ConversationStore | None = None,
         http: httpx.AsyncClient | None = None,
+        write: WritePolicy | None = None,
         **overrides: Any,
     ) -> GoodDataAgent:
-        """Create the agent from a GoodData SDK profile; see `AgentConfig.create_from_profile()`."""
+        """Create the agent from a GoodData SDK profile; see `AgentConfig.create_from_profile()`.
+
+        `auth`, `store`, `http` and `write` go to the agent, as in `GoodDataAgent()`; every other
+        keyword overrides an `AgentConfig` field.
+        """
         return cls(
-            AgentConfig.create_from_profile(profile, profiles_path, **overrides), auth=auth, store=store, http=http
+            AgentConfig.create_from_profile(profile, profiles_path, **overrides),
+            auth=auth,
+            store=store,
+            http=http,
+            write=write,
         )
 
     async def ask(
