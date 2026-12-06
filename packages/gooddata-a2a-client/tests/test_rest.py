@@ -58,7 +58,7 @@ async def test_list_never_follows_a_link_to_another_host_and_stops_at_max_items(
         return page([{"id": "a"}, {"id": "b"}], "https://elsewhere.example.com/steal")
 
     agent = agent_with(handler)
-    assert len(await agent.entities.list_all("/api/v1/entities/workspaces")) == 2
+    assert len(await agent.entities.list_all("/api/v1/entities/workspaces", page_size=2)) == 2
     assert len(seen) == 1
     assert len(await agent.entities.list_all("/api/v1/entities/workspaces", max_items=1)) == 1
 
@@ -119,3 +119,14 @@ async def test_conversation_user_is_the_user_part_of_the_conversation_key(rsa_ke
     assert conversation_key(thread="t", workspace="ws", agent=None, user_id="jane") == conversation_key(
         thread="t", workspace="ws", agent=None, user_id=await per_user.conversation_user("jane@example.com")
     )
+
+
+async def test_list_stops_at_a_short_page_although_gooddata_links_a_next_one() -> None:
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.params.get("page", "next"))
+        return page([{"id": "a"}], f"{HOST}/api/v1/entities/workspaces?page=1&size=2")
+
+    assert len(await agent_with(handler).entities.list_all("/api/v1/entities/workspaces", page_size=2)) == 1
+    assert seen == ["0"]

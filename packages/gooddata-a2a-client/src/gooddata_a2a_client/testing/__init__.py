@@ -10,9 +10,11 @@ from gooddata_a2a_client.testing.fake_redis import FakeRedis
 from gooddata_a2a_client.testing.fake_server import (
     DEFAULT_HOST,
     DEFAULT_WORKSPACE,
+    DirectoryEntry,
     FakeGoodDataServer,
     RecordedRequest,
     RecordedTurn,
+    WorkspaceScenario,
     load_stream,
     stream_names,
 )
@@ -20,10 +22,12 @@ from gooddata_a2a_client.testing.fake_server import (
 __all__ = [
     "DEFAULT_HOST",
     "DEFAULT_WORKSPACE",
+    "DirectoryEntry",
     "FakeGoodDataServer",
     "FakeRedis",
     "RecordedRequest",
     "RecordedTurn",
+    "WorkspaceScenario",
     "load_stream",
     "stream_names",
 ]

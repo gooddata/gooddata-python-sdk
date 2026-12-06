@@ -16,6 +16,9 @@ from gooddata_a2a_client.answer import Answer
 from gooddata_a2a_client.config import AgentConfig
 from gooddata_a2a_client.discovery import ResolvedAgent
 from gooddata_a2a_client.identity import AuthProvider
+from gooddata_a2a_client.observability.base import Instrumentation
+from gooddata_a2a_client.policies.clarification import ClarificationPolicy
+from gooddata_a2a_client.policies.hooks import Hooks
 from gooddata_a2a_client.readers import Reader
 from gooddata_a2a_client.store import DEFAULT_TTL_S, ConversationStore
 from gooddata_a2a_client.turn import TurnEvent
@@ -45,13 +48,25 @@ class GoodDataAgentSync:
         store: ConversationStore | None = None,
         http: httpx.AsyncClient | None = None,
         conversation_ttl_s: int = DEFAULT_TTL_S,
+        instrumentation: Instrumentation | None = None,
+        clarification: ClarificationPolicy | None = None,
+        hooks: Hooks | None = None,
     ) -> None:
         """Create the agent and start its worker thread; the arguments are those of `GoodDataAgent`.
 
         Raises:
             ConfigError: The configuration has no usable credential.
         """
-        self._agent = GoodDataAgent(config, auth=auth, store=store, http=http, conversation_ttl_s=conversation_ttl_s)
+        self._agent = GoodDataAgent(
+            config,
+            auth=auth,
+            store=store,
+            http=http,
+            conversation_ttl_s=conversation_ttl_s,
+            instrumentation=instrumentation,
+            clarification=clarification,
+            hooks=hooks,
+        )
         self._loop = LoopThread("GoodDataAgentSync")
 
     @classmethod
