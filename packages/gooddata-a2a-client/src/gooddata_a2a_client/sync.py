@@ -1,5 +1,5 @@
 # (C) 2026 GoodData Corporation
-"""`GoodDataAgentSync`: the same agent for code without an event loop, such as scripts and notebooks."""
+"""Blocking facades for code without an event loop, such as scripts and notebooks."""
 
 from __future__ import annotations
 
@@ -14,7 +14,8 @@ from gooddata_a2a_client._loop import LoopThread
 from gooddata_a2a_client.agent import GoodDataAgent
 from gooddata_a2a_client.answer import Answer
 from gooddata_a2a_client.config import AgentConfig
-from gooddata_a2a_client.discovery import ResolvedAgent
+from gooddata_a2a_client.discovery import AgentInfo, ResolvedAgent, WorkspaceDirectory, WorkspaceProfile
+from gooddata_a2a_client.federation import FederatedAgent, FederatedAnswer, FederatedEvent, WorkspaceSet
 from gooddata_a2a_client.identity import AuthProvider
 from gooddata_a2a_client.observability.base import Instrumentation
 from gooddata_a2a_client.policies.clarification import ClarificationPolicy
@@ -192,3 +193,64 @@ class GoodDataAgentSync:
 
     def _run(self, coroutine: Coroutine[Any, Any, T]) -> T:
         return self._loop.run(coroutine)
+
+
+class FederatedAgentSync:
+    """Blocking version of `FederatedAgent`, running on a `GoodDataAgentSync`'s loop.
+
+    Closing the `GoodDataAgentSync` closes this facade too.
+
+    Example:
+        ```python
+        with GoodDataAgentSync.from_env() as agent:
+            federated = FederatedAgentSync(agent, WorkspaceSet.of("sales", "support"), router=router)
+            print(federated.ask("Revenue and open tickets").merged_text)
+        ```
+    """
+
+    def __init__(self, agent: GoodDataAgentSync, workspaces: WorkspaceSet, **options: Any) -> None:
+        """Create the facade; `options` are the keyword arguments of `FederatedAgent`."""
+        self._sync = agent
+        self._federated = FederatedAgent(agent.agent, workspaces, **options)
+
+    def ask(self, question: str, **options: Any) -> FederatedAnswer:
+        """Ask one question across the workspaces; see `FederatedAgent.ask()`."""
+        return self._sync.run(self._federated.ask(question, **options))
+
+    def stream(self, question: str, **options: Any) -> Iterator[FederatedEvent]:
+        """Iterate over a federated question's events; see `FederatedAgent.stream()`. Leaving early cancels it."""
+        return self._sync.iterate(lambda: self._federated.stream(question, **options))
+
+    def forget(self, thread: str, *, user: str | None = None) -> None:
+        """Forget the thread; see `FederatedAgent.forget()`."""
+        self._sync.run(self._federated.forget(thread, user=user))
+
+
+class WorkspaceDirectorySync:
+    """Blocking version of `WorkspaceDirectory`, running on a `GoodDataAgentSync`'s loop."""
+
+    def __init__(self, agent: GoodDataAgentSync, **options: Any) -> None:
+        """Create the facade; `options` are the keyword arguments of `WorkspaceDirectory`."""
+        self._sync = agent
+        self._directory = WorkspaceDirectory(agent.agent, **options)
+
+    @property
+    def directory(self) -> WorkspaceDirectory:
+        """The async directory, for `WorkspaceSet.from_directory()` and `children_of()`."""
+        return self._directory
+
+    def list(self, *, user: str | None = None, refresh: bool = False) -> tuple[WorkspaceProfile, ...]:
+        """Return the workspaces `user` can open; see `WorkspaceDirectory.list()`."""
+        return self._sync.run(self._directory.list(user=user, refresh=refresh))
+
+    def get(self, workspace_id: str, *, user: str | None = None) -> WorkspaceProfile:
+        """Return one workspace of `user`'s directory; see `WorkspaceDirectory.get()`."""
+        return self._sync.run(self._directory.get(workspace_id, user=user))
+
+    def list_agents(self, workspace_id: str, *, user: str | None = None) -> tuple[AgentInfo, ...]:
+        """Return the agents `user` can use in a workspace; see `WorkspaceDirectory.list_agents()`."""
+        return self._sync.run(self._directory.list_agents(workspace_id, user=user))
+
+    def invalidate(self, user: str | None = None, *, everyone: bool = False) -> None:
+        """Drop cached directories; see `WorkspaceDirectory.invalidate()`."""
+        self._sync.run(self._directory.invalidate(user, everyone=everyone))

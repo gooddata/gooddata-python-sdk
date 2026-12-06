@@ -22,6 +22,8 @@ you can render. That client code is what this package provides.
   Metric and attribute ids in the text are replaced by their titles.
 - **Conversations.** Follow-ups on the same thread continue GoodData's conversation; the store
   can be shared by several instances of your service.
+- **Several workspaces.** `FederatedAgent` routes a question to the workspaces that hold the data,
+  asks them in parallel and puts the answers side by side.
 - **Setup and diagnosis.** The `gd-a2a` command registers your signing key once per organization
   and checks the whole chain for a given user.
 
@@ -162,8 +164,79 @@ from gooddata_a2a_client import RedisStore
 agent = GoodDataAgent(config, auth=auth, store=RedisStore(url="redis://..."))
 ```
 
-The store keeps only GoodData's conversation and task ids under a hashed key; no question, answer
-or credential is stored. `await agent.forget(user=..., thread=...)` starts a thread afresh.
+The store keeps GoodData's conversation id under a hashed key, with the count of clarifying
+questions in a row when a `ClarificationPolicy` is set; no answer or credential is stored.
+`await agent.forget(user=..., thread=...)` starts a thread afresh.
+
+## Several workspaces
+
+When a tenant's data lives in several workspaces with different data models, `FederatedAgent`
+routes each question to the workspaces that hold the data, asks them in parallel as the user, and
+puts the answers side by side, naming where each came from. Numbers are never combined across
+workspaces: there is no join, sum or comparison between them.
+
+```python
+from gooddata_a2a_client import FederatedAgent, WorkspaceRef, WorkspaceSet
+from gooddata_a2a_client.federation import KeywordRouter
+
+federated = FederatedAgent(
+    agent,
+    WorkspaceSet.of(
+        WorkspaceRef(id="sales", title="Sales", covers="Orders, revenue and discounts"),
+        WorkspaceRef(id="support", title="Support", covers="Tickets and response times"),
+    ),
+    router=KeywordRouter({"sales": ["revenue", "orders"], "support": ["tickets", "response time"]}),
+    workspace_timeout_s=120,
+)
+answer = await federated.ask("Revenue and open tickets last month", user=user, thread=thread)
+print(answer.merged_text)                # each workspace's answer under its title
+answer.answers_by_workspace["sales"]     # the full Answer of one workspace
+answer.coverage                          # answered, needs_input, failed, skipped
+```
+
+- **The workspaces.** `WorkspaceSet.of(...)` lists them. `WorkspaceSet.from_directory(directory,
+  name=..., where=...)` and `WorkspaceSet.children_of(directory, parent_id)` read them per user from
+  a `WorkspaceDirectory`, so a user is only ever routed to workspaces they can open. The directory
+  also writes each workspace's routing description from its datasets and metrics.
+- **Routing.** `RuleRouter` (regular expressions), `KeywordRouter` (words per workspace, or
+  `KeywordRouter.from_profiles(...)`) and `LlmRouter(llm)`, which calls your own LLM: the package
+  ships none. When no workspace fits, the answer has `state="input-required"` and asks the user to
+  choose; their reply is answered with the original question.
+- **Combining.** `TemplateSynthesizer`, the default, lists each answer under its workspace title.
+  `LlmSynthesizer(llm)` writes one text with your LLM; its text is checked, and if it names a number
+  that no workspace gave or leaves out a workspace, the template text is used.
+- **Follow-ups.** On the same thread, the next question goes to the workspaces that answered last,
+  each continuing its own GoodData conversation; pass `reroute=True` to route again. A workspace
+  that asked a clarifying question receives the reply alone. Failed workspaces drop out.
+- **Limits.** At most four workspaces are asked at once (`max_concurrency`). A workspace that
+  exceeds `workspace_timeout_s` is reported as failed and the others still answer
+  (`state="partial"`). A workspace is never asked twice for one question.
+
+Every workspace turn of one question joins one trace, `answer.trace_id`. `FederatedAgentSync`
+and `WorkspaceDirectorySync` are the blocking versions.
+
+## Policies
+
+```python
+from gooddata_a2a_client import ClarificationPolicy, GuardrailBlocked, Hooks
+
+def no_salaries(question, context):
+    if "salary" in question.lower():
+        raise GuardrailBlocked("I can't answer questions about salaries.")
+    return question
+
+agent = GoodDataAgent(
+    config,
+    clarification=ClarificationPolicy(max_rounds=2),
+    hooks=Hooks(before_send=no_salaries),
+)
+```
+
+- `ClarificationPolicy(max_rounds=2)` stops a third clarifying question in a row with
+  `ClarificationLimit` and forgets the conversation. `auto_answer=single_option` answers a question
+  that has only one option for the user, within the same `ask()`.
+- `Hooks(before_send=..., after_receive=...)`: `before_send` may rewrite the question or raise
+  `GuardrailBlocked` before anything is sent; `after_receive` changes the answer your caller gets.
 
 ## Errors
 
@@ -178,6 +251,7 @@ Every error is a `GoodDataAgentError` with `user_message`, safe to show the end 
 | `TurnFailed` | The agent's task failed; `error.answer` holds what arrived before |
 | `TurnTimeout`, `StreamClosed`, `TransientError` | Try again later |
 | `ProtocolError` | GoodData sent something the client could not read |
+| `ClarificationLimit`, `GuardrailBlocked` | A policy stopped the turn; see [Policies](#policies) |
 
 Pass `safe=True` to get an `Answer` with `state="failed"` and `error` set instead of an exception.
 The client retries only failures where the turn cannot have started, such as a refused connection.
