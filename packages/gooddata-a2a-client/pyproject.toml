@@ -38,6 +38,13 @@ redis = ["redis>=5.0,<8.0"]
 admin = ["gooddata-sdk~=1.82.0"]
 # Spans and measurements of turns sent to OpenTelemetry. Only the API: the SDK and exporters are the application's.
 otel = ["opentelemetry-api>=1.27,<2"]
+# Framework adapters: each extra installs only its framework; the adapter imports it when built.
+langchain = ["langchain-core>=1.0,<2"]
+langgraph = ["langgraph>=1.0,<2"]
+# MCP server front door (`serve_mcp`, `build_mcp_server`).
+mcp = ["mcp>=2,<3"]
+# Conversation store in a SQL database through SQLAlchemy's asyncio API; the driver is the application's.
+sql = ["sqlalchemy[asyncio]>=2.0,<3"]
 
 [project.scripts]
 gd-a2a = "gooddata_a2a_client.cli.main:main"
@@ -51,6 +58,8 @@ dev = [
     # The extras themselves, so a plain `uv run` has the Redis store and the admin helpers.
     # They stay optional for anyone installing the published package.
     "gooddata-a2a-client[redis,admin]",
+    # The adapters' frameworks too, so `ty` checks the adapter modules against them.
+    {include-group = "adapters"},
 ]
 test = [
     "pytest~=9.1.1",
@@ -60,6 +69,17 @@ test = [
     "jsonschema~=4.23.0",
     # In-memory span exporter and metric reader for the OpenTelemetry tests.
     "opentelemetry-sdk>=1.27,<2",
+]
+# The frameworks the adapters wrap, for the adapter tests. `dev` includes it so `ty` checks the
+# adapter modules; `test` does not, so tox installs it for py314 only and the adapter tests skip
+# elsewhere.
+adapters = [
+    "gooddata-a2a-client[langchain,langgraph,mcp,sql]",
+    # SQLite driver for the SQL store tests.
+    "aiosqlite>=0.20,<1",
+    # The vendors' own types, to check the plain-JSON tool definitions against.
+    "openai>=1.50,<4",
+    "anthropic>=0.40,<3",
 ]
 
 [tool.hatch.build.targets.wheel]

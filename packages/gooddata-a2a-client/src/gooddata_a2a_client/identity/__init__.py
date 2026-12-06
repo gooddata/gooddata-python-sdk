@@ -7,17 +7,21 @@ a credential for one request.
 """
 
 from gooddata_a2a_client.identity.base import AuthProvider, Credential, IdentityContext, UserResolver
+from gooddata_a2a_client.identity.passthrough import BearerPassthrough
 from gooddata_a2a_client.identity.per_user import PerUserJwt
+from gooddata_a2a_client.identity.profile import ProfileLookup
 from gooddata_a2a_client.identity.static import StaticToken
 from gooddata_a2a_client.identity.users import EmailUserResolver, MappingUserResolver
 
 __all__ = [
     "AuthProvider",
+    "BearerPassthrough",
     "Credential",
     "EmailUserResolver",
     "IdentityContext",
     "MappingUserResolver",
     "PerUserJwt",
+    "ProfileLookup",
     "StaticToken",
     "UserResolver",
 ]

@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable, Coroutine, Iterator, Mapping
 from pathlib import Path
 from types import TracebackType
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 import httpx
 
@@ -25,7 +25,62 @@ from gooddata_a2a_client.readers import Reader
 from gooddata_a2a_client.store import DEFAULT_TTL_S, ConversationStore
 from gooddata_a2a_client.turn import TurnEvent
 
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from gooddata_a2a_client.adapters import ToolOutput, ToolSpec
+    from gooddata_a2a_client.adapters.anthropic_tools import AnthropicTool
+    from gooddata_a2a_client.adapters.openai_tools import Flavor, OpenAITool
+
 T = TypeVar("T")
+
+
+class OpenAIToolSync:
+    """Blocking version of `OpenAITool`, running on a sync agent's loop."""
+
+    def __init__(self, tool: OpenAITool, runner: Callable[[Coroutine[Any, Any, Any]], Any]) -> None:
+        self._tool = tool
+        self._runner = runner
+
+    @property
+    def definition(self) -> dict[str, JsonValue]:
+        """The tool definition for the request's `tools` list."""
+        return self._tool.definition
+
+    def run(self, call: object, *, user: str | None, thread: str | None = None) -> ToolOutput:
+        """Run a tool call and return the full output; see `OpenAITool.run()`."""
+        return self._runner(self._tool.run(call, user=user, thread=thread))
+
+    def dispatch(self, call: object, *, user: str | None, thread: str | None = None) -> str:
+        """Run a tool call and return the tool message content; see `OpenAITool.dispatch()`."""
+        return self._runner(self._tool.dispatch(call, user=user, thread=thread))
+
+    def __repr__(self) -> str:
+        return f"OpenAIToolSync(name={self._tool.spec.name!r})"
+
+
+class AnthropicToolSync:
+    """Blocking version of `AnthropicTool`, running on a sync agent's loop."""
+
+    def __init__(self, tool: AnthropicTool, runner: Callable[[Coroutine[Any, Any, Any]], Any]) -> None:
+        self._tool = tool
+        self._runner = runner
+
+    @property
+    def definition(self) -> dict[str, JsonValue]:
+        """The tool definition for the request's `tools` list."""
+        return self._tool.definition
+
+    def run(self, tool_use: object, *, user: str | None, thread: str | None = None) -> ToolOutput:
+        """Run a `tool_use` block and return the full output; see `AnthropicTool.run()`."""
+        return self._runner(self._tool.run(tool_use, user=user, thread=thread))
+
+    def dispatch(self, tool_use: object, *, user: str | None, thread: str | None = None) -> dict[str, JsonValue]:
+        """Run a `tool_use` block and return the `tool_result` block; see `AnthropicTool.dispatch()`."""
+        return self._runner(self._tool.dispatch(tool_use, user=user, thread=thread))
+
+    def __repr__(self) -> str:
+        return f"AnthropicToolSync(name={self._tool.spec.name!r})"
 
 
 class GoodDataAgentSync:
@@ -106,6 +161,21 @@ class GoodDataAgentSync:
     def config(self) -> AgentConfig:
         """The agent's configuration."""
         return self._agent.config
+
+    @property
+    def write_policy(self) -> WritePolicy | None:
+        """What checks a follow-up to a proposed change; see `GoodDataAgent.write_policy`."""
+        return self._agent.write_policy
+
+    def openai_tool(
+        self, *, flavor: Flavor = "chat", spec: ToolSpec | None = None, allow_writes: bool = False
+    ) -> OpenAIToolSync:
+        """Return this agent as an OpenAI function tool with a blocking `dispatch()`; see `GoodDataAgent.openai_tool()`."""
+        return OpenAIToolSync(self._agent.openai_tool(flavor=flavor, spec=spec, allow_writes=allow_writes), self._run)
+
+    def anthropic_tool(self, *, spec: ToolSpec | None = None, allow_writes: bool = False) -> AnthropicToolSync:
+        """Return this agent as an Anthropic tool with a blocking `dispatch()`; see `GoodDataAgent.anthropic_tool()`."""
+        return AnthropicToolSync(self._agent.anthropic_tool(spec=spec, allow_writes=allow_writes), self._run)
 
     def ask(
         self,
@@ -215,6 +285,23 @@ class FederatedAgentSync:
         """Create the facade; `options` are the keyword arguments of `FederatedAgent`."""
         self._sync = agent
         self._federated = FederatedAgent(agent.agent, workspaces, **options)
+
+    @property
+    def write_policy(self) -> WritePolicy | None:
+        """The write policy of the agent that runs each workspace's turn."""
+        return self._federated.write_policy
+
+    def openai_tool(
+        self, *, flavor: Flavor = "chat", spec: ToolSpec | None = None, allow_writes: bool = False
+    ) -> OpenAIToolSync:
+        """Return this agent as an OpenAI function tool with a blocking `dispatch()`; see `GoodDataAgent.openai_tool()`."""
+        return OpenAIToolSync(
+            self._federated.openai_tool(flavor=flavor, spec=spec, allow_writes=allow_writes), self._sync.run
+        )
+
+    def anthropic_tool(self, *, spec: ToolSpec | None = None, allow_writes: bool = False) -> AnthropicToolSync:
+        """Return this agent as an Anthropic tool with a blocking `dispatch()`; see `GoodDataAgent.anthropic_tool()`."""
+        return AnthropicToolSync(self._federated.anthropic_tool(spec=spec, allow_writes=allow_writes), self._sync.run)
 
     def ask(self, question: str, **options: Any) -> FederatedAnswer:
         """Ask one question across the workspaces; see `FederatedAgent.ask()`."""

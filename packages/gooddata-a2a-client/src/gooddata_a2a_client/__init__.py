@@ -6,6 +6,10 @@ turns that user into a GoodData credential on every call, runs one A2A turn, and
 typed answer with its charts and rows.
 """
 
+import importlib
+from typing import TYPE_CHECKING
+
+from gooddata_a2a_client._extras import requires_extra
 from gooddata_a2a_client._version import __version__
 from gooddata_a2a_client.agent import GoodDataAgent
 from gooddata_a2a_client.answer import (
@@ -33,9 +37,11 @@ from gooddata_a2a_client.errors import (
     ConfigError,
     GoodDataAgentError,
     GuardrailBlocked,
+    IdentityArgumentRejected,
     IdentityMissing,
     ProtocolError,
     StreamClosed,
+    ToolArgumentError,
     TransientError,
     TurnFailed,
     TurnTimeout,
@@ -45,11 +51,13 @@ from gooddata_a2a_client.errors import (
 from gooddata_a2a_client.federation import FederatedAgent, FederatedAnswer, WorkspaceRef, WorkspaceSet
 from gooddata_a2a_client.identity import (
     AuthProvider,
+    BearerPassthrough,
     Credential,
     EmailUserResolver,
     IdentityContext,
     MappingUserResolver,
     PerUserJwt,
+    ProfileLookup,
     StaticToken,
     UserResolver,
 )
@@ -71,6 +79,11 @@ from gooddata_a2a_client.surfaces import BackgroundTurns, Heartbeat, ProgressThr
 from gooddata_a2a_client.sync import FederatedAgentSync, GoodDataAgentSync, WorkspaceDirectorySync
 from gooddata_a2a_client.turn import ArtifactUpdate, Final, Progress, StateChange, TurnEvent
 
+if TYPE_CHECKING:
+    # The alias re-exports it for type checkers. It stays out of `__all__`, so `import *` works
+    # without the `sql` extra.
+    from gooddata_a2a_client.store.sql import SqlStore as SqlStore
+
 __all__ = [
     "A2ANotEnabled",
     "AdaptiveCard",
@@ -82,6 +95,7 @@ __all__ = [
     "AuthProvider",
     "AuthRejected",
     "BackgroundTurns",
+    "BearerPassthrough",
     "Chart",
     "ClarificationLimit",
     "ClarificationPolicy",
@@ -105,6 +119,7 @@ __all__ = [
     "GuardrailBlocked",
     "Heartbeat",
     "Hooks",
+    "IdentityArgumentRejected",
     "IdentityContext",
     "IdentityMissing",
     "InMemoryStore",
@@ -112,6 +127,7 @@ __all__ = [
     "MappingUserResolver",
     "OtelInstrumentation",
     "PerUserJwt",
+    "ProfileLookup",
     "Progress",
     "ProgressThrottle",
     "ProtocolError",
@@ -125,6 +141,7 @@ __all__ = [
     "StaticToken",
     "StreamClosed",
     "Suggestion",
+    "ToolArgumentError",
     "TransientError",
     "TurnEvent",
     "TurnFailed",
@@ -148,3 +165,16 @@ __all__ = [
     "detect_write_intent",
     "to_vega_lite",
 ]
+
+
+def __getattr__(name: str) -> object:
+    """Import `SqlStore` when it is first asked for, so the package imports without the `sql` extra.
+
+    Raises:
+        ConfigError: The `sql` extra is not installed.
+        AttributeError: Anything else.
+    """
+    if name == "SqlStore":
+        with requires_extra("sql", what="SqlStore"):
+            return importlib.import_module("gooddata_a2a_client.store.sql").SqlStore
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

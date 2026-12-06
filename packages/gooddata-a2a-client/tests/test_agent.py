@@ -271,3 +271,23 @@ def test_a_trace_context_from_instrumentation_wins_and_nested_shared_traces_keep
         assert inner == outer
         assert new_trace()[0] == outer
     assert new_trace()[0] != outer
+
+
+async def test_a_conversation_is_put_back_only_into_an_empty_key_and_only_while_fresh() -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up", "chart_follow_up"])
+    async with server.client() as http:
+        agent = make(server, http)
+        key = await agent._thread_key("t", user="jane", workspace=None, agent=None)
+        assert await agent._saved(key) is None
+        first = await agent.ask("Top 5", thread="t", user="jane")
+        saved = await agent._saved(key)
+        assert saved is not None
+        assert saved.context_id == first.context_id
+        assert await agent._restore(key, saved) is False
+        await agent.forget("t", user="jane")
+        assert await agent._restore(key, saved.model_copy(update={"updated_at": 1.0})) is False
+        assert await agent._restore(key, saved) is True
+        await agent.ask("And the bottom 3?", thread="t", user="jane")
+        # Another user on the same thread has a key of their own.
+        assert await agent._thread_key("t", user="joe", workspace=None, agent=None) != key
+    assert context_ids(server) == [None, first.context_id]

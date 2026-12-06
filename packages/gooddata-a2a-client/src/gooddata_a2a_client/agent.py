@@ -15,6 +15,7 @@ import httpx
 
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client._relay import relay
+from gooddata_a2a_client._tool_methods import ToolMethods
 from gooddata_a2a_client.answer import Answer, ErrorInfo, WriteIntent
 from gooddata_a2a_client.config import AgentConfig
 from gooddata_a2a_client.discovery import Discovery, ResolvedAgent, endpoint_url
@@ -37,7 +38,7 @@ _logger = get_logger(__name__)
 _CONNECT_TIMEOUT_S = 30.0
 
 
-class GoodDataAgent:
+class GoodDataAgent(ToolMethods):
     """Ask GoodData's AI agent questions on behalf of your users, over A2A.
 
     One instance serves every user: the credential is made per call from the `user` you pass, and
@@ -320,12 +321,39 @@ class GoodDataAgent:
             workspace: The workspace; `config.workspace` when None.
             agent: The agent id; `config.agent` when None.
         """
-        credential = await self._credential(user)
+        await self._store.delete(await self._thread_key(thread, user=user, workspace=workspace, agent=agent))
+
+    async def _saved(self, key: str) -> ConversationState | None:
+        """Return the conversation the store keeps under `key` (from `_thread_key()`), or None."""
+        return await self._store.get(key)
+
+    def _fresh(self, state: ConversationState) -> bool:
+        """Whether `state` was saved within this agent's conversation TTL."""
+        return state.updated_at + self._ttl_s > time.time()
+
+    async def _restore(self, key: str, state: ConversationState) -> bool:
+        """Put back a conversation kept outside the store, such as in a LangGraph checkpoint.
+
+        Only into an empty key, and only a state saved within the conversation TTL. Best-effort:
+        the store has no conditional write, so a turn that saves under the same key between the
+        read and the write is overwritten.
+
+        Returns:
+            Whether the state was put back.
+        """
+        if not self._fresh(state) or await self._store.get(key) is not None:
+            return False
+        await self._store.set(key, state, self._ttl_s)
+        return True
+
+    async def _thread_key(self, thread: str, *, user: str | None, workspace: str | None, agent: str | None) -> str:
         agent_id = agent if agent is not None else self.config.agent
-        key = make_key(
-            thread=thread, workspace=self._workspace(workspace), agent=agent_id, user_id=_user_key(credential, user)
+        return make_key(
+            thread=thread,
+            workspace=self._workspace(workspace),
+            agent=agent_id,
+            user_id=await self.conversation_user(user),
         )
-        await self._store.delete(key)
 
     async def card(
         self, *, user: str | None = None, workspace: str | None = None, agent: str | None = None
@@ -354,6 +382,11 @@ class GoodDataAgent:
     def instrumentation(self) -> Instrumentation:
         """Where this agent reports spans and measurements."""
         return self._instrumentation
+
+    @property
+    def write_policy(self) -> WritePolicy | None:
+        """What checks a follow-up to a change the agent proposed; None lets any follow-up through."""
+        return self._write
 
     async def conversation_user(self, user: str | None) -> str | None:
         """Return the user part of `user`'s conversation keys.

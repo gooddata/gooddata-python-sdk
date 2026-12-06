@@ -11,6 +11,7 @@ from gooddata_a2a_client._awaitable import settle
 from gooddata_a2a_client._http import shared_trace
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client._relay import relay
+from gooddata_a2a_client._tool_methods import ToolMethods
 from gooddata_a2a_client.agent import GoodDataAgent
 from gooddata_a2a_client.errors import ConfigError, GoodDataAgentError
 from gooddata_a2a_client.federation.fanout import FanOut, WorkspaceTurn
@@ -29,6 +30,7 @@ from gooddata_a2a_client.federation.models import (
 from gooddata_a2a_client.federation.routing import Router
 from gooddata_a2a_client.federation.synthesis import Synthesizer, TemplateSynthesizer
 from gooddata_a2a_client.federation.workspaces import WorkspaceSet
+from gooddata_a2a_client.policies.write import WritePolicy
 from gooddata_a2a_client.store import DEFAULT_TTL_S, FederationStore, InMemoryStore, federation_key
 from gooddata_a2a_client.store.federation import FederationState, PendingInput, WorkspaceRef
 
@@ -43,7 +45,7 @@ NewTopic = Callable[[str], bool | Awaitable[bool]]
 """Return True when a question on a thread starts a new topic, so it is routed again."""
 
 
-class FederatedAgent:
+class FederatedAgent(ToolMethods):
     """Ask GoodData across several workspaces of a tenant, as one of your users.
 
     A router picks the workspaces, each is asked in parallel with the user's own credential, and
@@ -114,6 +116,11 @@ class FederatedAgent:
     def agent(self) -> GoodDataAgent:
         """The agent that runs each workspace's turn."""
         return self._agent
+
+    @property
+    def write_policy(self) -> WritePolicy | None:
+        """The write policy of the agent that runs each workspace's turn."""
+        return self._agent.write_policy
 
     async def ask(
         self,

@@ -168,6 +168,8 @@ class FakeGoodDataServer:
         llm_providers: How many LLM providers the organization has; None answers 403.
         workspace_access: Whether the workspace entity is visible to the caller.
         profile_user: The user id the profile endpoint returns for a static token; a JWT gets its `sub`.
+        profiles: Opaque token to the user id the profile endpoint returns for it, as for tokens a
+            platform got from GoodData's OAuth. With it set, an opaque token not listed gets 401.
         scenarios: Workspace id to its behaviour, to serve several workspaces; the A2A endpoint of
             `workspace` keeps replaying `streams`.
         visible: Caller (a JWT's `sub`, or a static token itself) to the scenario workspaces it may
@@ -189,6 +191,7 @@ class FakeGoodDataServer:
     llm_providers: int | None = 1
     workspace_access: bool = True
     profile_user: str = "admin"
+    profiles: Mapping[str, str] = field(default_factory=dict)
     scenarios: Mapping[str, WorkspaceScenario] = field(default_factory=dict)
     visible: Mapping[str, Sequence[str]] = field(default_factory=dict)
     requests: list[RecordedRequest] = field(default_factory=list)
@@ -460,7 +463,10 @@ class FakeGoodDataServer:
         token = request.headers.get("authorization", "").removeprefix("Bearer ")
         parts = token.split(".")
         if len(parts) != 3:
-            return httpx.Response(200, json={"userId": self.profile_user, "organizationId": "org"})
+            if self.profiles and token not in self.profiles:
+                return httpx.Response(401, json={"title": "Unauthorized", "status": 401})
+            user_id = self.profiles.get(token, self.profile_user)
+            return httpx.Response(200, json={"userId": user_id, "organizationId": "org"})
         header, claims = (json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4))) for p in parts[:2])
         if self.jwks is not None and header.get("kid") not in self.jwks:
             return httpx.Response(401, json={"title": "Unauthorized", "status": 401})
