@@ -45,17 +45,26 @@ async def test_the_user_id_is_looked_up_once_per_token_and_cached_by_its_hash() 
 
 
 async def test_a_cached_user_expires_and_the_least_recently_used_token_is_dropped() -> None:
-    server = FakeGoodDataServer(profiles=TOKENS)
+    server = FakeGoodDataServer(profiles={**TOKENS, "tok-bob": "bob"})
     clock = Clock()
-    lookup = ProfileLookup(ttl_s=60, max_entries=1, clock=clock)
+    lookup = ProfileLookup(ttl_s=60, max_entries=2, clock=clock)
     async with server.client() as http:
         context = IdentityContext(http=http, host=server.host)
-        await lookup.user_id(SecretStr("tok-jane"), context)
+
+        async def look_up(token: str) -> None:
+            await lookup.user_id(SecretStr(token), context)
+
+        await look_up("tok-jane")
+        await look_up("tok-joe")
+        await look_up("tok-jane")  # a hit makes jane the most recently used
+        await look_up("tok-bob")  # so joe is dropped, not jane
+        await look_up("tok-jane")
+        assert profile_requests(server) == 3
+        await look_up("tok-joe")
+        assert profile_requests(server) == 4
         clock.now += 61
-        await lookup.user_id(SecretStr("tok-jane"), context)
-        await lookup.user_id(SecretStr("tok-joe"), context)
-        await lookup.user_id(SecretStr("tok-jane"), context)
-    assert profile_requests(server) == 4
+        await look_up("tok-joe")
+        assert profile_requests(server) == 5
 
 
 @pytest.mark.parametrize(
@@ -117,7 +126,7 @@ async def test_conversations_are_kept_per_gooddata_user_from_the_profile() -> No
         first = await agent.ask("Top 5", user="jane@portal", thread="t")
         # Another login of the same GoodData user continues the same conversation.
         await agent.ask("And the bottom 3?", user="jane@mobile", thread="t")
-        saved = await agent.conversation("t", user="jane@mobile")
+        saved = await agent._saved(await agent._thread_key("t", user="jane@mobile", workspace=None, agent=None))
     assert saved is not None
     assert saved.context_id == first.context_id
 

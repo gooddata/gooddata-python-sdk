@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from gooddata_a2a_client.adapters import AskTarget
+from gooddata_a2a_client.adapters._core import AskTarget
 from gooddata_a2a_client.adapters.openai_tools import OpenAITool, build_openai_tool, content
 from gooddata_a2a_client.testing import FakeGoodDataServer
 from pydantic import JsonValue

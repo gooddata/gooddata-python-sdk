@@ -3,28 +3,34 @@
 
 Needs the `langgraph` extra: `pip install gooddata-a2a-client[langgraph]`.
 
-`gooddata_node()` asks the question under `state["question"]` as the user and on the thread its
-config names (by default `configurable["user"]` and `configurable["thread_id"]`, the id LangGraph's
-checkpointer uses). It returns state updates: the answer's text and charts, the question GoodData
-asked back, and a mirror of the conversation the agent remembers. Add `GoodDataGraphState`'s keys to
-your graph's state.
+Build the node with `agent.as_langgraph_node()`. It asks the question under `state["question"]` as
+the user and on the thread its config names (by default `configurable["user"]` and
+`configurable["thread_id"]`, the id LangGraph's checkpointer uses). It returns state updates: the
+answer's text and charts, the question GoodData asked back, and copies of the conversations the
+agent remembers. Add `GoodDataGraphState`'s keys to your graph's state.
 
-The agent's conversation store stays the source of truth. The mirror is there for a restart: when
-the store no longer remembers the thread (an `InMemoryStore` after the process restarted) and the
-checkpoint does, the node puts the conversation back first. A change GoodData proposed is part of
-the mirror, so its follow-up is still checked by the agent's write policy after a restart.
+The agent's conversation store stays the source of truth. The copies are there for a restart: when
+the store no longer remembers a conversation (an `InMemoryStore` after the process restarted) and
+the checkpoint does, the node puts it back first. Each copy is kept under its conversation key, so
+it goes back only to the same user, workspace and agent, and only within the agent's conversation
+TTL. A change GoodData proposed is part of the copy, so its follow-up is still checked by the
+agent's write policy after a restart.
+
+`agent.forget()` does not reach the checkpoint: clear `gd_conversations` in the thread's state as
+well (for example with `graph.update_state()`), or the next turn puts the conversation back.
 """
 
 # No `from __future__ import annotations`: LangGraph finds the config parameter by its annotation.
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from contextlib import aclosing
 from typing import Any, Literal, TypedDict
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.config import get_stream_writer
-from pydantic import JsonValue
+from pydantic import JsonValue, ValidationError
 
-from gooddata_a2a_client.adapters._core import require_write_guard
+from gooddata_a2a_client._redact import get_logger
+from gooddata_a2a_client.adapters._core import federated_error, require_write_guard
 from gooddata_a2a_client.adapters.langchain import ConfigReader, default_thread, default_user
 from gooddata_a2a_client.agent import GoodDataAgent
 from gooddata_a2a_client.answer import Answer
@@ -33,6 +39,10 @@ from gooddata_a2a_client.federation.agent import FederatedAgent
 from gooddata_a2a_client.federation.models import FederatedAnswer, FederatedFinal, WorkspaceEvent
 from gooddata_a2a_client.store.base import ConversationState
 from gooddata_a2a_client.turn import Final, Progress
+
+_logger = get_logger(__name__)
+
+Copies = dict[str, dict[str, JsonValue]]
 
 
 class PendingClarification(TypedDict):
@@ -50,28 +60,29 @@ class PendingClarification(TypedDict):
 
 
 class GoodDataGraphState(TypedDict, total=False):
-    """The keys `gooddata_node()` writes; add them to your graph's state.
+    """The keys the node writes; add them to your graph's state.
 
     Attributes:
         gd_text: The answer as markdown.
         gd_charts: The answer's charts as JSON, replaced on every turn.
         gd_pending: What GoodData asked back, or None.
         gd_error: Why the turn failed (`code`, `user_message`), or None.
-        gd_conversation: The conversation the agent remembers for the thread, as
-            `ConversationState` JSON; put back after a restart. Not kept for a federated target.
+        gd_conversations: The conversations the agent remembers on this thread, as
+            `ConversationState` JSON by conversation key (one per user, workspace and agent); put
+            back after a restart. None for a federated target.
     """
 
     gd_text: str
     gd_charts: list[dict[str, JsonValue]]
     gd_pending: PendingClarification | None
     gd_error: dict[str, JsonValue] | None
-    gd_conversation: dict[str, JsonValue] | None
+    gd_conversations: Copies | None
 
 
 Node = Callable[[dict[str, Any], RunnableConfig], Awaitable[dict[str, Any]]]
 
 
-def gooddata_node(
+def build_langgraph_node(
     target: GoodDataAgent | FederatedAgent,
     *,
     user_from: ConfigReader = default_user,
@@ -107,13 +118,18 @@ def gooddata_node(
             raise IdentityMissing(detail="The node's config has no user for GoodData.")
         thread = thread_from(config)
         if isinstance(target, GoodDataAgent):
-            if thread is not None:
-                await _restore(target, state.get("gd_conversation"), thread, user, workspace)
+            if thread is None:
+                return _single_updates(await _ask_agent(target, question, user, None, workspace), workspace, None)
+            key = await target._thread_key(thread, user=user, workspace=workspace, agent=None)
+            copies = _read_copies(target, state.get("gd_conversations"))
+            if key in copies:
+                await target._restore(key, copies[key])
             answer = await _ask_agent(target, question, user, thread, workspace)
-            remembered = (
-                await target.conversation(thread, user=user, workspace=workspace) if thread is not None else None
-            )
-            return _single_updates(answer, workspace, remembered)
+            remembered = await target._saved(key)
+            kept: Copies = {k: c.model_dump(mode="json") for k, c in copies.items() if k != key}
+            if remembered is not None:
+                kept[key] = remembered.model_dump(mode="json")
+            return _single_updates(answer, workspace, kept)
         return _federated_updates(await _ask_federated(target, question, user, thread))
 
     return gooddata
@@ -124,10 +140,20 @@ def route_on_clarification(state: dict[str, Any]) -> Literal["ask_user", "done"]
     return "ask_user" if state.get("gd_pending") else "done"
 
 
-async def _restore(agent: GoodDataAgent, mirrored: object, thread: str, user: str, workspace: str | None) -> None:
-    if not isinstance(mirrored, dict):
-        return
-    await agent.restore(thread, ConversationState.model_validate(mirrored), user=user, workspace=workspace)
+def _read_copies(agent: GoodDataAgent, value: object) -> dict[str, ConversationState]:
+    """Read the checkpoint's copies, leaving out unreadable ones and those older than the TTL."""
+    if not isinstance(value, Mapping):
+        return {}
+    copies: dict[str, ConversationState] = {}
+    for key, raw in value.items():
+        try:
+            state = ConversationState.model_validate(raw)
+        except ValidationError:
+            _logger.warning("Ignoring an unreadable conversation copy in the graph state.")
+            continue
+        if isinstance(key, str) and agent._fresh(state):
+            copies[key] = state
+    return copies
 
 
 def _writer() -> Callable[[Any], None]:
@@ -168,7 +194,7 @@ async def _ask_federated(agent: FederatedAgent, question: str, user: str, thread
     return final
 
 
-def _single_updates(answer: Answer, workspace: str | None, remembered: ConversationState | None) -> dict[str, Any]:
+def _single_updates(answer: Answer, workspace: str | None, copies: Copies | None) -> dict[str, Any]:
     pending: PendingClarification | None = None
     if answer.needs_input:
         options = [option for q in answer.questions for option in q.options]
@@ -178,7 +204,7 @@ def _single_updates(answer: Answer, workspace: str | None, remembered: Conversat
         "gd_charts": [chart.model_dump(mode="json") for chart in answer.charts],
         "gd_pending": pending,
         "gd_error": answer.error.model_dump(mode="json") if answer.state == "failed" and answer.error else None,
-        "gd_conversation": remembered.model_dump(mode="json") if remembered is not None else None,
+        "gd_conversations": copies,
     }
 
 
@@ -188,9 +214,7 @@ def _federated_updates(answer: FederatedAnswer) -> dict[str, Any]:
         options = [option for q in answer.pending.questions for option in q.options]
         options += [choice.title or choice.id for choice in answer.pending.choices]
         pending = {"question": answer.pending.text, "workspace": answer.pending.workspace_id, "options": options}
-    error = (
-        next((w.error for w in answer.workspaces if w.error is not None), None) if answer.state == "failed" else None
-    )
+    error = federated_error(answer)
     return {
         "gd_text": answer.merged_text,
         "gd_charts": [
@@ -199,5 +223,5 @@ def _federated_updates(answer: FederatedAnswer) -> dict[str, Any]:
         ],
         "gd_pending": pending,
         "gd_error": error.model_dump(mode="json") if error is not None else None,
-        "gd_conversation": None,
+        "gd_conversations": None,
     }

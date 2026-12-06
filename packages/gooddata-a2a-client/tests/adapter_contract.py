@@ -23,7 +23,7 @@ from gooddata_a2a_client import (
     WritePolicy,
     WriteRefused,
 )
-from gooddata_a2a_client.adapters import AskTarget
+from gooddata_a2a_client.adapters._core import AskTarget
 from gooddata_a2a_client.config import RetryPolicy
 from gooddata_a2a_client.federation import FederatedAgent, RuleRouter, WorkspaceSet
 from gooddata_a2a_client.testing import FakeGoodDataServer, WorkspaceScenario
@@ -147,11 +147,11 @@ class AdapterContract:
         )
         result = await self.call(self.build(target), {"question": "revenue and tickets"}, user="jane", thread="t")
         assert not result.is_error
-        if result.data is not None:
-            workspaces = result.data["workspaces"]
-            assert isinstance(workspaces, list)
-            assert set(workspaces) == {"sales", "support"}
-            charts = result.data["charts"]
-            assert isinstance(charts, list)
-            assert charts
-            assert all(isinstance(c, dict) and c["workspace_id"] == "sales" for c in charts)
+        assert result.data is not None
+        workspaces = result.data["workspaces"]
+        assert isinstance(workspaces, list)
+        assert set(workspaces) == {"sales", "support"}
+        charts = result.data["charts"]
+        assert isinstance(charts, list)
+        assert charts
+        assert all(isinstance(c, dict) and c["workspace_id"] == "sales" for c in charts)

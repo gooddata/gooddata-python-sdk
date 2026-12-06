@@ -5,7 +5,8 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from gooddata_a2a_client.adapters import AskTarget, ToolOutput
+from gooddata_a2a_client.adapters import ToolOutput
+from gooddata_a2a_client.adapters._core import AskTarget
 from gooddata_a2a_client.adapters.anthropic_tools import AnthropicTool, build_anthropic_tool, tool_result
 from gooddata_a2a_client.testing import FakeGoodDataServer
 from pydantic import JsonValue

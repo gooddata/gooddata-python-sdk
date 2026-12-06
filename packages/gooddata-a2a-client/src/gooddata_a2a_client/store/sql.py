@@ -2,7 +2,8 @@
 """Conversation state in a SQL database, shared by every instance of your orchestrator.
 
 Needs the `sql` extra: `pip install gooddata-a2a-client[sql]`, plus the async driver for your
-database, such as `asyncpg` for PostgreSQL or `aiosqlite` for SQLite.
+database: `asyncpg` for PostgreSQL or `aiosqlite` for SQLite. Other databases are refused: the
+store saves with a single upsert statement, which it has only for these two.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from collections.abc import Callable
 from typing import Literal, TypeVar
 
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import Column, Float, MetaData, String, Table, Text, delete, select
+from sqlalchemy import Column, Double, MetaData, String, Table, Text, delete, select
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
@@ -25,6 +26,7 @@ from gooddata_a2a_client.store.federation import FederationState
 _logger = get_logger(__name__)
 
 Kind = Literal["conv", "fed"]
+SUPPORTED_DIALECTS = ("postgresql", "sqlite")
 StateT = TypeVar("StateT", bound=BaseModel)
 
 
@@ -59,12 +61,16 @@ class SqlStore:
             clock: Wall clock in seconds since the epoch, shared by every instance; injectable for tests.
 
         Raises:
-            ConfigError: Neither or both of `url` and `engine` are given.
+            ConfigError: Neither or both of `url` and `engine` are given, or the database is not
+                PostgreSQL or SQLite.
         """
         if (url is None) == (engine is None):
             raise ConfigError(detail="Give SqlStore a database URL or an engine, not both or neither.")
+        resolved = engine if engine is not None else create_async_engine(url or "")
+        if resolved.dialect.name not in SUPPORTED_DIALECTS:
+            raise ConfigError(detail=f"SqlStore supports PostgreSQL and SQLite, not {resolved.dialect.name!r}.")
         self._owned = engine is None
-        self._engine = engine if engine is not None else create_async_engine(url or "")
+        self._engine = resolved
         self._clock = clock
         self._table = Table(
             f"{table_prefix}conversations",
@@ -72,8 +78,9 @@ class SqlStore:
             Column("key", String(512), primary_key=True),
             Column("kind", String(8), nullable=False),
             Column("state", Text, nullable=False),
-            Column("updated_at", Float, nullable=False),
-            Column("expires_at", Float, nullable=False, index=True),
+            # Double precision: a single-precision float holds epoch seconds only to about a minute.
+            Column("updated_at", Double, nullable=False),
+            Column("expires_at", Double, nullable=False, index=True),
         )
 
     async def create_tables(self) -> None:
@@ -142,17 +149,13 @@ class SqlStore:
     async def _upsert(self, connection: AsyncConnection, row: dict[str, str | float]) -> None:
         table = self._table
         changed = {name: value for name, value in row.items() if name != "key"}
-        dialect = connection.dialect.name
-        if dialect == "postgresql":
+        # One statement, so two first writes of the same key cannot collide.
+        if connection.dialect.name == "postgresql":
             insert = postgresql_insert(table).values(row)
             await connection.execute(insert.on_conflict_do_update(index_elements=[table.c.key], set_=changed))
-        elif dialect == "sqlite":
+        else:
             insert = sqlite_insert(table).values(row)
             await connection.execute(insert.on_conflict_do_update(index_elements=[table.c.key], set_=changed))
-        else:
-            # Any other database: replace the row inside the caller's transaction.
-            await connection.execute(delete(table).where(table.c.key == row["key"]))
-            await connection.execute(table.insert().values(row))
 
     async def _delete(self, key: str) -> None:
         async with self._engine.begin() as connection:

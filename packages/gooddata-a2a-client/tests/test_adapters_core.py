@@ -4,16 +4,8 @@ from typing import Any
 
 import pytest
 from gooddata_a2a_client import IdentityArgumentRejected, ToolArgumentError, WritePolicy
-from gooddata_a2a_client.adapters import (
-    RESERVED_ARGS,
-    AskTarget,
-    ToolOutput,
-    ToolSpec,
-    check_arguments,
-    require_write_guard,
-    run_tool,
-    tool_spec,
-)
+from gooddata_a2a_client.adapters import RESERVED_ARGS, ToolOutput, ToolSpec, tool_spec
+from gooddata_a2a_client.adapters._core import AskTarget, check_arguments, require_write_guard, run_tool
 from gooddata_a2a_client.testing import FakeGoodDataServer, WorkspaceScenario
 from pydantic import JsonValue
 

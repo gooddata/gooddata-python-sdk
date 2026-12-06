@@ -55,6 +55,8 @@ def test_the_runtime_path_works_without_the_extras_and_starts_no_loop() -> None:
         "import gooddata_a2a_client.discovery, gooddata_a2a_client.series\n"
         "import gooddata_a2a_client.adapters\n"
         "GoodDataAgent(AgentConfig(host='https://example.com', token='t', workspace='w'))\n"
+        "loaded = [m for m in sys.modules if m.startswith('gooddata_a2a_client.adapters.')]\n"
+        "assert loaded == ['gooddata_a2a_client.adapters._core'], loaded\n"
         "assert main(['--version']) == 0\n"
         "try:\n"
         "    asyncio.get_running_loop()\n"

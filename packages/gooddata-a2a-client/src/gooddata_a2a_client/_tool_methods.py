@@ -36,8 +36,11 @@ def load_adapter(module: str, *, extra: str | None = None) -> ModuleType:
     Raises:
         ConfigError: The adapter's framework is not installed.
     """
-    with requires_extra(extra or module):
-        return importlib.import_module(f"{PACKAGE}.adapters.{module}")
+    name = f"{PACKAGE}.adapters.{module}"
+    if extra is None:
+        return importlib.import_module(name)
+    with requires_extra(extra, what=f"The {extra} adapter"):
+        return importlib.import_module(name)
 
 
 class ToolMethods:
@@ -124,7 +127,7 @@ class ToolMethods:
         """Return a LangGraph node that asks `state[question_key]`; needs the `langgraph` extra.
 
         The node returns `GoodDataGraphState` updates (text, charts, the question GoodData asked
-        back, and a mirror of the conversation, put back after a restart); see
+        back, and copies of the conversations, put back after a restart); see
         `gooddata_a2a_client.adapters.langgraph`.
 
         Args:
@@ -139,7 +142,7 @@ class ToolMethods:
                 proposed changes through unchecked and `allow_writes` is not set.
         """
         module = load_adapter("langgraph", extra="langgraph")
-        build: Callable[..., Node] = module.gooddata_node
+        build: Callable[..., Node] = module.build_langgraph_node
         return build(
             self,
             user_from=user_from or module.default_user,

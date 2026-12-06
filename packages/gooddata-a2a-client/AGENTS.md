@@ -37,7 +37,8 @@ setup and diagnosis.
 - Platform access beyond the A2A turn → `gooddata-sdk`. The exceptions are the reads this
   package needs around a turn: object titles (`enrich.py`), users (`identity/users.py`), the
   workspace directory with its datasets, metrics and agents (through the internal
-  `rest.EntityClient`), and the checks of `gd-a2a doctor` (`diagnostics.py`). They call the
+  `rest.EntityClient`), the user id behind a passed-through token (`/api/v1/profile`, in
+  `identity/profile.py`), and the checks of `gd-a2a doctor` (`diagnostics.py`). They call the
   entities API on `httpx` directly: the reads around a turn are signed with the end user's own
   credential, which the SDK's client does not do per call, and the doctor runs without the
   `admin` extra. Anything that writes, or reads other
@@ -62,12 +63,17 @@ setup and diagnosis.
   imports it; `langchain-core` and `langgraph` are the `langchain` and `langgraph` extras and only
   their adapter modules import them. `import gooddata_a2a_client` must import none of them, nor
   `gooddata_api_client`, `openai` or `anthropic`, and must not start an event loop (a test checks
-  this). Builders import their adapter module when called (`_tool_methods.load_adapter`), and
-  `SqlStore` is exported lazily; a missing extra raises `ConfigError` naming it (`_extras.py`).
+  this, and that no adapter module is loaded). Builders import their adapter module when called
+  (`_tool_methods.load_adapter`); the sync tool wrappers live in `sync.py` and import no adapter
+  module. `SqlStore` is exported lazily and kept out of `__all__`. A missing adapter or store
+  extra raises `ConfigError` through `_extras.requires_extra`, worded like the older extras'
+  errors.
 - **The model never chooses the user.** Adapters take the end user from the caller's code or the
   framework's run config. A tool call carrying a user-like argument (`adapters._core.RESERVED_ARGS`)
   is refused before anything is sent. Builders refuse an agent whose `WritePolicy` is unguarded
-  unless `allow_writes=True`. Every adapter runs the shared contract tests in `tests/adapter_contract.py`.
+  unless `allow_writes=True`. Every tool adapter runs the shared contract tests in
+  `tests/adapter_contract.py`; the LangGraph node takes no model arguments and covers the same rules
+  in its own tests.
 - **Renderers return JSON.** They import no Teams, Slack or Vega library; their tests validate the
   output against vendored schemas or Slack's documented limits.
 - **Async core, sync facade.** Network code is `async` on `httpx`; the sync wrapper runs it on a

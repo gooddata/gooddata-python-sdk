@@ -13,6 +13,7 @@ pytestmark = pytest.mark.anyio
 graph_module = pytest.importorskip("langgraph.graph")
 checkpoint = pytest.importorskip("langgraph.checkpoint.memory")
 adapter = pytest.importorskip("gooddata_a2a_client.adapters.langgraph")
+runnables = pytest.importorskip("langchain_core.runnables")
 
 
 class State(adapter.GoodDataGraphState, total=False):
@@ -32,12 +33,18 @@ def build_graph(node: Any, saver: Any) -> Any:
     return graph.compile(checkpointer=saver)
 
 
-def config(thread: str = "t", user: str | None = "jane") -> dict[str, Any]:
-    return {"configurable": {"thread_id": thread, "user": user}}
+def config(thread: str = "t", user: str | None = "jane") -> Any:
+    return runnables.RunnableConfig(configurable={"thread_id": thread, "user": user})
 
 
 def contexts(server: FakeGoodDataServer) -> list[str | None]:
     return [p.body["params"]["message"].get("contextId") for p in server.posts]
+
+
+def only_copy(result: dict[str, Any]) -> dict[str, Any]:
+    copies = result["gd_conversations"]
+    assert len(copies) == 1
+    return next(iter(copies.values()))
 
 
 async def test_two_turns_keep_the_conversation_text_and_charts() -> None:
@@ -49,7 +56,7 @@ async def test_two_turns_keep_the_conversation_text_and_charts() -> None:
     second = await graph.ainvoke({"question": "And the bottom 3?"}, config=config())
     assert "Net Sales" in first["gd_text"]
     assert first["gd_charts"][0]["row_count"] == 5
-    assert first["gd_conversation"]["context_id"] == contexts(server)[1]
+    assert only_copy(first)["context_id"] == contexts(server)[1]
     assert second["gd_pending"] is None
     assert second["gd_error"] is None
     assert contexts(server)[0] is None
@@ -65,7 +72,39 @@ async def test_after_a_restart_the_checkpoint_puts_the_conversation_back() -> No
     await build_graph(make_agent(server, write=READ_ONLY).as_langgraph_node(), saver).ainvoke(
         {"question": "And the bottom 3?"}, config=config()
     )
-    assert contexts(server) == [None, first["gd_conversation"]["context_id"]]
+    assert contexts(server) == [None, only_copy(first)["context_id"]]
+
+
+async def test_another_user_on_the_thread_never_gets_the_first_users_conversation() -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up"] * 3)
+    saver = checkpoint.InMemorySaver()
+    graph = build_graph(make_agent(server, write=READ_ONLY).as_langgraph_node(), saver)
+    jane = await graph.ainvoke({"question": "Top 5"}, config=config(user="jane"))
+    joe = await graph.ainvoke({"question": "Top 5"}, config=config(user="joe"))
+    assert contexts(server) == [None, None]
+    assert len(joe["gd_conversations"]) == 2
+    # After a restart each user continues their own conversation.
+    await build_graph(make_agent(server, write=READ_ONLY).as_langgraph_node(), saver).ainvoke(
+        {"question": "And the bottom 3?"}, config=config(user="jane")
+    )
+    assert contexts(server)[2] == only_copy(jane)["context_id"]
+
+
+async def test_a_copy_older_than_the_ttl_or_unreadable_is_not_put_back() -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up"] * 3)
+    saver = checkpoint.InMemorySaver()
+    graph = build_graph(make_agent(server, write=READ_ONLY).as_langgraph_node(), saver)
+    first = await graph.ainvoke({"question": "Top 5"}, config=config())
+    ((key, copy),) = first["gd_conversations"].items()
+    graph.update_state(config(), {"gd_conversations": {key: {**copy, "updated_at": 1.0}}})
+    await build_graph(make_agent(server, write=READ_ONLY).as_langgraph_node(), saver).ainvoke(
+        {"question": "And the bottom 3?"}, config=config()
+    )
+    graph.update_state(config(), {"gd_conversations": {key: {"context_id": 5}}})
+    await build_graph(make_agent(server, write=READ_ONLY).as_langgraph_node(), saver).ainvoke(
+        {"question": "And the bottom 3?"}, config=config()
+    )
+    assert contexts(server) == [None, None, None]
 
 
 async def test_a_proposed_change_survives_the_restart_and_its_go_ahead_is_still_refused() -> None:
@@ -74,7 +113,7 @@ async def test_a_proposed_change_survives_the_restart_and_its_go_ahead_is_still_
     proposed = await build_graph(make_agent(server, write=READ_ONLY).as_langgraph_node(), saver).ainvoke(
         {"question": "Alert me when net sales drop"}, config=config()
     )
-    assert proposed["gd_conversation"]["pending_write"]["kind"] == "alert"
+    assert only_copy(proposed)["pending_write"]["kind"] == "alert"
     refused = await build_graph(make_agent(server, write=READ_ONLY).as_langgraph_node(), saver).ainvoke(
         {"question": "yes, create it"}, config=config()
     )
@@ -115,7 +154,7 @@ async def test_a_federated_node_attributes_its_charts() -> None:
         {"question": "revenue and tickets"}, config=config()
     )
     assert {c["workspace_id"] for c in result["gd_charts"]} == {"sales"}
-    assert result["gd_conversation"] is None
+    assert result["gd_conversations"] is None
 
 
 async def test_a_node_needs_a_question_and_a_user() -> None:

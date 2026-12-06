@@ -12,8 +12,10 @@ PACKAGE = "gooddata_a2a_client"
 
 
 @contextmanager
-def requires_extra(extra: str) -> Generator[None]:
+def requires_extra(extra: str, *, what: str) -> Generator[None]:
     """Turn a missing third-party module, imported inside the block, into a `ConfigError` naming `extra`.
+
+    The message reads like the other extras': "<what> needs the <extra> extra: pip install ...".
 
     A missing module of this package itself is a bug, not a missing extra, and is raised as it is.
 
@@ -25,6 +27,4 @@ def requires_extra(extra: str) -> Generator[None]:
     except ModuleNotFoundError as error:
         if error.name is None or error.name == PACKAGE or error.name.startswith(f"{PACKAGE}."):
             raise
-        raise ConfigError(
-            detail=f"This adapter needs {error.name}: pip install 'gooddata-a2a-client[{extra}]'."
-        ) from None
+        raise ConfigError(detail=f"{what} needs the {extra} extra: pip install gooddata-a2a-client[{extra}]") from error

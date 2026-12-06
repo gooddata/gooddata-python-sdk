@@ -261,7 +261,7 @@ def _output(answer: Answer | FederatedAnswer, workspace: str | None) -> ToolOutp
             needs_input=answer.needs_input,
             questions=questions,
             workspaces=answer.coverage.answered + answer.coverage.needs_input,
-            error=_federated_error(answer),
+            error=federated_error(answer),
             answer=answer,
         )
     return ToolOutput(
@@ -275,7 +275,8 @@ def _output(answer: Answer | FederatedAnswer, workspace: str | None) -> ToolOutp
     )
 
 
-def _federated_error(answer: FederatedAnswer) -> ErrorInfo | None:
+def federated_error(answer: FederatedAnswer) -> ErrorInfo | None:
+    """Return why a federated answer failed: the first workspace's error, else a generic failure."""
     if answer.state != "failed":
         return None
     first = next((w.error for w in answer.workspaces if w.error is not None), None)
