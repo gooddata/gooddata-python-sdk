@@ -102,7 +102,7 @@ async def test_user_and_object_lookups() -> None:
         missing = await http.get("/api/v1/entities/users", params={"filter": "email=='joe@acme.com'"})
         metric = await http.get("/api/v1/entities/workspaces/demo/metrics/net_sales")
         unknown = await http.get("/api/v1/entities/workspaces/demo/metrics/gross")
-    assert found.json()["data"] == [{"id": "jane", "type": "user"}]
+    assert found.json()["data"] == [{"id": "jane", "type": "user", "attributes": {"email": "jane@acme.com"}}]
     assert missing.json()["data"] == []
     assert metric.json()["data"]["attributes"]["title"] == "Net Sales"
     assert unknown.status_code == 404

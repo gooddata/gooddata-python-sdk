@@ -264,8 +264,12 @@ class FakeGoodDataServer:
 
     def _users(self, request: httpx.Request) -> httpx.Response:
         expression = unquote(request.url.params.get("filter", ""))
-        email = expression.removeprefix("email=='").removesuffix("'")
-        found = [{"id": self.users[email], "type": "user"}] if email in self.users else []
+        email = expression.removeprefix("email=='").removesuffix("'").replace("\\'", "'").replace("\\\\", "\\")
+        found = [
+            {"id": user_id, "type": "user", "attributes": {"email": address}}
+            for address, user_id in self.users.items()
+            if address == email
+        ]
         return httpx.Response(200, json={"data": found})
 
     def _object(self, rest: str) -> httpx.Response:

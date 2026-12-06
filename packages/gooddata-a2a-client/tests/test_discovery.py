@@ -126,3 +126,33 @@ async def test_default_agent_warns_once_per_endpoint(caplog: pytest.LogCaptureFi
             await discovery.resolve(server.endpoint(), CREDENTIAL)
             await discovery.resolve(server.endpoint("pinned"), CREDENTIAL)
     assert len([r for r in caplog.records if "No agent id set" in r.getMessage()]) == 1
+
+
+async def test_a_cached_card_is_never_served_to_another_caller() -> None:
+    server = FakeGoodDataServer()
+    jane = Credential(token=SecretStr("jane-token"), user_id="jane")
+    joe = Credential(token=SecretStr("joe-token"), user_id="joe")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.headers.get("authorization") == "Bearer joe-token":
+            return httpx.Response(403, json={"status": 403})
+        return server.handle(request)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        discovery = Discovery(http)
+        await discovery.resolve(server.endpoint("a"), jane)
+        await discovery.resolve(server.endpoint("a"), jane)
+        # Joe has no access: the card jane fetched must not answer for him.
+        with pytest.raises(AuthRejected):
+            await discovery.resolve(server.endpoint("a"), joe)
+        # Static tokens without a user id are told apart by the token itself.
+        await discovery.resolve(server.endpoint("a"), CREDENTIAL)
+        await discovery.resolve(server.endpoint("a"), Credential(token=SecretStr("other")))
+        discovery.forget(server.endpoint("a"))
+        await discovery.resolve(server.endpoint("a"), jane)
+    assert [r.authorization for r in server.requests] == [
+        "Bearer jane-token",
+        "Bearer tok",
+        "Bearer other",
+        "Bearer jane-token",
+    ]

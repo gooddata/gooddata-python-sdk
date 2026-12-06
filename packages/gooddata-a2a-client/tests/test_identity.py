@@ -19,6 +19,7 @@ from gooddata_a2a_client import (
     IdentityMissing,
     MappingUserResolver,
     PerUserJwt,
+    ProtocolError,
     StaticToken,
     TransientError,
     UserNotFound,
@@ -228,14 +229,15 @@ class UsersApi:
         self.users = users
         self.status = status
         self.requests: list[httpx.Request] = []
+        self.extra: list[dict[str, Any]] = []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         if self.status != 200:
             return httpx.Response(self.status, text="nope")
-        email = request.url.params["filter"].removeprefix("email=='").removesuffix("'")
-        found = [{"id": self.users[email], "type": "user"}] if email in self.users else []
-        return httpx.Response(200, json={"data": found})
+        email = request.url.params["filter"].removeprefix("email=='").removesuffix("'").replace("\\'", "'")
+        found = [{"id": i, "type": "user", "attributes": {"email": e}} for e, i in self.users.items() if e == email]
+        return httpx.Response(200, json={"data": found + self.extra})
 
     @property
     def filters(self) -> list[str]:
@@ -281,11 +283,32 @@ async def test_unknown_email_raises_user_not_found_without_the_address() -> None
     assert error.value.user_message
 
 
-async def test_email_with_a_quote_is_not_sent_to_the_filter() -> None:
+async def test_email_with_a_quote_is_escaped_in_the_filter() -> None:
+    api = UsersApi({"o'brien@acme.com": "obrien"})
+    assert await EmailUserResolver(LOOKUP_TOKEN).resolve("o'brien@acme.com", context(api)) == "obrien"
+    assert api.filters == ["email=='o\\'brien@acme.com'"]
+
+
+async def test_only_one_exact_email_match_signs_anyone_in() -> None:
+    # A broader match, such as a wildcard, never picks someone else.
     api = UsersApi({})
+    api.extra = [{"id": "other", "type": "user", "attributes": {"email": "other@acme.com"}}]
     with pytest.raises(UserNotFound):
-        await EmailUserResolver(LOOKUP_TOKEN).resolve("o'brien@acme.com", context(api))
-    assert api.requests == []
+        await EmailUserResolver(LOOKUP_TOKEN).resolve("*@acme.com", context(api))
+    # Two users with the same address: refused rather than guessed.
+    twins = UsersApi({"jane@acme.com": "jane"})
+    twins.extra = [{"id": "jane-2", "type": "user", "attributes": {"email": "Jane@Acme.com"}}]
+    with pytest.raises(UserNotFound) as error:
+        await EmailUserResolver(LOOKUP_TOKEN).resolve("jane@acme.com", context(twins))
+    assert "More than one" in (error.value.detail or "")
+
+
+async def test_a_lookup_answer_that_is_not_json_is_a_protocol_error() -> None:
+    def html(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text="<html>login</html>")
+
+    with pytest.raises(ProtocolError):
+        await EmailUserResolver(LOOKUP_TOKEN).resolve("jane@acme.com", context(html))
 
 
 @pytest.mark.parametrize(("status", "error"), [(401, AuthRejected), (403, AuthRejected), (503, TransientError)])

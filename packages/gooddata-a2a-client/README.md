@@ -225,6 +225,9 @@ closed stream, transient or protocol error, `6` a doctor check failed.
 - **Your private key stays with you.** The client reads it into memory to sign, or calls your
   `signer`, and never logs, prints or sends it. GoodData only ever receives the certificate.
   `setup jwk register` and `rotate` read a certificate and refuse a file holding a private key.
+- **The key can act as anyone.** A registered key signs a valid token for any user of the
+  organization, admins included. Guard it like an admin credential: keep it in a vault or KMS, and
+  give it only to the service that signs.
 - **Short-lived tokens.** Each JWT names one GoodData user (`sub`), lives 15 minutes, carries a
   unique `jti`, and is cached per user until shortly before it expires. GoodData checks it against
   your registered key and applies that user's permissions and data filters.
@@ -239,7 +242,8 @@ closed stream, transient or protocol error, `6` a doctor check failed.
 - **Choose what the agent may do.** The agent's skills decide what it can change in the
   workspace. For a chat surface that only answers questions, give the agent read-only skills, as
   the example agent does.
-- **Revoke at once.** `gd-a2a setup jwk delete` stops every token signed with that key immediately.
+- **Revoke by deleting the key.** After `gd-a2a setup jwk delete`, GoodData no longer has the key
+  to check tokens against and refuses tokens signed with it. If a key leaks, delete it and rotate.
 
 ## Development
 

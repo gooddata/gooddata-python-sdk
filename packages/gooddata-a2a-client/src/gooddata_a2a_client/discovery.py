@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -22,6 +23,9 @@ from gooddata_a2a_client.errors import A2ANotEnabled, AgentNotFound, AuthRejecte
 from gooddata_a2a_client.identity import Credential
 
 _logger = get_logger(__name__)
+
+# Cards cached at most; past it, expired cards go first, then the oldest.
+_MAX_CACHED = 10_000
 
 UNPINNED_WARNING = (
     "No agent id set for %s: GoodData answers with the most recently modified agent each user can access, "
@@ -77,8 +81,9 @@ class Discovery:
     """Fetch, cache and read agent cards.
 
     GoodData serves the card with a GET on the endpoint URL itself, not under `/.well-known`. The
-    card is fetched with the caller's credential and cached per endpoint; it is used to pick the
-    protocol version. When the card cannot be fetched because of a network error or a server error,
+    card is fetched with the caller's credential and cached per endpoint and caller, since an unpinned
+    endpoint answers each user with their own agent and a card read must not skip the user's own
+    access check; it is used to pick the protocol version. When the card cannot be fetched because of a network error or a server error,
     a minimal 0.3 card stands in, so a transient card failure does not block the question.
     """
 
@@ -99,7 +104,7 @@ class Discovery:
         self._http = http
         self._ttl_s = cache_ttl_s
         self._clock = clock
-        self._cards: dict[str, tuple[dict[str, Any], float]] = {}
+        self._cards: dict[tuple[str, str], tuple[dict[str, Any], float]] = {}
         self._warned_default: set[str] = set()
 
     async def resolve(
@@ -143,11 +148,20 @@ class Discovery:
         if endpoint is None:
             self._cards.clear()
         else:
-            self._cards.pop(endpoint, None)
+            for key in [k for k in self._cards if k[0] == endpoint]:
+                del self._cards[key]
+
+    def _store(self, key: tuple[str, str], document: dict[str, Any], now: float) -> None:
+        if len(self._cards) >= _MAX_CACHED:
+            self._cards = {k: v for k, v in self._cards.items() if v[1] > now}
+            while len(self._cards) >= _MAX_CACHED:
+                del self._cards[next(iter(self._cards))]
+        self._cards[key] = (document, now + self._ttl_s)
 
     async def _card_document(self, endpoint: str, credential: Credential) -> dict[str, Any] | None:
         now = self._clock()
-        cached = self._cards.get(endpoint)
+        key = (endpoint, _caller(credential))
+        cached = self._cards.get(key)
         if cached is not None and cached[1] > now:
             return cached[0]
         try:
@@ -170,7 +184,7 @@ class Discovery:
             return None
         if not isinstance(document, dict):
             raise ProtocolError(detail="The agent card is not a JSON object.")
-        self._cards[endpoint] = (document, now + self._ttl_s)
+        self._store(key, document, now)
         return document
 
 
@@ -226,3 +240,11 @@ def _minimal_card(endpoint: str) -> AgentCard:
         ],
         capabilities=AgentCapabilities(streaming=True),
     )
+
+
+def _caller(credential: Credential) -> str:
+    # The GoodData user when the provider knows it; otherwise a hash of the token, so callers of a
+    # custom provider that returns different tokens without a user id never share a card.
+    if credential.user_id:
+        return f"user:{credential.user_id}"
+    return "token:" + hashlib.sha256(credential.token.get_secret_value().encode()).hexdigest()

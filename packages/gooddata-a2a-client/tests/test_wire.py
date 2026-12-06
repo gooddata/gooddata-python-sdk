@@ -2,14 +2,17 @@
 from typing import Literal
 
 import pytest
+from a2a.types import StreamResponse
 from gooddata_a2a_client import ProtocolError
-from gooddata_a2a_client._wire import TaskFolder, WireEvent, from_json
+from gooddata_a2a_client._wire import TaskFolder, WireEvent, from_json, from_stream_response
 from gooddata_a2a_client.config import AgentConfig
 from gooddata_a2a_client.discovery import Discovery, endpoint_url
+from gooddata_a2a_client.enrich import normalize_rows
 from gooddata_a2a_client.identity import StaticToken
 from gooddata_a2a_client.identity.base import IdentityContext
 from gooddata_a2a_client.testing import FakeGoodDataServer, load_stream, stream_names
 from gooddata_a2a_client.transport import A2ATransport
+from google.protobuf.json_format import ParseDict
 
 pytestmark = pytest.mark.anyio
 
@@ -132,3 +135,30 @@ def test_a_task_event_keeps_artifacts_seen_before_it() -> None:
 def test_unknown_events_raise_protocol_error(result: object) -> None:
     with pytest.raises(ProtocolError):
         from_json(result)
+
+
+def test_numbers_in_a_protobuf_data_part_keep_their_json_type() -> None:
+    # a2a-sdk carries a data part as a protobuf Value, which stores every number as a double.
+    data = {
+        "columns": [{"name": "p", "type": "attribute"}, {"name": "v", "type": "metric"}],
+        "rowCount": 1000,
+        "truncated": True,
+        "rows": [{"p": "A", "v": 3}, {"p": "B", "v": 12.5}],
+    }
+    response = ParseDict(
+        {
+            "artifactUpdate": {
+                "taskId": "t",
+                "contextId": "c",
+                "artifact": {"artifactId": "a", "name": "visualization-data", "parts": [{"data": data}]},
+            }
+        },
+        StreamResponse(),
+    )
+    sent = from_stream_response(response).payload["artifact"]["parts"][0]["data"]
+    assert sent["rowCount"] == 1000
+    assert isinstance(sent["rowCount"], int)
+    assert [row["v"] for row in sent["rows"]] == [3, 12.5]
+    assert isinstance(sent["rows"][0]["v"], int)
+    normalized = normalize_rows(sent)
+    assert (normalized["row_count"], normalized["truncated"], len(normalized["rows"])) == (1000, True, 2)

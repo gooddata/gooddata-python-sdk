@@ -76,8 +76,9 @@ class RetryPolicy(BaseModel):
     """When a turn is sent again after a failure.
 
     Only failures where GoodData cannot have started the turn are retried: a refused connection, or
-    HTTP 429, 502, 503 or 504 before the stream began. Once the stream has begun, or after a read
-    timeout, sending again could run the question twice, so the error is raised instead.
+    HTTP 429 or 503 before the stream began. HTTP 502 and 504 come from a gateway that may already
+    have passed the request on, so they are raised like a stream that has begun or a read timeout:
+    sending again could run the question twice.
 
     Attributes:
         enabled: Whether to retry at all.
@@ -94,7 +95,7 @@ class RetryPolicy(BaseModel):
     max_retries: int = 2
     backoff_base_s: float = 0.5
     backoff_max_s: float = 4.0
-    retry_statuses: frozenset[int] = frozenset({429, 502, 503, 504})
+    retry_statuses: frozenset[int] = frozenset({429, 503})
 
     def delay(self, retry: int, *, retry_after_s: float | None = None, jitter: float = 0.0) -> float:
         """Return how long to wait before a retry.

@@ -12,7 +12,7 @@ from pydantic import SecretStr
 
 from gooddata_a2a_client._http import headers as request_headers
 from gooddata_a2a_client._redact import get_logger
-from gooddata_a2a_client.errors import AuthError, AuthRejected, ConfigError, TransientError, UserNotFound
+from gooddata_a2a_client.errors import AuthError, AuthRejected, ConfigError, ProtocolError, TransientError, UserNotFound
 from gooddata_a2a_client.identity.base import IdentityContext
 
 _logger = get_logger(__name__)
@@ -111,7 +111,7 @@ class EmailUserResolver:
             The GoodData user id.
 
         Raises:
-            UserNotFound: No GoodData user has this email, in either spelling.
+            UserNotFound: No GoodData user has this email, in either spelling, or more than one does.
             AuthRejected: GoodData refused the lookup token.
             TransientError: GoodData could not be reached or answered with a server error.
         """
@@ -121,8 +121,8 @@ class EmailUserResolver:
         cached = self._cache.get(key)
         if cached is not None and cached[1] > now:
             return cached[0]
-        if not email or "'" in email or "\\" in email:
-            raise UserNotFound(detail="The email address is empty or contains characters a lookup cannot use.")
+        if not email:
+            raise UserNotFound(detail="The email address is empty.")
         for candidate in dict.fromkeys((email, key)):
             user_id = await self._lookup(candidate, context)
             if user_id is not None:
@@ -134,7 +134,7 @@ class EmailUserResolver:
         try:
             response = await context.http.get(
                 f"{context.host}/api/v1/entities/users",
-                params={"filter": f"email=='{email}'"},
+                params={"filter": f"email=='{_rsql_quoted(email)}'"},
                 headers=request_headers(f"Bearer {self._token.get_secret_value()}", accept=_JSON_API),
                 timeout=_LOOKUP_TIMEOUT_S,
             )
@@ -150,12 +150,25 @@ class EmailUserResolver:
             raise TransientError(detail=f"User lookup returned HTTP {response.status_code}.")
         if response.is_error:
             raise AuthError(detail=f"User lookup returned HTTP {response.status_code}: {response.text[:300]}")
-        users = response.json().get("data") or []
-        if not users:
-            return None
-        if len(users) > 1:
-            _logger.warning("More than one GoodData user has the same email address; using the first.")
-        return str(users[0]["id"])
+        try:
+            data = response.json().get("data") or []
+        except (ValueError, AttributeError) as error:
+            raise ProtocolError(detail="User lookup did not return a JSON:API document.") from error
+        # Only an exact match counts, so a filter that matched more broadly than meant never signs
+        # someone in as another person; two users with one email is refused, not guessed.
+        matches = [
+            u
+            for u in data
+            if isinstance(u, dict) and str((u.get("attributes") or {}).get("email", "")).lower() == email.lower()
+        ]
+        if len(matches) > 1:
+            raise UserNotFound(detail="More than one GoodData user has this email address, so none is chosen.")
+        return str(matches[0]["id"]) if matches else None
 
     def __repr__(self) -> str:
         return "EmailUserResolver(lookup_token=SecretStr('**********'))"
+
+
+def _rsql_quoted(value: str) -> str:
+    # RSQL quoted-string escaping: the backslash first, then the enclosing quote.
+    return value.replace("\\", "\\\\").replace("'", "\\'")

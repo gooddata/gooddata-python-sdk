@@ -73,7 +73,20 @@ def from_stream_response(response: StreamResponse) -> WireEvent:
     Raises:
         ProtocolError: The response carries no known event.
     """
-    return from_json(MessageToDict(response))
+    return from_json(_integral_numbers(MessageToDict(response)))
+
+
+def _integral_numbers(value: Any) -> Any:
+    # A data part is a protobuf `Value`, which holds every number as a double, so `MessageToDict`
+    # returns 1000.0 where GoodData sent 1000. Turn whole numbers back into ints, as the JSON had
+    # them, so a count such as `rowCount` reads as an int on both paths.
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, dict):
+        return {key: _integral_numbers(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_integral_numbers(item) for item in value]
+    return value
 
 
 def from_json(result: Any) -> WireEvent:
