@@ -1,0 +1,632 @@
+{
+  "$comment": "Teams Chart.* elements, which the Adaptive Card 1.5 schema does not define, written from https://learn.microsoft.com/microsoftteams/platform/task-modules-and-cards/cards/charts-in-adaptive-cards; and the msteams card property.",
+  "definitions": {
+    "Chart.Pie": {
+      "type": "object",
+      "required": [
+        "type",
+        "data"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "Chart.Pie"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "isVisible": {
+          "type": "boolean"
+        },
+        "separator": {
+          "type": "boolean"
+        },
+        "spacing": {
+          "type": "string"
+        },
+        "height": {
+          "type": "string"
+        },
+        "horizontalAlignment": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string"
+        },
+        "requires": {
+          "type": "object"
+        },
+        "targetWidth": {
+          "type": "string"
+        },
+        "grid.area": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "colorSet": {
+          "type": "string"
+        },
+        "fallback": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ImplementationsOf.Element"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "drop"
+              ]
+            }
+          ]
+        },
+        "color": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "legend": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              },
+              "color": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Chart.Donut": {
+      "type": "object",
+      "required": [
+        "type",
+        "data"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "Chart.Donut"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "isVisible": {
+          "type": "boolean"
+        },
+        "separator": {
+          "type": "boolean"
+        },
+        "spacing": {
+          "type": "string"
+        },
+        "height": {
+          "type": "string"
+        },
+        "horizontalAlignment": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string"
+        },
+        "requires": {
+          "type": "object"
+        },
+        "targetWidth": {
+          "type": "string"
+        },
+        "grid.area": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "colorSet": {
+          "type": "string"
+        },
+        "fallback": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ImplementationsOf.Element"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "drop"
+              ]
+            }
+          ]
+        },
+        "color": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "legend": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              },
+              "color": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Chart.VerticalBar": {
+      "type": "object",
+      "required": [
+        "type",
+        "data"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "Chart.VerticalBar"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "isVisible": {
+          "type": "boolean"
+        },
+        "separator": {
+          "type": "boolean"
+        },
+        "spacing": {
+          "type": "string"
+        },
+        "height": {
+          "type": "string"
+        },
+        "horizontalAlignment": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string"
+        },
+        "requires": {
+          "type": "object"
+        },
+        "targetWidth": {
+          "type": "string"
+        },
+        "grid.area": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "colorSet": {
+          "type": "string"
+        },
+        "fallback": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ImplementationsOf.Element"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "drop"
+              ]
+            }
+          ]
+        },
+        "color": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y"
+            ],
+            "properties": {
+              "x": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              "y": {
+                "type": "number"
+              },
+              "color": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "xAxisTitle": {
+          "type": "string"
+        },
+        "yAxisTitle": {
+          "type": "string"
+        },
+        "showBarValues": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Chart.HorizontalBar": {
+      "type": "object",
+      "required": [
+        "type",
+        "data"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "Chart.HorizontalBar"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "isVisible": {
+          "type": "boolean"
+        },
+        "separator": {
+          "type": "boolean"
+        },
+        "spacing": {
+          "type": "string"
+        },
+        "height": {
+          "type": "string"
+        },
+        "horizontalAlignment": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string"
+        },
+        "requires": {
+          "type": "object"
+        },
+        "targetWidth": {
+          "type": "string"
+        },
+        "grid.area": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "colorSet": {
+          "type": "string"
+        },
+        "fallback": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ImplementationsOf.Element"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "drop"
+              ]
+            }
+          ]
+        },
+        "color": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y"
+            ],
+            "properties": {
+              "x": {
+                "type": "string"
+              },
+              "y": {
+                "type": "number"
+              },
+              "color": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "xAxisTitle": {
+          "type": "string"
+        },
+        "yAxisTitle": {
+          "type": "string"
+        },
+        "displayMode": {
+          "type": "string"
+        }
+      }
+    },
+    "Chart.VerticalBar.Grouped": {
+      "type": "object",
+      "required": [
+        "type",
+        "data"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "Chart.VerticalBar.Grouped"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "isVisible": {
+          "type": "boolean"
+        },
+        "separator": {
+          "type": "boolean"
+        },
+        "spacing": {
+          "type": "string"
+        },
+        "height": {
+          "type": "string"
+        },
+        "horizontalAlignment": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string"
+        },
+        "requires": {
+          "type": "object"
+        },
+        "targetWidth": {
+          "type": "string"
+        },
+        "grid.area": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "colorSet": {
+          "type": "string"
+        },
+        "fallback": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ImplementationsOf.Element"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "drop"
+              ]
+            }
+          ]
+        },
+        "color": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "values"
+            ],
+            "properties": {
+              "legend": {
+                "type": "string"
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "properties": {
+                    "x": {
+                      "type": [
+                        "string",
+                        "number"
+                      ]
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "color": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "color": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "xAxisTitle": {
+          "type": "string"
+        },
+        "yAxisTitle": {
+          "type": "string"
+        },
+        "showBarValues": {
+          "type": "boolean"
+        },
+        "stacked": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Chart.Line": {
+      "type": "object",
+      "required": [
+        "type",
+        "data"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "Chart.Line"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "isVisible": {
+          "type": "boolean"
+        },
+        "separator": {
+          "type": "boolean"
+        },
+        "spacing": {
+          "type": "string"
+        },
+        "height": {
+          "type": "string"
+        },
+        "horizontalAlignment": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string"
+        },
+        "requires": {
+          "type": "object"
+        },
+        "targetWidth": {
+          "type": "string"
+        },
+        "grid.area": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "colorSet": {
+          "type": "string"
+        },
+        "fallback": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ImplementationsOf.Element"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "drop"
+              ]
+            }
+          ]
+        },
+        "color": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "values"
+            ],
+            "properties": {
+              "legend": {
+                "type": "string"
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "properties": {
+                    "x": {
+                      "type": [
+                        "string",
+                        "number"
+                      ]
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "color": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "color": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "xAxisTitle": {
+          "type": "string"
+        },
+        "yAxisTitle": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "msteams": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "width": {
+        "enum": [
+          "Full"
+        ]
+      },
+      "entities": {
+        "type": "array"
+      }
+    }
+  }
+}
