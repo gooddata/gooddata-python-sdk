@@ -28,7 +28,8 @@ you can render. That client code is what this package provides.
   Slack blocks or a Vega-Lite chart; helpers pace progress updates and run turns in the
   background of a web handler.
 - **A tool for your agent framework.** One call turns the agent into an OpenAI or Anthropic
-  tool, a LangChain tool or a LangGraph node. Your code says who the user is; the model never does.
+  tool, a LangChain tool, a LangGraph node or an MCP server. Your code says who the user is; the
+  model never does.
 - **Setup and diagnosis.** The `gd-a2a` command registers your signing key once per organization
   and checks the whole chain for a given user.
 
@@ -42,6 +43,7 @@ pip install "gooddata-a2a-client[otel]"    # spans and measurements to OpenTelem
 pip install "gooddata-a2a-client[sql]"     # conversation store in PostgreSQL or SQLite
 pip install "gooddata-a2a-client[langchain]"  # LangChain tool
 pip install "gooddata-a2a-client[langgraph]"  # LangGraph node
+pip install "gooddata-a2a-client[mcp]"        # MCP server (MCP Python SDK 2.x)
 ```
 
 The OpenAI and Anthropic tools need no extra.
@@ -476,6 +478,29 @@ goes back only to the same user, workspace and agent, and only within the agent'
 `conversation_ttl_s`. After `agent.forget()`, also clear `gd_conversations` in the thread's state
 (for example with `graph.update_state()`), or the next turn puts the conversation back. A
 `FederatedAgent` node does not put its conversation back after a restart yet.
+
+### MCP
+
+```python
+from gooddata_a2a_client.adapters.mcp_server import verified_subject
+
+server = agent.as_mcp_server(identity_from=verified_subject, token_verifier=verifier, auth=auth_settings)
+app.mount("/", server.streamable_http_app())  # your ASGI app; or: await agent.serve_mcp(identity_from=...)
+```
+
+The server offers two tools: `ask_analytics` and `list_workspaces`, which lists the workspaces the
+caller can ask about. The user comes from `identity_from(ctx)`, which reads the verified request
+context: `verified_subject` returns the subject of the access token your `token_verifier`
+accepted. A call with any argument the tool does not declare is refused before anything is sent,
+including a `user`. Progress lines go to the client as MCP progress notifications, at most one
+every `progress_interval_s` seconds (3 by default).
+
+Follow-ups continue a conversation within one MCP session (`Mcp-Session-Id`). A client on the
+sessionless protocol (`2026-07-28`) has no session, so each question stands alone unless you pass
+`thread_from=` reading a conversation id from the request.
+
+stdio has no verified caller, so `serve_mcp(transport="stdio")` runs only with a fixed `user=`,
+for one person on their own machine, and keeps one conversation for the life of the process.
 
 ### Changes from a tool
 

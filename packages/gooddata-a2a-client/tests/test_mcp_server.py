@@ -1,0 +1,260 @@
+# (C) 2026 GoodData Corporation
+from collections.abc import Mapping
+from contextvars import ContextVar
+from typing import Any, Literal
+
+import anyio
+import pytest
+from gooddata_a2a_client import ConfigError, GoodDataAgent, IdentityArgumentRejected, IdentityMissing, ToolArgumentError
+from gooddata_a2a_client.adapters._core import AskTarget, tool_spec
+from gooddata_a2a_client.federation import FederatedAgent, RuleRouter, WorkspaceSet
+from gooddata_a2a_client.testing import FakeGoodDataServer, WorkspaceScenario
+from pydantic import JsonValue
+
+from tests.adapter_contract import READ_ONLY, AdapterContract, CallResult, make_agent
+
+pytestmark = pytest.mark.anyio
+
+mcp = pytest.importorskip("mcp")
+adapter = pytest.importorskip("gooddata_a2a_client.adapters.mcp_server")
+httpx2 = pytest.importorskip("httpx2")
+streamable_http = pytest.importorskip("mcp.client.streamable_http")
+auth_provider = pytest.importorskip("mcp.server.auth.provider")
+auth_settings = pytest.importorskip("mcp.server.auth.settings")
+mcpserver = pytest.importorskip("mcp.server.mcpserver")
+
+# Stand-ins for what a host's auth puts in the request context, set before the client connects.
+CALLER: ContextVar[str | None] = ContextVar("caller", default=None)
+THREAD: ContextVar[str | None] = ContextVar("thread", default=None)
+URL = "http://localhost:8000"
+
+
+def federated(server: FakeGoodDataServer, *workspaces: str) -> FederatedAgent:
+    return FederatedAgent(
+        make_agent(server, write=READ_ONLY), WorkspaceSet.of(*workspaces), router=RuleRouter([], default=workspaces[0])
+    )
+
+
+def contexts(server: FakeGoodDataServer) -> list[str | None]:
+    return [p.body["params"]["message"].get("contextId") for p in server.posts]
+
+
+async def call(built: Any, name: str, arguments: Mapping[str, Any], **kwargs: Any) -> Any:
+    async with mcp.Client(built) as client:
+        return await client.call_tool(name, dict(arguments), **kwargs)
+
+
+async def schemas(built: Any) -> dict[str, Any]:
+    async with mcp.Client(built) as client:
+        return {t.name: t.input_schema for t in (await client.list_tools()).tools}
+
+
+def text(result: Any) -> str:
+    return result.content[0].text
+
+
+class Verifier:
+    """Accepts one token, for `jane@example.com`, as an OAuth resource server's verifier would."""
+
+    async def verify_token(self, token: str) -> Any:
+        if token != "good":
+            return None
+        return auth_provider.AccessToken(token=token, client_id="c", scopes=[], subject="jane@example.com")
+
+
+def http_app(target: GoodDataAgent, **options: Any) -> Any:
+    settings = auth_settings.AuthSettings(
+        issuer_url="https://auth.example.com", resource_server_url=f"{URL}/mcp", validate_token_resource=False
+    )
+    server = target.as_mcp_server(
+        identity_from=adapter.verified_subject, token_verifier=Verifier(), auth=settings, **options
+    )
+    return server.streamable_http_app()
+
+
+class TestMcpContract(AdapterContract):
+    def build(self, target: AskTarget, *, allow_writes: bool = False) -> Any:
+        assert isinstance(target, GoodDataAgent | FederatedAgent)
+        return target.as_mcp_server(
+            identity_from=lambda ctx: CALLER.get(), thread_from=lambda ctx: THREAD.get(), allow_writes=allow_writes
+        )
+
+    def schema(self, built: Any) -> Mapping[str, JsonValue]:
+        return anyio.run(schemas, built)["ask_analytics"]
+
+    async def call(
+        self, built: Any, arguments: Mapping[str, JsonValue], *, user: str | None, thread: str | None
+    ) -> CallResult:
+        CALLER.set(user)
+        THREAD.set(thread)
+        result = await call(built, "ask_analytics", arguments)
+        return CallResult(is_error=result.is_error, text=text(result), data=result.structured_content)
+
+
+async def test_the_server_offers_the_ask_tool_and_list_workspaces_and_nothing_else() -> None:
+    agent = make_agent(FakeGoodDataServer(streams=[]), write=READ_ONLY)
+    single = await schemas(agent.as_mcp_server(identity_from=lambda ctx: "jane"))
+    across = await schemas(
+        federated(FakeGoodDataServer(streams=[]), "sales").as_mcp_server(identity_from=lambda ctx: "jane")
+    )
+    assert set(single) == set(across) == {"ask_analytics", "list_workspaces"}
+    assert "workspace" in single["ask_analytics"]["properties"]
+    assert "workspace" not in across["ask_analytics"]["properties"]
+    assert single["list_workspaces"] == {"type": "object", "properties": {}, "additionalProperties": False}
+
+
+@pytest.mark.parametrize("found", [None, ""])
+async def test_no_verified_caller_is_an_error_result_and_nothing_is_sent(found: str | None) -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up"])
+    built = make_agent(server, write=READ_ONLY).as_mcp_server(identity_from=lambda ctx: found)
+    asked = await call(built, "ask_analytics", {"question": "Top 5"})
+    listed = await call(built, "list_workspaces", {})
+    assert asked.is_error and listed.is_error
+    assert IdentityMissing.default_message in text(asked)
+    assert server.posts == []
+
+
+async def test_identity_from_may_be_async() -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up"])
+
+    async def caller(ctx: Any) -> str:
+        return "jane"
+
+    result = await call(
+        make_agent(server, write=READ_ONLY).as_mcp_server(identity_from=caller), "ask_analytics", {"question": "Top 5"}
+    )
+    assert not result.is_error
+    assert len(server.posts) == 1
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments", "error"),
+    [
+        ("list_workspaces", {"user": "ceo@example.com"}, IdentityArgumentRejected),
+        ("list_workspaces", {"filter": "sales"}, ToolArgumentError),
+        ("ask_analytics", {"question": "Top 5", "workspace": "other"}, ToolArgumentError),
+    ],
+)
+async def test_an_undeclared_argument_is_refused_before_anything_is_sent(
+    tool: str, arguments: dict[str, str], error: type[ToolArgumentError]
+) -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up"])
+    target = federated(server, "sales")
+    result = await call(target.as_mcp_server(identity_from=lambda ctx: "jane"), tool, arguments)
+    assert result.is_error
+    assert error.default_message in text(result)
+    assert server.posts == []
+
+
+@pytest.mark.parametrize(("interval_s", "shown"), [(0.0, 4), (3600.0, 1)])
+async def test_progress_is_reported_at_the_configured_pace(interval_s: float, shown: int) -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up"])
+    built = make_agent(server, write=READ_ONLY).as_mcp_server(
+        identity_from=lambda ctx: "jane", progress_interval_s=interval_s
+    )
+    seen: list[tuple[float, str | None]] = []
+
+    async def progress(value: float, total: float | None, message: str | None) -> None:
+        seen.append((value, message))
+
+    result = await call(built, "ask_analytics", {"question": "Top 5"}, progress_callback=progress)
+    assert not result.is_error
+    assert len(seen) == shown
+    assert [v for v, _ in seen] == list(range(1, shown + 1))
+    assert seen[0][1] == "Using skills: Object search, Data visualization"
+
+
+async def test_list_workspaces_shows_a_federated_targets_workspaces() -> None:
+    target = federated(FakeGoodDataServer(streams=[]), "sales", "hr")
+    result = await call(target.as_mcp_server(identity_from=lambda ctx: "jane"), "list_workspaces", {})
+    assert not result.is_error
+    assert [w["id"] for w in result.structured_content["workspaces"]] == ["sales", "hr"]
+
+
+async def test_list_workspaces_shows_only_the_workspaces_goodata_lets_the_caller_open() -> None:
+    server = FakeGoodDataServer(
+        scenarios={
+            "sales": WorkspaceScenario(title="Sales"),
+            "support": WorkspaceScenario(title="Support"),
+            "other": WorkspaceScenario(title="Other"),
+        },
+        visible={"tok": ["sales", "other"]},
+    )
+    built = make_agent(server, workspace="sales", write=READ_ONLY).as_mcp_server(identity_from=lambda ctx: "jane")
+    result = await call(built, "list_workspaces", {})
+    assert [w["id"] for w in result.structured_content["workspaces"]] == ["sales", "other"]
+    assert "Sales (`sales`)" in text(result)
+    assert "support" not in text(result)
+
+
+def test_a_federated_target_with_a_workspace_argument_is_refused() -> None:
+    target = federated(FakeGoodDataServer(streams=[]), "sales")
+    with pytest.raises(ConfigError, match="federated"):
+        target.as_mcp_server(identity_from=lambda ctx: "jane", spec=tool_spec(workspace_arg=True))
+
+
+async def test_over_http_the_user_is_the_verified_token_subject() -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up"])
+    app = http_app(make_agent(server, write=READ_ONLY))
+    async with app.router.lifespan_context(app):
+        good = httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app), base_url=URL, headers={"Authorization": "Bearer good"}
+        )
+        async with mcp.Client(streamable_http.streamable_http_client(f"{URL}/mcp", http_client=good)) as client:
+            result = await client.call_tool("ask_analytics", {"question": "Top 5"})
+        assert not result.is_error
+        bad = httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), base_url=URL)
+        async with bad:
+            refused = await bad.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        assert refused.status_code == 401
+    assert len(server.posts) == 1
+
+
+@pytest.mark.parametrize(("mode", "follows_up"), [("legacy", True), ("auto", False)])
+async def test_over_http_a_session_continues_the_conversation_and_sessionless_calls_stand_alone(
+    mode: str, follows_up: bool
+) -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up", "chart_follow_up"])
+    app = http_app(make_agent(server, write=READ_ONLY))
+    async with app.router.lifespan_context(app):
+        http = httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app), base_url=URL, headers={"Authorization": "Bearer good"}
+        )
+        transport = streamable_http.streamable_http_client(f"{URL}/mcp", http_client=http)
+        async with mcp.Client(transport, mode=mode) as client:
+            await client.call_tool("ask_analytics", {"question": "Top 5"})
+            await client.call_tool("ask_analytics", {"question": "And the bottom 3?"})
+    assert (contexts(server)[1] is not None) is follows_up
+
+
+async def test_stdio_asks_as_the_fixed_user_on_one_conversation(monkeypatch: pytest.MonkeyPatch) -> None:
+    served: list[Any] = []
+
+    async def run_stdio(self: Any) -> None:
+        served.append(self)
+
+    monkeypatch.setattr(mcpserver.MCPServer, "run_stdio_async", run_stdio)
+    server = FakeGoodDataServer(streams=["chart_follow_up", "chart_follow_up"])
+    await make_agent(server, write=READ_ONLY).serve_mcp(transport="stdio", user="jane")
+    async with mcp.Client(served[0]) as client:
+        await client.call_tool("ask_analytics", {"question": "Top 5"})
+        await client.call_tool("ask_analytics", {"question": "And the bottom 3?"})
+    assert contexts(server)[1] is not None
+
+
+@pytest.mark.parametrize(
+    ("transport", "identity", "user"),
+    [
+        ("stdio", None, None),
+        ("stdio", True, "jane"),
+        ("streamable-http", None, None),
+        ("streamable-http", True, "jane"),
+    ],
+)
+async def test_serve_mcp_refuses_identity_that_does_not_fit_the_transport(
+    transport: Literal["streamable-http", "stdio"], identity: bool | None, user: str | None
+) -> None:
+    agent = make_agent(FakeGoodDataServer(streams=[]), write=READ_ONLY)
+    identity_from = (lambda ctx: "jane") if identity else None
+    with pytest.raises(ConfigError, match="identity_from|user="):
+        await agent.serve_mcp(transport=transport, identity_from=identity_from, user=user)

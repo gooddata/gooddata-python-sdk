@@ -12,7 +12,7 @@ from __future__ import annotations
 import importlib
 from collections.abc import Callable
 from types import ModuleType
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from gooddata_a2a_client._extras import PACKAGE, requires_extra
 
@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from gooddata_a2a_client.adapters.anthropic_tools import AnthropicTool
     from gooddata_a2a_client.adapters.langchain import ConfigReader
     from gooddata_a2a_client.adapters.langgraph import Node
+    from gooddata_a2a_client.adapters.mcp_server import IdentityFrom, ThreadFrom
     from gooddata_a2a_client.adapters.openai_tools import OpenAITool
 
 
@@ -150,4 +151,83 @@ class ToolMethods:
             question_key=question_key,
             workspace=workspace,
             allow_writes=allow_writes,
+        )
+
+    def as_mcp_server(
+        self: AskTarget,
+        *,
+        identity_from: IdentityFrom,
+        thread_from: ThreadFrom | None = None,
+        spec: ToolSpec | None = None,
+        allow_writes: bool = False,
+        **options: Any,
+    ) -> Any:
+        """Return an MCP server (`mcp.server.mcpserver.MCPServer`) with `ask_analytics` and `list_workspaces`.
+
+        Needs the `mcp` extra. Mount `server.streamable_http_app()` in your ASGI app behind your
+        MCP auth. The user comes from `identity_from(ctx)`, reading the verified request context
+        (for example `adapters.mcp_server.verified_subject`), never from tool arguments; a call
+        with any undeclared argument is refused before anything is sent. Follow-ups continue within
+        one MCP session; on the sessionless protocol each question stands alone unless `thread_from`
+        reads a conversation id from the request.
+
+        Args:
+            identity_from: Returns the end user from the request context, sync or async.
+            thread_from: Returns the thread from the request context; `session_thread` when None.
+            spec: The ask tool's name, description and schema; for a single agent the default lets
+                the model name one of the user's workspaces, for a federated agent it does not.
+            allow_writes: Let a model carry out changes GoodData proposes, such as creating an alert.
+            options: `directory`, `name`, `progress_interval_s`, `token_verifier` and `auth`; see
+                `adapters.mcp_server.build_mcp_server`.
+
+        Raises:
+            ConfigError: The `mcp` extra is not installed, or this agent's `WritePolicy` lets
+                proposed changes through unchecked and `allow_writes` is not set.
+        """
+        module = load_adapter("mcp_server", extra="mcp")
+        if thread_from is not None:
+            options["thread_from"] = thread_from
+        return module.build_mcp_server(
+            self, identity_from=identity_from, spec=spec, allow_writes=allow_writes, **options
+        )
+
+    async def serve_mcp(
+        self: AskTarget,
+        *,
+        transport: Literal["streamable-http", "stdio"] = "streamable-http",
+        identity_from: IdentityFrom | None = None,
+        user: str | None = None,
+        host: str = "127.0.0.1",
+        port: int = 8000,
+        path: str = "/mcp",
+        **options: Any,
+    ) -> None:
+        """Run the MCP server until cancelled; needs the `mcp` extra.
+
+        Streamable HTTP serves many users and needs `identity_from`. stdio has no verified caller:
+        it runs only with a fixed `user=`, for single-user local use.
+
+        Args:
+            transport: `streamable-http` or `stdio`.
+            identity_from: Returns the end user from the request context; HTTP only.
+            user: The one user a stdio server asks as.
+            host: The HTTP host to bind.
+            port: The HTTP port.
+            path: The HTTP path of the MCP endpoint.
+            options: Further `as_mcp_server()` arguments.
+
+        Raises:
+            ConfigError: The `mcp` extra is not installed, the identity arguments do not fit the
+                transport, or the write policy is unguarded and `allow_writes` is not set.
+        """
+        module = load_adapter("mcp_server", extra="mcp")
+        await module.serve_mcp(
+            self,
+            transport=transport,
+            identity_from=identity_from,
+            user=user,
+            host=host,
+            port=port,
+            path=path,
+            **options,
         )
