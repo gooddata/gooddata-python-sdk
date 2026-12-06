@@ -70,25 +70,43 @@ async def throttle(
     """Pass a turn's or a federated ask's events through, dropping progress lines that come too fast.
 
     Works on `GoodDataAgent.stream()` and `FederatedAgent.stream()`. Every event other than
-    `Progress` passes unchanged. Progress is paced per workspace: each workspace of a federated
-    ask has its own throttle, so one chatty workspace does not hide the others.
+    `Progress` passes unchanged. At most one progress line passes per interval, whichever workspace
+    it comes from, because the lines usually end up as edits of one message. Workspaces take turns:
+    when a line may pass, the newest line of a workspace that did not have the last one goes first,
+    so one chatty workspace does not hide the others. A line that repeats its workspace's last shown
+    line is dropped.
 
     Args:
         events: The events to pace.
-        min_interval_s: The least time between two progress lines of one workspace.
+        min_interval_s: The least time between two progress lines passed.
         clock: Returns the current time in seconds.
 
     Yields:
         The events, minus the progress lines held back.
     """
-    throttles: dict[str | None, ProgressThrottle] = {}
+    held: dict[str | None, E] = {}
+    shown: dict[str | None, str] = {}
+    shown_at: float | None = None
+    last: str | None = None
     async for event in events:
         workspace, inner = (event.workspace_id, event.event) if isinstance(event, WorkspaceEvent) else (None, event)
-        if isinstance(inner, Progress):
-            paced = throttles.setdefault(workspace, ProgressThrottle(min_interval_s, clock=clock))
-            if paced.offer(inner.text) is None:
-                continue
-        yield event
+        if not isinstance(inner, Progress):
+            yield event
+            continue
+        if inner.text == shown.get(workspace):
+            held.pop(workspace, None)
+            continue
+        held[workspace] = event
+        now = clock()
+        if shown_at is not None and now - shown_at < min_interval_s:
+            continue
+        pick = next((w for w in held if w != last), workspace)
+        line = held.pop(pick)
+        picked = line.event if isinstance(line, WorkspaceEvent) else line
+        if isinstance(picked, Progress):
+            shown[pick] = picked.text
+        shown_at, last = now, pick
+        yield line
 
 
 class Heartbeat:

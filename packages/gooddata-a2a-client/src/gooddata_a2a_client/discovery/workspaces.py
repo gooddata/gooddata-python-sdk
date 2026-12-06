@@ -205,7 +205,7 @@ class WorkspaceDirectory:
         description = _text(attributes, "description")
         datasets = await self._objects(workspace_id, "dataset", credential)
         metrics = await self._objects(workspace_id, "metric", credential)
-        agents = await self._agents(workspace_id, credential) if self._with_agents else ()
+        agents = await self._listed_agents(workspace_id, credential) if self._with_agents else ()
         return WorkspaceProfile(
             id=workspace_id,
             title=title,
@@ -240,6 +240,14 @@ class WorkspaceDirectory:
         ]
         objects.sort(key=lambda o: (not o.description, o.title.casefold()))
         return tuple(objects[: self._top_n])
+
+    async def _listed_agents(self, workspace_id: str, credential: Credential) -> tuple[AgentInfo, ...]:
+        try:
+            return await self._agents(workspace_id, credential)
+        except GoodDataAgentError as error:
+            # Like an unreadable model: the workspace stays in the directory, without its agents.
+            _logger.warning("Could not list the agents of %s: %s", workspace_id, type(error).__name__)
+            return ()
 
     async def _agents(self, workspace_id: str, credential: Credential) -> tuple[AgentInfo, ...]:
         path = f"/api/v1/ai/workspaces/{quote(workspace_id, safe='')}/agents"

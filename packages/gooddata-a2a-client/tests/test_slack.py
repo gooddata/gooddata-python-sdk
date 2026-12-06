@@ -186,6 +186,17 @@ def test_a_gap_in_a_line_is_not_drawn_as_zero() -> None:
     assert of_type(message, "data_table")
 
 
+def test_a_long_line_with_repeating_labels_keeps_its_latest_values() -> None:
+    days = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    points = CHART_CATEGORIES + 8
+    weekly = chart("line", points=points).model_copy(
+        update={"row_labels": tuple((days[r % 7],) for r in range(points))}
+    )
+    (block,) = of_type(to_slack_blocks(Answer(charts=(weekly,))), "data_visualization")
+    values = [point["value"] for point in block["chart"]["series"][0]["data"]]
+    assert values == [float(r + 1) for r in range(8, points)]
+
+
 def test_long_text_splits_into_sections() -> None:
     message = to_slack_blocks(Answer(text="x" * (SECTION_CHARS + 1)))
     assert [len(b["text"]["text"]) for b in of_type(message, "section")] == [SECTION_CHARS, 1]

@@ -122,6 +122,18 @@ async def test_a_workspace_whose_model_cannot_be_read_stays_listed_by_name() -> 
     assert (sales.title, sales.datasets, sales.metrics, sales.routing_description) == ("Sales", (), (), "Sales")
 
 
+async def test_a_workspace_whose_agents_cannot_be_listed_stays_listed_without_them() -> None:
+    scenarios = {
+        "sales": WorkspaceScenario(title="Sales", agents_readable=False),
+        "support": WorkspaceScenario(title="Support", agents=({"id": "analyst", "name": "Analyst"},)),
+    }
+    server = FakeGoodDataServer(scenarios=scenarios)
+    async with server.client() as http:
+        sales, support = await WorkspaceDirectory(agent_for(server, http), with_agents=True).list()
+    assert (sales.title, sales.agents) == ("Sales", ())
+    assert [a.id for a in support.agents] == ["analyst"]
+
+
 def test_the_routing_description_is_capped() -> None:
     assert len(routing_description("T", "x" * 1000, (), ())) == 600
     assert routing_description("T", "", (), ()) == "T"

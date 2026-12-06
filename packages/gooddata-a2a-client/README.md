@@ -215,7 +215,8 @@ await turns.aclose(timeout_s=10)
 ```
 
 - `throttle()` passes a turn's events through and drops progress lines that come faster than one
-  every 3 seconds, or repeat the last one; each workspace of a federated ask is paced on its own.
+  every 3 seconds, or repeat the last one. A federated ask is paced as a whole, since its lines
+  usually edit one message, and its workspaces take turns.
   `ProgressThrottle` is the same logic for code that is not a stream.
 - `Heartbeat` calls `send()` every interval while the block runs; a failing `send()` is logged,
   never raised into the turn.

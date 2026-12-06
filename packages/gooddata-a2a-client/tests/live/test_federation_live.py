@@ -4,8 +4,9 @@
     GOODDATA_A2A_LIVE=1 GOODDATA_HOST=... GOODDATA_TOKEN=... GOODDATA_WORKSPACE=... \
         uv run pytest tests/live/test_federation_live.py -v
 
-One federated question and one follow-up, each sent once: the same workspace under two titles, so
-the test needs only one workspace with the example agent. No retries and no bursts.
+One federated question and one follow-up, each sent once, to one workspace with the example agent:
+the question does not fan out, so the test covers routing, state and the follow-up, not parallel
+turns. No retries and no bursts.
 """
 
 import os
