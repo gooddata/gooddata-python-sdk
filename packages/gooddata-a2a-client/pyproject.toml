@@ -36,6 +36,8 @@ classifiers = [
 redis = ["redis>=5.0,<8.0"]
 # One-time key setup (`gd-a2a setup jwk`). The runtime path and `doctor` never import it.
 admin = ["gooddata-sdk~=1.82.0"]
+# Spans and measurements of turns sent to OpenTelemetry. Only the API: the SDK and exporters are the application's.
+otel = ["opentelemetry-api>=1.27,<2"]
 
 [project.scripts]
 gd-a2a = "gooddata_a2a_client.cli.main:main"
@@ -56,6 +58,8 @@ test = [
     "pytest-json-report==1.5.0",
     # Renderer tests validate their output against vendored JSON schemas.
     "jsonschema~=4.23.0",
+    # In-memory span exporter and metric reader for the OpenTelemetry tests.
+    "opentelemetry-sdk>=1.27,<2",
 ]
 
 [tool.hatch.build.targets.wheel]

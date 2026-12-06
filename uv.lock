@@ -1037,6 +1037,9 @@ dependencies = [
 admin = [
     { name = "gooddata-sdk" },
 ]
+otel = [
+    { name = "opentelemetry-api" },
+]
 redis = [
     { name = "redis" },
 ]
@@ -1048,6 +1051,7 @@ dev = [
 ]
 test = [
     { name = "jsonschema" },
+    { name = "opentelemetry-sdk" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-json-report" },
@@ -1058,12 +1062,13 @@ requires-dist = [
     { name = "a2a-sdk", specifier = ">=1.4,<2" },
     { name = "gooddata-sdk", marker = "extra == 'admin'", editable = "packages/gooddata-sdk" },
     { name = "httpx", specifier = ">=0.28.1,<1.0" },
+    { name = "opentelemetry-api", marker = "extra == 'otel'", specifier = ">=1.27,<2" },
     { name = "pydantic", specifier = ">=2.11,<3.0" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.8,<3.0" },
     { name = "pyyaml", specifier = ">=6.0,<7.0" },
     { name = "redis", marker = "extra == 'redis'", specifier = ">=5.0,<8.0" },
 ]
-provides-extras = ["redis", "admin"]
+provides-extras = ["redis", "admin", "otel"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1072,6 +1077,7 @@ dev = [
 ]
 test = [
     { name = "jsonschema", specifier = "~=4.23.0" },
+    { name = "opentelemetry-sdk", specifier = ">=1.27,<2" },
     { name = "pytest", specifier = "~=9.1.1" },
     { name = "pytest-cov", specifier = "~=7.1.0" },
     { name = "pytest-json-report", specifier = "==1.5.0" },
