@@ -6,10 +6,12 @@ from typing import Any
 import pytest
 from gooddata_a2a_client import AgentConfig, FederatedAgent, GoodDataAgent, WorkspaceSet
 from gooddata_a2a_client.config import RetryPolicy
-from gooddata_a2a_client.federation import RuleRouter, WorkspaceRef
+from gooddata_a2a_client.federation import FederatedFinal, RuleRouter, WorkspaceRef
 from gooddata_a2a_client.observability import OtelInstrumentation
 from gooddata_a2a_client.testing import FakeGoodDataServer
 from gooddata_a2a_client.testing.fake_server import WorkspaceScenario
+from gooddata_a2a_client.turn import Progress
+from opentelemetry import trace
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
@@ -151,3 +153,24 @@ def test_without_the_extra_it_names_the_extra() -> None:
         "    raise AssertionError('no ConfigError')\n"
     )
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
+
+
+async def test_stopping_early_leaves_no_span_or_trace_behind_in_the_callers_task() -> None:
+    telemetry = Telemetry()
+    refs = (WorkspaceRef(id="sales", title="Sales"), WorkspaceRef(id="support", title="Support"))
+    scenarios = {r.id: WorkspaceScenario(streams=("chart_follow_up",) * 3, title=r.title) for r in refs}
+    server = FakeGoodDataServer(scenarios=scenarios)
+    async with server.client() as http:
+        agent = make(server, http, telemetry, workspace="sales")
+        federated = FederatedAgent(agent, WorkspaceSet.of(*refs), router=RuleRouter([(r".", "sales")]))
+        async for event in federated.stream("Revenue"):
+            if isinstance(event, FederatedFinal):
+                federated_trace = event.answer.trace_id
+                break
+        async for turn_event in agent.stream("Revenue", workspace="support"):
+            if isinstance(turn_event, Progress):
+                break
+        assert not trace.get_current_span().get_span_context().is_valid
+        later = await agent.ask("Tickets", workspace="support")
+    assert later.provenance is not None
+    assert later.provenance.trace_id != federated_trace

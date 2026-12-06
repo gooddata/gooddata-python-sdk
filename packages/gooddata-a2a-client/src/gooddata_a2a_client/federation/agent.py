@@ -10,6 +10,7 @@ from contextlib import aclosing
 from gooddata_a2a_client._awaitable import settle
 from gooddata_a2a_client._http import shared_trace
 from gooddata_a2a_client._redact import get_logger
+from gooddata_a2a_client._relay import relay
 from gooddata_a2a_client.agent import GoodDataAgent
 from gooddata_a2a_client.errors import ConfigError, GoodDataAgentError
 from gooddata_a2a_client.federation.fanout import FanOut, WorkspaceTurn
@@ -32,6 +33,9 @@ from gooddata_a2a_client.store import DEFAULT_TTL_S, FederationStore, InMemorySt
 from gooddata_a2a_client.store.federation import FederationState, PendingInput, WorkspaceRef
 
 _logger = get_logger(__name__)
+
+ANSWERING = "answering its question"
+"""The reason of the turn that carries the user's reply to the workspace that asked back."""
 
 CHOOSE_TEXT = "I could not tell which data this question is about. Which should I use: {choices}?"
 
@@ -153,14 +157,16 @@ class FederatedAgent:
             keep_raw=keep_raw,
             reroute=reroute,
         )
-        # Closed here, in this task, so spans and the shared trace end where they began.
+        final: FederatedAnswer | None = None
         async with aclosing(events):
             async for event in events:
                 if isinstance(event, FederatedFinal):
-                    return event.answer
-        raise AssertionError("A federated question always ends with a FederatedFinal event.")
+                    final = event.answer
+        if final is None:
+            raise AssertionError("A federated question always ends with a FederatedFinal event.")
+        return final
 
-    async def stream(
+    def stream(
         self,
         question: str,
         *,
@@ -180,6 +186,34 @@ class FederatedAgent:
             `RouteDecided` once workspaces are chosen, `WorkspaceEvent`s as they work, then exactly
             one `FederatedFinal`. A question that needs the user to choose yields only the final.
         """
+        # The ask runs in a task of its own, so its span and shared trace never stay set in your
+        # task when you stop reading early.
+        return relay(
+            self._stream(
+                question,
+                user=user,
+                thread=thread,
+                workspace=workspace,
+                agent=agent,
+                safe=safe,
+                keep_raw=keep_raw,
+                reroute=reroute,
+            ),
+            name="gooddata-a2a-federated-ask",
+        )
+
+    async def _stream(
+        self,
+        question: str,
+        *,
+        user: str | None,
+        thread: str | None,
+        workspace: str | None,
+        agent: str | None,
+        safe: bool,
+        keep_raw: bool,
+        reroute: bool,
+    ) -> AsyncGenerator[FederatedEvent]:
         started = time.monotonic()
         instrumentation = self._agent.instrumentation
         failure: GoodDataAgentError | None = None
@@ -284,16 +318,21 @@ class FederatedAgent:
         ordered = [results[t.workspace.id] for t in targets]
         with instrumentation.span("synthesize"):
             synthesis = await self._synthesizer.synthesize(question, ordered)
-        answer = _assemble(refs, ordered, route, followed_up, synthesis, trace_id, started)
+        answer, queued = _assemble(refs, ordered, route, followed_up, synthesis, trace_id, started)
+        asked_back = answer.coverage.answered + answer.coverage.needs_input
+        last = tuple(r.workspace_id for r in ordered if r.workspace_id in asked_back)
+        if state is not None and targets[0].reason == ANSWERING:
+            # The reply went to one workspace; the others of the conversation stay in it, and the
+            # next workspace that asked back on the same turn gets its turn.
+            failed = set(answer.coverage.failed)
+            last = tuple(ws for ws in state.last_workspaces if ws not in failed and ws in by_id)
+            waiting = tuple(p for p in state.queued if p.workspace_id in by_id)
+            if answer.pending is None and waiting:
+                answer = _next_question(answer, waiting[0], by_id)
+                waiting = waiting[1:]
+            queued = waiting + queued
         if key:
-            asked_back = answer.coverage.answered + answer.coverage.needs_input
-            await self._save(
-                key,
-                state,
-                last=tuple(r.workspace_id for r in ordered if r.workspace_id in asked_back),
-                answer=answer,
-                question=None,
-            )
+            await self._save(key, state, last=last, answer=answer, question=None, queued=queued)
         self._report(answer, len(refs))
         yield FederatedFinal(answer=answer)
 
@@ -318,7 +357,7 @@ class FederatedAgent:
         if pending is not None and not reroute:
             if pending.kind == "workspace_question" and pending.workspace_id in by_id:
                 ref = by_id[pending.workspace_id]
-                return [WorkspaceTurn(workspace=ref, question=question, reason="answering its question")], True, ()
+                return [WorkspaceTurn(workspace=ref, question=question, reason=ANSWERING)], True, ()
             if pending.kind == "choose_workspace":
                 chosen = match_choice(question, [c for c in pending.choices if c.id in by_id])
                 if chosen is not None:
@@ -355,10 +394,12 @@ class FederatedAgent:
         last: tuple[str, ...],
         answer: FederatedAnswer,
         question: str | None,
+        queued: tuple[PendingInput, ...] = (),
     ) -> None:
         saved = FederationState(
             last_workspaces=last,
             pending=answer.pending,
+            queued=queued,
             pending_question=question if answer.pending and answer.pending.kind == "choose_workspace" else None,
             turns=(state.turns if state else 0) + 1,
             updated_at=time.time(),
@@ -424,7 +465,8 @@ def _assemble(
     synthesis: Synthesis,
     trace_id: str,
     started: float,
-) -> FederatedAnswer:
+) -> tuple[FederatedAnswer, tuple[PendingInput, ...]]:
+    """Return the federated answer and the questions of workspaces that asked back after the first."""
     asked = {r.workspace_id for r in ordered}
     answered = tuple(r.workspace_id for r in ordered if r.status == "answered")
     needs = [r for r in ordered if r.status == "needs_input"]
@@ -432,15 +474,13 @@ def _assemble(
     skipped = tuple(ref.id for ref in refs if ref.id not in asked) + tuple(
         r.workspace_id for r in ordered if r.status == "skipped"
     )
-    pending = None
-    if needs and needs[0].answer is not None:
-        first = needs[0]
-        pending = PendingInput(
-            kind="workspace_question",
-            workspace_id=first.workspace_id,
-            text=first.answer.text if first.answer else "",
-            questions=first.answer.questions if first.answer else (),
-        )
+    asking = [r for r in needs if r.answer is not None]
+    pending = _question_of(asking[0]) if asking else None
+    queued = tuple(_question_of(r) for r in asking[1:])
+    text = synthesis.text
+    if queued:
+        others = ", ".join(r.title for r in asking[1:])
+        text = f"{text}\n\n_Your reply goes to {asking[0].title}. {others} asked too; they come next._"
     if pending is not None:
         state = "input-required"
     elif answered and failed:
@@ -455,8 +495,8 @@ def _assemble(
         if r.answer is not None and r.status in ("answered", "needs_input")
         for chart in r.answer.charts
     )
-    return FederatedAnswer(
-        merged_text=synthesis.text,
+    answer = FederatedAnswer(
+        merged_text=text,
         workspaces=tuple(ordered),
         charts=charts,
         coverage=Coverage(
@@ -472,6 +512,29 @@ def _assemble(
         synthesis=synthesis,
         trace_id=trace_id,
         latency_ms=_ms(started),
+    )
+    return answer, queued
+
+
+def _question_of(result: WorkspaceAnswer) -> PendingInput:
+    answer = result.answer
+    return PendingInput(
+        kind="workspace_question",
+        workspace_id=result.workspace_id,
+        text=answer.text if answer else "",
+        questions=answer.questions if answer else (),
+    )
+
+
+def _next_question(answer: FederatedAnswer, waiting: PendingInput, by_id: dict[str, WorkspaceRef]) -> FederatedAnswer:
+    """Return `answer` asking the user the question a workspace asked on an earlier turn."""
+    title = by_id[waiting.workspace_id].title if waiting.workspace_id in by_id else waiting.workspace_id
+    return answer.model_copy(
+        update={
+            "merged_text": f"{answer.merged_text}\n\n**{title}** asked too:\n\n{waiting.text}",
+            "state": "input-required",
+            "pending": waiting,
+        }
     )
 
 

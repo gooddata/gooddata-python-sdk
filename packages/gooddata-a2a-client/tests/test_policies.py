@@ -70,6 +70,20 @@ async def test_after_receive_changes_what_the_caller_gets_not_the_remembered_con
     assert second not in (None, "replaced")
 
 
+async def test_after_receive_also_sees_the_failed_answer_of_a_safe_turn() -> None:
+    seen: list[str] = []
+
+    def redact(answer: Answer, context: HookContext) -> Answer:
+        seen.append(answer.state)
+        return answer.model_copy(update={"text": "[redacted]"})
+
+    server = FakeGoodDataServer(streams=["alert_proposal_closed"])
+    async with server.client() as http:
+        answer = await make(server, http, hooks=Hooks(after_receive=redact)).ask("q", safe=True)
+    assert seen == ["failed"]
+    assert (answer.state, answer.text) == ("failed", "[redacted]")
+
+
 async def test_the_turn_past_max_rounds_raises_and_forgets_the_conversation() -> None:
     store = InMemoryStore()
     server = FakeGoodDataServer(streams=[ASKS_BACK] * 3 + ["chart_follow_up"])

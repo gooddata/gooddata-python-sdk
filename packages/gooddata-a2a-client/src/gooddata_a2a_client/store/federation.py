@@ -58,6 +58,8 @@ class FederationState(_Frozen):
     Attributes:
         last_workspaces: The workspaces that answered or asked back on the last turn; follow-ups go there.
         pending: The question the user is expected to answer, if any.
+        queued: Questions other workspaces asked on the same turn, asked one after the other once
+            the user answered `pending`.
         pending_question: The user's question while they choose a workspace, so the choice can be
             answered without asking again. Kept in your store with the conversation's lifetime; never logged.
         turns: How many federated turns the thread had.
@@ -66,6 +68,7 @@ class FederationState(_Frozen):
 
     last_workspaces: tuple[str, ...] = ()
     pending: PendingInput | None = None
+    queued: tuple[PendingInput, ...] = ()
     pending_question: str | None = None
     turns: int = 0
     updated_at: float = 0.0

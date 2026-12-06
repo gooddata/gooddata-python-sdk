@@ -394,6 +394,32 @@ async def test_a_workspaces_clarifying_question_is_answered_only_by_that_workspa
     assert len(server.posts_to("support")) == 1
 
 
+async def test_when_two_workspaces_ask_back_they_get_their_replies_in_turn() -> None:
+    asks_back = ("input_required_prose_only", "chart_follow_up", "chart_follow_up")
+    server = FakeGoodDataServer(
+        scenarios=scenarios(
+            sales=WorkspaceScenario(streams=asks_back, title="Sales", delay_s=0.01),
+            support=WorkspaceScenario(streams=asks_back, title="Support", delay_s=0.02),
+        )
+    )
+    async with server.client() as http:
+        agent = federated(server, http)
+        asked = await agent.ask("Revenue and tickets", thread="t")
+        first_reply = await agent.ask("The last quarter", thread="t")
+        second_reply = await agent.ask("The EMEA team", thread="t")
+        follow_up = await agent.ask("And by month?", thread="t")
+    assert asked.pending is not None and asked.pending.workspace_id == "sales"
+    assert "Your reply goes to Sales. Support asked too" in asked.merged_text
+    assert list(first_reply.answers_by_workspace) == ["sales"]
+    assert first_reply.state == "input-required"
+    assert first_reply.pending is not None and first_reply.pending.workspace_id == "support"
+    assert "**Support** asked too" in first_reply.merged_text
+    assert list(second_reply.answers_by_workspace) == ["support"]
+    assert second_reply.state == "completed"
+    assert sorted(follow_up.answers_by_workspace) == ["sales", "support"]
+    assert follow_up.followed_up
+
+
 async def test_stream_order_and_workspace_restriction_and_forget() -> None:
     store = InMemoryStore()
     server = FakeGoodDataServer(scenarios=scenarios())

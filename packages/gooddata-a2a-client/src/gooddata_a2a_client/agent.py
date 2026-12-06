@@ -14,6 +14,7 @@ from typing import Any
 import httpx
 
 from gooddata_a2a_client._redact import get_logger
+from gooddata_a2a_client._relay import relay
 from gooddata_a2a_client.answer import Answer, ErrorInfo, WriteIntent
 from gooddata_a2a_client.config import AgentConfig
 from gooddata_a2a_client.discovery import Discovery, ResolvedAgent, endpoint_url
@@ -167,14 +168,16 @@ class GoodDataAgent:
         events = self.stream(
             question, user=user, thread=thread, workspace=workspace, agent=agent, safe=safe, keep_raw=keep_raw
         )
-        # Closed here, in this task, so the turn's spans end where they began.
+        final: Answer | None = None
         async with aclosing(events):
             async for event in events:
                 if isinstance(event, Final):
-                    return event.answer
-        raise AssertionError("A turn always ends with a Final event.")
+                    final = event.answer
+        if final is None:
+            raise AssertionError("A turn always ends with a Final event.")
+        return final
 
-    async def stream(
+    def stream(
         self,
         question: str,
         *,
@@ -196,6 +199,26 @@ class GoodDataAgent:
             GoodDataAgentError: Any of its subclasses, unless `safe` is set; with `safe`, the
                 failure arrives as a `Final` whose answer has state `failed`.
         """
+        # The turn runs in a task of its own, so its spans never stay open in your task when
+        # you stop reading early.
+        return relay(
+            self._stream(
+                question, user=user, thread=thread, workspace=workspace, agent=agent, safe=safe, keep_raw=keep_raw
+            ),
+            name="gooddata-a2a-turn",
+        )
+
+    async def _stream(
+        self,
+        question: str,
+        *,
+        user: str | None,
+        thread: str | None,
+        workspace: str | None,
+        agent: str | None,
+        safe: bool,
+        keep_raw: bool,
+    ) -> AsyncGenerator[TurnEvent]:
         agent_id = agent if agent is not None else self.config.agent
         instrumentation = self._instrumentation
         attributes: dict[str, AttributeValue] = {"gooddata.workspace": workspace or self.config.workspace or ""}
@@ -204,6 +227,7 @@ class GoodDataAgent:
         if instrumentation.record_prompts:
             attributes["gooddata.prompt"] = question
         failure: GoodDataAgentError | None = None
+        context: HookContext | None = None
         with instrumentation.span("gooddata.a2a.turn", attributes) as span:
             try:
                 workspace_id = self._workspace(workspace)
@@ -253,7 +277,9 @@ class GoodDataAgent:
                                 yield event
                     except GoodDataAgentError as error:
                         if key and error.answer is not None:
-                            await self._remember(key, error.answer, resolved, rounds=0)
+                            # A proposal that arrived before the failure still waits on that conversation.
+                            proposed = detect_write_intent(error.answer) if self._write is not None else None
+                            await self._remember(key, error.answer, resolved, rounds=0, pending_write=proposed)
                         raise
                     if final is None:
                         raise AssertionError("A turn always ends with a Final event.")
@@ -278,7 +304,11 @@ class GoodDataAgent:
         if failure is not None:
             # The turn has logged its ids; the detail holds GoodData's response and stays on the answer's error.
             _logger.warning("Turn failed (%s)", type(failure).__name__)
-            yield Final(answer=failed_answer(failure))
+            failed = failed_answer(failure)
+            if self._hooks is not None and context is not None:
+                # A failed answer can carry a partial chart and GoodData's own text: check it too.
+                failed = await self._hooks.receive(failed, context)
+            yield Final(answer=failed)
 
     async def forget(
         self, thread: str, *, user: str | None = None, workspace: str | None = None, agent: str | None = None
