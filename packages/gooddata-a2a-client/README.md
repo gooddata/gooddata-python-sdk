@@ -24,6 +24,9 @@ you can render. That client code is what this package provides.
   can be shared by several instances of your service.
 - **Several workspaces.** `FederatedAgent` routes a question to the workspaces that hold the data,
   asks them in parallel and puts the answers side by side.
+- **Chat and portal output.** Renderers turn an answer into Markdown, a Teams Adaptive Card,
+  Slack blocks or a Vega-Lite chart; helpers pace progress updates and run turns in the
+  background of a web handler.
 - **Setup and diagnosis.** The `gd-a2a` command registers your signing key once per organization
   and checks the whole chain for a given user.
 
@@ -33,6 +36,7 @@ you can render. That client code is what this package provides.
 pip install gooddata-a2a-client            # runtime
 pip install "gooddata-a2a-client[redis]"   # conversation store shared by several instances
 pip install "gooddata-a2a-client[admin]"   # gd-a2a setup jwk (uses gooddata-sdk)
+pip install "gooddata-a2a-client[otel]"    # spans and measurements to OpenTelemetry
 ```
 
 Requires Python 3.11 or later. A2A must be enabled in the workspace.
@@ -152,6 +156,71 @@ dropped. Read them with your own reader:
 agent.register_reader("my-artifact", lambda parts: MyModel.model_validate(parts[0]))
 answer.extra("my-artifact")
 ```
+
+## Show it in Teams, Slack or a portal
+
+Each renderer takes an `Answer` or a `FederatedAnswer`:
+
+```python
+from gooddata_a2a_client import to_adaptive_card, to_slack_blocks, to_vega_lite
+
+card = to_adaptive_card(answer)                 # Teams: one Adaptive Card 1.5
+activity_attachments = [card.to_attachment()]
+
+message = to_slack_blocks(answer, button_data={"thread_ts": thread_ts})
+try:
+    await slack.chat_postMessage(channel=channel, text=message.text, blocks=list(message.blocks))
+except SlackApiError:                           # Slack refused a chart or table block
+    await slack.chat_postMessage(channel=channel, text=message.text, blocks=list(message.fallback_blocks))
+
+spec = to_vega_lite(answer.charts[0])           # portal or notebook: vega-embed or Altair
+```
+
+- **Teams** charts use Teams' own `Chart.*` elements, with the rows as a table fallback for clients
+  that cannot draw them. More than 60 points or 8 series is shown as a table.
+- **Slack** charts are `data_visualization` blocks with the rows in a sortable `data_table`. The
+  renderer applies Slack's limits (20 categories, 12 series, 2 charts per message, 200 table rows,
+  and others) and says in the message what it left out.
+- **Buttons.** Clarifying questions, suggestions and workspace choices become buttons. A Teams
+  button posts its text back as an ordinary message; a Slack button's `value` is JSON with the
+  `text` to send as the user's next question, plus your `button_data`. Its `action_id` matches
+  `render.slack.ACTION_ID_PATTERN`.
+- **Vega-Lite** covers bar, column, line, area, pie, donut and scatter. Any other chart comes back
+  with `fallback="table"` and no spec.
+
+The renderers import no Teams, Slack or Vega library.
+
+## Chat surfaces
+
+A chat platform wants its event acknowledged in seconds, and a GoodData turn takes longer. Three
+helpers cover the usual pattern:
+
+```python
+from gooddata_a2a_client import BackgroundTurns, Heartbeat
+from gooddata_a2a_client.surfaces import throttle
+
+turns = BackgroundTurns()
+
+async def handle(event):                        # your aiohttp or FastAPI handler
+    turns.start(answer_in_thread(event), on_error=apologise)
+    return web.Response(status=202)             # FastAPI: Response(status_code=202)
+
+async def answer_in_thread(event):
+    async with Heartbeat(send_typing, interval_s=20):
+        async for item in throttle(agent.stream(event.text, user=event.user, thread=event.thread)):
+            ...                                 # show Progress, then the Final answer
+
+# on shutdown
+await turns.aclose(timeout_s=10)
+```
+
+- `throttle()` passes a turn's events through and drops progress lines that come faster than one
+  every 3 seconds, or repeat the last one; each workspace of a federated ask is paced on its own.
+  `ProgressThrottle` is the same logic for code that is not a stream.
+- `Heartbeat` calls `send()` every interval while the block runs; a failing `send()` is logged,
+  never raised into the turn.
+- `BackgroundTurns` keeps a reference to every task, logs a failure with the error's detail (task
+  and trace ids included), and on `aclose()` waits, then cancels what is still running.
 
 ## Conversations
 
@@ -273,6 +342,22 @@ A2A turn: trace=13aee8e6... endpoint=... protocol=1.0 context=f152c061-... task=
 
 A failed turn also names its trace and task in the error's `detail`. Quote those ids when you
 report a problem to GoodData. `gd-a2a ask --verbose` prints the line to stderr.
+
+With the `otel` extra, pass `OtelInstrumentation()` to send spans and measurements to the
+OpenTelemetry SDK you configured:
+
+```python
+from gooddata_a2a_client import GoodDataAgent, OtelInstrumentation
+
+agent = GoodDataAgent(config, auth=auth, instrumentation=OtelInstrumentation())
+```
+
+A turn is a `gooddata.a2a.turn` span with `auth`, `resolve`, `stream` and `enrich` children, and a
+federated ask is one trace with a turn span per workspace. The trace id is the one in
+`traceparent` and `provenance.trace_id`, so your traces and GoodData's name the same turn. Spans
+carry the workspace, the agent, the A2A context and task ids and a hash of the user; the question
+text only with `OtelInstrumentation(record_prompts=True)`. Errors are recorded by type and
+redacted message, without stack traces.
 
 ## Pin the agent
 
