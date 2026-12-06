@@ -20,6 +20,7 @@ from gooddata_a2a_client.identity import AuthProvider
 from gooddata_a2a_client.observability.base import Instrumentation
 from gooddata_a2a_client.policies.clarification import ClarificationPolicy
 from gooddata_a2a_client.policies.hooks import Hooks
+from gooddata_a2a_client.policies.write import WritePolicy
 from gooddata_a2a_client.readers import Reader
 from gooddata_a2a_client.store import DEFAULT_TTL_S, ConversationStore
 from gooddata_a2a_client.turn import TurnEvent
@@ -52,6 +53,7 @@ class GoodDataAgentSync:
         instrumentation: Instrumentation | None = None,
         clarification: ClarificationPolicy | None = None,
         hooks: Hooks | None = None,
+        write: WritePolicy | None = None,
     ) -> None:
         """Create the agent and start its worker thread; the arguments are those of `GoodDataAgent`.
 
@@ -67,6 +69,7 @@ class GoodDataAgentSync:
             instrumentation=instrumentation,
             clarification=clarification,
             hooks=hooks,
+            write=write,
         )
         self._loop = LoopThread("GoodDataAgentSync")
 

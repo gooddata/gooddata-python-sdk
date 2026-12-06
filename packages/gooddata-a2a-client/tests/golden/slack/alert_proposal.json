@@ -1,0 +1,21 @@
+{
+  "text": "Net Sales Alert - Below 1,000,000\n\nShould I create this alert?",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Net Sales Alert - Below 1,000,000\n\nShould I create this alert?"
+      }
+    }
+  ],
+  "fallback_blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Net Sales Alert - Below 1,000,000\n\nShould I create this alert?"
+      }
+    }
+  ]
+}

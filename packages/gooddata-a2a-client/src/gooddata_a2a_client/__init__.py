@@ -20,6 +20,7 @@ from gooddata_a2a_client.answer import (
     State,
     Suggestion,
     UnhandledArtifact,
+    WriteIntent,
 )
 from gooddata_a2a_client.config import AgentConfig, Deadlines
 from gooddata_a2a_client.discovery import WorkspaceDirectory
@@ -53,7 +54,7 @@ from gooddata_a2a_client.identity import (
     UserResolver,
 )
 from gooddata_a2a_client.observability import Instrumentation, OtelInstrumentation
-from gooddata_a2a_client.policies import ClarificationPolicy, Hooks
+from gooddata_a2a_client.policies import ClarificationPolicy, Hooks, WritePolicy, detect_write_intent
 from gooddata_a2a_client.readers import Reader
 from gooddata_a2a_client.render import (
     AdaptiveCard,
@@ -136,11 +137,14 @@ __all__ = [
     "WorkspaceDirectorySync",
     "WorkspaceRef",
     "WorkspaceSet",
+    "WriteIntent",
+    "WritePolicy",
     "WriteRefused",
     "__version__",
     "to_adaptive_card",
     "to_markdown",
     "to_slack_blocks",
     "to_slack_mrkdwn",
+    "detect_write_intent",
     "to_vega_lite",
 ]
