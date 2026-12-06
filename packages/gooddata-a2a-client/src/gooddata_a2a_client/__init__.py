@@ -47,11 +47,13 @@ from gooddata_a2a_client.errors import (
 from gooddata_a2a_client.federation import FederatedAgent, FederatedAnswer, WorkspaceRef, WorkspaceSet
 from gooddata_a2a_client.identity import (
     AuthProvider,
+    BearerPassthrough,
     Credential,
     EmailUserResolver,
     IdentityContext,
     MappingUserResolver,
     PerUserJwt,
+    ProfileLookup,
     StaticToken,
     UserResolver,
 )
@@ -84,6 +86,7 @@ __all__ = [
     "AuthProvider",
     "AuthRejected",
     "BackgroundTurns",
+    "BearerPassthrough",
     "Chart",
     "ClarificationLimit",
     "ClarificationPolicy",
@@ -115,6 +118,7 @@ __all__ = [
     "MappingUserResolver",
     "OtelInstrumentation",
     "PerUserJwt",
+    "ProfileLookup",
     "Progress",
     "ProgressThrottle",
     "ProtocolError",
