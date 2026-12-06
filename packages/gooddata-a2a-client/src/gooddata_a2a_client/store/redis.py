@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client.errors import ConfigError
 from gooddata_a2a_client.store.base import ConversationState
+from gooddata_a2a_client.store.federation import FederationState
 
 _logger = get_logger(__name__)
 
@@ -83,6 +84,25 @@ class RedisStore:
 
     async def delete(self, key: str) -> None:
         """Remove the state saved under `key`, if any."""
+        await self._client.delete(key)
+
+    async def get_federation(self, key: str) -> FederationState | None:
+        """Return the federation state saved under `key`, or None when there is none, it expired or is unreadable."""
+        value = await self._client.get(key)
+        if value is None:
+            return None
+        try:
+            return FederationState.model_validate_json(value)
+        except ValidationError:
+            _logger.warning("Ignoring unreadable federation state in Redis.")
+            return None
+
+    async def set_federation(self, key: str, state: FederationState, ttl_s: int) -> None:
+        """Save the federation state under `key` for `ttl_s` seconds."""
+        await self._client.set(key, state.model_dump_json(), ex=ttl_s)
+
+    async def delete_federation(self, key: str) -> None:
+        """Remove the federation state saved under `key`, if any."""
         await self._client.delete(key)
 
     async def aclose(self) -> None:

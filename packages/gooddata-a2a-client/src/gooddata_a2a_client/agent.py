@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import time
 from collections.abc import AsyncIterator, Mapping
 from pathlib import Path
@@ -18,6 +19,7 @@ from gooddata_a2a_client.discovery import Discovery, ResolvedAgent, endpoint_url
 from gooddata_a2a_client.enrich import TitleResolver
 from gooddata_a2a_client.errors import ConfigError, GoodDataAgentError
 from gooddata_a2a_client.identity import AuthProvider, Credential, IdentityContext
+from gooddata_a2a_client.observability.base import NO_INSTRUMENTATION, AttributeValue, Instrumentation
 from gooddata_a2a_client.readers import Reader, default_registry
 from gooddata_a2a_client.store import DEFAULT_TTL_S, ConversationState, ConversationStore, InMemoryStore
 from gooddata_a2a_client.store import conversation_key as make_key
@@ -51,6 +53,7 @@ class GoodDataAgent:
         store: ConversationStore | None = None,
         http: httpx.AsyncClient | None = None,
         conversation_ttl_s: int = DEFAULT_TTL_S,
+        instrumentation: Instrumentation | None = None,
     ) -> None:
         """Create the agent.
 
@@ -60,6 +63,8 @@ class GoodDataAgent:
             store: Where conversations are remembered; an `InMemoryStore` when None.
             http: The HTTP client to use; one is created, and closed by `aclose()`, when None.
             conversation_ttl_s: How long a thread's conversation is remembered after its last turn.
+            instrumentation: Receives spans and measurements of each turn, such as
+                `OtelInstrumentation()`; nothing is recorded when None.
 
         Raises:
             ConfigError: The configuration has no usable credential.
@@ -73,12 +78,14 @@ class GoodDataAgent:
         self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(_CONNECT_TIMEOUT_S, read=read_s))
         self._ttl_s = conversation_ttl_s
         self._registry = default_registry.copy()
+        self._instrumentation = instrumentation or NO_INSTRUMENTATION
         self._discovery = Discovery(self._http)
         self._runner = TurnRunner(
             A2ATransport(self._http, retry=config.retry),
             titles=TitleResolver(self._http, config.host),
             deadlines=config.deadlines,
             registry=self._registry,
+            instrumentation=self._instrumentation,
         )
 
     @classmethod
@@ -170,42 +177,60 @@ class GoodDataAgent:
                 failure arrives as a `Final` whose answer has state `failed`.
         """
         agent_id = agent if agent is not None else self.config.agent
-        try:
-            workspace_id = self._workspace(workspace)
-            credential = await self._credential(user)
-            resolved = await self._discovery.resolve(
-                endpoint_url(self.config.host, workspace_id, agent_id), credential, self.config.protocol
-            )
-            key = (
-                make_key(thread=thread, workspace=workspace_id, agent=agent_id, user_id=_user_key(credential, user))
-                if thread
-                else None
-            )
-            state = await self._store.get(key) if key else None
+        instrumentation = self._instrumentation
+        attributes: dict[str, AttributeValue] = {"gooddata.workspace": workspace or self.config.workspace or ""}
+        if agent_id:
+            attributes["gooddata.agent"] = agent_id
+        if instrumentation.record_prompts:
+            attributes["gooddata.prompt"] = question
+        failure: GoodDataAgentError | None = None
+        with instrumentation.span("gooddata.a2a.turn", attributes) as span:
             try:
-                async for event in self._runner.run(
-                    resolved,
-                    question=question,
-                    credential=credential,
-                    workspace=workspace_id,
-                    context_id=state.context_id if state else None,
-                    agent_id=agent_id,
-                    auth=self._auth.describe(),
-                    keep_raw=keep_raw,
-                ):
-                    if isinstance(event, Final) and key:
-                        await self._remember(key, event.answer, resolved)
-                    yield event
+                workspace_id = self._workspace(workspace)
+                with instrumentation.span("auth"):
+                    credential = await self._credential(user)
+                user_key = _user_key(credential, user)
+                if user_key:
+                    span.set_attribute("gooddata.user.hash", user_hash(user_key))
+                with instrumentation.span("resolve"):
+                    resolved = await self._discovery.resolve(
+                        endpoint_url(self.config.host, workspace_id, agent_id), credential, self.config.protocol
+                    )
+                span.set_attribute("a2a.protocol_version", resolved.protocol_version)
+                key = (
+                    make_key(thread=thread, workspace=workspace_id, agent=agent_id, user_id=user_key)
+                    if thread
+                    else None
+                )
+                state = await self._store.get(key) if key else None
+                try:
+                    async for event in self._runner.run(
+                        resolved,
+                        question=question,
+                        credential=credential,
+                        workspace=workspace_id,
+                        context_id=state.context_id if state else None,
+                        agent_id=agent_id,
+                        auth=self._auth.describe(),
+                        keep_raw=keep_raw,
+                        span=span,
+                    ):
+                        if isinstance(event, Final) and key:
+                            await self._remember(key, event.answer, resolved)
+                        yield event
+                except GoodDataAgentError as error:
+                    if key and error.answer is not None:
+                        await self._remember(key, error.answer, resolved)
+                    raise
             except GoodDataAgentError as error:
-                if key and error.answer is not None:
-                    await self._remember(key, error.answer, resolved)
-                raise
-        except GoodDataAgentError as error:
-            if not safe:
-                raise
+                span.record_error(error)
+                if not safe:
+                    raise
+                failure = error
+        if failure is not None:
             # The turn has logged its ids; the detail holds GoodData's response and stays on the answer's error.
-            _logger.warning("Turn failed (%s)", type(error).__name__)
-            yield Final(answer=failed_answer(error))
+            _logger.warning("Turn failed (%s)", type(failure).__name__)
+            yield Final(answer=failed_answer(failure))
 
     async def forget(
         self, thread: str, *, user: str | None = None, workspace: str | None = None, agent: str | None = None
@@ -292,6 +317,11 @@ def failed_answer(error: GoodDataAgentError) -> Answer:
         return Answer(text=error.user_message, raw_text=error.user_message, state="failed", error=info)
     text = partial.text if partial.state == "failed" and partial.text else error.user_message
     return partial.model_copy(update={"text": text, "state": "failed", "error": info})
+
+
+def user_hash(user_key: str) -> str:
+    """Return the first 16 hex digits of the SHA-256 of `user_key`: enough to group a user's spans, not to name them."""
+    return hashlib.sha256(user_key.encode()).hexdigest()[:16]
 
 
 def _user_key(credential: Credential, user: str | None) -> str | None:
