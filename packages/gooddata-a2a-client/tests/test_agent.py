@@ -276,6 +276,24 @@ def test_a_trace_context_from_instrumentation_wins_and_nested_shared_traces_keep
     assert new_trace()[0] != outer
 
 
+async def test_a_conversation_can_be_read_and_put_back_but_never_over_a_newer_one() -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up", "chart_follow_up"])
+    async with server.client() as http:
+        agent = make(server, http)
+        assert await agent.conversation("t", user="jane") is None
+        first = await agent.ask("Top 5", thread="t", user="jane")
+        saved = await agent.conversation("t", user="jane")
+        assert saved is not None
+        assert saved.context_id == first.context_id
+        assert await agent.restore("t", saved, user="jane") is False
+        await agent.forget("t", user="jane")
+        assert await agent.restore("t", saved, user="jane") is True
+        await agent.ask("And the bottom 3?", thread="t", user="jane")
+        # Another user on the same thread has a conversation of their own.
+        assert await agent.conversation("t", user="joe") is None
+    assert context_ids(server) == [None, first.context_id]
+
+
 # What GoodData's error responses and an artifact may quote: the user's question.
 QUESTION = "Why did revenue fall 12% in Q3?"
 

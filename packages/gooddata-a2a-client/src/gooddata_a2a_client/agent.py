@@ -322,12 +322,49 @@ class GoodDataAgent(ToolMethods):
             workspace: The workspace; `config.workspace` when None.
             agent: The agent id; `config.agent` when None.
         """
-        credential = await self._credential(user)
+        await self._store.delete(await self._thread_key(thread, user=user, workspace=workspace, agent=agent))
+
+    async def conversation(
+        self, thread: str, *, user: str | None = None, workspace: str | None = None, agent: str | None = None
+    ) -> ConversationState | None:
+        """Return what `thread` remembers of its conversation, or None when it remembers nothing.
+
+        Takes the same arguments as `forget()`. Keep the result where your framework keeps its own
+        state, such as a LangGraph checkpoint, and hand it to `restore()` after a restart.
+        """
+        return await self._store.get(await self._thread_key(thread, user=user, workspace=workspace, agent=agent))
+
+    async def restore(
+        self,
+        thread: str,
+        state: ConversationState,
+        *,
+        user: str | None = None,
+        workspace: str | None = None,
+        agent: str | None = None,
+    ) -> bool:
+        """Put back a conversation `conversation()` returned, unless the thread already remembers one.
+
+        A change the conversation proposed is put back with it, so its follow-up is still checked
+        by the write policy. Takes the same arguments as `forget()`.
+
+        Returns:
+            Whether the state was put back; False when the thread remembers a conversation already.
+        """
+        key = await self._thread_key(thread, user=user, workspace=workspace, agent=agent)
+        if await self._store.get(key) is not None:
+            return False
+        await self._store.set(key, state, self._ttl_s)
+        return True
+
+    async def _thread_key(self, thread: str, *, user: str | None, workspace: str | None, agent: str | None) -> str:
         agent_id = agent if agent is not None else self.config.agent
-        key = make_key(
-            thread=thread, workspace=self._workspace(workspace), agent=agent_id, user_id=_user_key(credential, user)
+        return make_key(
+            thread=thread,
+            workspace=self._workspace(workspace),
+            agent=agent_id,
+            user_id=await self.conversation_user(user),
         )
-        await self._store.delete(key)
 
     async def card(
         self, *, user: str | None = None, workspace: str | None = None, agent: str | None = None
