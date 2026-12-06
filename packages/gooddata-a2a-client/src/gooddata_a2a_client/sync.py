@@ -107,6 +107,11 @@ class GoodDataAgentSync:
         """The agent's configuration."""
         return self._agent.config
 
+    @property
+    def write_policy(self) -> WritePolicy | None:
+        """What checks a follow-up to a proposed change; see `GoodDataAgent.write_policy`."""
+        return self._agent.write_policy
+
     def ask(
         self,
         question: str,
@@ -215,6 +220,11 @@ class FederatedAgentSync:
         """Create the facade; `options` are the keyword arguments of `FederatedAgent`."""
         self._sync = agent
         self._federated = FederatedAgent(agent.agent, workspaces, **options)
+
+    @property
+    def write_policy(self) -> WritePolicy | None:
+        """The write policy of the agent that runs each workspace's turn."""
+        return self._federated.write_policy
 
     def ask(self, question: str, **options: Any) -> FederatedAnswer:
         """Ask one question across the workspaces; see `FederatedAgent.ask()`."""

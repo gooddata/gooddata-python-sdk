@@ -133,6 +133,12 @@ class WriteRefused(GoodDataAgentError):
     default_message = "I can only read data here; I did not make that change in GoodData."
 
 
+class IdentityArgumentRejected(GoodDataAgentError):
+    """A tool call named the user itself; the user always comes from the session, never from the model."""
+
+    default_message = "The user is taken from the session, not from the request."
+
+
 class GuardrailBlocked(GoodDataAgentError):
     """A `before_send` hook stopped the question before it was sent."""
 

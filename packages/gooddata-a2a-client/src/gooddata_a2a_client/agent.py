@@ -355,6 +355,11 @@ class GoodDataAgent:
         """Where this agent reports spans and measurements."""
         return self._instrumentation
 
+    @property
+    def write_policy(self) -> WritePolicy | None:
+        """What checks a follow-up to a change the agent proposed; None lets any follow-up through."""
+        return self._write
+
     async def conversation_user(self, user: str | None) -> str | None:
         """Return the user part of `user`'s conversation keys.
 

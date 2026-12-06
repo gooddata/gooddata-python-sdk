@@ -5,7 +5,15 @@ from typing import Any
 
 import httpx
 import pytest
-from gooddata_a2a_client import AgentConfig, AuthRejected, ConfigError, Final, GoodDataAgentSync, Progress
+from gooddata_a2a_client import (
+    AgentConfig,
+    AuthRejected,
+    ConfigError,
+    Final,
+    GoodDataAgentSync,
+    Progress,
+    WritePolicy,
+)
 from gooddata_a2a_client.federation import FederatedFinal, RuleRouter, WorkspaceSet
 from gooddata_a2a_client.sync import FederatedAgentSync, WorkspaceDirectorySync
 from gooddata_a2a_client.testing import FakeGoodDataServer, WorkspaceScenario
@@ -166,3 +174,10 @@ def test_federated_facade_works_inside_a_running_loop() -> None:
             return list(federated(agent).ask("tickets").answers_by_workspace)
 
     assert asyncio.run(notebook_cell()) == ["support"]
+
+
+def test_the_sync_facades_expose_the_write_policy() -> None:
+    guarded = WritePolicy(read_only=True)
+    with make(FakeGoodDataServer(streams=[]), write=guarded) as agent:
+        assert agent.write_policy is guarded
+        assert federated(agent).write_policy is guarded

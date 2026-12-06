@@ -16,6 +16,7 @@ from gooddata_a2a_client import (
 )
 from gooddata_a2a_client._wire import TaskFolder, from_json
 from gooddata_a2a_client.config import RetryPolicy
+from gooddata_a2a_client.federation import FederatedAgent, RuleRouter, WorkspaceSet
 from gooddata_a2a_client.policies import default_is_execution
 from gooddata_a2a_client.readers import read_task
 from gooddata_a2a_client.testing import FakeGoodDataServer, load_stream
@@ -210,3 +211,14 @@ async def test_a_proposal_that_arrived_before_the_turn_failed_stays_pending() ->
             await agent.ask("yes", thread="t")
         await agent.ask("Create the alert", thread="t")
     assert context_ids(server) == [None, None]
+
+
+async def test_the_write_policy_is_readable_on_the_agent_and_its_federated_agent() -> None:
+    server = FakeGoodDataServer(streams=[])
+    guarded = WritePolicy(read_only=True)
+    async with make(server, server.client(), write=guarded) as agent:
+        assert agent.write_policy is guarded
+        assert FederatedAgent(agent, WorkspaceSet.of("sales"), router=RuleRouter([])).write_policy is guarded
+    async with make(server, server.client()) as agent:
+        assert agent.write_policy is None
+        assert FederatedAgent(agent, WorkspaceSet.of("sales"), router=RuleRouter([])).write_policy is None
