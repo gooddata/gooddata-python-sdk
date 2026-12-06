@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import hashlib
 import time
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncGenerator, Mapping
+from contextlib import aclosing
 from pathlib import Path
 from types import TracebackType
 from typing import Any
@@ -158,11 +159,14 @@ class GoodDataAgent:
         Raises:
             GoodDataAgentError: Any of its subclasses, unless `safe` is set.
         """
-        async for event in self.stream(
+        events = self.stream(
             question, user=user, thread=thread, workspace=workspace, agent=agent, safe=safe, keep_raw=keep_raw
-        ):
-            if isinstance(event, Final):
-                return event.answer
+        )
+        # Closed here, in this task, so the turn's spans end where they began.
+        async with aclosing(events):
+            async for event in events:
+                if isinstance(event, Final):
+                    return event.answer
         raise AssertionError("A turn always ends with a Final event.")
 
     async def stream(
@@ -175,7 +179,7 @@ class GoodDataAgent:
         agent: str | None = None,
         safe: bool = False,
         keep_raw: bool = False,
-    ) -> AsyncIterator[TurnEvent]:
+    ) -> AsyncGenerator[TurnEvent]:
         """Ask one question and yield progress while the agent works, then the answer.
 
         Takes the same arguments as `ask()`.

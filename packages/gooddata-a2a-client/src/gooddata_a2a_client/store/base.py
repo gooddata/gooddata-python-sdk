@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Literal, Protocol
+from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict
 
@@ -55,6 +55,7 @@ class ConversationStore(Protocol):
         ...
 
 
+@runtime_checkable
 class FederationStore(Protocol):
     """Where a federated agent keeps which workspaces a thread talked to; `InMemoryStore` and `RedisStore` do."""
 
