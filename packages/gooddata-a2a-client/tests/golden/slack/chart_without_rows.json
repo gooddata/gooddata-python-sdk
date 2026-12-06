@@ -1,0 +1,37 @@
+{
+  "text": "Here’s a bar chart of {metric/net_sales} for the *top 5 products* (ranked by net sales).",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Here’s a bar chart of {metric/net_sales} for the *top 5 products* (ranked by net sales)."
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Top 5 Products by Net Sales*\n_GoodData did not send the chart's rows. If this happens every time, the workspace may not share data with the AI (enableAiOnData is off)._"
+      }
+    }
+  ],
+  "fallback_blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Here’s a bar chart of {metric/net_sales} for the *top 5 products* (ranked by net sales)."
+      }
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "*Top 5 Products by Net Sales*: Slack could not show this chart."
+        }
+      ]
+    }
+  ]
+}

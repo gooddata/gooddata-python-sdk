@@ -1,0 +1,21 @@
+{
+  "text": "I could not run the query for this question.",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "I could not run the query for this question."
+      }
+    }
+  ],
+  "fallback_blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "I could not run the query for this question."
+      }
+    }
+  ]
+}
