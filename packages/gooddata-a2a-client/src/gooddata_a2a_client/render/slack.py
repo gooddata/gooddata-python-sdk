@@ -224,7 +224,7 @@ def _visualization(chart: Chart) -> tuple[dict[str, JsonValue] | None, str | Non
     categories = list(series.categories)
     # Time runs left to right, so a long line keeps its latest points; a bar chart keeps its first.
     kept = categories[:CHART_CATEGORIES] if chart_type == "bar" else categories[-CHART_CATEGORIES:]
-    offset = categories.index(kept[0])
+    offset = 0 if chart_type == "bar" else len(categories) - len(kept)
     names = _labels(kept)
     drawn_series: list[JsonValue] = []
     for name, line in zip(_labels([line.name for line in series.lines]), series.lines, strict=True):

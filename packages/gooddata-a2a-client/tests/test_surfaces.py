@@ -51,25 +51,53 @@ async def events(*items: TurnEvent | WorkspaceEvent) -> AsyncIterator[TurnEvent 
         yield item
 
 
-async def test_async_throttle_paces_progress_per_workspace_and_passes_everything_else() -> None:
+async def timed(
+    clock: Clock, *items: tuple[float, TurnEvent | WorkspaceEvent]
+) -> AsyncIterator[TurnEvent | WorkspaceEvent]:
+    for at, item in items:
+        clock.now = at
+        yield item
+
+
+async def test_async_throttle_passes_one_progress_line_per_interval_and_everything_else() -> None:
     clock = Clock()
     final = Final(answer=Answer(text="done"))
-    stream = events(
-        Progress(text="one"),
-        StateChange(state="working"),
-        Progress(text="two"),
-        WorkspaceEvent(workspace_id="sales", event=Progress(text="sales one")),
-        WorkspaceEvent(workspace_id="sales", event=Progress(text="sales two")),
-        WorkspaceEvent(workspace_id="support", event=Progress(text="support one")),
-        final,
+    stream = timed(
+        clock,
+        (0, Progress(text="one")),
+        (1, StateChange(state="working")),
+        (1, Progress(text="two")),
+        (2, Progress(text="three")),
+        (3, Progress(text="three")),
+        (7, Progress(text="three")),
+        (8, final),
+    )
+    passed = [event async for event in throttle(stream, clock=clock)]
+    assert passed == [Progress(text="one"), StateChange(state="working"), Progress(text="three"), final]
+
+
+async def test_async_throttle_paces_workspaces_together_and_lets_them_take_turns() -> None:
+    clock = Clock()
+
+    def line(workspace: str, text: str) -> WorkspaceEvent:
+        return WorkspaceEvent(workspace_id=workspace, event=Progress(text=text))
+
+    stream = timed(
+        clock,
+        (0, line("sales", "sales 1")),
+        (1, line("support", "support 1")),
+        (1, line("finance", "finance 1")),
+        (2, line("sales", "sales 2")),
+        (3, line("sales", "sales 3")),
+        (6, line("sales", "sales 4")),
+        (9, line("sales", "sales 5")),
     )
     passed = [event async for event in throttle(stream, clock=clock)]
     assert passed == [
-        Progress(text="one"),
-        StateChange(state="working"),
-        WorkspaceEvent(workspace_id="sales", event=Progress(text="sales one")),
-        WorkspaceEvent(workspace_id="support", event=Progress(text="support one")),
-        final,
+        line("sales", "sales 1"),
+        line("support", "support 1"),
+        line("finance", "finance 1"),
+        line("sales", "sales 5"),
     ]
 
 
