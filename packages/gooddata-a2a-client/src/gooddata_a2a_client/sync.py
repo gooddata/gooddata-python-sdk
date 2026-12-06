@@ -3,17 +3,14 @@
 
 from __future__ import annotations
 
-import asyncio
-import concurrent.futures
-import queue
-import threading
-from collections.abc import Coroutine, Iterator, Mapping
+from collections.abc import AsyncIterator, Callable, Coroutine, Iterator, Mapping
 from pathlib import Path
 from types import TracebackType
 from typing import Any, TypeVar
 
 import httpx
 
+from gooddata_a2a_client._loop import LoopThread
 from gooddata_a2a_client.agent import GoodDataAgent
 from gooddata_a2a_client.answer import Answer
 from gooddata_a2a_client.config import AgentConfig
@@ -24,7 +21,6 @@ from gooddata_a2a_client.store import DEFAULT_TTL_S, ConversationStore
 from gooddata_a2a_client.turn import TurnEvent
 
 T = TypeVar("T")
-_DONE = object()
 
 
 class GoodDataAgentSync:
@@ -56,10 +52,7 @@ class GoodDataAgentSync:
             ConfigError: The configuration has no usable credential.
         """
         self._agent = GoodDataAgent(config, auth=auth, store=store, http=http, conversation_ttl_s=conversation_ttl_s)
-        self._loop = asyncio.new_event_loop()
-        self._thread = threading.Thread(target=self._loop.run_forever, name="gooddata-a2a-client", daemon=True)
-        self._thread.start()
-        self._closed = False
+        self._loop = LoopThread("GoodDataAgentSync")
 
     @classmethod
     def from_env(
@@ -128,35 +121,11 @@ class GoodDataAgentSync:
 
         Leaving the loop early cancels the turn.
         """
-        self._check_open()
-        events: queue.Queue[Any] = queue.Queue()
-
-        async def pump() -> None:
-            try:
-                async for event in self._agent.stream(
-                    question, user=user, thread=thread, workspace=workspace, agent=agent, safe=safe, keep_raw=keep_raw
-                ):
-                    events.put(event)
-            except asyncio.CancelledError:
-                events.put(_closed_error())
-                raise
-            except Exception as error:
-                events.put(error)
-            else:
-                events.put(_DONE)
-
-        future = asyncio.run_coroutine_threadsafe(pump(), self._loop)
-        try:
-            while True:
-                item = events.get()
-                if item is _DONE:
-                    return
-                if isinstance(item, Exception):
-                    raise item
-                yield item
-        finally:
-            if not future.done():
-                future.cancel()
+        return self._loop.iterate(
+            lambda: self._agent.stream(
+                question, user=user, thread=thread, workspace=workspace, agent=agent, safe=safe, keep_raw=keep_raw
+            )
+        )
 
     def forget(
         self, thread: str, *, user: str | None = None, workspace: str | None = None, agent: str | None = None
@@ -177,15 +146,7 @@ class GoodDataAgentSync:
 
         Calls still running in other threads are cancelled and raise `RuntimeError`.
         """
-        if self._closed:
-            return
-        self._closed = True
-        try:
-            asyncio.run_coroutine_threadsafe(self._shutdown(), self._loop).result()
-        finally:
-            self._loop.call_soon_threadsafe(self._loop.stop)
-            self._thread.join()
-            self._loop.close()
+        self._loop.close(self._agent.aclose)
 
     def __enter__(self) -> GoodDataAgentSync:
         return self
@@ -195,27 +156,24 @@ class GoodDataAgentSync:
     ) -> None:
         self.close()
 
-    async def _shutdown(self) -> None:
-        # Cancel what other threads still wait on, so their calls end instead of hanging.
-        running = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
-        for task in running:
-            task.cancel()
-        await asyncio.gather(*running, return_exceptions=True)
-        await self._agent.aclose()
+    @property
+    def agent(self) -> GoodDataAgent:
+        """The async agent this facade runs; use it only through coroutines passed to `run()`."""
+        return self._agent
+
+    def run(self, coroutine: Coroutine[Any, Any, T]) -> T:
+        """Run `coroutine` on this facade's loop, where the agent's HTTP client lives, and return its result.
+
+        Other blocking facades built on this agent, such as `FederatedAgentSync`, use it.
+
+        Raises:
+            RuntimeError: The facade is closed.
+        """
+        return self._loop.run(coroutine)
+
+    def iterate(self, make: Callable[[], AsyncIterator[T]]) -> Iterator[T]:
+        """Iterate over the async iterator `make()` builds on this facade's loop; leaving early cancels it."""
+        return self._loop.iterate(make)
 
     def _run(self, coroutine: Coroutine[Any, Any, T]) -> T:
-        if self._closed:
-            coroutine.close()
-            self._check_open()
-        try:
-            return asyncio.run_coroutine_threadsafe(coroutine, self._loop).result()
-        except concurrent.futures.CancelledError:
-            raise _closed_error() from None
-
-    def _check_open(self) -> None:
-        if self._closed:
-            raise _closed_error()
-
-
-def _closed_error() -> RuntimeError:
-    return RuntimeError("This GoodDataAgentSync is closed.")
+        return self._loop.run(coroutine)

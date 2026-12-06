@@ -6,6 +6,8 @@ from importlib import resources
 import gooddata_a2a_client
 import pytest
 from gooddata_a2a_client.cli.main import main
+from gooddata_a2a_client.discovery import Discovery, ResolvedAgent, endpoint_url
+from gooddata_a2a_client.render import NO_TEXT, to_markdown
 
 
 def test_version_is_the_installed_distribution_version() -> None:
@@ -47,3 +49,8 @@ def test_cli_version(capsys: pytest.CaptureFixture[str]) -> None:
 def test_cli_without_arguments_prints_help(capsys: pytest.CaptureFixture[str]) -> None:
     assert main([]) == 0
     assert "usage: gd-a2a" in capsys.readouterr().out
+
+
+def test_the_v01_import_paths_still_work() -> None:
+    assert all(callable(item) for item in (Discovery, ResolvedAgent, endpoint_url, to_markdown))
+    assert NO_TEXT

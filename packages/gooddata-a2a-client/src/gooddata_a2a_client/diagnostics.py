@@ -12,12 +12,12 @@ from typing import Any, Literal
 import httpx
 from pydantic import BaseModel, ConfigDict
 
-from gooddata_a2a_client import discovery as _discovery
 from gooddata_a2a_client._http import headers as request_headers
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client.agent import GoodDataAgent
 from gooddata_a2a_client.config import AgentConfig
 from gooddata_a2a_client.discovery import Discovery, endpoint_url
+from gooddata_a2a_client.discovery import card as _discovery
 from gooddata_a2a_client.errors import (
     A2ANotEnabled,
     AgentNotFound,
