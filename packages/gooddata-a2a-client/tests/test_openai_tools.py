@@ -1,5 +1,6 @@
 # (C) 2026 GoodData Corporation
 import json
+import typing
 from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import Any
@@ -83,3 +84,25 @@ async def test_unreadable_arguments_are_an_error_result_and_send_nothing(call: A
     content = await build_openai_tool(make_agent(server, write=READ_ONLY)).dispatch(call, user="jane")
     assert content.startswith("Error: ")
     assert server.posts == []
+
+
+def conforms(value: object, typed_dict: Any) -> None:
+    """Validate `value` against one of the vendor SDK's TypedDicts, and allow no key it does not declare."""
+    pydantic = pytest.importorskip("pydantic")
+    pydantic.TypeAdapter(typed_dict).validate_python(value)
+    assert isinstance(value, dict)
+    assert set(value) <= set(typing.get_type_hints(typed_dict))
+
+
+def test_the_chat_definition_matches_the_openai_sdk_types() -> None:
+    chat = pytest.importorskip("openai.types.chat")
+    shared = pytest.importorskip("openai.types.shared_params")
+    definition = build_openai_tool(make_agent(FakeGoodDataServer(streams=[]), write=READ_ONLY)).definition
+    conforms(definition, chat.ChatCompletionToolParam)
+    conforms(definition["function"], shared.FunctionDefinition)
+
+
+def test_the_responses_definition_matches_the_openai_sdk_types() -> None:
+    responses = pytest.importorskip("openai.types.responses")
+    agent = make_agent(FakeGoodDataServer(streams=[]), write=READ_ONLY)
+    conforms(build_openai_tool(agent, flavor="responses").definition, responses.FunctionToolParam)
