@@ -27,6 +27,8 @@ you can render. That client code is what this package provides.
 - **Chat and portal output.** Renderers turn an answer into Markdown, a Teams Adaptive Card,
   Slack blocks or a Vega-Lite chart; helpers pace progress updates and run turns in the
   background of a web handler.
+- **A tool for your agent framework.** One call turns the agent into an OpenAI or Anthropic
+  tool, a LangChain tool or a LangGraph node. Your code says who the user is; the model never does.
 - **Setup and diagnosis.** The `gd-a2a` command registers your signing key once per organization
   and checks the whole chain for a given user.
 
@@ -37,7 +39,12 @@ pip install gooddata-a2a-client            # runtime
 pip install "gooddata-a2a-client[redis]"   # conversation store shared by several instances
 pip install "gooddata-a2a-client[admin]"   # gd-a2a setup jwk (uses gooddata-sdk)
 pip install "gooddata-a2a-client[otel]"    # spans and measurements to OpenTelemetry
+pip install "gooddata-a2a-client[sql]"     # conversation store in PostgreSQL, SQLite or another database
+pip install "gooddata-a2a-client[langchain]"  # LangChain tool
+pip install "gooddata-a2a-client[langgraph]"  # LangGraph node
 ```
+
+The OpenAI and Anthropic tools need no extra.
 
 Requires Python 3.11 or later. A2A must be enabled in the workspace.
 
@@ -122,6 +129,8 @@ How users are found is up to you: `EmailUserResolver` looks the email up in Good
 `resolve(user, context)` method works. A key held in a KMS that never leaves it can sign through
 `PerUserJwt(signer=...)`.
 
+### Rotating the signing key
+
 To rotate, register the new key next to the old one, move your signer to it, and delete the old
 key once its last tokens have expired (15 minutes):
 
@@ -129,6 +138,27 @@ key once its last tokens have expired (15 minutes):
 gd-a2a setup jwk rotate --old-kid portal-prod --new-kid portal-prod-2 --cert new.cert.pem
 gd-a2a setup jwk delete --kid portal-prod
 ```
+
+### A GoodData token your platform already holds
+
+When your platform logs its users in to GoodData itself, through GoodData's OIDC or OAuth, and
+keeps each user's access token, pass that token through instead of signing one:
+
+```python
+from gooddata_a2a_client import BearerPassthrough
+
+async def gooddata_token(user):
+    return await sessions.gooddata_access_token(user)   # your platform's token for this user
+
+agent = GoodDataAgent(config, auth=BearerPassthrough(gooddata_token))
+answer = await agent.ask("Which channel grew fastest?", user="jane@example.com", thread="portal:42")
+```
+
+`token_from` may be sync or async and is called on every request, so a refreshed token is used at
+once; the client never stores it. When it returns None the call is refused with `IdentityMissing`.
+To keep conversations per GoodData user, the client looks up the user each token belongs to
+(`/api/v1/profile`) and caches the answer for 15 minutes under a hash of the token. Pass
+`resolve_user=False` to skip the lookup and key conversations by the `user` you pass.
 
 ## Answers
 
@@ -234,6 +264,22 @@ use Redis:
 from gooddata_a2a_client import RedisStore
 agent = GoodDataAgent(config, auth=auth, store=RedisStore(url="redis://..."))
 ```
+
+Or a SQL database you already run, with its async driver (`asyncpg` for PostgreSQL, `aiosqlite`
+for SQLite):
+
+```python
+from gooddata_a2a_client import SqlStore
+
+store = SqlStore("postgresql+asyncpg://...")
+await store.create_tables()          # or create the table with your own migrations
+agent = GoodDataAgent(config, auth=auth, store=store)
+```
+
+`SqlStore` keeps the same keys and JSON as `RedisStore` in one table, `gd_a2a_conversations`
+(`table_prefix=` changes the prefix). Expired rows read as missing; delete them with
+`await store.purge_expired()`, for example from a scheduled job. Pass `engine=` to reuse an
+`AsyncEngine` you already have.
 
 The store keeps GoodData's conversation id under a hashed key, with the count of clarifying
 questions in a row when a `ClarificationPolicy` is set, and the kind and title of a proposed
@@ -341,6 +387,100 @@ agent = GoodDataAgent(config, write=WritePolicy(confirm=confirm))
   follow-ups are refused, for buttons or other languages.
 - A clarification `auto_answer` never answers a proposal.
 
+## Use it as a tool in your agent framework
+
+If your orchestrator is an agent that calls tools, give it GoodData as one tool. Every builder
+works on `GoodDataAgent` and `FederatedAgent` and returns a tool named `ask_analytics` that takes
+only the question.
+
+**Your code says who the user is, never the model.** The user, and the thread to continue, come
+from your session or the framework's run config. A tool call that passes `user`, `email`, `token`
+or a similar argument is refused and nothing is sent to GoodData. The model chooses only the
+question; with `spec=tool_spec(workspace_arg=True)` (from `gooddata_a2a_client.adapters`), it
+may also name a workspace.
+
+Tool calls do not raise for GoodData's failures: the model gets the error's `user_message` as the
+tool's text and can tell the user. When GoodData asks back, the text carries its question, and the
+tool's description tells the model to call again with the user's reply.
+
+### OpenAI
+
+```python
+tool = agent.openai_tool()                   # flavor="responses" for the Responses API
+response = await openai.chat.completions.create(model=MODEL, messages=messages, tools=[tool.definition])
+message = response.choices[0].message
+messages.append(message)
+for call in message.tool_calls or []:
+    content = await tool.dispatch(call, user=session.user, thread=chat_id)
+    messages.append({"role": "tool", "tool_call_id": call.id, "content": content})
+```
+
+### Anthropic
+
+```python
+tool = agent.anthropic_tool()
+response = await anthropic.messages.create(model=MODEL, max_tokens=1024, messages=messages, tools=[tool.definition])
+results = [
+    await tool.dispatch(block, user=session.user, thread=chat_id)
+    for block in response.content
+    if block.type == "tool_use"
+]
+messages += [{"role": "assistant", "content": response.content}, {"role": "user", "content": results}]
+```
+
+`dispatch()` returns what goes back to the model: the tool message content for OpenAI, the
+`tool_result` block for Anthropic. `run()` returns the full `ToolOutput` instead, with the charts,
+the clarifying questions and the `Answer`, for rendering them in your own UI.
+`GoodDataAgentSync` has the same two builders without `await`.
+
+### LangChain
+
+```python
+tool = agent.as_langchain_tool()
+# give `tool` to your LangChain agent, then run it with the user in the config
+await graph.ainvoke(inputs, config={"configurable": {"user": session.user, "thread_id": chat_id}})
+```
+
+The user comes from `configurable["user"]` and the thread from `configurable["thread_id"]`; pass
+`user_from=` or `thread_from=` to read them elsewhere in the config. The model reads the answer's
+text; the `ToolMessage` artifact holds `ToolOutput.to_json()`. A failure becomes a `ToolMessage`
+with `status="error"`.
+
+### LangGraph
+
+```python
+from langgraph.graph import END, START, StateGraph
+from gooddata_a2a_client.adapters.langgraph import GoodDataGraphState, route_on_clarification
+
+class State(GoodDataGraphState):
+    question: str
+
+builder = StateGraph(State)
+builder.add_node("gooddata", agent.as_langgraph_node())
+builder.add_node("ask_user", ask_user)
+builder.add_edge(START, "gooddata")
+builder.add_conditional_edges("gooddata", route_on_clarification, {"ask_user": "ask_user", "done": END})
+graph = builder.compile(checkpointer=checkpointer)
+
+config = {"configurable": {"user": session.user, "thread_id": chat_id}}
+result = await graph.ainvoke({"question": "Top products by revenue"}, config)
+```
+
+The node asks `state["question"]` and writes `gd_text`, `gd_charts`, `gd_pending` (what GoodData
+asked back, if anything), `gd_error` and `gd_conversation`. Progress goes to LangGraph's custom
+stream. The agent's store stays the source of truth; `gd_conversation` is a copy in the
+checkpoint, so after a restart with an in-memory store the conversation continues where the
+checkpoint left it, a pending change included. A `FederatedAgent` node does not put its
+conversation back after a restart yet.
+
+### Changes from a tool
+
+A model calls tools without a person reading each call, so a builder refuses an agent whose
+`WritePolicy` would let a proposed change through unchecked: it raises `ConfigError` unless the
+agent has `WritePolicy(read_only=True)` or `WritePolicy(confirm=...)`, and an agent with no
+`WritePolicy` counts as unchecked. Pass `allow_writes=True`
+to accept that the model may carry out changes GoodData proposes, such as creating an alert.
+
 ## Errors
 
 Every error is a `GoodDataAgentError` with `user_message`, safe to show the end user, and
@@ -440,6 +580,11 @@ closed stream, transient or protocol error, `6` a doctor check failed.
 - **Choose what the agent may do.** The agent's skills decide what it can change in the
   workspace. For a chat surface that only answers questions, give the agent read-only skills, as
   the example agent does.
+- **The model never names the user.** Tools built for agent frameworks take the user from your
+  code and refuse a tool call that tries to pass one, so a prompt cannot make GoodData answer as
+  someone else. They refuse an unguarded write policy unless you pass `allow_writes=True`.
+- **Passed-through tokens are not kept.** `BearerPassthrough` asks your code for the token on
+  every request. The user lookup caches only the GoodData user id, under a hash of the token.
 - **Revoke by deleting the key.** After `gd-a2a setup jwk delete`, GoodData no longer has the key
   to check tokens against and refuses tokens signed with it. If a key leaks, delete it and rotate.
 

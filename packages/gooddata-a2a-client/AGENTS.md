@@ -4,15 +4,17 @@ A client for GoodData's AI agent over A2A, for customers who put GoodData into t
 orchestrator. It propagates the end user's identity per call (static token or per-user JWT),
 runs one streamed A2A turn on the official `a2a-sdk`, reads GoodData's artifacts into a typed
 `Answer`, and keeps conversation state per thread. On top of the turn it asks several workspaces
-at once, renders answers for chat surfaces and portals, and applies the caller's policies. The
-`gd-a2a` CLI covers one-time setup and diagnosis.
+at once, renders answers for chat surfaces and portals, and applies the caller's policies. It
+also hands the agent to agent frameworks as one tool or node. The `gd-a2a` CLI covers one-time
+setup and diagnosis.
 
 ## Owns
 
-- Identity propagation: auth providers and user resolvers (never logging users in)
+- Identity propagation: auth providers and user resolvers (never logging users in), including
+  passing through a GoodData token the caller's platform already holds
 - A2A transport on `a2a-sdk` 1.x (protocol 1.0, falling back to 0.3)
 - The `Answer` model and the readers for GoodData's artifacts
-- Conversation stores, including the state of federated threads
+- Conversation stores (in memory, Redis, SQL), including the state of federated threads
 - Federation: routing a question to a user's workspaces, asking them in parallel, and putting
   their answers side by side; the workspace directory those routers read
 - Rendering answers as Markdown, Vega-Lite specs, Teams Adaptive Cards and Slack Block Kit, as
@@ -20,6 +22,9 @@ at once, renders answers for chat surfaces and portals, and applies the caller's
 - Chat-surface helpers: progress pacing, heartbeats, acknowledge-then-answer background turns
 - Policies around a turn: clarification limits, guardrail hooks, the write policy for changes the
   agent proposes
+- Adapters for agent frameworks (`adapters/`): the shared `ask_analytics` tool core, OpenAI and
+  Anthropic tool definitions, a LangChain tool and a LangGraph node, built through
+  `agent.openai_tool()`, `anthropic_tool()`, `as_langchain_tool()` and `as_langgraph_node()`
 - The `Instrumentation` protocol and its OpenTelemetry adapter
 - The `gd-a2a` CLI
 
@@ -39,7 +44,9 @@ at once, renders answers for chat surfaces and portals, and applies the caller's
   metadata (dashboards, permissions, layouts), belongs in `gooddata-sdk`. `EntityClient` has no
   public accessor.
 - Joining or computing numbers across workspaces — each workspace answers for itself
-- An LLM provider — routers and synthesizers take the caller's own callable
+- An LLM provider — routers and synthesizers take the caller's own callable; the adapters return
+  tool definitions and results, and the caller makes the model calls
+- Running an agent loop or hosting an agent — the caller's framework does that
 - Posting to Teams or Slack, or hosting a bot endpoint — the caller's app does that with the JSON
   the renderers return
 
@@ -51,8 +58,16 @@ at once, renders answers for chat surfaces and portals, and applies the caller's
   text. Build errors through `errors.py`, which scrubs them.
 - **Runtime path stays light.** `gooddata-sdk` is the `admin` extra and only admin helpers import
   it; `redis` is the `redis` extra; `opentelemetry-api` is the `otel` extra and only
-  `OtelInstrumentation` imports it. `import gooddata_a2a_client` must import none of them, nor
-  `gooddata_api_client`, and must not start an event loop (a test checks this).
+  `OtelInstrumentation` imports it; `sqlalchemy` is the `sql` extra and only `store/sql.py`
+  imports it; `langchain-core` and `langgraph` are the `langchain` and `langgraph` extras and only
+  their adapter modules import them. `import gooddata_a2a_client` must import none of them, nor
+  `gooddata_api_client`, `openai` or `anthropic`, and must not start an event loop (a test checks
+  this). Builders import their adapter module when called (`_tool_methods.load_adapter`), and
+  `SqlStore` is exported lazily; a missing extra raises `ConfigError` naming it (`_extras.py`).
+- **The model never chooses the user.** Adapters take the end user from the caller's code or the
+  framework's run config. A tool call carrying a user-like argument (`adapters._core.RESERVED_ARGS`)
+  is refused before anything is sent. Builders refuse an agent whose `WritePolicy` is unguarded
+  unless `allow_writes=True`. Every adapter runs the shared contract tests in `tests/adapter_contract.py`.
 - **Renderers return JSON.** They import no Teams, Slack or Vega library; their tests validate the
   output against vendored schemas or Slack's documented limits.
 - **Async core, sync facade.** Network code is `async` on `httpx`; the sync wrapper runs it on a
@@ -66,4 +81,4 @@ at once, renders answers for chat surfaces and portals, and applies the caller's
   pytest plugin (`pytest.mark.anyio`). Live tests are opt-in through environment variables.
 
 **Depends on**: `a2a-sdk`, `httpx`, `pydantic`, `pyjwt[crypto]`. Optional: `redis`, `gooddata-sdk`,
-`opentelemetry-api`.
+`opentelemetry-api`, `sqlalchemy[asyncio]`, `langchain-core`, `langgraph`.
