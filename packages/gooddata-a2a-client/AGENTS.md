@@ -48,7 +48,9 @@ setup and diagnosis.
 - Joining or computing numbers across workspaces — each workspace answers for itself
 - An LLM provider — routers and synthesizers take the caller's own callable; the adapters return
   tool definitions and results, and the caller makes the model calls
-- Running an agent loop or hosting an agent — the caller's framework does that
+- Running the caller's agent loop or hosting its agent — the caller's framework does that.
+  `serve_mcp()` only runs the package's own MCP server in one process; anything larger mounts
+  `as_mcp_server().streamable_http_app()` in the caller's app
 - Posting to Teams or Slack, or hosting a bot endpoint — the caller's app does that with the JSON
   the renderers return
 
@@ -76,7 +78,8 @@ setup and diagnosis.
   `tests/adapter_contract.py`; the LangGraph node takes no model arguments and covers the same rules
   in its own tests. The MCP server reads the user from the verified request context
   (`identity_from`), refuses any undeclared argument in a middleware because MCP's validation would
-  silently drop it, and serves stdio only with a fixed `user=`.
+  silently drop it, continues a conversation only on a session the transport checks, and serves
+  stdio only with a fixed `user=`.
 - **Renderers return JSON.** They import no Teams, Slack or Vega library; their tests validate the
   output against vendored schemas or Slack's documented limits.
 - **Async core, sync facade.** Network code is `async` on `httpx`; the sync wrapper runs it on a

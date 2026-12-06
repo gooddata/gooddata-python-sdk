@@ -100,6 +100,27 @@ async def test_the_directory_is_cached_per_user_until_refresh_expiry_or_invalida
         assert listings(server) == 7
 
 
+async def test_with_top_n_0_only_the_workspaces_are_read() -> None:
+    server = FakeGoodDataServer(scenarios=SCENARIOS)
+    async with server.client() as http:
+        profiles = await WorkspaceDirectory(agent_for(server, http), top_n=0).list()
+    assert [(p.id, p.title, p.description) for p in profiles] == [
+        ("sales", "Sales", "Orders and revenue"),
+        ("support", "Support", ""),
+    ]
+    assert [r.path for r in server.requests] == ["/api/v1/entities/workspaces"]
+
+
+async def test_the_cache_keeps_at_most_max_users_directories_dropping_the_least_recently_used() -> None:
+    server = FakeGoodDataServer(scenarios=SCENARIOS)
+    async with server.client() as http:
+        directory = WorkspaceDirectory(agent_for(server, http), top_n=0, max_users=2)
+        for user in ("a", "b", "a", "c", "a", "b"):
+            await directory.list(user=user)
+    # a and b read; a hit; c read, dropping b; a hit; b read again
+    assert listings(server) == 4
+
+
 async def test_list_agents_maps_the_users_agents_with_their_skills() -> None:
     server = FakeGoodDataServer(scenarios=SCENARIOS)
     async with server.client() as http:

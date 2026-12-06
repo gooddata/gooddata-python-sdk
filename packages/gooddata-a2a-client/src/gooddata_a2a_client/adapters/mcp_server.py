@@ -15,7 +15,6 @@ anything is sent.
 from collections.abc import Awaitable, Callable, Mapping
 from contextlib import aclosing
 from typing import Any, Literal
-from uuid import uuid4
 
 from mcp.server import ServerRequestContext
 from mcp.server.auth.middleware.auth_context import get_access_token
@@ -26,6 +25,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.tools import Tool
 from mcp.server.streamable_http import MCP_SESSION_ID_HEADER
 from mcp_types import CallToolResult, TextContent
+from mcp_types.version import HANDSHAKE_PROTOCOL_VERSIONS
 from pydantic import JsonValue
 from starlette.requests import Request
 
@@ -59,6 +59,7 @@ from gooddata_a2a_client.turn import Final, Progress
 
 IdentityFrom = Callable[[Context], str | None | Awaitable[str | None]]
 ThreadFrom = Callable[[Context], str | None]
+Served = GoodDataAgent | FederatedAgent
 
 LIST_WORKSPACES = "list_workspaces"
 LIST_DESCRIPTION = "List the GoodData workspaces the current user can ask about, with what each holds."
@@ -66,14 +67,25 @@ _NO_ARGUMENTS: Mapping[str, JsonValue] = {"type": "object", "properties": {}, "a
 
 
 def verified_subject(ctx: Context) -> str | None:
-    """Return the subject of the access token the server's auth verified, or None without one."""
+    """Return the subject of the access token the server's auth verified, or None without one.
+
+    A subject is unique only per issuer: with a `token_verifier` that accepts tokens from more
+    than one issuer, write an `identity_from` that tells the issuers apart.
+    """
     token = get_access_token()
     return token.subject if token is not None else None
 
 
 def session_thread(ctx: Context) -> str | None:
-    """Return the Streamable HTTP session id (`Mcp-Session-Id`), or None on stdio and stateless HTTP."""
-    request = ctx.request_context.request
+    """Return the Streamable HTTP session id (`Mcp-Session-Id`), or None without a session.
+
+    Only a session the transport created and checks counts: on the sessionless protocol and on
+    stdio the client could send any id, so the answer is None and each question stands alone.
+    """
+    request_context = ctx.request_context
+    if request_context.protocol_version not in HANDSHAKE_PROTOCOL_VERSIONS:
+        return None
+    request = request_context.request
     return request.headers.get(MCP_SESSION_ID_HEADER) if isinstance(request, Request) else None
 
 
@@ -93,19 +105,24 @@ def build_mcp_server(
     """Build the MCP server; see `ToolMethods.as_mcp_server()`.
 
     Raises:
-        ConfigError: The target's write policy is not guarded and `allow_writes` is not set, or
-            `spec` lets the model name a workspace for a federated target.
+        ConfigError: The target is not a `GoodDataAgent` or `FederatedAgent`, its write policy is
+            not guarded and `allow_writes` is not set, or `spec` lets the model name a workspace
+            for a federated target.
     """
     require_write_guard(target, allow_writes=allow_writes)
+    if not isinstance(target, GoodDataAgent | FederatedAgent):
+        raise ConfigError(detail="The MCP server needs a GoodDataAgent or a FederatedAgent.")
     federated = isinstance(target, FederatedAgent)
-    spec = spec or tool_spec(workspace_arg=not federated)
+    spec = spec or tool_spec()
     if federated and spec.takes_workspace:
         raise ConfigError(detail="A federated target routes questions itself; use a spec without workspace_arg.")
     turns = _Turns(target, identity_from, thread_from, progress_interval_s)
     lister = _Workspaces(target, identity_from, directory)
 
-    async def ask(question: str, ctx: Context, workspace: str | None = None) -> CallToolResult:
-        return await turns.ask(question, workspace, ctx)
+    # `workspace: str`, not `str | None`: the SDK JSON-decodes any other string argument, which
+    # would turn a checked "null" into None after the middleware let it through.
+    async def ask(question: str, ctx: Context, workspace: str = "") -> CallToolResult:
+        return await turns.ask(question, workspace or None, ctx)
 
     async def list_workspaces(ctx: Context) -> CallToolResult:
         return await lister.show(ctx)
@@ -148,8 +165,7 @@ async def serve_mcp(
             raise ConfigError(
                 detail="stdio has no verified caller: pass a fixed user= for single-user local use, not identity_from."
             )
-        fixed, process_thread = user, uuid4().hex
-        options.setdefault("thread_from", lambda ctx: process_thread)  # stdio has no session id
+        fixed = user
         server = build_mcp_server(target, identity_from=lambda ctx: fixed, **options)
         await server.run_stdio_async()
         return
@@ -187,9 +203,7 @@ class _DeclaredArgumentsOnly:
 
 
 class _Turns:
-    def __init__(
-        self, target: AskTarget, identity_from: IdentityFrom, thread_from: ThreadFrom, interval_s: float
-    ) -> None:
+    def __init__(self, target: Served, identity_from: IdentityFrom, thread_from: ThreadFrom, interval_s: float) -> None:
         self._target = target
         self._identity_from = identity_from
         self._thread_from = thread_from
@@ -214,10 +228,8 @@ class _Turns:
         target = self._target
         if isinstance(target, GoodDataAgent):
             source = target.stream(question, user=user, thread=thread, workspace=workspace, safe=True)
-        elif isinstance(target, FederatedAgent):
-            source = target.stream(question, user=user, thread=thread, safe=True)
         else:
-            raise ConfigError(detail="The MCP server needs a GoodDataAgent or a FederatedAgent.")
+            source = target.stream(question, user=user, thread=thread, safe=True)
         async with aclosing(relay(source, name="gooddata-mcp-turn")) as events:
             async for event in events:
                 line: str | None = None
@@ -237,7 +249,7 @@ class _Turns:
 
 
 class _Workspaces:
-    def __init__(self, target: AskTarget, identity_from: IdentityFrom, directory: WorkspaceDirectory | None) -> None:
+    def __init__(self, target: Served, identity_from: IdentityFrom, directory: WorkspaceDirectory | None) -> None:
         self._target = target
         self._identity_from = identity_from
         self._directory = directory
@@ -259,12 +271,11 @@ class _Workspaces:
     async def _rows(self, user: str) -> list[dict[str, str]]:
         target = self._target
         if isinstance(target, FederatedAgent):
-            refs = await target._workspaces.resolve(user)
+            refs = await target.workspaces_for(user)
             return [{"id": r.id, "title": r.title, "covers": r.covers} for r in refs]
-        if not isinstance(target, GoodDataAgent):
-            raise ConfigError(detail="The MCP server needs a GoodDataAgent or a FederatedAgent.")
         if self._directory is None:
-            self._directory = WorkspaceDirectory(target)
+            # Only ids, titles and descriptions are shown: read no datasets or metrics.
+            self._directory = WorkspaceDirectory(target, top_n=0)
         profiles = await self._directory.list(user=user)
         return [{"id": p.id, "title": p.title, "covers": p.description} for p in profiles]
 

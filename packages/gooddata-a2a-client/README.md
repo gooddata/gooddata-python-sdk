@@ -489,19 +489,23 @@ server = agent.as_mcp_server(identity_from=verified_subject, token_verifier=veri
 app.mount("/", server.streamable_http_app())  # your ASGI app; or: await agent.serve_mcp(identity_from=...)
 ```
 
-The server offers two tools: `ask_analytics` and `list_workspaces`, which lists the workspaces the
-caller can ask about. The user comes from `identity_from(ctx)`, which reads the verified request
-context: `verified_subject` returns the subject of the access token your `token_verifier`
-accepted. A call with any argument the tool does not declare is refused before anything is sent,
-including a `user`. Progress lines go to the client as MCP progress notifications, at most one
-every `progress_interval_s` seconds (3 by default).
+The server offers two tools: `ask_analytics`, which like the other builders takes only the
+question unless you pass `spec=tool_spec(workspace_arg=True)`, and `list_workspaces`, which lists
+the workspaces the caller can open, with their titles and descriptions. The user comes from
+`identity_from(ctx)`, which reads the verified request context: `verified_subject` returns the
+subject of the access token your `token_verifier` accepted (it assumes one token issuer). A call
+with any argument the tool does not declare is refused before anything is sent, including a
+`user`. Progress lines go to the client as MCP progress notifications, at most one every
+`progress_interval_s` seconds (3 by default).
 
-Follow-ups continue a conversation within one MCP session (`Mcp-Session-Id`). A client on the
-sessionless protocol (`2026-07-28`) has no session, so each question stands alone unless you pass
-`thread_from=` reading a conversation id from the request.
+Follow-ups continue a conversation within one MCP session that the transport created and checks
+(`Mcp-Session-Id` on the session-based protocol). On the sessionless protocol (`2026-07-28`) and
+on stdio there is no such session, so each question stands alone unless you pass `thread_from=`
+reading a conversation id from the request.
 
-stdio has no verified caller, so `serve_mcp(transport="stdio")` runs only with a fixed `user=`,
-for one person on their own machine, and keeps one conversation for the life of the process.
+`serve_mcp()` is for a single process: Streamable HTTP with `identity_from`, or stdio, which has
+no verified caller and so runs only with a fixed `user=`, for one person on their own machine.
+Anywhere else, mount `streamable_http_app()` in your own app as above.
 
 ### Changes from a tool
 

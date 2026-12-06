@@ -1,4 +1,5 @@
 # (C) 2026 GoodData Corporation
+import asyncio
 from typing import Any
 
 import pytest
@@ -98,6 +99,50 @@ async def test_read_only_refuses_the_yes_and_sends_nothing() -> None:
             await agent.ask("Yes, create it", thread="t")
     assert len(server.posts) == 1
     assert "alert" in (refused.value.detail or "")
+
+
+class SlowReads(InMemoryStore):
+    """Holds every read long enough for a second turn to start meanwhile, and counts overlaps."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.reading = 0
+        self.most_at_once = 0
+
+    async def get(self, key: str) -> Any:
+        self.reading += 1
+        self.most_at_once = max(self.most_at_once, self.reading)
+        try:
+            state = await super().get(key)
+            await asyncio.sleep(0.05)
+            return state
+        finally:
+            self.reading -= 1
+
+
+async def test_a_go_ahead_sent_while_the_proposal_is_still_coming_waits_and_is_refused() -> None:
+    server = FakeGoodDataServer(streams=["alert_proposal", "chart_follow_up"])
+    async with server.client() as http:
+        store = SlowReads()
+        agent = make(server, http, write=WritePolicy(read_only=True), store=store)
+        proposal, go_ahead = await asyncio.gather(
+            agent.ask("Alert me when net sales fall below 1M", thread="t", safe=True),
+            agent.ask("Yes, create it", thread="t", safe=True),
+        )
+    assert proposal.needs_input
+    assert go_ahead.error is not None and go_ahead.error.code == "WriteRefused"
+    assert len(server.posts) == 1
+    assert store.most_at_once == 1
+
+
+async def test_turns_on_different_threads_do_not_wait_for_each_other() -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up", "chart_follow_up"])
+    store = SlowReads()
+    async with server.client() as http:
+        agent = make(server, http, store=store)
+        await asyncio.gather(agent.ask("Top 5", thread="a"), agent.ask("Top 5", thread="b"))
+    assert len(server.posts) == 2
+    assert store.most_at_once == 2
 
 
 async def test_safe_maps_the_refusal_to_a_failed_answer() -> None:

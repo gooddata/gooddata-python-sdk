@@ -4,14 +4,25 @@ from contextvars import ContextVar
 from typing import Any, Literal
 
 import anyio
+import jwt
 import pytest
-from gooddata_a2a_client import ConfigError, GoodDataAgent, IdentityArgumentRejected, IdentityMissing, ToolArgumentError
+from gooddata_a2a_client import (
+    ConfigError,
+    GoodDataAgent,
+    IdentityArgumentRejected,
+    IdentityMissing,
+    MappingUserResolver,
+    PerUserJwt,
+    ToolArgumentError,
+    WritePolicy,
+)
 from gooddata_a2a_client.adapters._core import AskTarget, tool_spec
 from gooddata_a2a_client.federation import FederatedAgent, RuleRouter, WorkspaceSet
 from gooddata_a2a_client.testing import FakeGoodDataServer, WorkspaceScenario
 from pydantic import JsonValue
 
 from tests.adapter_contract import READ_ONLY, AdapterContract, CallResult, make_agent
+from tests.conftest import KeyPair
 
 pytestmark = pytest.mark.anyio
 
@@ -53,13 +64,23 @@ def text(result: Any) -> str:
     return result.content[0].text
 
 
+SUBJECTS = {"good": "jane@example.com", "joe": "joe@example.com"}
+
+
 class Verifier:
-    """Accepts one token, for `jane@example.com`, as an OAuth resource server's verifier would."""
+    """Accepts two tokens, one per user, as an OAuth resource server's verifier would."""
 
     async def verify_token(self, token: str) -> Any:
-        if token != "good":
+        subject = SUBJECTS.get(token)
+        if subject is None:
             return None
-        return auth_provider.AccessToken(token=token, client_id="c", scopes=[], subject="jane@example.com")
+        return auth_provider.AccessToken(token=token, client_id="c", scopes=[], subject=subject)
+
+
+def http_client(app: Any, token: str | None = "good", **headers: str) -> Any:
+    if token is not None:
+        headers["Authorization"] = f"Bearer {token}"
+    return httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), base_url=URL, headers=headers)
 
 
 def http_app(target: GoodDataAgent, **options: Any) -> Any:
@@ -98,8 +119,7 @@ async def test_the_server_offers_the_ask_tool_and_list_workspaces_and_nothing_el
         federated(FakeGoodDataServer(streams=[]), "sales").as_mcp_server(identity_from=lambda ctx: "jane")
     )
     assert set(single) == set(across) == {"ask_analytics", "list_workspaces"}
-    assert "workspace" in single["ask_analytics"]["properties"]
-    assert "workspace" not in across["ask_analytics"]["properties"]
+    assert single["ask_analytics"] == across["ask_analytics"] == tool_spec().parameters
     assert single["list_workspaces"] == {"type": "object", "properties": {}, "additionalProperties": False}
 
 
@@ -135,11 +155,12 @@ async def test_identity_from_may_be_async() -> None:
         ("ask_analytics", {"question": "Top 5", "workspace": "other"}, ToolArgumentError),
     ],
 )
+@pytest.mark.parametrize("across", [False, True])
 async def test_an_undeclared_argument_is_refused_before_anything_is_sent(
-    tool: str, arguments: dict[str, str], error: type[ToolArgumentError]
+    tool: str, arguments: dict[str, str], error: type[ToolArgumentError], across: bool
 ) -> None:
     server = FakeGoodDataServer(streams=["chart_follow_up"])
-    target = federated(server, "sales")
+    target = federated(server, "sales") if across else make_agent(server, write=READ_ONLY)
     result = await call(target.as_mcp_server(identity_from=lambda ctx: "jane"), tool, arguments)
     assert result.is_error
     assert error.default_message in text(result)
@@ -185,6 +206,30 @@ async def test_list_workspaces_shows_only_the_workspaces_goodata_lets_the_caller
     assert [w["id"] for w in result.structured_content["workspaces"]] == ["sales", "other"]
     assert "Sales (`sales`)" in text(result)
     assert "support" not in text(result)
+    # Only ids, titles and descriptions are shown, so no workspace's datasets or metrics are read.
+    assert [r.path for r in server.requests] == ["/api/v1/entities/workspaces"]
+
+
+async def test_with_the_workspace_argument_the_model_names_the_workspace_as_written() -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up"])
+    built = make_agent(server, write=READ_ONLY).as_mcp_server(
+        identity_from=lambda ctx: "jane", spec=tool_spec(workspace_arg=True)
+    )
+    assert "workspace" in (await schemas(built))["ask_analytics"]["properties"]
+    await call(built, "ask_analytics", {"question": "Top 5", "workspace": "null"})
+    asked = {r.path.split("/")[5] for r in server.requests if r.path.startswith("/api/v1/ai/workspaces/")}
+    assert asked == {"null"}  # the string the middleware checked, not JSON-decoded to None
+
+
+def test_only_a_gooddata_agent_or_a_federated_agent_can_be_served() -> None:
+    class Wrapper:
+        write_policy = WritePolicy(read_only=True)
+
+        async def ask(self, question: str, **kwargs: Any) -> Any:
+            raise AssertionError("never called")
+
+    with pytest.raises(ConfigError, match="GoodDataAgent"):
+        adapter.build_mcp_server(Wrapper(), identity_from=lambda ctx: "jane")
 
 
 def test_a_federated_target_with_a_workspace_argument_is_refused() -> None:
@@ -193,21 +238,21 @@ def test_a_federated_target_with_a_workspace_argument_is_refused() -> None:
         target.as_mcp_server(identity_from=lambda ctx: "jane", spec=tool_spec(workspace_arg=True))
 
 
-async def test_over_http_the_user_is_the_verified_token_subject() -> None:
-    server = FakeGoodDataServer(streams=["chart_follow_up"])
-    app = http_app(make_agent(server, write=READ_ONLY))
+async def test_over_http_the_user_is_the_verified_token_subject(rsa_keypair: KeyPair) -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up", "chart_follow_up"])
+    users = MappingUserResolver({"jane@example.com": "jane", "joe@example.com": "joe"})
+    auth = PerUserJwt(kid="k", private_key=rsa_keypair.private_pem, users=users)
+    app = http_app(make_agent(server, auth=auth, write=READ_ONLY))
     async with app.router.lifespan_context(app):
-        good = httpx2.AsyncClient(
-            transport=httpx2.ASGITransport(app=app), base_url=URL, headers={"Authorization": "Bearer good"}
-        )
-        async with mcp.Client(streamable_http.streamable_http_client(f"{URL}/mcp", http_client=good)) as client:
-            result = await client.call_tool("ask_analytics", {"question": "Top 5"})
-        assert not result.is_error
-        bad = httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), base_url=URL)
-        async with bad:
-            refused = await bad.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        for token in ("good", "joe"):
+            transport = streamable_http.streamable_http_client(f"{URL}/mcp", http_client=http_client(app, token))
+            async with mcp.Client(transport) as client:
+                assert not (await client.call_tool("ask_analytics", {"question": "Top 5"})).is_error
+        async with http_client(app, token=None) as anonymous:
+            refused = await anonymous.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
         assert refused.status_code == 401
-    assert len(server.posts) == 1
+    signed = [(p.authorization or "").removeprefix("Bearer ") for p in server.posts]
+    assert [jwt.decode(t, options={"verify_signature": False})["sub"] for t in signed] == ["jane", "joe"]
 
 
 @pytest.mark.parametrize(("mode", "follows_up"), [("legacy", True), ("auto", False)])
@@ -217,17 +262,28 @@ async def test_over_http_a_session_continues_the_conversation_and_sessionless_ca
     server = FakeGoodDataServer(streams=["chart_follow_up", "chart_follow_up"])
     app = http_app(make_agent(server, write=READ_ONLY))
     async with app.router.lifespan_context(app):
-        http = httpx2.AsyncClient(
-            transport=httpx2.ASGITransport(app=app), base_url=URL, headers={"Authorization": "Bearer good"}
-        )
-        transport = streamable_http.streamable_http_client(f"{URL}/mcp", http_client=http)
+        transport = streamable_http.streamable_http_client(f"{URL}/mcp", http_client=http_client(app))
         async with mcp.Client(transport, mode=mode) as client:
             await client.call_tool("ask_analytics", {"question": "Top 5"})
             await client.call_tool("ask_analytics", {"question": "And the bottom 3?"})
     assert (contexts(server)[1] is not None) is follows_up
 
 
-async def test_stdio_asks_as_the_fixed_user_on_one_conversation(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_a_session_id_the_client_makes_up_continues_nothing() -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up", "chart_follow_up"])
+    app = http_app(make_agent(server, write=READ_ONLY))
+    async with app.router.lifespan_context(app):
+        for _ in range(2):
+            made_up = http_client(app, **{"Mcp-Session-Id": "client-chosen"})
+            async with mcp.Client(streamable_http.streamable_http_client(f"{URL}/mcp", http_client=made_up)) as client:
+                await client.call_tool("ask_analytics", {"question": "Top 5"})
+    assert contexts(server) == [None, None]
+
+
+@pytest.mark.parametrize(("thread", "follows_up"), [(None, False), ("chat-1", True)])
+async def test_stdio_asks_as_the_fixed_user_and_each_question_stands_alone_without_thread_from(
+    monkeypatch: pytest.MonkeyPatch, thread: str | None, follows_up: bool
+) -> None:
     served: list[Any] = []
 
     async def run_stdio(self: Any) -> None:
@@ -235,11 +291,12 @@ async def test_stdio_asks_as_the_fixed_user_on_one_conversation(monkeypatch: pyt
 
     monkeypatch.setattr(mcpserver.MCPServer, "run_stdio_async", run_stdio)
     server = FakeGoodDataServer(streams=["chart_follow_up", "chart_follow_up"])
-    await make_agent(server, write=READ_ONLY).serve_mcp(transport="stdio", user="jane")
+    options: dict[str, Any] = {"thread_from": lambda ctx: thread} if thread else {}
+    await make_agent(server, write=READ_ONLY).serve_mcp(transport="stdio", user="jane", **options)
     async with mcp.Client(served[0]) as client:
         await client.call_tool("ask_analytics", {"question": "Top 5"})
         await client.call_tool("ask_analytics", {"question": "And the bottom 3?"})
-    assert contexts(server)[1] is not None
+    assert (contexts(server)[1] is not None) is follows_up
 
 
 @pytest.mark.parametrize(

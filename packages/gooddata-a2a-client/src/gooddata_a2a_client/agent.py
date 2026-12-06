@@ -3,10 +3,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import time
+import weakref
 from collections.abc import AsyncGenerator, Mapping
-from contextlib import aclosing
+from contextlib import AsyncExitStack, aclosing
 from pathlib import Path
 from types import TracebackType
 from typing import Any
@@ -97,6 +99,7 @@ class GoodDataAgent(ToolMethods):
         self._clarification = clarification
         self._hooks = hooks
         self._write = write
+        self._thread_locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
         self._discovery = Discovery(self._http)
         self._entities = EntityClient(self._http, config.host, self._auth)
         self._runner = TurnRunner(
@@ -250,50 +253,55 @@ class GoodDataAgent(ToolMethods):
                     if thread
                     else None
                 )
-                state = await self._store.get(key) if key else None
-                context_id = state.context_id if state else None
-                rounds = state.input_rounds if state else 0
-                pending = state.pending_write if state else None
-                while True:
-                    if pending is not None and not await self._check_write(question, pending):
-                        # The proposal stays behind in the old conversation, out of reach.
-                        context_id = None
-                        rounds = 0
-                    final: Answer | None = None
-                    try:
-                        async for event in self._runner.run(
-                            resolved,
-                            question=question,
-                            credential=credential,
-                            workspace=workspace_id,
-                            context_id=context_id,
-                            agent_id=agent_id,
-                            auth=self._auth.describe(),
-                            keep_raw=keep_raw,
-                            span=span,
-                        ):
-                            if isinstance(event, Final):
-                                final = event.answer
-                            else:
-                                yield event
-                    except GoodDataAgentError as error:
-                        if key and error.answer is not None:
-                            # A proposal that arrived before the failure still waits on that conversation.
-                            proposed = detect_write_intent(error.answer) if self._write is not None else None
-                            await self._remember(key, error.answer, resolved, rounds=0, pending_write=proposed)
-                        raise
-                    if final is None:
-                        raise AssertionError("A turn always ends with a Final event.")
-                    rounds = rounds + 1 if final.needs_input else 0
-                    context_id = final.context_id or context_id
-                    pending = detect_write_intent(final) if self._write is not None else None
+                # One turn at a time per conversation in this process: a follow-up sent while
+                # the turn before it runs would miss that turn's proposal and its write check.
+                async with AsyncExitStack() as held:
                     if key:
-                        await self._remember(key, final, resolved, rounds=rounds, pending_write=pending)
-                    # Never answer a proposal for the user: the reply could carry the change out.
-                    reply = await self._clarify(final, rounds, key, auto_answer=pending is None)
-                    if reply is None:
-                        break
-                    question = reply
+                        await held.enter_async_context(self._thread_lock(key))
+                    state = await self._store.get(key) if key else None
+                    context_id = state.context_id if state else None
+                    rounds = state.input_rounds if state else 0
+                    pending = state.pending_write if state else None
+                    while True:
+                        if pending is not None and not await self._check_write(question, pending):
+                            # The proposal stays behind in the old conversation, out of reach.
+                            context_id = None
+                            rounds = 0
+                        final: Answer | None = None
+                        try:
+                            async for event in self._runner.run(
+                                resolved,
+                                question=question,
+                                credential=credential,
+                                workspace=workspace_id,
+                                context_id=context_id,
+                                agent_id=agent_id,
+                                auth=self._auth.describe(),
+                                keep_raw=keep_raw,
+                                span=span,
+                            ):
+                                if isinstance(event, Final):
+                                    final = event.answer
+                                else:
+                                    yield event
+                        except GoodDataAgentError as error:
+                            if key and error.answer is not None:
+                                # A proposal that arrived before the failure still waits on that conversation.
+                                proposed = detect_write_intent(error.answer) if self._write is not None else None
+                                await self._remember(key, error.answer, resolved, rounds=0, pending_write=proposed)
+                            raise
+                        if final is None:
+                            raise AssertionError("A turn always ends with a Final event.")
+                        rounds = rounds + 1 if final.needs_input else 0
+                        context_id = final.context_id or context_id
+                        pending = detect_write_intent(final) if self._write is not None else None
+                        if key:
+                            await self._remember(key, final, resolved, rounds=rounds, pending_write=pending)
+                        # Never answer a proposal for the user: the reply could carry the change out.
+                        reply = await self._clarify(final, rounds, key, auto_answer=pending is None)
+                        if reply is None:
+                            break
+                        question = reply
                 if self._hooks is not None:
                     final = await self._hooks.receive(final, context)
                 yield Final(answer=final)
@@ -310,6 +318,14 @@ class GoodDataAgent(ToolMethods):
                 # A failed answer can carry a partial chart and GoodData's own text: check it too.
                 failed = await self._hooks.receive(failed, context)
             yield Final(answer=failed)
+
+    def _thread_lock(self, key: str) -> asyncio.Lock:
+        """Return the lock of one conversation; it lives only while a turn holds or awaits it."""
+        lock = self._thread_locks.get(key)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._thread_locks[key] = lock
+        return lock
 
     async def forget(
         self, thread: str, *, user: str | None = None, workspace: str | None = None, agent: str | None = None

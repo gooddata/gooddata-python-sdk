@@ -122,6 +122,14 @@ class FederatedAgent(ToolMethods):
         """The write policy of the agent that runs each workspace's turn."""
         return self._agent.write_policy
 
+    async def workspaces_for(self, user: str | None = None) -> tuple[WorkspaceRef, ...]:
+        """Return the workspaces a question from `user` can be routed to.
+
+        Raises:
+            GoodDataAgentError: Reading the user's directory failed.
+        """
+        return await self._workspaces.resolve(user)
+
     async def ask(
         self,
         question: str,

@@ -33,6 +33,8 @@ BLOCKED = (
     "google.adk",
     "agents",
     "mcp",
+    "mcp_types",
+    "starlette",
     "sqlalchemy",
     "anthropic",
     "openai",

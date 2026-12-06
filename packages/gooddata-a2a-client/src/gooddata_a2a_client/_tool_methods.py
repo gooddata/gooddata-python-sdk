@@ -168,21 +168,22 @@ class ToolMethods:
         MCP auth. The user comes from `identity_from(ctx)`, reading the verified request context
         (for example `adapters.mcp_server.verified_subject`), never from tool arguments; a call
         with any undeclared argument is refused before anything is sent. Follow-ups continue within
-        one MCP session; on the sessionless protocol each question stands alone unless `thread_from`
-        reads a conversation id from the request.
+        one MCP session the transport created; on the sessionless protocol and on stdio each
+        question stands alone unless `thread_from` reads a conversation id from the request.
 
         Args:
             identity_from: Returns the end user from the request context, sync or async.
             thread_from: Returns the thread from the request context; `session_thread` when None.
-            spec: The ask tool's name, description and schema; for a single agent the default lets
-                the model name one of the user's workspaces, for a federated agent it does not.
+            spec: The ask tool's name, description and schema; the default takes only the question.
+                `tool_spec(workspace_arg=True)` lets the model name a workspace for a single agent.
             allow_writes: Let a model carry out changes GoodData proposes, such as creating an alert.
             options: `directory`, `name`, `progress_interval_s`, `token_verifier` and `auth`; see
                 `adapters.mcp_server.build_mcp_server`.
 
         Raises:
-            ConfigError: The `mcp` extra is not installed, or this agent's `WritePolicy` lets
-                proposed changes through unchecked and `allow_writes` is not set.
+            ConfigError: The `mcp` extra is not installed, this agent's `WritePolicy` lets
+                proposed changes through unchecked and `allow_writes` is not set, or `spec` lets
+                the model name a workspace for a `FederatedAgent`.
         """
         module = load_adapter("mcp_server", extra="mcp")
         if thread_from is not None:
@@ -205,7 +206,8 @@ class ToolMethods:
         """Run the MCP server until cancelled; needs the `mcp` extra.
 
         Streamable HTTP serves many users and needs `identity_from`. stdio has no verified caller:
-        it runs only with a fixed `user=`, for single-user local use.
+        it runs only with a fixed `user=`, for single-user local use. For anything beyond one
+        process, mount `as_mcp_server().streamable_http_app()` in your own ASGI app instead.
 
         Args:
             transport: `streamable-http` or `stdio`.
