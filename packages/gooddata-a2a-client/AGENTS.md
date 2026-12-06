@@ -23,8 +23,9 @@ setup and diagnosis.
 - Policies around a turn: clarification limits, guardrail hooks, the write policy for changes the
   agent proposes
 - Adapters for agent frameworks (`adapters/`): the shared `ask_analytics` tool core, OpenAI and
-  Anthropic tool definitions, a LangChain tool and a LangGraph node, built through
-  `agent.openai_tool()`, `anthropic_tool()`, `as_langchain_tool()` and `as_langgraph_node()`
+  Anthropic tool definitions, a LangChain tool, a LangGraph node and an MCP server, built through
+  `agent.openai_tool()`, `anthropic_tool()`, `as_langchain_tool()`, `as_langgraph_node()` and
+  `as_mcp_server()` / `serve_mcp()`
 - The `Instrumentation` protocol and its OpenTelemetry adapter
 - The `gd-a2a` CLI
 
@@ -60,9 +61,9 @@ setup and diagnosis.
 - **Runtime path stays light.** `gooddata-sdk` is the `admin` extra and only admin helpers import
   it; `redis` is the `redis` extra; `opentelemetry-api` is the `otel` extra and only
   `OtelInstrumentation` imports it; `sqlalchemy` is the `sql` extra and only `store/sql.py`
-  imports it; `langchain-core` and `langgraph` are the `langchain` and `langgraph` extras and only
-  their adapter modules import them. `import gooddata_a2a_client` must import none of them, nor
-  `gooddata_api_client`, `openai` or `anthropic`, and must not start an event loop (a test checks
+  imports it; `langchain-core`, `langgraph` and `mcp` are the `langchain`, `langgraph` and `mcp`
+  extras and only their adapter modules import them. `import gooddata_a2a_client` must import none
+  of them, nor `gooddata_api_client`, `openai` or `anthropic`, and must not start an event loop (a test checks
   this, and that no adapter module is loaded). Builders import their adapter module when called
   (`_tool_methods.load_adapter`); the sync tool wrappers live in `sync.py` and import no adapter
   module. `SqlStore` is exported lazily and kept out of `__all__`. A missing adapter or store
@@ -73,7 +74,9 @@ setup and diagnosis.
   is refused before anything is sent. Builders refuse an agent whose `WritePolicy` is unguarded
   unless `allow_writes=True`. Every tool adapter runs the shared contract tests in
   `tests/adapter_contract.py`; the LangGraph node takes no model arguments and covers the same rules
-  in its own tests.
+  in its own tests. The MCP server reads the user from the verified request context
+  (`identity_from`), refuses any undeclared argument in a middleware because MCP's validation would
+  silently drop it, and serves stdio only with a fixed `user=`.
 - **Renderers return JSON.** They import no Teams, Slack or Vega library; their tests validate the
   output against vendored schemas or Slack's documented limits.
 - **Async core, sync facade.** Network code is `async` on `httpx`; the sync wrapper runs it on a
@@ -87,4 +90,4 @@ setup and diagnosis.
   pytest plugin (`pytest.mark.anyio`). Live tests are opt-in through environment variables.
 
 **Depends on**: `a2a-sdk`, `httpx`, `pydantic`, `pyjwt[crypto]`. Optional: `redis`, `gooddata-sdk`,
-`opentelemetry-api`, `sqlalchemy[asyncio]`, `langchain-core`, `langgraph`.
+`opentelemetry-api`, `sqlalchemy[asyncio]`, `langchain-core`, `langgraph`, `mcp`.

@@ -41,6 +41,8 @@ otel = ["opentelemetry-api>=1.27,<2"]
 # Framework adapters: each extra installs only its framework; the adapter imports it when built.
 langchain = ["langchain-core>=1.0,<2"]
 langgraph = ["langgraph>=1.0,<2"]
+# MCP server front door (`serve_mcp`, `build_mcp_server`).
+mcp = ["mcp>=2,<3"]
 # Conversation store in a SQL database through SQLAlchemy's asyncio API; the driver is the application's.
 sql = ["sqlalchemy[asyncio]>=2.0,<3"]
 
@@ -72,7 +74,7 @@ test = [
 # adapter modules; `test` does not, so tox installs it for py314 only and the adapter tests skip
 # elsewhere.
 adapters = [
-    "gooddata-a2a-client[langchain,langgraph,sql]",
+    "gooddata-a2a-client[langchain,langgraph,mcp,sql]",
     # SQLite driver for the SQL store tests.
     "aiosqlite>=0.20,<1",
     # The vendors' own types, to check the plain-JSON tool definitions against.

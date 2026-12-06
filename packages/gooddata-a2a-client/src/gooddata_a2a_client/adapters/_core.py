@@ -242,7 +242,7 @@ async def run_tool(
     except GoodDataAgentError as error:
         # `safe` covers the turn; this is for a failure before it starts, such as a bad router.
         return error_output(error)
-    return _output(answer, workspace)
+    return answer_output(answer, workspace)
 
 
 def error_output(error: GoodDataAgentError) -> ToolOutput:
@@ -251,7 +251,8 @@ def error_output(error: GoodDataAgentError) -> ToolOutput:
     return ToolOutput(text=error.user_message, error=info)
 
 
-def _output(answer: Answer | FederatedAnswer, workspace: str | None) -> ToolOutput:
+def answer_output(answer: Answer | FederatedAnswer, workspace: str | None) -> ToolOutput:
+    """Return the tool output for a finished answer; `workspace` is the one asked, if any."""
     text = to_markdown(answer)
     if isinstance(answer, FederatedAnswer):
         questions = answer.pending.questions if answer.pending else ()
