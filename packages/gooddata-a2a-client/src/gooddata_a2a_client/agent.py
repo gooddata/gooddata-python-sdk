@@ -1,0 +1,299 @@
+# (C) 2026 GoodData Corporation
+"""`GoodDataAgent`: ask GoodData's AI agent a question as one of your users."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import AsyncIterator, Mapping
+from pathlib import Path
+from types import TracebackType
+from typing import Any
+
+import httpx
+
+from gooddata_a2a_client._redact import get_logger
+from gooddata_a2a_client.answer import Answer, ErrorInfo
+from gooddata_a2a_client.config import AgentConfig
+from gooddata_a2a_client.discovery import Discovery, ResolvedAgent, endpoint_url
+from gooddata_a2a_client.enrich import TitleResolver
+from gooddata_a2a_client.errors import ConfigError, GoodDataAgentError
+from gooddata_a2a_client.identity import AuthProvider, Credential, IdentityContext
+from gooddata_a2a_client.readers import Reader, default_registry
+from gooddata_a2a_client.store import DEFAULT_TTL_S, ConversationState, ConversationStore, InMemoryStore
+from gooddata_a2a_client.store import conversation_key as make_key
+from gooddata_a2a_client.transport import A2ATransport
+from gooddata_a2a_client.turn import Final, TurnEvent, TurnRunner
+
+_logger = get_logger(__name__)
+
+_CONNECT_TIMEOUT_S = 30.0
+
+
+class GoodDataAgent:
+    """Ask GoodData's AI agent questions on behalf of your users, over A2A.
+
+    One instance serves every user: the credential is made per call from the `user` you pass, and
+    one HTTP connection pool is shared. Use it as an async context manager, or call `aclose()`.
+
+    Example:
+        ```python
+        async with GoodDataAgent.from_env() as agent:
+            answer = await agent.ask("Top 5 products by net sales", user="jane@example.com", thread="t-1")
+            print(answer.text)
+        ```
+    """
+
+    def __init__(
+        self,
+        config: AgentConfig,
+        *,
+        auth: AuthProvider | None = None,
+        store: ConversationStore | None = None,
+        http: httpx.AsyncClient | None = None,
+        conversation_ttl_s: int = DEFAULT_TTL_S,
+    ) -> None:
+        """Create the agent.
+
+        Args:
+            config: Host, default workspace and agent, protocol, deadlines and retries.
+            auth: How each call gets its credential; `config.auth_provider()` when None.
+            store: Where conversations are remembered; an `InMemoryStore` when None.
+            http: The HTTP client to use; one is created, and closed by `aclose()`, when None.
+            conversation_ttl_s: How long a thread's conversation is remembered after its last turn.
+
+        Raises:
+            ConfigError: The configuration has no usable credential.
+        """
+        self.config = config
+        self._auth = auth or config.auth_provider()
+        self._store: ConversationStore = store if store is not None else InMemoryStore()
+        self._owns_http = http is None
+        # The read timeout is only a backstop: TurnRunner enforces the turn's deadlines itself.
+        read_s = max(config.deadlines.first_event_s, config.deadlines.idle_s)
+        self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(_CONNECT_TIMEOUT_S, read=read_s))
+        self._ttl_s = conversation_ttl_s
+        self._registry = default_registry.copy()
+        self._discovery = Discovery(self._http)
+        self._runner = TurnRunner(
+            A2ATransport(self._http, retry=config.retry),
+            titles=TitleResolver(self._http, config.host),
+            deadlines=config.deadlines,
+            registry=self._registry,
+        )
+
+    @classmethod
+    def from_env(
+        cls,
+        environ: Mapping[str, str] | None = None,
+        *,
+        auth: AuthProvider | None = None,
+        store: ConversationStore | None = None,
+        http: httpx.AsyncClient | None = None,
+        **overrides: Any,
+    ) -> GoodDataAgent:
+        """Create the agent from `GOODDATA_*` environment variables; see `AgentConfig.from_env()`."""
+        return cls(AgentConfig.from_env(environ, **overrides), auth=auth, store=store, http=http)
+
+    @classmethod
+    def create_from_profile(
+        cls,
+        profile: str = "default",
+        profiles_path: str | Path | None = None,
+        *,
+        auth: AuthProvider | None = None,
+        store: ConversationStore | None = None,
+        http: httpx.AsyncClient | None = None,
+        **overrides: Any,
+    ) -> GoodDataAgent:
+        """Create the agent from a GoodData SDK profile; see `AgentConfig.create_from_profile()`."""
+        return cls(
+            AgentConfig.create_from_profile(profile, profiles_path, **overrides), auth=auth, store=store, http=http
+        )
+
+    async def ask(
+        self,
+        question: str,
+        *,
+        user: str | None = None,
+        thread: str | None = None,
+        workspace: str | None = None,
+        agent: str | None = None,
+        safe: bool = False,
+        keep_raw: bool = False,
+    ) -> Answer:
+        """Ask one question and return GoodData's answer.
+
+        Args:
+            question: The end user's question.
+            user: Who asks: an email or a GoodData user id, as your `UserResolver` understands it.
+                Not needed with a static token.
+            thread: Your chat thread or session id. Questions on the same thread continue one
+                GoodData conversation; None asks without one.
+            workspace: The workspace; `config.workspace` when None.
+            agent: The agent id; `config.agent` when None.
+            safe: Return an answer with state `failed` and `error` set instead of raising.
+            keep_raw: Put the folded A2A task in `Answer.raw`.
+
+        Returns:
+            The answer.
+
+        Raises:
+            GoodDataAgentError: Any of its subclasses, unless `safe` is set.
+        """
+        async for event in self.stream(
+            question, user=user, thread=thread, workspace=workspace, agent=agent, safe=safe, keep_raw=keep_raw
+        ):
+            if isinstance(event, Final):
+                return event.answer
+        raise AssertionError("A turn always ends with a Final event.")
+
+    async def stream(
+        self,
+        question: str,
+        *,
+        user: str | None = None,
+        thread: str | None = None,
+        workspace: str | None = None,
+        agent: str | None = None,
+        safe: bool = False,
+        keep_raw: bool = False,
+    ) -> AsyncIterator[TurnEvent]:
+        """Ask one question and yield progress while the agent works, then the answer.
+
+        Takes the same arguments as `ask()`.
+
+        Yields:
+            `Progress`, `StateChange` and `ArtifactUpdate` events, then exactly one `Final`.
+
+        Raises:
+            GoodDataAgentError: Any of its subclasses, unless `safe` is set; with `safe`, the
+                failure arrives as a `Final` whose answer has state `failed`.
+        """
+        agent_id = agent if agent is not None else self.config.agent
+        try:
+            workspace_id = self._workspace(workspace)
+            credential = await self._credential(user)
+            resolved = await self._discovery.resolve(
+                endpoint_url(self.config.host, workspace_id, agent_id), credential, self.config.protocol
+            )
+            key = (
+                make_key(thread=thread, workspace=workspace_id, agent=agent_id, user_id=_user_key(credential, user))
+                if thread
+                else None
+            )
+            state = await self._store.get(key) if key else None
+            try:
+                async for event in self._runner.run(
+                    resolved,
+                    question=question,
+                    credential=credential,
+                    workspace=workspace_id,
+                    context_id=state.context_id if state else None,
+                    agent_id=agent_id,
+                    auth=self._auth.describe(),
+                    keep_raw=keep_raw,
+                ):
+                    if isinstance(event, Final) and key:
+                        await self._remember(key, event.answer, resolved)
+                    yield event
+            except GoodDataAgentError as error:
+                if key and error.answer is not None:
+                    await self._remember(key, error.answer, resolved)
+                raise
+        except GoodDataAgentError as error:
+            if not safe:
+                raise
+            _logger.warning("Turn failed (%s): %s", type(error).__name__, error.detail or error.user_message)
+            yield Final(answer=failed_answer(error))
+
+    async def forget(
+        self, thread: str, *, user: str | None = None, workspace: str | None = None, agent: str | None = None
+    ) -> None:
+        """Forget the conversation of `thread`, so its next question starts a new one.
+
+        Args:
+            thread: Your chat thread or session id.
+            user: Who asked on the thread, as passed to `ask()`.
+            workspace: The workspace; `config.workspace` when None.
+            agent: The agent id; `config.agent` when None.
+        """
+        credential = await self._credential(user)
+        agent_id = agent if agent is not None else self.config.agent
+        key = make_key(
+            thread=thread, workspace=self._workspace(workspace), agent=agent_id, user_id=_user_key(credential, user)
+        )
+        await self._store.delete(key)
+
+    async def card(
+        self, *, user: str | None = None, workspace: str | None = None, agent: str | None = None
+    ) -> ResolvedAgent:
+        """Fetch the agent card and return the agent with the protocol version that will be used.
+
+        Args:
+            user: Whose credential fetches the card.
+            workspace: The workspace; `config.workspace` when None.
+            agent: The agent id; `config.agent` when None.
+
+        Returns:
+            The resolved agent: endpoint, card, protocol version, and whether the card fell back.
+        """
+        credential = await self._credential(user)
+        agent_id = agent if agent is not None else self.config.agent
+        endpoint = endpoint_url(self.config.host, self._workspace(workspace), agent_id)
+        return await self._discovery.resolve(endpoint, credential, self.config.protocol)
+
+    def register_reader(self, name: str, reader: Reader) -> None:
+        """Read artifacts called `name` with `reader` in this agent's answers; see `register_reader()`."""
+        self._registry.register(name, reader)
+
+    async def aclose(self) -> None:
+        """Close the HTTP client, if the agent created it."""
+        if self._owns_http:
+            await self._http.aclose()
+
+    async def __aenter__(self) -> GoodDataAgent:
+        return self
+
+    async def __aexit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None
+    ) -> None:
+        await self.aclose()
+
+    def _workspace(self, workspace: str | None) -> str:
+        workspace_id = workspace or self.config.workspace
+        if not workspace_id:
+            raise ConfigError(detail="No workspace: pass workspace= or set GOODDATA_WORKSPACE.")
+        return workspace_id
+
+    async def _credential(self, user: str | None) -> Credential:
+        return await self._auth.credential_for(user, IdentityContext(http=self._http, host=self.config.host))
+
+    async def _remember(self, key: str, answer: Answer, resolved: ResolvedAgent) -> None:
+        if not answer.context_id:
+            return
+        state = ConversationState(
+            context_id=answer.context_id,
+            protocol_version=resolved.protocol_version,
+            updated_at=time.time(),
+        )
+        await self._store.set(key, state, self._ttl_s)
+
+
+def failed_answer(error: GoodDataAgentError) -> Answer:
+    """Return the answer that stands in for `error` when a turn runs with `safe=True`.
+
+    What arrived before the failure, such as a chart, is kept; the text is the error's
+    `user_message` unless GoodData explained the failure itself.
+    """
+    info = ErrorInfo(code=type(error).__name__, user_message=error.user_message)
+    partial = error.answer
+    if partial is None:
+        return Answer(text=error.user_message, raw_text=error.user_message, state="failed", error=info)
+    text = partial.text if partial.state == "failed" and partial.text else error.user_message
+    return partial.model_copy(update={"text": text, "state": "failed", "error": info})
+
+
+def _user_key(credential: Credential, user: str | None) -> str | None:
+    # The GoodData user id when per-user identity knows it; with a static token, the caller's own
+    # user name, so two chat users on one thread still keep separate conversations.
+    return credential.user_id or user
