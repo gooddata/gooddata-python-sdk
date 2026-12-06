@@ -11,6 +11,9 @@ from typing import Any, TypeVar
 import httpx
 
 from gooddata_a2a_client._loop import LoopThread
+from gooddata_a2a_client.adapters import ToolSpec
+from gooddata_a2a_client.adapters.anthropic_tools import AnthropicToolSync
+from gooddata_a2a_client.adapters.openai_tools import Flavor, OpenAIToolSync
 from gooddata_a2a_client.agent import GoodDataAgent
 from gooddata_a2a_client.answer import Answer
 from gooddata_a2a_client.config import AgentConfig
@@ -111,6 +114,20 @@ class GoodDataAgentSync:
     def write_policy(self) -> WritePolicy | None:
         """What checks a follow-up to a proposed change; see `GoodDataAgent.write_policy`."""
         return self._agent.write_policy
+
+    def openai_tool(
+        self, *, flavor: Flavor = "chat", spec: ToolSpec | None = None, allow_writes: bool = False
+    ) -> OpenAIToolSync:
+        """Return this agent as an OpenAI function tool with a blocking `dispatch()`; see `GoodDataAgent.openai_tool()`."""
+        return OpenAIToolSync(
+            tool=self._agent.openai_tool(flavor=flavor, spec=spec, allow_writes=allow_writes), runner=self._run
+        )
+
+    def anthropic_tool(self, *, spec: ToolSpec | None = None, allow_writes: bool = False) -> AnthropicToolSync:
+        """Return this agent as an Anthropic tool with a blocking `dispatch()`; see `GoodDataAgent.anthropic_tool()`."""
+        return AnthropicToolSync(
+            tool=self._agent.anthropic_tool(spec=spec, allow_writes=allow_writes), runner=self._run
+        )
 
     def ask(
         self,
@@ -225,6 +242,20 @@ class FederatedAgentSync:
     def write_policy(self) -> WritePolicy | None:
         """The write policy of the agent that runs each workspace's turn."""
         return self._federated.write_policy
+
+    def openai_tool(
+        self, *, flavor: Flavor = "chat", spec: ToolSpec | None = None, allow_writes: bool = False
+    ) -> OpenAIToolSync:
+        """Return this agent as an OpenAI function tool with a blocking `dispatch()`; see `GoodDataAgent.openai_tool()`."""
+        return OpenAIToolSync(
+            tool=self._federated.openai_tool(flavor=flavor, spec=spec, allow_writes=allow_writes), runner=self._sync.run
+        )
+
+    def anthropic_tool(self, *, spec: ToolSpec | None = None, allow_writes: bool = False) -> AnthropicToolSync:
+        """Return this agent as an Anthropic tool with a blocking `dispatch()`; see `GoodDataAgent.anthropic_tool()`."""
+        return AnthropicToolSync(
+            tool=self._federated.anthropic_tool(spec=spec, allow_writes=allow_writes), runner=self._sync.run
+        )
 
     def ask(self, question: str, **options: Any) -> FederatedAnswer:
         """Ask one question across the workspaces; see `FederatedAgent.ask()`."""

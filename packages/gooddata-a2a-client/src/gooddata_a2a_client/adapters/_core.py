@@ -236,16 +236,17 @@ async def run_tool(
     try:
         question, workspace = check_arguments(spec or tool_spec(), arguments)
     except ToolArgumentError as error:
-        return _failed(error)
+        return error_output(error)
     try:
         answer = await target.ask(question, user=user, thread=thread, workspace=workspace, safe=True)
     except GoodDataAgentError as error:
         # `safe` covers the turn; this is for a failure before it starts, such as a bad router.
-        return _failed(error)
+        return error_output(error)
     return _output(answer, workspace)
 
 
-def _failed(error: GoodDataAgentError) -> ToolOutput:
+def error_output(error: GoodDataAgentError) -> ToolOutput:
+    """Return the output that stands in for `error`: its `user_message` as the text."""
     info = ErrorInfo(code=type(error).__name__, user_message=error.user_message)
     return ToolOutput(text=error.user_message, error=info)
 

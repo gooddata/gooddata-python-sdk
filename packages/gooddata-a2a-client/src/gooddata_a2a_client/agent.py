@@ -15,6 +15,7 @@ import httpx
 
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client._relay import relay
+from gooddata_a2a_client._tool_methods import ToolMethods
 from gooddata_a2a_client.answer import Answer, ErrorInfo, WriteIntent
 from gooddata_a2a_client.config import AgentConfig
 from gooddata_a2a_client.discovery import Discovery, ResolvedAgent, endpoint_url
@@ -37,7 +38,7 @@ _logger = get_logger(__name__)
 _CONNECT_TIMEOUT_S = 30.0
 
 
-class GoodDataAgent:
+class GoodDataAgent(ToolMethods):
     """Ask GoodData's AI agent questions on behalf of your users, over A2A.
 
     One instance serves every user: the credential is made per call from the `user` you pass, and
