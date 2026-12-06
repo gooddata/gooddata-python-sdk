@@ -50,12 +50,15 @@ def shared_trace(trace_id: str | None = None) -> Generator[str]:
     Yields:
         The trace id.
     """
-    trace_id = trace_id or _PARENT_TRACE.get() or secrets.token_hex(16)
-    token = _PARENT_TRACE.set(trace_id)
+    previous = _PARENT_TRACE.get()
+    trace_id = trace_id or previous or secrets.token_hex(16)
+    _PARENT_TRACE.set(trace_id)
     try:
         yield trace_id
     finally:
-        _PARENT_TRACE.reset(token)
+        # Restored by value, not by token: a generator holding the block may be closed from
+        # another context, where resetting a token would fail.
+        _PARENT_TRACE.set(previous)
 
 
 def new_trace(context: tuple[str, str] | None = None) -> tuple[str, str]:

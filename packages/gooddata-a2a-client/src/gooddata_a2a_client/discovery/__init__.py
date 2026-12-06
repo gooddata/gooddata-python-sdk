@@ -9,5 +9,24 @@ from gooddata_a2a_client.discovery.card import (
     ResolvedAgent,
     endpoint_url,
 )
+from gooddata_a2a_client.discovery.workspaces import (
+    AgentInfo,
+    DirectoryObject,
+    WorkspaceDirectory,
+    WorkspaceProfile,
+    routing_description,
+)
 
-__all__ = ["CARD_TTL_S", "JSONRPC", "UNPINNED_WARNING", "Discovery", "ResolvedAgent", "endpoint_url"]
+__all__ = [
+    "CARD_TTL_S",
+    "JSONRPC",
+    "UNPINNED_WARNING",
+    "AgentInfo",
+    "DirectoryObject",
+    "Discovery",
+    "ResolvedAgent",
+    "WorkspaceDirectory",
+    "WorkspaceProfile",
+    "endpoint_url",
+    "routing_description",
+]

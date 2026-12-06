@@ -67,6 +67,7 @@ class WorkspaceScenario:
         datasets: The datasets the workspace lists.
         metrics: The metrics the workspace lists.
         agents: The agents a user can use there, as `GET /api/v1/ai/workspaces/{ws}/agents` lists them.
+        model_readable: Whether its datasets and metrics can be listed; 403 when False.
     """
 
     streams: Sequence[str] = ()
@@ -78,6 +79,7 @@ class WorkspaceScenario:
     datasets: Sequence[DirectoryEntry] = ()
     metrics: Sequence[DirectoryEntry] = ()
     agents: Sequence[Mapping[str, Any]] = ()
+    model_readable: bool = True
 
 
 @dataclass(frozen=True)
@@ -366,7 +368,7 @@ class FakeGoodDataServer:
                     return httpx.Response(403, json={"title": "Forbidden", "status": 403})
                 return httpx.Response(200, json={"agents": [dict(a) for a in self.scenarios[workspace].agents]})
             if path in (f"{entity}/datasets", f"{entity}/metrics"):
-                if not self._may_open(request, workspace):
+                if not self._may_open(request, workspace) or not self.scenarios[workspace].model_readable:
                     return httpx.Response(403, json={"title": "Forbidden", "status": 403})
                 kind = path.rsplit("/", 1)[1]
                 entries = getattr(self.scenarios[workspace], kind)
