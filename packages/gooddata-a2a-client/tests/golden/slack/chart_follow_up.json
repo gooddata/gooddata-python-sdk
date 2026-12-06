@@ -1,0 +1,147 @@
+{
+  "text": "Here’s a bar chart of {metric/net_sales} for the *top 5 products* (ranked by net sales).",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Here’s a bar chart of {metric/net_sales} for the *top 5 products* (ranked by net sales)."
+      }
+    },
+    {
+      "type": "data_visualization",
+      "title": "Top 5 Products by Net Sales",
+      "chart": {
+        "type": "bar",
+        "series": [
+          {
+            "name": "Net Sales",
+            "data": [
+              {
+                "label": "P-14Z846TC",
+                "value": 8298158.0200000005
+              },
+              {
+                "label": "P-Y2RWSLCK",
+                "value": 8169438.640000001
+              },
+              {
+                "label": "P-WEHJV5MG",
+                "value": 8103502.130000001
+              },
+              {
+                "label": "P-8BHI76F5",
+                "value": 8055954.48
+              },
+              {
+                "label": "P-ARA49TZS",
+                "value": 8008026.07
+              }
+            ]
+          }
+        ],
+        "axis_config": {
+          "categories": [
+            "P-14Z846TC",
+            "P-Y2RWSLCK",
+            "P-WEHJV5MG",
+            "P-8BHI76F5",
+            "P-ARA49TZS"
+          ],
+          "x_label": "Product id",
+          "y_label": "Net Sales"
+        }
+      }
+    },
+    {
+      "type": "data_table",
+      "caption": "Top 5 Products by Net Sales",
+      "page_size": 10,
+      "rows": [
+        [
+          {
+            "type": "raw_text",
+            "text": "Product id"
+          },
+          {
+            "type": "raw_text",
+            "text": "Net Sales"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "P-14Z846TC"
+          },
+          {
+            "type": "raw_number",
+            "value": 8298158.0200000005,
+            "text": "$8.3 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "P-Y2RWSLCK"
+          },
+          {
+            "type": "raw_number",
+            "value": 8169438.640000001,
+            "text": "$8.2 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "P-WEHJV5MG"
+          },
+          {
+            "type": "raw_number",
+            "value": 8103502.130000001,
+            "text": "$8.1 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "P-8BHI76F5"
+          },
+          {
+            "type": "raw_number",
+            "value": 8055954.48,
+            "text": "$8.1 M"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "P-ARA49TZS"
+          },
+          {
+            "type": "raw_number",
+            "value": 8008026.07,
+            "text": "$8.0 M"
+          }
+        ]
+      ]
+    }
+  ],
+  "fallback_blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Here’s a bar chart of {metric/net_sales} for the *top 5 products* (ranked by net sales)."
+      }
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "*Top 5 Products by Net Sales*: Slack could not show this chart."
+        }
+      ]
+    }
+  ]
+}
