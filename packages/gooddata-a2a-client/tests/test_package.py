@@ -1,7 +1,10 @@
 # (C) 2026 GoodData Corporation
+import hashlib
+import re
 import subprocess
 import sys
 from importlib import resources
+from pathlib import Path
 
 import gooddata_a2a_client
 import pytest
@@ -23,12 +26,15 @@ def test_the_runtime_path_works_without_the_extras_and_starts_no_loop() -> None:
     # `sys.modules` makes importing that module fail, as if the extra were not installed.
     code = (
         "import sys, asyncio\n"
-        "for extra in ('gooddata_sdk', 'gooddata_api_client', 'redis'):\n"
+        "for extra in ('gooddata_sdk', 'gooddata_api_client', 'redis', 'opentelemetry'):\n"
         "    sys.modules[extra] = None\n"
         "import gooddata_a2a_client\n"
         "from gooddata_a2a_client import AgentConfig, GoodDataAgent\n"
         "from gooddata_a2a_client.cli.main import main\n"
         "from gooddata_a2a_client.diagnostics import doctor\n"
+        "import gooddata_a2a_client.federation, gooddata_a2a_client.observability\n"
+        "import gooddata_a2a_client.policies, gooddata_a2a_client.render, gooddata_a2a_client.surfaces\n"
+        "import gooddata_a2a_client.discovery, gooddata_a2a_client.series\n"
         "GoodDataAgent(AgentConfig(host='https://example.com', token='t', workspace='w'))\n"
         "assert main(['--version']) == 0\n"
         "try:\n"
@@ -54,3 +60,28 @@ def test_cli_without_arguments_prints_help(capsys: pytest.CaptureFixture[str]) -
 def test_the_v01_import_paths_still_work() -> None:
     assert all(callable(item) for item in (Discovery, ResolvedAgent, endpoint_url, to_markdown))
     assert NO_TEXT
+
+
+# SHA-256 of lower-cased names that must never appear in what this package publishes. Hashed so
+# that the test does not itself publish them.
+DENIED = frozenset(
+    {
+        "e2657581fe469aaafbd93d93124a1de94671af12d8b65cc6c97eb2356e2518bd",
+        "07863e7a6a2154ba864a71b0818c5ed32f78999430254b2e272d461fcd0d34eb",
+        "d1063c3323eff6ec1a10f52efd7b71bdb5127209273e9c85bbf6b6ab270edb67",
+    }
+)
+
+
+def test_no_denied_name_appears_in_the_published_files() -> None:
+    root = Path(__file__).parent.parent
+    files = [root / "README.md", root / "pyproject.toml"]
+    files += [p for folder in ("src", "examples") for p in (root / folder).rglob("*") if p.is_file()]
+    found = []
+    for path in files:
+        if path.suffix not in {".py", ".md", ".toml", ".json", ".yaml", ".yml", ".txt", ""}:
+            continue
+        words = set(re.findall(r"[a-z0-9]+", path.read_text(encoding="utf-8", errors="ignore").lower()))
+        if any(hashlib.sha256(word.encode()).hexdigest() in DENIED for word in words):
+            found.append(str(path.relative_to(root)))
+    assert not found
