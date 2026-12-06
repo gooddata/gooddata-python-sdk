@@ -18,8 +18,11 @@ from typing import TYPE_CHECKING, Literal
 from gooddata_a2a_client.errors import ConfigError
 
 if TYPE_CHECKING:
+    from langchain_core.tools import StructuredTool
+
     from gooddata_a2a_client.adapters._core import AskTarget, ToolSpec
     from gooddata_a2a_client.adapters.anthropic_tools import AnthropicTool
+    from gooddata_a2a_client.adapters.langchain import ConfigReader
     from gooddata_a2a_client.adapters.openai_tools import OpenAITool
 
 _PACKAGE = "gooddata_a2a_client"
@@ -95,3 +98,37 @@ class ToolMethods:
         """
         build: Callable[..., AnthropicTool] = load_adapter("anthropic_tools").build_anthropic_tool
         return build(self, spec=spec, allow_writes=allow_writes)
+
+    def as_langchain_tool(
+        self: AskTarget,
+        *,
+        user_from: ConfigReader | None = None,
+        thread_from: ConfigReader | None = None,
+        spec: ToolSpec | None = None,
+        allow_writes: bool = False,
+    ) -> StructuredTool:
+        """Return this agent as a LangChain tool; needs the `langchain` extra.
+
+        The end user and thread come from the run's `RunnableConfig`, by default
+        `configurable["user"]` and `configurable["thread_id"]`, never from the model's arguments.
+        The model reads the answer's text; the `ToolMessage` artifact holds `ToolOutput.to_json()`.
+
+        Args:
+            user_from: Reads the end user from the run's config; `configurable["user"]` when None.
+            thread_from: Reads the thread from the run's config; `configurable["thread_id"]` when None.
+            spec: The tool's name, description and schema; the default `ask_analytics` when None.
+            allow_writes: Let a model carry out changes GoodData proposes, such as creating an alert.
+
+        Raises:
+            ConfigError: The `langchain` extra is not installed, or this agent's `WritePolicy` lets
+                proposed changes through unchecked and `allow_writes` is not set.
+        """
+        module = load_adapter("langchain", extra="langchain")
+        build: Callable[..., StructuredTool] = module.build_langchain_tool
+        return build(
+            self,
+            user_from=user_from or module.default_user,
+            thread_from=thread_from or module.default_thread,
+            spec=spec,
+            allow_writes=allow_writes,
+        )
