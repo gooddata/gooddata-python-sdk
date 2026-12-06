@@ -327,6 +327,7 @@ Each package's `AGENTS.md` states what it owns and, importantly, what it does no
 - `packages/gooddata-flexconnect` — custom data source framework on the Flight server
 - `packages/gooddata-fdw` — PostgreSQL foreign data wrapper, built on multicorn
 - `packages/gooddata-eval` — `gd-eval` CLI for evaluating the GoodData AI agent
+- `packages/gooddata-a2a-client` — A2A client for the GoodData AI agent, per-user identity, `gd-a2a` CLI
 - `packages/tests-support` — shared VCR, comparison and file helpers for the test suites
 
 [vcrpy]: https://vcrpy.readthedocs.io/
