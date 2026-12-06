@@ -29,6 +29,7 @@ from gooddata_a2a_client.federation.models import (
 from gooddata_a2a_client.federation.routing import Router
 from gooddata_a2a_client.federation.synthesis import Synthesizer, TemplateSynthesizer
 from gooddata_a2a_client.federation.workspaces import WorkspaceSet
+from gooddata_a2a_client.policies.write import WritePolicy
 from gooddata_a2a_client.store import DEFAULT_TTL_S, FederationStore, InMemoryStore, federation_key
 from gooddata_a2a_client.store.federation import FederationState, PendingInput, WorkspaceRef
 
@@ -114,6 +115,11 @@ class FederatedAgent:
     def agent(self) -> GoodDataAgent:
         """The agent that runs each workspace's turn."""
         return self._agent
+
+    @property
+    def write_policy(self) -> WritePolicy | None:
+        """The write policy of the agent that runs each workspace's turn."""
+        return self._agent.write_policy
 
     async def ask(
         self,
