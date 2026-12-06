@@ -1,0 +1,21 @@
+{
+  "text": "Using skills: Alerts",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Using skills: Alerts"
+      }
+    }
+  ],
+  "fallback_blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Using skills: Alerts"
+      }
+    }
+  ]
+}

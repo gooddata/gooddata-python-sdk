@@ -198,3 +198,15 @@ async def test_without_a_policy_the_yes_is_sent_and_nothing_is_tracked() -> None
         await agent.ask("Alert me when net sales fall below 1M", thread="t")
         await agent.ask("yes", thread="t")
     assert len(server.posts) == 2
+
+
+async def test_a_proposal_that_arrived_before_the_turn_failed_stays_pending() -> None:
+    server = FakeGoodDataServer(streams=["alert_proposal_closed", "chart_follow_up"])
+    async with server.client() as http:
+        agent = make(server, http, write=WritePolicy(read_only=True))
+        cut = await agent.ask("Alert me when net sales fall below 1M", thread="t", safe=True)
+        assert cut.state == "failed"
+        with pytest.raises(WriteRefused):
+            await agent.ask("yes", thread="t")
+        await agent.ask("Create the alert", thread="t")
+    assert context_ids(server) == [None, None]

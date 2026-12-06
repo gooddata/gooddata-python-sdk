@@ -40,7 +40,9 @@ class Hooks:
 
     `before_send` runs before the user's credential is made, so a blocked question costs no
     request. `after_receive` runs on the final answer after its conversation is remembered: what
-    it changes reaches the caller, not GoodData's conversation.
+    it changes reaches the caller, not GoodData's conversation. With `safe=True` it also runs on the
+    failed answer that stands in for an error, which may hold a partial chart; it does not run
+    when the turn failed before it knew its workspace. Progress lines are not passed through it.
 
     Example:
         ```python
