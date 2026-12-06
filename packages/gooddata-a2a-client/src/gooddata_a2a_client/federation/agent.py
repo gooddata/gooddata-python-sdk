@@ -11,6 +11,7 @@ from gooddata_a2a_client._awaitable import settle
 from gooddata_a2a_client._http import shared_trace
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client._relay import relay
+from gooddata_a2a_client._tool_methods import ToolMethods
 from gooddata_a2a_client.agent import GoodDataAgent
 from gooddata_a2a_client.errors import ConfigError, GoodDataAgentError
 from gooddata_a2a_client.federation.fanout import FanOut, WorkspaceTurn
@@ -44,7 +45,7 @@ NewTopic = Callable[[str], bool | Awaitable[bool]]
 """Return True when a question on a thread starts a new topic, so it is routed again."""
 
 
-class FederatedAgent:
+class FederatedAgent(ToolMethods):
     """Ask GoodData across several workspaces of a tenant, as one of your users.
 
     A router picks the workspaces, each is asked in parallel with the user's own credential, and
