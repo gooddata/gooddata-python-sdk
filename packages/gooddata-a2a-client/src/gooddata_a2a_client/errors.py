@@ -133,7 +133,13 @@ class WriteRefused(GoodDataAgentError):
     default_message = "I can only read data here; I did not make that change in GoodData."
 
 
-class IdentityArgumentRejected(GoodDataAgentError):
+class ToolArgumentError(GoodDataAgentError):
+    """A tool call's arguments do not match the tool's schema, such as a missing question."""
+
+    default_message = "The tool was called with arguments it does not take."
+
+
+class IdentityArgumentRejected(ToolArgumentError):
     """A tool call named the user itself; the user always comes from the session, never from the model."""
 
     default_message = "The user is taken from the session, not from the request."
