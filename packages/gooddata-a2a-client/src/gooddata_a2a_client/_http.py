@@ -4,8 +4,13 @@
 from __future__ import annotations
 
 import secrets
+from collections.abc import Generator
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 from gooddata_a2a_client._version import __version__
+
+_PARENT_TRACE: ContextVar[str | None] = ContextVar("gooddata_a2a_parent_trace", default=None)
 
 CLIENT_AGENT = f"gooddata-a2a-client/{__version__}"
 """This package's own part of the `User-Agent`; `setup jwk` hands it to `GoodDataSdk.create()`."""
@@ -33,14 +38,42 @@ def headers(authorization: str | None = None, *, accept: str | None = None) -> d
     return out
 
 
-def new_trace() -> tuple[str, str]:
-    """Return a new W3C trace id and the `traceparent` header that starts a trace with it.
+@contextmanager
+def shared_trace(trace_id: str | None = None) -> Generator[str]:
+    """Make every turn started inside the block, and in tasks it spawns, use one trace id.
 
-    One trace per turn: GoodData's tracing can attach its spans to it, and the id in the client's
-    log and in `Provenance.trace_id` then names the same turn on both sides.
+    A federated question is one trace: each workspace's turn joins it with a span id of its own.
+
+    Args:
+        trace_id: The trace id to use; the enclosing shared trace's, or a new one, when None.
+
+    Yields:
+        The trace id.
+    """
+    trace_id = trace_id or _PARENT_TRACE.get() or secrets.token_hex(16)
+    token = _PARENT_TRACE.set(trace_id)
+    try:
+        yield trace_id
+    finally:
+        _PARENT_TRACE.reset(token)
+
+
+def new_trace(context: tuple[str, str] | None = None) -> tuple[str, str]:
+    """Return the trace id of one turn and the `traceparent` header that sends it.
+
+    GoodData's tracing can attach its spans to the trace, and the id in the client's log and in
+    `Provenance.trace_id` then names the same turn on both sides.
+
+    Args:
+        context: The trace id and span id of the span the turn runs in, from OpenTelemetry. When
+            None, the turn joins the enclosing `shared_trace()`, or starts a trace of its own.
 
     Returns:
         The 32-hex-digit trace id and the `traceparent` header value.
     """
-    trace_id = secrets.token_hex(16)
-    return trace_id, f"00-{trace_id}-{secrets.token_hex(8)}-01"
+    if context is not None:
+        trace_id, span_id = context
+    else:
+        trace_id = _PARENT_TRACE.get() or secrets.token_hex(16)
+        span_id = secrets.token_hex(8)
+    return trace_id, f"00-{trace_id}-{span_id}-01"

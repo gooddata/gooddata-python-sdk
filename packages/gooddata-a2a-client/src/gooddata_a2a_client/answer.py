@@ -193,6 +193,20 @@ class ErrorInfo(_Frozen):
     user_message: str
 
 
+class WriteIntent(_Frozen):
+    """A change in GoodData that an answer proposes and a follow-up would carry out.
+
+    Attributes:
+        kind: What would change.
+        artifact: The artifact name or data key that showed the proposal.
+        summary: A short description safe to show the user; never the question text.
+    """
+
+    kind: Literal["alert", "dashboard", "metric", "visualization", "other"]
+    artifact: str
+    summary: str = ""
+
+
 class Answer(_Frozen):
     """GoodData's answer to one question.
 

@@ -17,6 +17,7 @@ from gooddata_a2a_client.discovery import ResolvedAgent
 from gooddata_a2a_client.enrich import TitleResolver
 from gooddata_a2a_client.errors import GoodDataAgentError, StreamClosed, TurnFailed, TurnTimeout
 from gooddata_a2a_client.identity import Credential
+from gooddata_a2a_client.observability.base import NO_INSTRUMENTATION, AttributeValue, Instrumentation, Span
 from gooddata_a2a_client.readers import ReaderRegistry, read_task
 from gooddata_a2a_client.transport import OnRetry
 
@@ -120,6 +121,7 @@ class TurnRunner:
         deadlines: Deadlines | None = None,
         registry: ReaderRegistry | None = None,
         clock: Callable[[], float] = time.monotonic,
+        instrumentation: Instrumentation | None = None,
     ) -> None:
         """Create the runner.
 
@@ -129,12 +131,14 @@ class TurnRunner:
             deadlines: The time budgets of a turn; the defaults when None.
             registry: Readers for artifact names the package does not read; the default registry when None.
             clock: Monotonic clock in seconds, for the latencies in `Provenance`.
+            instrumentation: Receives the `stream` and `enrich` spans and the turn's measurements.
         """
         self._transport = transport
         self._titles = titles
         self._deadlines = deadlines or Deadlines()
         self._registry = registry
         self._clock = clock
+        self._instrumentation = instrumentation or NO_INSTRUMENTATION
 
     async def run(
         self,
@@ -147,6 +151,7 @@ class TurnRunner:
         agent_id: str | None = None,
         auth: str = "",
         keep_raw: bool = False,
+        span: Span | None = None,
     ) -> AsyncIterator[TurnEvent]:
         """Run one turn and yield its events, `Final` last.
 
@@ -159,6 +164,7 @@ class TurnRunner:
             agent_id: The agent id, for `Provenance`.
             auth: How the request is signed, for `Provenance`.
             keep_raw: Put the folded task in `Answer.raw`.
+            span: The turn's span, which gets the turn's ids, state and timings as attributes.
 
         Yields:
             `Progress`, `StateChange` and `ArtifactUpdate` while the agent works, then one `Final`.
@@ -177,7 +183,8 @@ class TurnRunner:
         retries = 0
         events_seen = 0
         first_event_ms: int | None = None
-        trace_id, traceparent = new_trace()
+        instrumentation = self._instrumentation
+        trace_id, traceparent = new_trace(instrumentation.trace_context())
 
         def count_retry(attempt: int, error: GoodDataAgentError) -> None:
             nonlocal retries
@@ -206,10 +213,37 @@ class TurnRunner:
                 f"first_event_ms={first_event_ms} latency_ms={round((self._clock() - started) * 1000)} retries={retries}"
             )
 
+        def measure(state: str, error: GoodDataAgentError | None = None) -> None:
+            task = folder.task or {}
+            ids = {"a2a.task_id": folder.task_id, "a2a.context_id": task.get("contextId")}
+            attributes: dict[str, AttributeValue] = {
+                "a2a.state": state,
+                "gooddata.retries": retries,
+                "gooddata.events": events_seen,
+                **{key: value for key, value in ids.items() if isinstance(value, str)},
+            }
+            if first_event_ms is not None:
+                attributes["gooddata.first_event_ms"] = first_event_ms
+            if span is not None:
+                for key, value in attributes.items():
+                    span.set_attribute(key, value)
+                if error is not None:
+                    span.record_error(error)
+            labels = {"a2a.state": state, "a2a.protocol_version": agent.protocol_version}
+            instrumentation.add("gooddata.a2a.turns", 1, labels)
+            instrumentation.observe("gooddata.a2a.turn.duration", self._clock() - started, labels)
+            if first_event_ms is not None:
+                instrumentation.observe("gooddata.a2a.turn.first_event", first_event_ms / 1000, labels)
+            if retries:
+                instrumentation.add("gooddata.a2a.retries", retries, labels)
+            if isinstance(error, TurnTimeout):
+                instrumentation.add("gooddata.a2a.timeouts", 1, labels)
+
         def failed(error: GoodDataAgentError) -> GoodDataAgentError:
             # The ids let a failure be found in GoodData's logs and traces, and reported precisely.
             error.add_note_to_detail(f"[trace {trace_id}, task {folder.task_id or '-'}]")
             _logger.warning("A2A turn failed: %s error=%s %s", summary(), type(error).__name__, error.detail)
+            measure(folder.state or "failed", error)
             return error
 
         events = self._transport.stream(
@@ -221,38 +255,39 @@ class TurnRunner:
             traceparent=traceparent,
         )
         iterator = aiter(events)
-        try:
-            while True:
-                elapsed = self._clock() - started
-                gap = deadlines.first_event_s if first_event_ms is None else deadlines.idle_s
-                wait = min(gap, deadlines.total_s - elapsed)
-                try:
-                    if wait <= 0:
-                        raise TimeoutError
-                    async with asyncio.timeout(wait):
-                        event = await anext(iterator)
-                except StopAsyncIteration:
-                    break
-                except TimeoutError as timeout:
-                    raise failed(
-                        _timeout(deadlines, first_event_ms, elapsed, gap, answer if folder.task else None)
-                    ) from timeout
-                except GoodDataAgentError as error:
-                    if folder.task:
-                        error.answer = answer()
-                    failed(error)
-                    raise
-                events_seen += 1
-                if first_event_ms is None:
-                    first_event_ms = round((self._clock() - started) * 1000)
-                previous = folder.state
-                folder.apply(event)
-                for update in self._updates(event, previous, folder, lines):
-                    yield update
-        finally:
-            close = getattr(events, "aclose", None)
-            if close is not None:
-                await close()
+        with instrumentation.span("stream"):
+            try:
+                while True:
+                    elapsed = self._clock() - started
+                    gap = deadlines.first_event_s if first_event_ms is None else deadlines.idle_s
+                    wait = min(gap, deadlines.total_s - elapsed)
+                    try:
+                        if wait <= 0:
+                            raise TimeoutError
+                        async with asyncio.timeout(wait):
+                            event = await anext(iterator)
+                    except StopAsyncIteration:
+                        break
+                    except TimeoutError as timeout:
+                        raise failed(
+                            _timeout(deadlines, first_event_ms, elapsed, gap, answer if folder.task else None)
+                        ) from timeout
+                    except GoodDataAgentError as error:
+                        if folder.task:
+                            error.answer = answer()
+                        failed(error)
+                        raise
+                    events_seen += 1
+                    if first_event_ms is None:
+                        first_event_ms = round((self._clock() - started) * 1000)
+                    previous = folder.state
+                    folder.apply(event)
+                    for update in self._updates(event, previous, folder, lines):
+                        yield update
+            finally:
+                close = getattr(events, "aclose", None)
+                if close is not None:
+                    await close()
 
         if not folder.is_terminal:
             error = StreamClosed(
@@ -262,12 +297,14 @@ class TurnRunner:
             raise failed(error)
         result = answer()
         if self._titles is not None:
-            result = await self._titles.apply(result, workspace=workspace, credential=credential)
+            with instrumentation.span("enrich"):
+                result = await self._titles.apply(result, workspace=workspace, credential=credential)
         if result.state in _FAILED_STATES:
             ended = TurnFailed(result.text or None, detail=f"The task ended {result.state}.")
             ended.answer = result
             raise failed(ended)
         _logger.info("A2A turn: %s", summary())
+        measure(result.state)
         yield Final(answer=result)
 
     @staticmethod
