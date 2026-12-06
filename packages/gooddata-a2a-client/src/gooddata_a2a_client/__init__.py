@@ -6,6 +6,10 @@ turns that user into a GoodData credential on every call, runs one A2A turn, and
 typed answer with its charts and rows.
 """
 
+import importlib
+from typing import TYPE_CHECKING
+
+from gooddata_a2a_client._extras import requires_extra
 from gooddata_a2a_client._version import __version__
 from gooddata_a2a_client.agent import GoodDataAgent
 from gooddata_a2a_client.answer import (
@@ -75,6 +79,9 @@ from gooddata_a2a_client.surfaces import BackgroundTurns, Heartbeat, ProgressThr
 from gooddata_a2a_client.sync import FederatedAgentSync, GoodDataAgentSync, WorkspaceDirectorySync
 from gooddata_a2a_client.turn import ArtifactUpdate, Final, Progress, StateChange, TurnEvent
 
+if TYPE_CHECKING:
+    from gooddata_a2a_client.store.sql import SqlStore
+
 __all__ = [
     "A2ANotEnabled",
     "AdaptiveCard",
@@ -126,6 +133,7 @@ __all__ = [
     "Reader",
     "ReaderResult",
     "RedisStore",
+    "SqlStore",
     "SlackMessage",
     "State",
     "StateChange",
@@ -156,3 +164,16 @@ __all__ = [
     "detect_write_intent",
     "to_vega_lite",
 ]
+
+
+def __getattr__(name: str) -> object:
+    """Import `SqlStore` when it is first asked for, so the package imports without the `sql` extra.
+
+    Raises:
+        ConfigError: The `sql` extra is not installed.
+        AttributeError: Anything else.
+    """
+    if name == "SqlStore":
+        with requires_extra("sql"):
+            return importlib.import_module("gooddata_a2a_client.store.sql").SqlStore
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

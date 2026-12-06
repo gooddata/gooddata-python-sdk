@@ -10,12 +10,11 @@ the agent this mixin is part of.
 from __future__ import annotations
 
 import importlib
-from collections.abc import Callable, Generator
-from contextlib import contextmanager
+from collections.abc import Callable
 from types import ModuleType
 from typing import TYPE_CHECKING, Literal
 
-from gooddata_a2a_client.errors import ConfigError
+from gooddata_a2a_client._extras import PACKAGE, requires_extra
 
 if TYPE_CHECKING:
     from langchain_core.tools import StructuredTool
@@ -25,27 +24,6 @@ if TYPE_CHECKING:
     from gooddata_a2a_client.adapters.langchain import ConfigReader
     from gooddata_a2a_client.adapters.langgraph import Node
     from gooddata_a2a_client.adapters.openai_tools import OpenAITool
-
-_PACKAGE = "gooddata_a2a_client"
-
-
-@contextmanager
-def requires_extra(extra: str) -> Generator[None]:
-    """Turn a missing third-party module, imported inside the block, into a `ConfigError` naming `extra`.
-
-    A missing module of this package itself is a bug, not a missing extra, and is raised as it is.
-
-    Raises:
-        ConfigError: A third-party module imported in the block is not installed.
-    """
-    try:
-        yield
-    except ModuleNotFoundError as error:
-        if error.name is None or error.name == _PACKAGE or error.name.startswith(f"{_PACKAGE}."):
-            raise
-        raise ConfigError(
-            detail=f"This adapter needs {error.name}: pip install 'gooddata-a2a-client[{extra}]'."
-        ) from None
 
 
 def load_adapter(module: str, *, extra: str | None = None) -> ModuleType:
@@ -59,7 +37,7 @@ def load_adapter(module: str, *, extra: str | None = None) -> ModuleType:
         ConfigError: The adapter's framework is not installed.
     """
     with requires_extra(extra or module):
-        return importlib.import_module(f"{_PACKAGE}.adapters.{module}")
+        return importlib.import_module(f"{PACKAGE}.adapters.{module}")
 
 
 class ToolMethods:
