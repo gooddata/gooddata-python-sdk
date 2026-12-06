@@ -112,6 +112,23 @@ async def test_retry_can_be_switched_off() -> None:
     assert len(server.posts) == 1
 
 
+async def test_the_turn_keeps_the_http_client_timeouts() -> None:
+    server = FakeGoodDataServer(streams=["failed"])
+    timeouts: list[dict[str, float | None]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            timeouts.append(request.extensions["timeout"])
+        return server.handle(request)
+
+    timeout = httpx.Timeout(30.0, read=90.0)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle), timeout=timeout) as http:
+        agent = await Discovery(http).resolve(server.endpoint("a"), credential("tok"))
+        transport = A2ATransport(http, sleep=Sleeps(), jitter=lambda: 0.0)
+        [e async for e in transport.stream(agent, question="q", credential=credential("tok"))]
+    assert timeouts == [timeout.as_dict()]
+
+
 @pytest.mark.parametrize(
     ("failure", "error"),
     [

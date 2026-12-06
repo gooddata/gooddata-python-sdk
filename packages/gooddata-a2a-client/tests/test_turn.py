@@ -61,7 +61,6 @@ class Scripted:
         question: str,
         credential: Credential,
         context_id: str | None = None,
-        read_timeout_s: float | None = None,
         on_retry: OnRetry | None = None,
         traceparent: str | None = None,
     ) -> AsyncIterator[WireEvent]:

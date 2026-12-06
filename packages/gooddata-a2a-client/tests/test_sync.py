@@ -1,7 +1,9 @@
 # (C) 2026 GoodData Corporation
+import asyncio
 import threading
 from typing import Any
 
+import httpx
 import pytest
 from gooddata_a2a_client import AgentConfig, AuthRejected, ConfigError, Final, GoodDataAgentSync, Progress
 from gooddata_a2a_client.testing import FakeGoodDataServer
@@ -76,6 +78,36 @@ def test_close_stops_the_worker_and_is_idempotent() -> None:
         agent.ask("q")
     with pytest.raises(RuntimeError, match="closed"):
         list(agent.stream("q"))
+
+
+@pytest.mark.parametrize("call", ["ask", "stream"])
+def test_close_ends_calls_still_waiting_in_other_threads(call: str) -> None:
+    server = FakeGoodDataServer()
+    posted = threading.Event()
+
+    async def hang_on_the_question(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            posted.set()
+            await asyncio.sleep(3600)
+        return server.handle(request)
+
+    config = AgentConfig(host=server.host, token="tok", workspace=server.workspace, agent="a")
+    agent = GoodDataAgentSync(config, http=httpx.AsyncClient(transport=httpx.MockTransport(hang_on_the_question)))
+    raised: list[BaseException] = []
+
+    def waiting_caller() -> None:
+        try:
+            agent.ask("q") if call == "ask" else list(agent.stream("q"))
+        except BaseException as error:
+            raised.append(error)
+
+    caller = threading.Thread(target=waiting_caller)
+    caller.start()
+    assert posted.wait(5)
+    agent.close()
+    caller.join(5)
+    assert not caller.is_alive()
+    assert [type(e) for e in raised] == [RuntimeError]
 
 
 def test_a_bad_configuration_fails_before_any_thread_starts() -> None:

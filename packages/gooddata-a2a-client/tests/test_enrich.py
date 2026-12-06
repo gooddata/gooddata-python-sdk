@@ -113,6 +113,19 @@ async def test_titles_are_cached_per_workspace_until_the_ttl() -> None:
     assert lookups(server) == ["demo/metrics/net_sales", "other/metrics/net_sales", "demo/metrics/net_sales"]
 
 
+async def test_the_title_cache_stays_within_its_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("gooddata_a2a_client.enrich._MAX_CACHED", 2)
+    server = FakeGoodDataServer(titles={"metric/a": "A", "metric/b": "B", "metric/c": "C"})
+    async with server.client() as http:
+        resolver = TitleResolver(http, server.host, ttl_s=60, clock=Clock())
+        for name in ("a", "b", "c"):
+            await resolver.titles([("metric", name)], workspace=server.workspace, credential=JANE)
+        assert len(resolver._cache) == 2
+        await resolver.titles([("metric", "c")], workspace=server.workspace, credential=JANE)
+        await resolver.titles([("metric", "a")], workspace=server.workspace, credential=JANE)
+    assert lookups(server) == ["demo/metrics/a", "demo/metrics/b", "demo/metrics/c", "demo/metrics/a"]
+
+
 @pytest.mark.parametrize("failure", [500, httpx.ConnectError])
 async def test_a_failed_lookup_leaves_the_id_and_logs_no_token(
     failure: int | type[httpx.TransportError], caplog: pytest.LogCaptureFixture

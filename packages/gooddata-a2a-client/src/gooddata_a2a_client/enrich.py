@@ -99,13 +99,20 @@ class TitleResolver:
             else:
                 missing.append(ref)
         looked_up = await asyncio.gather(*(self._lookup(ref, workspace, credential) for ref in missing))
-        if len(self._cache) + len(missing) > _MAX_CACHED:
-            self._cache = {key: value for key, value in self._cache.items() if value[1] > now}
         for ref, title in zip(missing, looked_up, strict=True):
             if title:
                 found[ref] = title
-                self._cache[(workspace, *ref)] = (title, now + self._ttl_s)
+                self._store((workspace, *ref), title, now)
         return found
+
+    def _store(self, key: tuple[str, str, str], title: str, now: float) -> None:
+        self._cache.pop(key, None)
+        if len(self._cache) >= _MAX_CACHED:
+            # Expired titles go first; if the cache is still full, the oldest ones.
+            self._cache = {k: v for k, v in self._cache.items() if v[1] > now}
+            while len(self._cache) >= _MAX_CACHED:
+                del self._cache[next(iter(self._cache))]
+        self._cache[key] = (title, now + self._ttl_s)
 
     async def resolve(self, text: str, *, workspace: str, credential: Credential) -> str:
         """Return `text` with its object references replaced by titles."""

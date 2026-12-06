@@ -288,6 +288,37 @@ def test_setup_jwk_needs_an_admin_token(
     assert run(["setup", "jwk", "register", "--kid", "k1", "--cert", str(tmp_path / "missing.pem")], server) == 2
 
 
+@pytest.mark.parametrize(
+    ("raised", "code", "text"),
+    [
+        ({"status": 400, "body": '{"detail": "x5c is not a certificate"}'}, 2, "x5c is not a certificate"),
+        ({"status": 409, "body": None}, 2, "HTTP 409"),
+        ({"status": 503, "body": None}, 5, "HTTP 503"),
+        ({}, 5, "could not be reached"),
+    ],
+)
+def test_setup_jwk_reports_what_gooddata_answered(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, raised: dict[str, Any], code: int, text: str
+) -> None:
+    class Refused(Exception):
+        pass
+
+    error = Refused()
+    for name, value in raised.items():
+        setattr(error, name, value)
+
+    class RefusingOrganization:
+        def list_jwks(self) -> list[Any]:
+            raise error
+
+    class RefusingSdk:
+        catalog_organization = RefusingOrganization()
+
+    monkeypatch.setattr("gooddata_sdk.GoodDataSdk.create", lambda *a, **k: RefusingSdk())
+    assert run(["setup", "jwk", "list"], FakeGoodDataServer()) == code
+    assert text in capsys.readouterr().err
+
+
 def test_verbose_logs_the_turn(caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(logging.getLogger("gooddata_a2a_client"), "level", logging.NOTSET)
     with caplog.at_level(logging.INFO):

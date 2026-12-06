@@ -84,7 +84,6 @@ class TurnTransport(Protocol):
         question: str,
         credential: Credential,
         context_id: str | None = None,
-        read_timeout_s: float | None = None,
         on_retry: OnRetry | None = None,
         traceparent: str | None = None,
     ) -> AsyncIterator[WireEvent]:
@@ -218,7 +217,6 @@ class TurnRunner:
             question=question,
             credential=credential,
             context_id=context_id,
-            read_timeout_s=deadlines.idle_s,
             on_retry=count_retry,
             traceparent=traceparent,
         )

@@ -39,6 +39,7 @@ StepStatus = Literal["ok", "failed", "skipped"]
 SMOKE_QUESTION = "How many metrics are in this workspace? Answer in one short sentence."
 _TIMEOUT_S = 30.0
 _UNPINNED_PREFIX = _discovery.UNPINNED_WARNING.split("%s", 1)[0]
+_UNFORESEEN_FIX = "Rerun with --verbose; if it keeps failing, check the host, the credential and GoodData's status."
 
 
 class DoctorStep(BaseModel):
@@ -190,6 +191,13 @@ class _Doctor:
                 step = DoctorStep(name=name, status="skipped", detail=str(skipped))
             except _Failed as failed:
                 step = DoctorStep(name=name, status="failed", detail=failed.detail, fix=failed.fix)
+            except GoodDataAgentError as error:
+                # A check that did not foresee this error still ends as a failed step, not a traceback.
+                detail = f"{type(error).__name__}: {error.detail or error.user_message}"
+                step = DoctorStep(name=name, status="failed", detail=detail, fix=_UNFORESEEN_FIX)
+            except httpx.TransportError as error:
+                detail = f"GoodData did not answer ({type(error).__name__})."
+                step = DoctorStep(name=name, status="failed", detail=detail, fix=_UNFORESEEN_FIX)
             self.steps.append(step.model_copy(update={"elapsed_ms": round((time.monotonic() - started) * 1000)}))
             if step.status == "failed":
                 break
@@ -221,7 +229,8 @@ class _Doctor:
         if auth.kid not in registered:
             raise _Failed(
                 f"No JWK {auth.kid!r} is registered in the organization.",
-                f"Register the key: gd-a2a setup jwk register --kid {auth.kid} --private-key <key.pem>",
+                "Make a certificate (gd-a2a setup jwk certificate --private-key <key.pem> --out <cert.pem>), then "
+                f"gd-a2a setup jwk register --kid {auth.kid} --cert <cert.pem>",
             )
         public = auth.public_key
         if public is None:

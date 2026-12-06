@@ -85,8 +85,11 @@ async def test_clarifying_question_round_trip(protocol: str) -> None:
 @pytest.mark.anyio
 async def test_stream_reports_progress_then_the_answer() -> None:
     async with GoodDataAgent(config()) as agent:
-        events = [event async for event in agent.stream("Net Sales by month", safe=True)]
-    assert isinstance(events[-1], Final)
+        events = [event async for event in agent.stream("Net Sales by month")]
+    final = events[-1]
+    assert isinstance(final, Final)
+    assert final.answer.state == "completed", final.answer.text
+    assert final.answer.charts, final.answer.text
     assert any(isinstance(event, Progress) for event in events)
 
 
@@ -99,11 +102,9 @@ async def test_doctor_passes() -> None:
 
 def test_sync_facade() -> None:
     with GoodDataAgentSync(config()) as agent:
-        answer = agent.ask("How many products are there? Answer in one sentence.", safe=True)
-    assert answer.state in ("completed", "failed")
-    if answer.state == "failed":
-        assert answer.error is not None
-        assert answer.error.code == "TransientError"
+        answer = agent.ask("How many products are there? Answer in one sentence.")
+    assert answer.state == "completed", answer.text
+    assert answer.text
 
 
 @pytest.mark.anyio

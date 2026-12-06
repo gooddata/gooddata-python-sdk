@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import queue
 import threading
 from collections.abc import Coroutine, Iterator, Mapping
@@ -134,6 +135,9 @@ class GoodDataAgentSync:
                     question, user=user, thread=thread, workspace=workspace, agent=agent, safe=safe, keep_raw=keep_raw
                 ):
                     events.put(event)
+            except asyncio.CancelledError:
+                events.put(_closed_error())
+                raise
             except Exception as error:
                 events.put(error)
             else:
@@ -167,12 +171,15 @@ class GoodDataAgentSync:
         self._agent.register_reader(name, reader)
 
     def close(self) -> None:
-        """Close the HTTP client and stop the worker thread. Calling it again does nothing."""
+        """Close the HTTP client and stop the worker thread. Calling it again does nothing.
+
+        Calls still running in other threads are cancelled and raise `RuntimeError`.
+        """
         if self._closed:
             return
         self._closed = True
         try:
-            asyncio.run_coroutine_threadsafe(self._agent.aclose(), self._loop).result()
+            asyncio.run_coroutine_threadsafe(self._shutdown(), self._loop).result()
         finally:
             self._loop.call_soon_threadsafe(self._loop.stop)
             self._thread.join()
@@ -186,12 +193,27 @@ class GoodDataAgentSync:
     ) -> None:
         self.close()
 
+    async def _shutdown(self) -> None:
+        # Cancel what other threads still wait on, so their calls end instead of hanging.
+        running = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
+        for task in running:
+            task.cancel()
+        await asyncio.gather(*running, return_exceptions=True)
+        await self._agent.aclose()
+
     def _run(self, coroutine: Coroutine[Any, Any, T]) -> T:
         if self._closed:
             coroutine.close()
             self._check_open()
-        return asyncio.run_coroutine_threadsafe(coroutine, self._loop).result()
+        try:
+            return asyncio.run_coroutine_threadsafe(coroutine, self._loop).result()
+        except concurrent.futures.CancelledError:
+            raise _closed_error() from None
 
     def _check_open(self) -> None:
         if self._closed:
-            raise RuntimeError("This GoodDataAgentSync is closed.")
+            raise _closed_error()
+
+
+def _closed_error() -> RuntimeError:
+    return RuntimeError("This GoodDataAgentSync is closed.")

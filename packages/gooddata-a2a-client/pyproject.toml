@@ -34,7 +34,7 @@ classifiers = [
 [project.optional-dependencies]
 # Conversation store shared by several instances of the orchestrator.
 redis = ["redis>=5.0,<8.0"]
-# One-time setup and diagnosis (JWK registration, doctor). The runtime path never imports it.
+# One-time key setup (`gd-a2a setup jwk`). The runtime path and `doctor` never import it.
 admin = ["gooddata-sdk~=1.82.0"]
 
 [project.scripts]
@@ -69,6 +69,8 @@ source = [
 ]
 
 [tool.ty.analysis]
+# As in the sibling packages: gooddata-sdk imports generated `gooddata_api_client` modules that ty
+# may fail to resolve.
 allowed-unresolved-imports = ["gooddata_api_client.**"]
 
 [build-system]

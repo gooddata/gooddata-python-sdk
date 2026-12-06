@@ -161,9 +161,13 @@ def _call(function: Any, *args: Any, **kwargs: Any) -> Any:
             raise AuthRejected(
                 detail=f"GoodData refused the request (HTTP {status}); setup jwk needs an organization admin token."
             ) from error
-        if isinstance(status, int):
+        if status == 429 or (isinstance(status, int) and status >= 500):
             raise TransientError(detail=f"GoodData answered HTTP {status}.") from error
-        raise
+        if isinstance(status, int):
+            # A refused certificate or a kid that exists already: say what GoodData said, not "busy".
+            body = str(getattr(error, "body", None) or getattr(error, "reason", None) or "")[:300]
+            raise ConfigError(detail=f"GoodData refused the request (HTTP {status}): {body}".rstrip(": ")) from error
+        raise TransientError(detail=f"GoodData could not be reached ({type(error).__name__}).") from error
 
 
 def _read(path: str) -> bytes:

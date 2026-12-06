@@ -68,7 +68,9 @@ class GoodDataAgent:
         self._auth = auth or config.auth_provider()
         self._store: ConversationStore = store if store is not None else InMemoryStore()
         self._owns_http = http is None
-        self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(_CONNECT_TIMEOUT_S, read=config.deadlines.idle_s))
+        # The read timeout is only a backstop: TurnRunner enforces the turn's deadlines itself.
+        read_s = max(config.deadlines.first_event_s, config.deadlines.idle_s)
+        self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(_CONNECT_TIMEOUT_S, read=read_s))
         self._ttl_s = conversation_ttl_s
         self._registry = default_registry.copy()
         self._discovery = Discovery(self._http)
@@ -269,8 +271,6 @@ class GoodDataAgent:
             return
         state = ConversationState(
             context_id=answer.context_id,
-            task_id=answer.task_id,
-            pending_clarification=answer.needs_input,
             protocol_version=resolved.protocol_version,
             updated_at=time.time(),
         )

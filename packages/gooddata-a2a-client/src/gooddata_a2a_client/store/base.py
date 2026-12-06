@@ -15,10 +15,11 @@ DEFAULT_TTL_S = 86_400
 class ConversationState(BaseModel):
     """What a thread needs to continue its GoodData conversation.
 
+    The next question, including the answer to a clarifying question, is sent with the context id
+    alone and GoodData continues the conversation in a new task; no task id is carried over.
+
     Attributes:
         context_id: GoodData's conversation id, sent with the next question.
-        task_id: The last task id.
-        pending_clarification: Whether the last turn ended with the agent asking a question.
         protocol_version: The A2A version the conversation was held in.
         updated_at: When the state was saved, in seconds since the epoch.
     """
@@ -26,8 +27,6 @@ class ConversationState(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     context_id: str
-    task_id: str | None = None
-    pending_clarification: bool = False
     protocol_version: Literal["1.0", "0.3"]
     updated_at: float
 

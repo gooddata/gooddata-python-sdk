@@ -74,7 +74,6 @@ class A2ATransport:
         question: str,
         credential: Credential,
         context_id: str | None = None,
-        read_timeout_s: float | None = None,
         on_retry: OnRetry | None = None,
         traceparent: str | None = None,
     ) -> AsyncIterator[WireEvent]:
@@ -85,7 +84,6 @@ class A2ATransport:
             question: The end user's question.
             credential: The credential this request runs with.
             context_id: GoodData's conversation id from an earlier turn; None starts a conversation.
-            read_timeout_s: The longest wait for the next bytes of the stream.
             on_retry: Called with the retry number and the error before each retry.
             traceparent: The W3C `traceparent` header of the turn; retries send the same one.
 
@@ -97,7 +95,7 @@ class A2ATransport:
             A2ANotEnabled: A2A is switched off for the workspace.
             AgentNotFound: The agent does not exist for this user.
             TransientError: GoodData was unreachable or busy after the retries, or failed internally.
-            TurnTimeout: No bytes arrived within the read timeout.
+            TurnTimeout: No bytes arrived within the HTTP client's read timeout.
             ProtocolError: GoodData answered with something this client cannot read.
         """
         client = self._client(agent)
@@ -110,7 +108,9 @@ class A2ATransport:
             parameters = request_headers(credential.authorization())
             if traceparent is not None:
                 parameters["traceparent"] = traceparent
-            context = ClientCallContext(service_parameters=parameters, timeout=read_timeout_s)
+            # No call-context timeout: the SDK would pass it to httpx as one number that also replaces
+            # the connect timeout. The HTTP client's timeouts apply, and TurnRunner keeps the deadlines.
+            context = ClientCallContext(service_parameters=parameters)
             started = False
             try:
                 async for response in client.send_message(request, context=context):

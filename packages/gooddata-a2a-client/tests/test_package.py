@@ -16,12 +16,19 @@ def test_ships_py_typed() -> None:
     assert resources.files("gooddata_a2a_client").joinpath("py.typed").is_file()
 
 
-def test_import_does_not_pull_in_gooddata_sdk_or_start_a_loop() -> None:
-    # A fresh interpreter, so modules imported by other tests do not count.
+def test_the_runtime_path_works_without_the_extras_and_starts_no_loop() -> None:
+    # A fresh interpreter, so modules imported by other tests do not count. A `None` entry in
+    # `sys.modules` makes importing that module fail, as if the extra were not installed.
     code = (
-        "import sys, asyncio, gooddata_a2a_client\n"
-        "assert 'gooddata_sdk' not in sys.modules, 'runtime path imported gooddata_sdk'\n"
-        "assert 'redis' not in sys.modules, 'runtime path imported redis'\n"
+        "import sys, asyncio\n"
+        "for extra in ('gooddata_sdk', 'gooddata_api_client', 'redis'):\n"
+        "    sys.modules[extra] = None\n"
+        "import gooddata_a2a_client\n"
+        "from gooddata_a2a_client import AgentConfig, GoodDataAgent\n"
+        "from gooddata_a2a_client.cli.main import main\n"
+        "from gooddata_a2a_client.diagnostics import doctor\n"
+        "GoodDataAgent(AgentConfig(host='https://example.com', token='t', workspace='w'))\n"
+        "assert main(['--version']) == 0\n"
         "try:\n"
         "    asyncio.get_running_loop()\n"
         "except RuntimeError:\n"

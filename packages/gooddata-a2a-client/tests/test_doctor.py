@@ -160,6 +160,23 @@ async def test_each_failure_stops_at_its_step_with_a_fix(server_kwargs: dict[str
     assert [s.name for s in report.steps] == ORDER[: ORDER.index(step) + 1]
 
 
+async def test_an_error_no_step_foresaw_is_a_failed_step_not_a_traceback() -> None:
+    server = FakeGoodDataServer(streams=["search_results"])
+
+    card_fetches: list[str] = []
+
+    def garble_the_card_once_a2a_is_checked(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET" and request.url.path.endswith("/a2a"):
+            card_fetches.append(request.url.path)
+            if len(card_fetches) > 1:
+                return httpx.Response(200, json={"name": 1, "supportedInterfaces": "none"})
+        return server.handle(request)
+
+    report = await run(server, handler=garble_the_card_once_a2a_is_checked)
+    assert last(report) == ("card", "failed")
+    assert report.steps[-1].fix
+
+
 async def test_llm_provider_check_is_skipped_without_an_admin_token() -> None:
     report = await run(FakeGoodDataServer(streams=["search_results"], llm_providers=None))
     llm = next(s for s in report.steps if s.name == "llm_provider")
