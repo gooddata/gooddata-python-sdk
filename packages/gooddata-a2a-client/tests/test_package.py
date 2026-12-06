@@ -53,6 +53,7 @@ def test_the_runtime_path_works_without_the_extras_and_starts_no_loop() -> None:
         "import gooddata_a2a_client.federation, gooddata_a2a_client.observability\n"
         "import gooddata_a2a_client.policies, gooddata_a2a_client.render, gooddata_a2a_client.surfaces\n"
         "import gooddata_a2a_client.discovery, gooddata_a2a_client.series\n"
+        "import gooddata_a2a_client.adapters\n"
         "GoodDataAgent(AgentConfig(host='https://example.com', token='t', workspace='w'))\n"
         "assert main(['--version']) == 0\n"
         "try:\n"
