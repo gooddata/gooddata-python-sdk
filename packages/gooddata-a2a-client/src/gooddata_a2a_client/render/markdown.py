@@ -4,10 +4,15 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from pydantic import JsonValue
 
 from gooddata_a2a_client.answer import Answer, Chart, FoundObject
+
+if TYPE_CHECKING:
+    # Not imported at run time: the federation package renders its prompts with this module.
+    from gooddata_a2a_client.federation.models import FederatedAnswer
 
 NO_TEXT = "GoodData finished without a written answer."
 DESCRIPTION_CHARS = 150
@@ -22,12 +27,15 @@ _PLURAL = {
 }
 
 
-def to_markdown(answer: Answer, *, max_rows: int = 50) -> str:
+def to_markdown(answer: Answer | FederatedAnswer, *, max_rows: int = 50) -> str:
     """Render the answer: text, questions, chart tables, found objects, suggestions.
 
     Charts become tables of GoodData's formatted values. Found objects are shown only when the
     answer has no chart: a turn that drew a chart searched for its metrics on the way, and those
     results are the agent's working, not the answer.
+
+    A federated answer renders its combined text, then each chart under the workspace it came
+    from, then what the user is asked to choose or answer.
 
     Args:
         answer: The answer to render.
@@ -36,6 +44,8 @@ def to_markdown(answer: Answer, *, max_rows: int = 50) -> str:
     Returns:
         The Markdown text.
     """
+    if not isinstance(answer, Answer):
+        return _federated(answer, max_rows)
     blocks = [answer.text.strip() or (answer.error.user_message if answer.error else NO_TEXT)]
     if answer.questions:
         lines = []
@@ -52,6 +62,25 @@ def to_markdown(answer: Answer, *, max_rows: int = 50) -> str:
     if names:
         blocks.append(f"_GoodData also returned results this view cannot show: {', '.join(names)}._")
     return "\n\n".join(blocks) + "\n"
+
+
+def _federated(answer: FederatedAnswer, max_rows: int) -> str:
+    blocks = [answer.merged_text.strip() or NO_TEXT]
+    blocks += [f"_From {_escape(c.workspace_title)}:_\n\n{_chart(c.chart, max_rows)}" for c in answer.charts]
+    pending = answer.pending
+    if pending is not None and pending.kind == "choose_workspace":
+        blocks.append("\n".join(f"- {_escape(choice.title)}" for choice in pending.choices))
+    elif pending is not None:
+        lines = []
+        for number, question in enumerate(pending.questions, start=1):
+            lines.append(f"{number}. {question.text}")
+            lines += [f"   - {option}" for option in question.options]
+        if lines:
+            blocks.append("\n".join(lines))
+    failed = [w.title for w in answer.workspaces if w.status == "failed"]
+    if answer.synthesis.kind == "llm" and failed:
+        blocks.append(f"_No answer from {', '.join(failed)}._")
+    return "\n\n".join(b for b in blocks if b) + "\n"
 
 
 def _chart(chart: Chart, max_rows: int) -> str:
