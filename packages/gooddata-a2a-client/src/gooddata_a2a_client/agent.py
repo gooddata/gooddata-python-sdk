@@ -21,6 +21,7 @@ from gooddata_a2a_client.errors import ConfigError, GoodDataAgentError
 from gooddata_a2a_client.identity import AuthProvider, Credential, IdentityContext
 from gooddata_a2a_client.observability.base import NO_INSTRUMENTATION, AttributeValue, Instrumentation
 from gooddata_a2a_client.readers import Reader, default_registry
+from gooddata_a2a_client.rest import EntityClient
 from gooddata_a2a_client.store import DEFAULT_TTL_S, ConversationState, ConversationStore, InMemoryStore
 from gooddata_a2a_client.store import conversation_key as make_key
 from gooddata_a2a_client.transport import A2ATransport
@@ -80,6 +81,7 @@ class GoodDataAgent:
         self._registry = default_registry.copy()
         self._instrumentation = instrumentation or NO_INSTRUMENTATION
         self._discovery = Discovery(self._http)
+        self._entities = EntityClient(self._http, config.host, self._auth)
         self._runner = TurnRunner(
             A2ATransport(self._http, retry=config.retry),
             titles=TitleResolver(self._http, config.host),
@@ -266,6 +268,29 @@ class GoodDataAgent:
         agent_id = agent if agent is not None else self.config.agent
         endpoint = endpoint_url(self.config.host, self._workspace(workspace), agent_id)
         return await self._discovery.resolve(endpoint, credential, self.config.protocol)
+
+    @property
+    def entities(self) -> EntityClient:
+        """Reads GoodData's entities API as one of your users, with this agent's HTTP pool and credentials."""
+        return self._entities
+
+    @property
+    def store(self) -> ConversationStore:
+        """Where this agent remembers conversations."""
+        return self._store
+
+    @property
+    def instrumentation(self) -> Instrumentation:
+        """Where this agent reports spans and measurements."""
+        return self._instrumentation
+
+    async def conversation_user(self, user: str | None) -> str | None:
+        """Return the user part of `user`'s conversation keys.
+
+        The GoodData user id when per-user identity knows it; with a static token, `user` itself.
+        Federation keys its own state the same way, so two users on one thread never share it.
+        """
+        return _user_key(await self._credential(user), user)
 
     def register_reader(self, name: str, reader: Reader) -> None:
         """Read artifacts called `name` with `reader` in this agent's answers; see `register_reader()`."""
