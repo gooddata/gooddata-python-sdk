@@ -152,7 +152,7 @@ def _proposal_text(artifacts: list[dict[str, Any]]) -> str:
     # A proposal (such as `alert-proposal`) may arrive with no message: its title and its question
     # ("Should I create this alert?") are what the user is asked.
     for artifact in reversed(artifacts):
-        if not str(artifact.get("name") or "").endswith("proposal"):
+        if not str(artifact.get("name") or "").lower().endswith("proposal"):
             continue
         for part in artifact.get("parts") or []:
             data = part.get("data") if isinstance(part, dict) else None

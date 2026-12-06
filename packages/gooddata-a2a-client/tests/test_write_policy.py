@@ -5,6 +5,7 @@ import pytest
 from gooddata_a2a_client import (
     AgentConfig,
     Answer,
+    ClarificationPolicy,
     GoodDataAgent,
     InMemoryStore,
     UnhandledArtifact,
@@ -22,6 +23,10 @@ from gooddata_a2a_client.testing import FakeGoodDataServer, load_stream
 pytestmark = pytest.mark.anyio
 
 ALERT = WriteIntent(kind="alert", artifact="alert-proposal", summary="Net Sales Alert - Below 1,000,000")
+
+
+def context_ids(server: FakeGoodDataServer) -> list[str | None]:
+    return [p.body["params"]["message"].get("contextId") for p in server.posts]
 
 
 def make(server: FakeGoodDataServer, http: Any, **kwargs: Any) -> GoodDataAgent:
@@ -48,6 +53,8 @@ def test_the_recorded_alert_proposal_is_a_write_intent_and_its_question_is_the_t
         ("dashboard-proposal", "dashboard"),
         ("metric_proposal", "metric"),
         ("change-proposal", "other"),
+        ("Alert-Proposal", "alert"),
+        ("alertProposal", "other"),
     ],
 )
 def test_proposal_artifacts_by_name(name: str, kind: str) -> None:
@@ -123,15 +130,64 @@ async def test_confirm_decides_and_is_asked_about_the_proposal(allowed: bool, po
     assert len(server.posts) == posts
 
 
-async def test_a_follow_up_that_does_not_execute_is_sent_and_clears_the_proposal() -> None:
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Yes please go ahead and create the alert now",
+        "yes but make it daily",
+        "Create the alert",
+        "ja",
+        "What does this alert watch?",
+    ],
+)
+async def test_read_only_never_sends_a_follow_up_on_the_conversation_with_the_proposal(question: str) -> None:
+    server = FakeGoodDataServer(streams=["alert_proposal", "chart_follow_up"])
+    async with server.client() as http:
+        agent = make(server, http, write=WritePolicy(read_only=True))
+        proposal = await agent.ask("Alert me when net sales fall below 1M", thread="t")
+        await agent.ask(question, thread="t")
+    assert proposal.context_id
+    assert context_ids(server) == [None, None]
+
+
+@pytest.mark.parametrize(("allowed", "continues"), [(True, True), (False, False)])
+async def test_confirm_is_asked_about_any_follow_up_while_a_proposal_is_pending(allowed: bool, continues: bool) -> None:
+    asked: list[WriteIntent] = []
+
+    def confirm(intent: WriteIntent) -> bool:
+        asked.append(intent)
+        return allowed
+
+    server = FakeGoodDataServer(streams=["alert_proposal", "chart_follow_up"])
+    async with server.client() as http:
+        agent = make(server, http, write=WritePolicy(confirm=confirm))
+        proposal = await agent.ask("Alert me when net sales fall below 1M", thread="t")
+        await agent.ask("Make it daily and create it", thread="t")
+    assert asked == [ALERT]
+    assert context_ids(server) == [None, proposal.context_id if continues else None]
+
+
+async def test_after_a_new_conversation_the_old_proposal_is_out_of_reach() -> None:
     store = InMemoryStore()
     server = FakeGoodDataServer(streams=["alert_proposal", "chart_follow_up", "chart_follow_up"])
     async with server.client() as http:
         agent = make(server, http, store=store, write=WritePolicy(read_only=True))
-        await agent.ask("Alert me when net sales fall below 1M", thread="t")
-        await agent.ask("Actually, show me the top 5 products", thread="t")
+        proposal = await agent.ask("Alert me when net sales fall below 1M", thread="t")
+        moved_on = await agent.ask("Actually, show me the top 5 products", thread="t")
         await agent.ask("yes", thread="t")
-    assert len(server.posts) == 3
+    assert moved_on.context_id
+    assert moved_on.context_id != proposal.context_id
+    assert context_ids(server) == [None, None, moved_on.context_id]
+
+
+async def test_an_auto_answer_never_answers_a_proposal() -> None:
+    server = FakeGoodDataServer(streams=["alert_proposal", "chart_follow_up"])
+    async with server.client() as http:
+        policy = ClarificationPolicy(auto_answer=lambda answer: "yes")
+        agent = make(server, http, clarification=policy, write=WritePolicy())
+        answer = await agent.ask("Alert me when net sales fall below 1M", thread="t")
+    assert answer.needs_input
+    assert len(server.posts) == 1
 
 
 async def test_without_a_policy_the_yes_is_sent_and_nothing_is_tracked() -> None:
