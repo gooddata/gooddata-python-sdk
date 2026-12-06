@@ -347,11 +347,6 @@ class GoodDataAgent:
         return await self._discovery.resolve(endpoint, credential, self.config.protocol)
 
     @property
-    def entities(self) -> EntityClient:
-        """Reads GoodData's entities API as one of your users, with this agent's HTTP pool and credentials."""
-        return self._entities
-
-    @property
     def store(self) -> ConversationStore:
         """Where this agent remembers conversations."""
         return self._store

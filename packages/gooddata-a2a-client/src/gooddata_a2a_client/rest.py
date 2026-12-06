@@ -4,13 +4,16 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
 from gooddata_a2a_client._http import headers as request_headers
 from gooddata_a2a_client.errors import AuthRejected, ConfigError, ProtocolError, TransientError
 from gooddata_a2a_client.identity import AuthProvider, Credential, IdentityContext
+
+if TYPE_CHECKING:
+    from gooddata_a2a_client.agent import GoodDataAgent
 
 JSON_API = "application/vnd.gooddata.api+json"
 DEFAULT_PAGE_SIZE = 100
@@ -145,3 +148,11 @@ class EntityClient:
         if not isinstance(document, dict):
             raise ProtocolError(detail=f"GoodData's answer for {response.url.path} is not a JSON object.")
         return document
+
+
+def entity_client(agent: GoodDataAgent) -> EntityClient:
+    """Return the agent's reader of the entities API, for this package's own modules.
+
+    Not public: platform access beyond what a turn needs belongs in `gooddata-sdk`.
+    """
+    return agent._entities
