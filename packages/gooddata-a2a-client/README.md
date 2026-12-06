@@ -313,7 +313,7 @@ agent = GoodDataAgent(
 The agent can create alerts, and with the matching skills metrics and dashboards. It proposes
 first: the answer carries the proposal (an `alert-proposal` artifact, with text such as "Should I
 create this alert?") and the next "yes" on that conversation makes the change. `WritePolicy`
-checks that "yes" before anything is sent:
+checks that follow-up before anything is sent:
 
 ```python
 from gooddata_a2a_client import WritePolicy, detect_write_intent
@@ -328,11 +328,16 @@ agent = GoodDataAgent(config, write=WritePolicy(confirm=confirm))
 
 - `detect_write_intent(answer)` returns the proposed change (`kind`, `artifact`, `summary`), for
   showing a confirmation of your own.
-- A follow-up counts as carrying the change out when it is a short affirmative such as "yes",
-  "OK, create it" or "go ahead"; anything longer or hedged ("yes, but change the threshold") is
-  sent as a normal question. Pass `is_execution=` for buttons or other languages.
-- A refused follow-up raises `WriteRefused`, or with `safe=True` returns a failed answer; the
-  proposal stays pending until the conversation moves on.
+- GoodData's agent reads the follow-up with a language model, so any wording can carry the change
+  out. Every follow-up while a proposal is pending is checked: with `read_only=True` the change is
+  never allowed, with `confirm` your function is asked each time.
+- When the change is not allowed, nothing is sent on that conversation. A follow-up that plainly
+  asks to go ahead ("yes", "OK, create it", "go ahead") raises `WriteRefused`, or with `safe=True`
+  returns a failed answer, and the proposal stays pending. Any other follow-up ("what does it
+  watch?", "Yes please create the alert for me now") is sent as the first message of a new
+  conversation, where there is no proposal to carry out. Pass `is_execution=` to decide which
+  follow-ups are refused, for buttons or other languages.
+- A clarification `auto_answer` never answers a proposal.
 
 ## Errors
 

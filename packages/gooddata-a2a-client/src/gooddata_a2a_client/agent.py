@@ -76,8 +76,8 @@ class GoodDataAgent:
             clarification: Limits how many times in a row the agent may ask back, and may answer
                 for the user; no limit when None.
             hooks: Your checks before each question is sent and on each final answer.
-            write: Checks a follow-up that would carry out a change the agent proposed, such as
-                creating an alert; any follow-up is sent when None.
+            write: Checks a follow-up to a change the agent proposed, such as creating an alert,
+                before it is sent; any follow-up is sent when None.
 
         Raises:
             ConfigError: The configuration has no usable credential.
@@ -230,8 +230,10 @@ class GoodDataAgent:
                 rounds = state.input_rounds if state else 0
                 pending = state.pending_write if state else None
                 while True:
-                    if self._write is not None and pending is not None:
-                        await self._check_write(question, pending)
+                    if pending is not None and not await self._check_write(question, pending):
+                        # The proposal stays behind in the old conversation, out of reach.
+                        context_id = None
+                        rounds = 0
                     final: Answer | None = None
                     try:
                         async for event in self._runner.run(
@@ -260,7 +262,8 @@ class GoodDataAgent:
                     pending = detect_write_intent(final) if self._write is not None else None
                     if key:
                         await self._remember(key, final, resolved, rounds=rounds, pending_write=pending)
-                    reply = await self._clarify(final, rounds, key)
+                    # Never answer a proposal for the user: the reply could carry the change out.
+                    reply = await self._clarify(final, rounds, key, auto_answer=pending is None)
                     if reply is None:
                         break
                     question = reply
@@ -381,15 +384,23 @@ class GoodDataAgent:
         )
         await self._store.set(key, state, self._ttl_s)
 
-    async def _check_write(self, question: str, pending: WriteIntent) -> None:
-        """Raise `WriteRefused` before anything is sent when the policy does not allow the follow-up."""
-        policy = self._write
-        if policy is None or await policy.allows(question, pending):
-            return
-        self._instrumentation.add("gooddata.a2a.write.refused", 1, {"gooddata.write.kind": pending.kind})
-        raise WriteRefused(detail=f"Refused to carry out the proposed {pending.kind} change ({pending.artifact}).")
+    async def _check_write(self, question: str, pending: WriteIntent) -> bool:
+        """Return whether `question` may go on the conversation that holds the proposal `pending`.
 
-    async def _clarify(self, answer: Answer, rounds: int, key: str | None) -> str | None:
+        When the policy does not allow the change, a follow-up that plainly asks to go ahead raises
+        `WriteRefused` before anything is sent; any other is to start a new conversation.
+        """
+        policy = self._write
+        if policy is None or await policy.allows(pending):
+            return True
+        attributes: dict[str, AttributeValue] = {"gooddata.write.kind": pending.kind}
+        if policy.is_execution(question, pending):
+            self._instrumentation.add("gooddata.a2a.write.refused", 1, attributes)
+            raise WriteRefused(detail=f"Refused to carry out the proposed {pending.kind} change ({pending.artifact}).")
+        self._instrumentation.add("gooddata.a2a.write.new_conversations", 1, attributes)
+        return False
+
+    async def _clarify(self, answer: Answer, rounds: int, key: str | None, *, auto_answer: bool = True) -> str | None:
         """Return the reply to send for the user, or None to end the turn; raise at the round limit."""
         policy = self._clarification
         if policy is None or not answer.needs_input:
@@ -401,6 +412,8 @@ class GoodDataAgent:
             error = ClarificationLimit(detail=f"The agent asked back {rounds} times in a row.")
             error.answer = answer
             raise error
+        if not auto_answer:
+            return None
         reply = await policy.reply(answer)
         if reply is not None:
             self._instrumentation.add("gooddata.a2a.clarification.rounds")
