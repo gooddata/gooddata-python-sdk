@@ -4,23 +4,27 @@ import json
 
 import pytest
 from gooddata_a2a_client import AgentConfig, ConfigError, GoodDataAgentSync, WritePolicy
-from gooddata_a2a_client._tool_methods import load_adapter, requires_extra
-from gooddata_a2a_client.adapters.anthropic_tools import AnthropicTool, AnthropicToolSync
-from gooddata_a2a_client.adapters.openai_tools import OpenAITool, OpenAIToolSync
+from gooddata_a2a_client._extras import requires_extra
+from gooddata_a2a_client._tool_methods import load_adapter
+from gooddata_a2a_client.adapters.anthropic_tools import AnthropicTool
+from gooddata_a2a_client.adapters.openai_tools import OpenAITool
 from gooddata_a2a_client.federation import FederatedAgent, RuleRouter, WorkspaceSet
-from gooddata_a2a_client.sync import FederatedAgentSync
+from gooddata_a2a_client.sync import AnthropicToolSync, FederatedAgentSync, OpenAIToolSync
 from gooddata_a2a_client.testing import FakeGoodDataServer, WorkspaceScenario
 
 from tests.adapter_contract import READ_ONLY, make_agent
 
 
 def test_a_missing_third_party_module_names_the_extra_to_install() -> None:
-    with pytest.raises(ConfigError, match=r"gooddata-a2a-client\[langchain\]"), requires_extra("langchain"):
+    message = r"\(The langchain adapter needs the langchain extra: pip install gooddata-a2a-client\[langchain\]\)"
+    with pytest.raises(ConfigError, match=message) as info, requires_extra("langchain", what="The langchain adapter"):
         importlib.import_module("not_an_installed_framework")
+    # The missing module stays visible as the cause, as for the other extras.
+    assert isinstance(info.value.__cause__, ModuleNotFoundError)
 
 
 def test_a_missing_module_of_this_package_is_raised_as_it_is() -> None:
-    with pytest.raises(ModuleNotFoundError), requires_extra("langchain"):
+    with pytest.raises(ModuleNotFoundError), requires_extra("langchain", what="The langchain adapter"):
         importlib.import_module("gooddata_a2a_client.adapters.not_a_module")
 
 

@@ -68,8 +68,8 @@ test = [
     # In-memory span exporter and metric reader for the OpenTelemetry tests.
     "opentelemetry-sdk>=1.27,<2",
 ]
-# The frameworks the adapters wrap, for the adapter tests. Kept out of `dev` and `test` so the
-# default environments stay light; tox installs it for py314 only, and the adapter tests skip
+# The frameworks the adapters wrap, for the adapter tests. `dev` includes it so `ty` checks the
+# adapter modules; `test` does not, so tox installs it for py314 only and the adapter tests skip
 # elsewhere.
 adapters = [
     "gooddata-a2a-client[langchain,langgraph,sql]",

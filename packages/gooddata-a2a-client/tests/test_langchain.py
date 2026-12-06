@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 from gooddata_a2a_client import ConfigError, IdentityMissing
-from gooddata_a2a_client.adapters import AskTarget
+from gooddata_a2a_client.adapters._core import AskTarget
 from gooddata_a2a_client.testing import FakeGoodDataServer
 from pydantic import JsonValue
 

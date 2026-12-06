@@ -7,9 +7,8 @@ code to `dispatch()`, never read from the model's input.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Coroutine, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any
 
 from pydantic import JsonValue
 
@@ -54,31 +53,6 @@ class AnthropicTool:
     async def dispatch(self, tool_use: object, *, user: str | None, thread: str | None = None) -> dict[str, JsonValue]:
         """Run a `tool_use` block and return the `tool_result` block to send back in the next user turn."""
         return tool_result(tool_use, await self.run(tool_use, user=user, thread=thread))
-
-
-@dataclass(frozen=True)
-class AnthropicToolSync:
-    """Blocking version of `AnthropicTool`, running on a sync agent's loop.
-
-    Attributes:
-        definition: Pass it in the request's `tools` list.
-    """
-
-    tool: AnthropicTool = field(repr=False)
-    runner: Callable[[Coroutine[Any, Any, ToolOutput]], ToolOutput] = field(repr=False)
-
-    @property
-    def definition(self) -> dict[str, JsonValue]:
-        """The tool definition for the request's `tools` list."""
-        return self.tool.definition
-
-    def run(self, tool_use: object, *, user: str | None, thread: str | None = None) -> ToolOutput:
-        """Run a `tool_use` block and return the full output; see `AnthropicTool.run()`."""
-        return self.runner(self.tool.run(tool_use, user=user, thread=thread))
-
-    def dispatch(self, tool_use: object, *, user: str | None, thread: str | None = None) -> dict[str, JsonValue]:
-        """Run a `tool_use` block and return the `tool_result` block; see `AnthropicTool.dispatch()`."""
-        return tool_result(tool_use, self.run(tool_use, user=user, thread=thread))
 
 
 def build_anthropic_tool(

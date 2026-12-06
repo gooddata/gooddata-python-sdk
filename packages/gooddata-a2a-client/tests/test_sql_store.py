@@ -152,6 +152,14 @@ async def test_needs_exactly_one_of_url_and_engine(tmp_path: Path) -> None:
     await engine.dispose()
 
 
+async def test_a_database_other_than_postgresql_or_sqlite_is_refused() -> None:
+    engine = create_async_engine("sqlite+aiosqlite://")
+    engine.sync_engine.dialect.name = "mysql"
+    with pytest.raises(ConfigError, match="PostgreSQL and SQLite"):
+        SqlStore(engine=engine)
+    await engine.dispose()
+
+
 async def test_repr_shows_the_dialect_but_not_the_url() -> None:
     store = SqlStore("sqlite+aiosqlite:///secret-path.db")
     assert "sqlite" in repr(store)
@@ -178,6 +186,8 @@ def test_the_package_imports_without_sqlalchemy_and_names_the_extra() -> None:
         "import sys\n"
         "sys.modules['sqlalchemy'] = None\n"
         "import gooddata_a2a_client\n"
+        "from gooddata_a2a_client import *\n"
+        "from gooddata_a2a_client.store import *\n"
         "from gooddata_a2a_client import ConfigError\n"
         "for module in (gooddata_a2a_client, gooddata_a2a_client.store):\n"
         "    try:\n"

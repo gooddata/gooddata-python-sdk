@@ -39,7 +39,7 @@ pip install gooddata-a2a-client            # runtime
 pip install "gooddata-a2a-client[redis]"   # conversation store shared by several instances
 pip install "gooddata-a2a-client[admin]"   # gd-a2a setup jwk (uses gooddata-sdk)
 pip install "gooddata-a2a-client[otel]"    # spans and measurements to OpenTelemetry
-pip install "gooddata-a2a-client[sql]"     # conversation store in PostgreSQL, SQLite or another database
+pip install "gooddata-a2a-client[sql]"     # conversation store in PostgreSQL or SQLite
 pip install "gooddata-a2a-client[langchain]"  # LangChain tool
 pip install "gooddata-a2a-client[langgraph]"  # LangGraph node
 ```
@@ -264,8 +264,8 @@ from gooddata_a2a_client import RedisStore
 agent = GoodDataAgent(config, auth=auth, store=RedisStore(url="redis://..."))
 ```
 
-Or a SQL database you already run, with its async driver (`asyncpg` for PostgreSQL, `aiosqlite`
-for SQLite):
+Or a PostgreSQL or SQLite database you already run, with its async driver (`asyncpg` or
+`aiosqlite`):
 
 ```python
 from gooddata_a2a_client import SqlStore
@@ -278,7 +278,7 @@ agent = GoodDataAgent(config, auth=auth, store=store)
 `SqlStore` keeps the same keys and JSON as `RedisStore` in one table, `gd_a2a_conversations`
 (`table_prefix=` changes the prefix). Expired rows read as missing; delete them with
 `await store.purge_expired()`, for example from a scheduled job. Pass `engine=` to reuse an
-`AsyncEngine` you already have.
+`AsyncEngine` you already have. Other databases are refused with `ConfigError`.
 
 The store keeps GoodData's conversation id under a hashed key, with the count of clarifying
 questions in a row when a `ClarificationPolicy` is set, and the kind and title of a proposed
@@ -441,7 +441,9 @@ await graph.ainvoke(inputs, config={"configurable": {"user": session.user, "thre
 ```
 
 The user comes from `configurable["user"]` and the thread from `configurable["thread_id"]`; pass
-`user_from=` or `thread_from=` to read them elsewhere in the config. The model reads the answer's
+`user_from=` or `thread_from=` to read them elsewhere in the config. When the graph runs behind a
+server that fills `configurable` from the request, such as LangGraph Server, whoever calls that API
+can set `user`: pass a `user_from=` that reads the user your server authenticated instead. The model reads the answer's
 text; the `ToolMessage` artifact holds `ToolOutput.to_json()`. A failure becomes a `ToolMessage`
 with `status="error"`.
 
@@ -466,11 +468,14 @@ result = await graph.ainvoke({"question": "Top products by revenue"}, config)
 ```
 
 The node asks `state["question"]` and writes `gd_text`, `gd_charts`, `gd_pending` (what GoodData
-asked back, if anything), `gd_error` and `gd_conversation`. Progress goes to LangGraph's custom
-stream. The agent's store stays the source of truth; `gd_conversation` is a copy in the
-checkpoint, so after a restart with an in-memory store the conversation continues where the
-checkpoint left it, a pending change included. A `FederatedAgent` node does not put its
-conversation back after a restart yet.
+asked back, if anything), `gd_error` and `gd_conversations`. Progress goes to LangGraph's custom
+stream. The agent's store stays the source of truth; `gd_conversations` keeps a copy of each
+conversation in the checkpoint, under its conversation key, so after a restart with an in-memory
+store a conversation continues where the checkpoint left it, a pending change included. A copy
+goes back only to the same user, workspace and agent, and only within the agent's
+`conversation_ttl_s`. After `agent.forget()`, also clear `gd_conversations` in the thread's state
+(for example with `graph.update_state()`), or the next turn puts the conversation back. A
+`FederatedAgent` node does not put its conversation back after a restart yet.
 
 ### Changes from a tool
 

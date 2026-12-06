@@ -323,35 +323,25 @@ class GoodDataAgent(ToolMethods):
         """
         await self._store.delete(await self._thread_key(thread, user=user, workspace=workspace, agent=agent))
 
-    async def conversation(
-        self, thread: str, *, user: str | None = None, workspace: str | None = None, agent: str | None = None
-    ) -> ConversationState | None:
-        """Return what `thread` remembers of its conversation, or None when it remembers nothing.
+    async def _saved(self, key: str) -> ConversationState | None:
+        """Return the conversation the store keeps under `key` (from `_thread_key()`), or None."""
+        return await self._store.get(key)
 
-        Takes the same arguments as `forget()`. Keep the result where your framework keeps its own
-        state, such as a LangGraph checkpoint, and hand it to `restore()` after a restart.
-        """
-        return await self._store.get(await self._thread_key(thread, user=user, workspace=workspace, agent=agent))
+    def _fresh(self, state: ConversationState) -> bool:
+        """Whether `state` was saved within this agent's conversation TTL."""
+        return state.updated_at + self._ttl_s > time.time()
 
-    async def restore(
-        self,
-        thread: str,
-        state: ConversationState,
-        *,
-        user: str | None = None,
-        workspace: str | None = None,
-        agent: str | None = None,
-    ) -> bool:
-        """Put back a conversation `conversation()` returned, unless the thread already remembers one.
+    async def _restore(self, key: str, state: ConversationState) -> bool:
+        """Put back a conversation kept outside the store, such as in a LangGraph checkpoint.
 
-        A change the conversation proposed is put back with it, so its follow-up is still checked
-        by the write policy. Takes the same arguments as `forget()`.
+        Only into an empty key, and only a state saved within the conversation TTL. Best-effort:
+        the store has no conditional write, so a turn that saves under the same key between the
+        read and the write is overwritten.
 
         Returns:
-            Whether the state was put back; False when the thread remembers a conversation already.
+            Whether the state was put back.
         """
-        key = await self._thread_key(thread, user=user, workspace=workspace, agent=agent)
-        if await self._store.get(key) is not None:
+        if not self._fresh(state) or await self._store.get(key) is not None:
             return False
         await self._store.set(key, state, self._ttl_s)
         return True

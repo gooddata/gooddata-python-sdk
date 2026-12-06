@@ -8,9 +8,9 @@ code to `dispatch()`, never read from the model's arguments.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Coroutine, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import JsonValue
 
@@ -59,31 +59,6 @@ class OpenAITool:
     async def dispatch(self, call: object, *, user: str | None, thread: str | None = None) -> str:
         """Run a tool call and return the content of the tool message to send back to the model."""
         return content(await self.run(call, user=user, thread=thread))
-
-
-@dataclass(frozen=True)
-class OpenAIToolSync:
-    """Blocking version of `OpenAITool`, running on a sync agent's loop.
-
-    Attributes:
-        definition: Pass it in the request's `tools` list.
-    """
-
-    tool: OpenAITool = field(repr=False)
-    runner: Callable[[Coroutine[Any, Any, ToolOutput]], ToolOutput] = field(repr=False)
-
-    @property
-    def definition(self) -> dict[str, JsonValue]:
-        """The tool definition for the request's `tools` list."""
-        return self.tool.definition
-
-    def run(self, call: object, *, user: str | None, thread: str | None = None) -> ToolOutput:
-        """Run a tool call and return the full output; see `OpenAITool.run()`."""
-        return self.runner(self.tool.run(call, user=user, thread=thread))
-
-    def dispatch(self, call: object, *, user: str | None, thread: str | None = None) -> str:
-        """Run a tool call and return the tool message content; see `OpenAITool.dispatch()`."""
-        return content(self.run(call, user=user, thread=thread))
 
 
 def build_openai_tool(

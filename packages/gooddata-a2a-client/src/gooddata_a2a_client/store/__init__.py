@@ -20,7 +20,9 @@ from gooddata_a2a_client.store.memory import InMemoryStore
 from gooddata_a2a_client.store.redis import RedisStore
 
 if TYPE_CHECKING:
-    from gooddata_a2a_client.store.sql import SqlStore
+    # The alias re-exports it for type checkers. It stays out of `__all__`, so `import *` works
+    # without the `sql` extra.
+    from gooddata_a2a_client.store.sql import SqlStore as SqlStore
 
 __all__ = [
     "DEFAULT_TTL_S",
@@ -29,7 +31,6 @@ __all__ = [
     "FederationStore",
     "InMemoryStore",
     "RedisStore",
-    "SqlStore",
     "conversation_key",
     "federation_key",
 ]
@@ -43,6 +44,6 @@ def __getattr__(name: str) -> object:
         AttributeError: Anything else.
     """
     if name == "SqlStore":
-        with requires_extra("sql"):
+        with requires_extra("sql", what="SqlStore"):
             return importlib.import_module("gooddata_a2a_client.store.sql").SqlStore
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
