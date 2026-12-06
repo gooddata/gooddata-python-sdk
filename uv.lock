@@ -1047,6 +1047,7 @@ dev = [
     { name = "pytest" },
 ]
 test = [
+    { name = "jsonschema" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-json-report" },
@@ -1070,6 +1071,7 @@ dev = [
     { name = "pytest", specifier = ">=8.3.5" },
 ]
 test = [
+    { name = "jsonschema", specifier = "~=4.23.0" },
     { name = "pytest", specifier = "~=9.1.1" },
     { name = "pytest-cov", specifier = "~=7.1.0" },
     { name = "pytest-json-report", specifier = "==1.5.0" },
