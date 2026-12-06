@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from gooddata_a2a_client.adapters._core import AskTarget, ToolSpec
     from gooddata_a2a_client.adapters.anthropic_tools import AnthropicTool
     from gooddata_a2a_client.adapters.langchain import ConfigReader
+    from gooddata_a2a_client.adapters.langgraph import Node
     from gooddata_a2a_client.adapters.openai_tools import OpenAITool
 
 _PACKAGE = "gooddata_a2a_client"
@@ -130,5 +131,42 @@ class ToolMethods:
             user_from=user_from or module.default_user,
             thread_from=thread_from or module.default_thread,
             spec=spec,
+            allow_writes=allow_writes,
+        )
+
+    def as_langgraph_node(
+        self: AskTarget,
+        *,
+        user_from: ConfigReader | None = None,
+        thread_from: ConfigReader | None = None,
+        question_key: str = "question",
+        workspace: str | None = None,
+        allow_writes: bool = False,
+    ) -> Node:
+        """Return a LangGraph node that asks `state[question_key]`; needs the `langgraph` extra.
+
+        The node returns `GoodDataGraphState` updates (text, charts, the question GoodData asked
+        back, and a mirror of the conversation, put back after a restart); see
+        `gooddata_a2a_client.adapters.langgraph`.
+
+        Args:
+            user_from: Reads the end user from the node's config; `configurable["user"]` when None.
+            thread_from: Reads the thread from the node's config; `configurable["thread_id"]` when None.
+            question_key: The state key holding the question.
+            workspace: The workspace to ask; the agent's own when None. Not for a federated agent.
+            allow_writes: Let the graph carry out changes GoodData proposes, such as creating an alert.
+
+        Raises:
+            ConfigError: The `langgraph` extra is not installed, or this agent's `WritePolicy` lets
+                proposed changes through unchecked and `allow_writes` is not set.
+        """
+        module = load_adapter("langgraph", extra="langgraph")
+        build: Callable[..., Node] = module.gooddata_node
+        return build(
+            self,
+            user_from=user_from or module.default_user,
+            thread_from=thread_from or module.default_thread,
+            question_key=question_key,
+            workspace=workspace,
             allow_writes=allow_writes,
         )
