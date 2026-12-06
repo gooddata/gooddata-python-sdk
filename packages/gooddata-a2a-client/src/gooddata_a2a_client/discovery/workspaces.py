@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client.errors import ConfigError, GoodDataAgentError
 from gooddata_a2a_client.identity import Credential
+from gooddata_a2a_client.rest import entity_client
 
 if TYPE_CHECKING:
     from gooddata_a2a_client.agent import GoodDataAgent
@@ -166,7 +167,7 @@ class WorkspaceDirectory:
 
     async def list_agents(self, workspace_id: str, *, user: str | None = None) -> tuple[AgentInfo, ...]:
         """Return the agents `user` can use in a workspace, with the skills each may use there."""
-        credential = await self._agent.entities.credential(user)
+        credential = await entity_client(self._agent).credential(user)
         return await self._agents(workspace_id, credential)
 
     async def invalidate(self, user: str | None = None, *, everyone: bool = False) -> None:
@@ -182,7 +183,7 @@ class WorkspaceDirectory:
             self._cache.pop(await self._agent.conversation_user(user), None)
 
     async def _read(self, user: str | None) -> tuple[WorkspaceProfile, ...]:
-        entities = self._agent.entities
+        entities = entity_client(self._agent)
         credential = await entities.credential(user)
         items = await entities.list_all(
             "/api/v1/entities/workspaces", credential=credential, params={"include": "parent"}, page_size=250
@@ -223,7 +224,7 @@ class WorkspaceDirectory:
     ) -> tuple[DirectoryObject, ...]:
         path = f"/api/v1/entities/workspaces/{quote(workspace_id, safe='')}/{kind}s"
         try:
-            items = await self._agent.entities.list_all(path, credential=credential, max_items=_OBJECTS_PER_KIND)
+            items = await entity_client(self._agent).list_all(path, credential=credential, max_items=_OBJECTS_PER_KIND)
         except GoodDataAgentError as error:
             # A workspace stays routable by its name when its model cannot be read.
             _logger.warning("Could not list the %ss of %s: %s", kind, workspace_id, type(error).__name__)
@@ -251,7 +252,7 @@ class WorkspaceDirectory:
 
     async def _agents(self, workspace_id: str, credential: Credential) -> tuple[AgentInfo, ...]:
         path = f"/api/v1/ai/workspaces/{quote(workspace_id, safe='')}/agents"
-        document = await self._agent.entities.get(path, credential=credential)
+        document = await entity_client(self._agent).get(path, credential=credential)
         found = document.get("agents")
         return tuple(
             AgentInfo(
