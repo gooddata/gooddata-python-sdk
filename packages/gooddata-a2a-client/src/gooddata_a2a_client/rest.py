@@ -80,7 +80,8 @@ class EntityClient:
     ) -> list[dict[str, Any]]:
         """GET every page of a collection and return its `data` items.
 
-        Pages are followed through `links.next`, only while it stays on the GoodData host.
+        Pages are followed through `links.next`, only while it stays on the GoodData host, until a
+        page comes back shorter than `page_size`.
 
         Args:
             path: The collection path, such as `/api/v1/entities/workspaces`.
@@ -110,6 +111,9 @@ class EntityClient:
             items.extend(item for item in data if isinstance(item, dict))
             if max_items is not None and len(items) >= max_items:
                 return items[:max_items]
+            # GoodData links a next page even from the last one; a short page is the last.
+            if len(data) < page_size:
+                break
             links = document.get("links")
             following = links.get("next") if isinstance(links, dict) else None
             # The credential goes only to GoodData's host, whatever a response links to.
