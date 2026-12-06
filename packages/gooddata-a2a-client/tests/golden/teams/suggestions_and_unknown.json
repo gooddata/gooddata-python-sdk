@@ -1,0 +1,262 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "msteams": {
+    "width": "Full"
+  },
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "Here’s a bar chart of {metric/net_sales} for the **top 5 products** (ranked by net sales).",
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "text": "Top 5 Products by Net Sales",
+      "weight": "Bolder",
+      "size": "Medium",
+      "wrap": true
+    },
+    {
+      "type": "Chart.HorizontalBar",
+      "title": "Top 5 Products by Net Sales",
+      "colorSet": "categorical",
+      "xAxisTitle": "Product id",
+      "yAxisTitle": "Net Sales",
+      "data": [
+        {
+          "x": "P-14Z846TC",
+          "y": 8298158.0200000005
+        },
+        {
+          "x": "P-Y2RWSLCK",
+          "y": 8169438.640000001
+        },
+        {
+          "x": "P-WEHJV5MG",
+          "y": 8103502.130000001
+        },
+        {
+          "x": "P-8BHI76F5",
+          "y": 8055954.48
+        },
+        {
+          "x": "P-ARA49TZS",
+          "y": 8008026.07
+        }
+      ],
+      "fallback": {
+        "type": "Table",
+        "firstRowAsHeader": true,
+        "showGridLines": true,
+        "columns": [
+          {
+            "width": 1
+          },
+          {
+            "width": 1
+          }
+        ],
+        "rows": [
+          {
+            "type": "TableRow",
+            "cells": [
+              {
+                "type": "TableCell",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "text": "Product id",
+                    "wrap": true,
+                    "weight": "Bolder"
+                  }
+                ]
+              },
+              {
+                "type": "TableCell",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "text": "Net Sales",
+                    "wrap": true,
+                    "weight": "Bolder"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "TableRow",
+            "cells": [
+              {
+                "type": "TableCell",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "text": "P-14Z846TC",
+                    "wrap": true
+                  }
+                ]
+              },
+              {
+                "type": "TableCell",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "text": "$8.3 M",
+                    "wrap": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "TableRow",
+            "cells": [
+              {
+                "type": "TableCell",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "text": "P-Y2RWSLCK",
+                    "wrap": true
+                  }
+                ]
+              },
+              {
+                "type": "TableCell",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "text": "$8.2 M",
+                    "wrap": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "TableRow",
+            "cells": [
+              {
+                "type": "TableCell",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "text": "P-WEHJV5MG",
+                    "wrap": true
+                  }
+                ]
+              },
+              {
+                "type": "TableCell",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "text": "$8.1 M",
+                    "wrap": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "TableRow",
+            "cells": [
+              {
+                "type": "TableCell",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "text": "P-8BHI76F5",
+                    "wrap": true
+                  }
+                ]
+              },
+              {
+                "type": "TableCell",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "text": "$8.1 M",
+                    "wrap": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "TableRow",
+            "cells": [
+              {
+                "type": "TableCell",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "text": "P-ARA49TZS",
+                    "wrap": true
+                  }
+                ]
+              },
+              {
+                "type": "TableCell",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "text": "$8.0 M",
+                    "wrap": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "TextBlock",
+      "text": "You could also ask:",
+      "wrap": true,
+      "weight": "Bolder"
+    },
+    {
+      "type": "ActionSet",
+      "actions": [
+        {
+          "type": "Action.Submit",
+          "title": "Do you want to see how this changed month over month?",
+          "data": {
+            "msteams": {
+              "type": "messageBack",
+              "text": "Do you want to see how this changed month over month?",
+              "displayText": "Do you want to see how this changed month over month?"
+            }
+          }
+        },
+        {
+          "type": "Action.Submit",
+          "title": "Net sales by month",
+          "data": {
+            "msteams": {
+              "type": "messageBack",
+              "text": "Show net sales by month for the last 12 months",
+              "displayText": "Net sales by month"
+            }
+          }
+        },
+        {
+          "type": "Action.Submit",
+          "title": "Top 5 by region",
+          "data": {
+            "msteams": {
+              "type": "messageBack",
+              "text": "Show the top 5 products by net sales per region",
+              "displayText": "Top 5 by region"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "msteams": {
+    "width": "Full"
+  },
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "I can build the “Top 5 products” bar chart, but I need one quick choice for what you mean by “revenue”:\n\n- {metric/net_sales} (sales after discounts and returns)\n- {metric/total_sales} (sales total)\n\nWhich one should I use?",
+      "wrap": true
+    }
+  ]
+}

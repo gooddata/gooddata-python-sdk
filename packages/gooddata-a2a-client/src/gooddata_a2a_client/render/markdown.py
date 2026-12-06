@@ -9,22 +9,11 @@ from typing import TYPE_CHECKING
 from pydantic import JsonValue
 
 from gooddata_a2a_client.answer import Answer, Chart, FoundObject
+from gooddata_a2a_client.render._shared import NO_TEXT, object_table
 
 if TYPE_CHECKING:
     # Not imported at run time: the federation package renders its prompts with this module.
     from gooddata_a2a_client.federation.models import FederatedAnswer
-
-NO_TEXT = "GoodData finished without a written answer."
-DESCRIPTION_CHARS = 150
-_PLURAL = {
-    "metric": "Metrics",
-    "attribute": "Attributes",
-    "fact": "Facts",
-    "label": "Labels",
-    "dataset": "Datasets",
-    "visualization": "Visualizations",
-    "dashboard": "Dashboards",
-}
 
 
 def to_markdown(answer: Answer | FederatedAnswer, *, max_rows: int = 50) -> str:
@@ -100,13 +89,7 @@ def _chart(chart: Chart, max_rows: int) -> str:
 
 
 def _objects(objects: Sequence[FoundObject]) -> str:
-    types = list(dict.fromkeys(o.type for o in objects))
-    mixed = len(types) > 1
-    caption = _PLURAL.get(types[0], "Workspace objects") if not mixed else "Workspace objects"
-    header = ["Name", *(["Type"] if mixed else []), "Description"]
-    rows: list[list[JsonValue]] = [
-        [o.title, *([o.type] if mixed else []), _clip(o.description) or "–"] for o in objects
-    ]
+    caption, header, rows = object_table(objects)
     return f"**{caption}**\n\n{_table(header, rows)}"
 
 
@@ -126,8 +109,3 @@ def _cell(value: JsonValue) -> str:
 
 def _escape(text: str) -> str:
     return " ".join(text.split()).replace("|", "\\|")
-
-
-def _clip(text: str) -> str:
-    text = " ".join(text.split())
-    return text if len(text) <= DESCRIPTION_CHARS else text[: DESCRIPTION_CHARS - 1].rstrip() + "…"
