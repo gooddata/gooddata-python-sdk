@@ -14,15 +14,16 @@ from typing import Any
 import httpx
 
 from gooddata_a2a_client._redact import get_logger
-from gooddata_a2a_client.answer import Answer, ErrorInfo
+from gooddata_a2a_client.answer import Answer, ErrorInfo, WriteIntent
 from gooddata_a2a_client.config import AgentConfig
 from gooddata_a2a_client.discovery import Discovery, ResolvedAgent, endpoint_url
 from gooddata_a2a_client.enrich import TitleResolver
-from gooddata_a2a_client.errors import ClarificationLimit, ConfigError, GoodDataAgentError
+from gooddata_a2a_client.errors import ClarificationLimit, ConfigError, GoodDataAgentError, WriteRefused
 from gooddata_a2a_client.identity import AuthProvider, Credential, IdentityContext
 from gooddata_a2a_client.observability.base import NO_INSTRUMENTATION, AttributeValue, Instrumentation
 from gooddata_a2a_client.policies.clarification import ClarificationPolicy
 from gooddata_a2a_client.policies.hooks import HookContext, Hooks
+from gooddata_a2a_client.policies.write import WritePolicy, detect_write_intent
 from gooddata_a2a_client.readers import Reader, default_registry
 from gooddata_a2a_client.rest import EntityClient
 from gooddata_a2a_client.store import DEFAULT_TTL_S, ConversationState, ConversationStore, InMemoryStore
@@ -60,6 +61,7 @@ class GoodDataAgent:
         instrumentation: Instrumentation | None = None,
         clarification: ClarificationPolicy | None = None,
         hooks: Hooks | None = None,
+        write: WritePolicy | None = None,
     ) -> None:
         """Create the agent.
 
@@ -74,6 +76,8 @@ class GoodDataAgent:
             clarification: Limits how many times in a row the agent may ask back, and may answer
                 for the user; no limit when None.
             hooks: Your checks before each question is sent and on each final answer.
+            write: Checks a follow-up that would carry out a change the agent proposed, such as
+                creating an alert; any follow-up is sent when None.
 
         Raises:
             ConfigError: The configuration has no usable credential.
@@ -90,6 +94,7 @@ class GoodDataAgent:
         self._instrumentation = instrumentation or NO_INSTRUMENTATION
         self._clarification = clarification
         self._hooks = hooks
+        self._write = write
         self._discovery = Discovery(self._http)
         self._entities = EntityClient(self._http, config.host, self._auth)
         self._runner = TurnRunner(
@@ -223,7 +228,10 @@ class GoodDataAgent:
                 state = await self._store.get(key) if key else None
                 context_id = state.context_id if state else None
                 rounds = state.input_rounds if state else 0
+                pending = state.pending_write if state else None
                 while True:
+                    if self._write is not None and pending is not None:
+                        await self._check_write(question, pending)
                     final: Answer | None = None
                     try:
                         async for event in self._runner.run(
@@ -249,8 +257,9 @@ class GoodDataAgent:
                         raise AssertionError("A turn always ends with a Final event.")
                     rounds = rounds + 1 if final.needs_input else 0
                     context_id = final.context_id or context_id
+                    pending = detect_write_intent(final) if self._write is not None else None
                     if key:
-                        await self._remember(key, final, resolved, rounds=rounds)
+                        await self._remember(key, final, resolved, rounds=rounds, pending_write=pending)
                     reply = await self._clarify(final, rounds, key)
                     if reply is None:
                         break
@@ -353,7 +362,15 @@ class GoodDataAgent:
     async def _credential(self, user: str | None) -> Credential:
         return await self._auth.credential_for(user, IdentityContext(http=self._http, host=self.config.host))
 
-    async def _remember(self, key: str, answer: Answer, resolved: ResolvedAgent, *, rounds: int) -> None:
+    async def _remember(
+        self,
+        key: str,
+        answer: Answer,
+        resolved: ResolvedAgent,
+        *,
+        rounds: int,
+        pending_write: WriteIntent | None = None,
+    ) -> None:
         if not answer.context_id:
             return
         state = ConversationState(
@@ -361,8 +378,17 @@ class GoodDataAgent:
             protocol_version=resolved.protocol_version,
             updated_at=time.time(),
             input_rounds=rounds,
+            pending_write=pending_write,
         )
         await self._store.set(key, state, self._ttl_s)
+
+    async def _check_write(self, question: str, pending: WriteIntent) -> None:
+        """Raise `WriteRefused` before anything is sent when the policy does not allow the follow-up."""
+        policy = self._write
+        if policy is None or await policy.allows(question, pending):
+            return
+        self._instrumentation.add("gooddata.a2a.write.refused", 1, {"gooddata.write.kind": pending.kind})
+        raise WriteRefused(detail=f"Refused to carry out the proposed {pending.kind} change ({pending.artifact}).")
 
     async def _clarify(self, answer: Answer, rounds: int, key: str | None) -> str | None:
         """Return the reply to send for the user, or None to end the turn; raise at the round limit."""

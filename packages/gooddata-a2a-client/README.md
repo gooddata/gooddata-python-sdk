@@ -234,7 +234,8 @@ agent = GoodDataAgent(config, auth=auth, store=RedisStore(url="redis://..."))
 ```
 
 The store keeps GoodData's conversation id under a hashed key, with the count of clarifying
-questions in a row when a `ClarificationPolicy` is set; no answer or credential is stored.
+questions in a row when a `ClarificationPolicy` is set, and the kind and title of a proposed
+change when a `WritePolicy` is set; no answer or credential is stored.
 `await agent.forget(user=..., thread=...)` starts a thread afresh.
 
 ## Several workspaces
@@ -307,6 +308,32 @@ agent = GoodDataAgent(
 - `Hooks(before_send=..., after_receive=...)`: `before_send` may rewrite the question or raise
   `GuardrailBlocked` before anything is sent; `after_receive` changes the answer your caller gets.
 
+### Changes in GoodData
+
+The agent can create alerts, and with the matching skills metrics and dashboards. It proposes
+first: the answer carries the proposal (an `alert-proposal` artifact, with text such as "Should I
+create this alert?") and the next "yes" on that conversation makes the change. `WritePolicy`
+checks that "yes" before anything is sent:
+
+```python
+from gooddata_a2a_client import WritePolicy, detect_write_intent
+
+agent = GoodDataAgent(config, write=WritePolicy(read_only=True))   # never make changes
+
+async def confirm(intent):                                           # or decide each time
+    return await ask_user_in_chat(f"Create {intent.kind} '{intent.summary}' in GoodData?")
+
+agent = GoodDataAgent(config, write=WritePolicy(confirm=confirm))
+```
+
+- `detect_write_intent(answer)` returns the proposed change (`kind`, `artifact`, `summary`), for
+  showing a confirmation of your own.
+- A follow-up counts as carrying the change out when it is a short affirmative such as "yes",
+  "OK, create it" or "go ahead"; anything longer or hedged ("yes, but change the threshold") is
+  sent as a normal question. Pass `is_execution=` for buttons or other languages.
+- A refused follow-up raises `WriteRefused`, or with `safe=True` returns a failed answer; the
+  proposal stays pending until the conversation moves on.
+
 ## Errors
 
 Every error is a `GoodDataAgentError` with `user_message`, safe to show the end user, and
@@ -322,7 +349,7 @@ type and `answer.provenance.trace_id` instead. The subclasses tell you what to d
 | `TurnFailed` | The agent's task failed; `error.answer` holds what arrived before |
 | `TurnTimeout`, `StreamClosed`, `TransientError` | Try again later |
 | `ProtocolError` | GoodData sent something the client could not read |
-| `ClarificationLimit`, `GuardrailBlocked` | A policy stopped the turn; see [Policies](#policies) |
+| `ClarificationLimit`, `GuardrailBlocked`, `WriteRefused` | A policy stopped the turn; see [Policies](#policies) |
 
 Pass `safe=True` to get an `Answer` with `state="failed"` and `error` set instead of an exception.
 The client retries only failures where the turn cannot have started, such as a refused connection.

@@ -17,7 +17,7 @@ from gooddata_a2a_client.testing.fake_server import CardMode
 pytestmark = pytest.mark.anyio
 
 RECORDED = {"chart_follow_up", "input_required_prose_only", "search_results", "forecast_chart"}
-DERIVED = {"chart_without_rows", "suggestions_and_unknown", "closed_before_terminal", "failed"}
+DERIVED = {"chart_without_rows", "suggestions_and_unknown", "closed_before_terminal", "failed", "alert_proposal"}
 
 
 def rpc(method: str, request_id: str = "1") -> dict:
