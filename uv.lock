@@ -1537,6 +1537,7 @@ tox = [
     { name = "tox-uv-bare" },
 ]
 type = [
+    { name = "gooddata-a2a-client", extra = ["langchain", "langgraph", "mcp", "sql"] },
     { name = "ty" },
 ]
 
@@ -1588,7 +1589,10 @@ tox = [
     { name = "tox", specifier = "~=4.67.19" },
     { name = "tox-uv-bare", specifier = "~=1.37.10" },
 ]
-type = [{ name = "ty", specifier = ">=1.0,<2.0" }]
+type = [
+    { name = "gooddata-a2a-client", extras = ["langchain", "langgraph", "mcp", "sql"], editable = "packages/gooddata-a2a-client" },
+    { name = "ty", specifier = ">=1.0,<2.0" },
+]
 
 [[package]]
 name = "gooddata-sdk"

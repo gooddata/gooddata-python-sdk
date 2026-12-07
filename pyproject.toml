@@ -70,6 +70,8 @@ lint = [
 ]
 type = [
     "ty>=1.0,<2.0",
+    # The optional frameworks a member's `src` imports, so `make type-check` resolves them.
+    "gooddata-a2a-client[langchain,langgraph,mcp,sql]",
 ]
 test = [
     # Declared only here: consumed by the scripts/docs/ tests (`make test-docs-scripts`).
