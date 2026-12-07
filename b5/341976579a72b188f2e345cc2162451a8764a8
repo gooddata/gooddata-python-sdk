@@ -1,0 +1,35 @@
+packages/gooddata-eval/tests/test_agentic_alert_skill.py
+  s_0c6144e969c598::t_ae885e216da66a 35
+  s_0c6144e969c598::t_eb1fde1fbea2d1 483-485
+  s_0c6144e969c598::t_0abb4418809520 36
+packages/gooddata-eval/tests/test_agentic_alert_saved_recipients.py
+  s_0c6144e969c598::t_eb1fde1fbea2d1 6,14,17,29-30,39-41,43,124-134,149,211,225,259-269,303,317,326,334,342,358,360,363-365,367,387,400,416,447,458,464,466-561
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_alert_update.py
+  s_0c6144e969c598::t_5fe8e3c8051ce1 511-513
+packages/gooddata-eval/tests/test_agentic_alert_skill_checks.py
+  s_0c6144e969c598::t_44da6182d49ef6 306-307,351-352,374-375,979,1073-1074
+  s_0c6144e969c598::t_ae885e216da66a 30
+  s_0c6144e969c598::t_d02ac2b24032dd 31
+packages/gooddata-eval/tests/test_agentic_failure_message.py
+  s_0c6144e969c598::t_44da6182d49ef6 449
+packages/gooddata-eval/src/gooddata_eval/core/agentic/alert_skill.py
+  s_0c6144e969c598::t_5fe8e3c8051ce1 608-624,668-671,675-676,694,696-697,1638,1651-1660,1678-1679,1705-1707,1710-1713,1715,1717,1767-1768,1977-1980,1984-1991,2422-2423,2441-2442,2454
+packages/gooddata-eval/tests/conftest.py
+  s_0c6144e969c598::t_833963b1963ca2 66-68,70-71,74,76,79-90,100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b5341976579a72b188f2e345cc2162451a8764a8",
+  "prompts": {},
+  "sessions": {
+    "s_0c6144e969c598": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32560db3-909c-44f2-9398-eb5dc68ebff9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "my.nguyen <my.nguyen@gooddata.com>"
+    }
+  }
+}
