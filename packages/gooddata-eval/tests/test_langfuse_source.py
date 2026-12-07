@@ -396,13 +396,15 @@ def test_a_filter_key_the_item_does_not_have_never_matches(locale_dataset):
         load_langfuse_dataset("search_tool_dataset", metadata_filter={"runner": "1"})
 
 
-def test_metadata_values_compare_as_strings(monkeypatch):
-    """The filter arrives from a CLI `KEY=VALUE`, so the item's own int/bool must still match."""
+def test_non_string_metadata_values_match_their_json_spelling(monkeypatch):
+    """The filter arrives from a CLI `KEY=VALUE`; an int, bool or null matches as the UI shows it."""
     monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
     monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
     monkeypatch.setenv("LANGFUSE_HOST", "https://cloud.langfuse.com")
 
-    raw = [{**_raw_item("q-num", "Show revenue", _EXPECTED), "metadata": {"runner": 1, "critical": False}}]
+    raw = [
+        {**_raw_item("q-num", "Show revenue", _EXPECTED), "metadata": {"runner": 1, "critical": False, "owner": None}}
+    ]
     mock_resp = MagicMock()
     mock_resp.status_code = 200
     mock_resp.json.return_value = {"data": raw, "meta": {"totalItems": 1}}
@@ -412,8 +414,10 @@ def test_metadata_values_compare_as_strings(monkeypatch):
     mock_client.get.return_value = mock_resp
 
     with patch("gooddata_eval.core.dataset.langfuse_source.httpx.Client", return_value=mock_client):
-        items = load_langfuse_dataset("ds", metadata_filter={"runner": "1", "critical": "False"})
-    assert [item.id for item in items] == ["q-num"]
+        items = load_langfuse_dataset("ds", metadata_filter={"runner": "1", "critical": "false", "owner": "null"})
+        assert [item.id for item in items] == ["q-num"]
+        with pytest.raises(ValueError, match="none matched"):
+            load_langfuse_dataset("ds", metadata_filter={"critical": "False"})
 
 
 def _serve(monkeypatch, raw_items):

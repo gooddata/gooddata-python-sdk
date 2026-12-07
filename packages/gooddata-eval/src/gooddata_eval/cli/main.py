@@ -103,8 +103,8 @@ def _build_parser() -> argparse.ArgumentParser:
         type=_parse_item_metadata,
         metavar="KEY=VALUE",
         help="Run only Langfuse items whose metadata carries this key and value (e.g. "
-        "--langfuse-item-metadata language=es). Repeat to require several; values compare as "
-        "strings. Combined with --langfuse-item-id, an item must satisfy both. "
+        "--langfuse-item-metadata language=es). Repeat to require several; a non-string value "
+        "matches its JSON spelling (true, null, 1). Combined with --langfuse-item-id, an item must satisfy both. "
         "Requires --langfuse-dataset.",
     )
     run.add_argument(
@@ -469,6 +469,14 @@ def _first_duplicate_metadata_key(pairs: list[tuple[str, str]]) -> str | None:
     return None
 
 
+# Keys the agentic path reads back out of the run metadata as trace controls: `tags` and
+# `testing_framework` become trace tags, `model_version` the trace version. A file setting one
+# would change the traces on the agentic path and do nothing on the single-shot one, and a
+# malformed value (`{"tags": 5}`) would raise only after the agent had answered. Plain labels
+# such as `model` or `reasoning_effort` stay allowed: gd-eval overwrites them with its own value.
+_RESERVED_RUN_METADATA_KEYS = frozenset({"tags", "testing_framework", "model_version"})
+
+
 def _load_run_metadata(path: str) -> dict[str, Any]:
     """Read --run-metadata-json.
 
@@ -485,6 +493,11 @@ def _load_run_metadata(path: str) -> dict[str, Any]:
         raise ValueError(f"--run-metadata-json {path}: not valid JSON ({e})") from e
     if not isinstance(payload, dict):
         raise ValueError(f"--run-metadata-json {path}: expected a JSON object, got {type(payload).__name__}")
+    if reserved := sorted(_RESERVED_RUN_METADATA_KEYS & payload.keys()):
+        raise ValueError(
+            f"--run-metadata-json {path}: {', '.join(reserved)} cannot be set from the file; "
+            "gd-eval derives these itself (use --tag for tags)"
+        )
     return payload
 
 
@@ -616,6 +629,11 @@ def _run(config: RunConfig) -> int:
             file=sys.stderr,
         )
         return _EXIT_OPERATIONAL_ERROR
+    if config.run_metadata and not config.log_to_langfuse:
+        # Warned, not refused: a dry run (no --langfuse) may pass the same arguments as the
+        # real one. Without --langfuse there is no run to attach it to, and a silent drop
+        # would leave the caller believing the run was labelled.
+        print("warning: --run-metadata-json is ignored without --langfuse.", file=sys.stderr)
 
     items = _load_dataset(config)
     agentic_items = [i for i in items if i.test_kind in AGENTIC_TEST_KINDS]

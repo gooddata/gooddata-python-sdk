@@ -12,6 +12,7 @@ Credentials are read from the standard Langfuse environment variables:
   LANGFUSE_HOST         — base URL, legacy alias for LANGFUSE_BASE_URL
 """
 
+import json
 from collections.abc import Collection, Mapping
 from typing import Any, TypeVar, cast
 
@@ -288,15 +289,21 @@ def _matches_metadata(raw: dict, metadata_filter: Mapping[str, str]) -> bool:
     """True when the raw item's metadata carries every wanted key with the wanted value.
 
     Read from the raw item, not a parsed one, so an item the filter drops is never parsed.
-    Values are compared as strings because the filter arrives from a CLI `KEY=VALUE` pair,
-    where everything is a string, while the item side may hold a number or a bool. A key
-    the item does not have never matches -- an item with no `language` is not an item in
-    every language.
+    The filter arrives from a CLI `KEY=VALUE` pair, where everything is a string, while the
+    item side may hold a number, a bool or null. Those are compared in their JSON spelling
+    -- `true`, `null`, `1` -- which is what the Langfuse UI shows and so what someone copying
+    from it types. A key the item does not have never matches -- an item with no `language`
+    is not an item in every language.
     """
     metadata = raw.get("metadata")
     if not isinstance(metadata, dict):
         return False
-    return all(key in metadata and str(metadata[key]) == value for key, value in metadata_filter.items())
+    return all(key in metadata and _filter_text(metadata[key]) == value for key, value in metadata_filter.items())
+
+
+def _filter_text(value: Any) -> str:
+    """A metadata value as a `KEY=VALUE` filter spells it: strings as is, the rest as JSON."""
+    return value if isinstance(value, str) else json.dumps(value)
 
 
 def load_langfuse_dataset(

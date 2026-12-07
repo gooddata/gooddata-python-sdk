@@ -97,6 +97,40 @@ def test_run_metadata_json_that_cannot_be_read_is_an_operational_error(tmp_path,
     assert "cannot read" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("key", ["tags", "testing_framework", "model_version"])
+def test_run_metadata_json_refuses_the_trace_control_keys(tmp_path, key):
+    """They would change the traces on the agentic path; refused before any agent call."""
+    path = tmp_path / "run.json"
+    path.write_text(json.dumps({"agent_id": "a-1", key: "x"}), encoding="utf-8")
+    with pytest.raises(ValueError, match=f"{key} cannot be set from the file"):
+        cli_main._load_run_metadata(str(path))
+
+
+def test_run_metadata_json_accepts_the_labels_a_caller_records(tmp_path):
+    """Plain labels such as model and reasoning_effort pass through; gd-eval overwrites its own."""
+    path = tmp_path / "run.json"
+    labels = {"agent_id": "a-1", "model": "gpt-5.2", "reasoning_effort": "low", "provider_type": "openai"}
+    path.write_text(json.dumps(labels), encoding="utf-8")
+    assert cli_main._load_run_metadata(str(path)) == labels
+
+
+class _StopAfterChecks(Exception):
+    pass
+
+
+def test_run_metadata_json_without_langfuse_warns_and_the_run_goes_on(monkeypatch, capsys):
+    """A dry run may pass the same arguments as the real one, so this warns rather than refuses."""
+
+    def _stop(config):
+        raise _StopAfterChecks
+
+    monkeypatch.setattr(cli_main, "_load_dataset", _stop)
+    config = RunConfig(host="h", token="t", workspace_id="w", langfuse_dataset="ds", run_metadata={"agent_id": "a-1"})
+    with pytest.raises(_StopAfterChecks):
+        cli_main._run(config)
+    assert "--run-metadata-json is ignored without --langfuse" in capsys.readouterr().err
+
+
 def test_item_filters_reach_load_langfuse_dataset():
     config = RunConfig(
         host="h",
