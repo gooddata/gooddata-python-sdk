@@ -434,7 +434,8 @@ def _dispatch_agentic(
             token=token,
             workspace_id=workspace_id,
             question=item.question,
-            expected_output=eo if isinstance(eo, dict) else {},
+            # Passed as stored: the evaluator rejects a non-object expectation, None included.
+            expected_output=eo,
             k=k,
             gate=gate,
             agent_id=agent_id,
