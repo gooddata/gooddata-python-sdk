@@ -20,6 +20,18 @@ scenario moves a measure against the baseline (computed beforehand with the same
 so any override that reaches the same values passes, however its MAQL is written. The
 execution must return data for every scenario, and the answer must carry the what-if part of
 the scenario that ran.
+
+The behaviour keys are opt-in, and each adds one score:
+
+- ``base_metric``: the chart the scenario ran on shows one of these metrics
+  (``what_if_base_metric_correct``).
+- ``viz_attributes``: the chart breaks down by every listed attribute; an entry may list
+  alternatives (``what_if_viz_attributes_correct``).
+- ``expect_scenario: false``: the agent must answer without creating a scenario
+  (``what_if_not_run``). The run ends at its first answer, and the scenario checks are not scored.
+  It needs a ``rubric``: only the rubric tells a fitting answer from any answer.
+- ``rubric``: an LLM judge grades the conversation, reasoning steps included, against it
+  (``what_if_rubric``). The judge is ``GD_EVAL_JUDGE_MODEL`` when set, else gpt-5.2.
 """
 
 from __future__ import annotations
@@ -59,9 +71,11 @@ from gooddata_eval.core.agentic._trace_linker import (
     submit_trace_scoring,
     utc_now,
 )
+from gooddata_eval.core.agentic.metric_skill import _judge_provider_errors
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ChatClient
-from gooddata_eval.core.config import ReasoningEffort
+from gooddata_eval.core.config import JUDGE_MODEL_ENV_VAR, ReasoningEffort
+from gooddata_eval.core.evaluators._llm_judge import JudgeVerdict, LLMJudge, score_run
 from gooddata_eval.core.evaluators._maql import normalize_maql
 from gooddata_eval.core.langfuse.item_scope import item_scope
 from gooddata_eval.core.models import (
@@ -82,9 +96,32 @@ _DEFAULT_K = 1
 # of disambiguation rounds plus slack.
 _DEFAULT_MAX_ITERATIONS = 4
 
-_KNOWN_KEYS = frozenset(
-    {"metric_id", "change", "period", "scenario_maql", "scenarios", "include_baseline", "expected_effect"}
+# The keys that describe the scenario; an item that expects none (expect_scenario: false) takes none of them.
+_SCENARIO_KEYS = frozenset(
+    {
+        "metric_id",
+        "change",
+        "period",
+        "scenario_maql",
+        "scenarios",
+        "include_baseline",
+        "expected_effect",
+        "base_metric",
+        "viz_attributes",
+    }
 )
+_KNOWN_KEYS = _SCENARIO_KEYS | {"expect_scenario", "rubric"}
+# The judge of the rubric when GD_EVAL_JUDGE_MODEL is not set. The rubrics give facts and accept one of
+# several replies, and gpt-4o, the default judge, reads "A or B" in them as "A and B".
+_RUBRIC_JUDGE_MODEL = "gpt-5.2"
+_RUBRIC_STEPS = [
+    "EXPECTED OUTPUT states the criteria the assistant's behaviour must meet. Judge only those criteria.",
+    "ACTUAL OUTPUT holds the conversation in order: user turns, the assistant's reasoning steps and its replies. "
+    "The reasoning steps are progress notes the user sees; they break no criterion that does not name them.",
+    "A criterion that lists options joined by 'or' is met by any one of them.",
+    "Pass only when the assistant meets every criterion. Fail when any reply or reasoning step breaks one.",
+]
+_CHART_NOTE = "[A what-if comparison chart of these scenarios is shown.]"
 _EFFECT_KEYS = frozenset({"metric", "ratio"})
 # Tolerance of an expected ratio, as a share of the change it states (ratio - 1), with a floor
 # for an unchanged row. A downstream effect can be small: Net Sales moves 0.43 % between a 10 %
@@ -118,7 +155,7 @@ def _validate_expectation(expected_output: object) -> None:
 
     Every content check is opt-in, so a misspelt key (``scenario_mql``) or a value of the wrong
     type would otherwise assert nothing and read green. A ``None`` value is the same as an
-    absent key, except ``metric_id``, which every item states.
+    absent key, except ``metric_id``, which every item that expects a scenario states.
 
     Raises:
         ValueError: the expectation is unusable.
@@ -128,6 +165,18 @@ def _validate_expectation(expected_output: object) -> None:
     # test_kind routes the item to this evaluator (langfuse_source._infer_test_kind) and stays in it.
     if unknown := sorted(set(expected_output) - _KNOWN_KEYS - {"test_kind"}):
         raise ValueError(f"expected_output has unknown keys {unknown}; known keys are {sorted(_KNOWN_KEYS)}")
+    rubric = expected_output.get("rubric")
+    if rubric is not None and not (isinstance(rubric, str) and rubric.strip()):
+        raise ValueError(f"rubric must be a non-empty string, got {rubric!r}")
+    expect_scenario = expected_output.get("expect_scenario")
+    if expect_scenario is not None and not isinstance(expect_scenario, bool):
+        raise ValueError(f"expect_scenario must be true or false, got {expect_scenario!r}")
+    if expect_scenario is False:
+        if pinned := sorted(key for key in _SCENARIO_KEYS if expected_output.get(key) is not None):
+            raise ValueError(f"expect_scenario: false checks that no scenario was created, so it cannot pin {pinned}")
+        if rubric is None:
+            raise ValueError("expect_scenario: false needs a rubric stating what the answer must say instead")
+        return
 
     metric = expected_output.get("metric_id")
     if not (_is_id(metric) or (isinstance(metric, list) and metric and all(_is_id(m) for m in metric))):
@@ -150,6 +199,26 @@ def _validate_expectation(expected_output: object) -> None:
     baseline = expected_output.get("include_baseline")
     if baseline is not None and not isinstance(baseline, bool):
         raise ValueError(f"include_baseline must be true or false, got {baseline!r}")
+    base_metric = expected_output.get("base_metric")
+    if base_metric is not None and not (
+        _is_id(base_metric) or (isinstance(base_metric, list) and base_metric and all(_is_id(m) for m in base_metric))
+    ):
+        raise ValueError(
+            f"base_metric must be a metric id (no type prefix) or a non-empty list of them, got {base_metric!r}"
+        )
+    attributes = expected_output.get("viz_attributes")
+    if attributes is not None and not (
+        isinstance(attributes, list)
+        and attributes
+        and all(
+            _is_id(entry) or (isinstance(entry, list) and entry and all(_is_id(a) for a in entry))
+            for entry in attributes
+        )
+    ):
+        raise ValueError(
+            "viz_attributes must be a non-empty list of attribute or label ids (no type prefix), each entry "
+            f"an id or a non-empty list of alternative ids, got {attributes!r}"
+        )
 
     effect = expected_output.get("expected_effect")
     if effect is None:
@@ -304,9 +373,10 @@ def _all_scenarios_ran(execute_result: dict | None, has_baseline: bool) -> bool:
     """Whether every run of the comparison returned data.
 
     The tool reports success when any one entry ran, the baseline included, so a scenario whose
-    override failed (a self-reference, invalid MAQL) still reads success. An empty scenario is a
-    failure too, next to a baseline with rows or, without a baseline, at all: an override that
-    nulls every row returns no error.
+    override failed (a self-reference, invalid MAQL) still reads success. Every run must also
+    return rows, the baseline included: an override that nulls every row returns no error, a
+    previewed chart with its own date filter returned an empty baseline and scenario, and a
+    scenario without its baseline gives the user nothing to compare.
     """
     if not execute_result or execute_result.get("success") is not True:
         return False
@@ -314,9 +384,7 @@ def _all_scenarios_ran(execute_result: dict | None, has_baseline: bool) -> bool:
     entries = ([baseline] if baseline else []) + scenarios
     if not scenarios or any(e.get("error") or not isinstance(e.get("data"), dict) for e in entries):
         return False
-    if baseline is None:
-        return all(_rows(e) for e in scenarios)
-    return not (_rows(baseline) and any(not _rows(e) for e in scenarios))
+    return all(_rows(e) for e in entries)
 
 
 def _field_name(field_id: str, spec: object) -> tuple[str | None, str]:
@@ -363,6 +431,103 @@ def _metric_columns(tool_call_events: list[ToolCallEvent], visualization_ref: ob
                 if object_id == metric:
                     names.add(name)
     return names if described else {metric}
+
+
+def _bare(using: object, prefixes: tuple[str, ...]) -> str | None:
+    """The id of a ``type/id`` ref whose type is one of ``prefixes``, else None."""
+    if not isinstance(using, str) or "/" not in using:
+        return None
+    kind, object_id = using.split("/", 1)
+    return object_id if kind in prefixes and object_id else None
+
+
+def _chart_fields(
+    tool_call_events: list[ToolCallEvent], visualization_ref: object
+) -> tuple[set[str], set[str] | None] | None:
+    """(metric ids, attribute ids) of the scenario's chart; None when no call of the run describes it.
+
+    The last call that put the chart in the conversation decides. A previewed saved chart reports
+    its measures only, so its attributes are None, and a preview with no readable metric measure
+    describes nothing. The breakdown is the fields ``view_by`` and ``segment_by`` place, else every
+    field; a field that aggregates an attribute (COUNT of order ids) is a measure, not a breakdown.
+    """
+    if not isinstance(visualization_ref, str) or not visualization_ref:
+        return None
+    found: tuple[set[str], set[str] | None] | None = None
+    for tc in tool_call_events:
+        if tc.function_name not in ("create_adhoc_visualization", "preview_existing_visualization"):
+            continue
+        result = tc.parsed_result()
+        if not isinstance(result, dict) or result.get("ref") != visualization_ref:
+            continue
+        if tc.function_name == "create_adhoc_visualization":
+            args = tc.parsed_arguments()
+            viz = args.get("visualization") if isinstance(args, dict) else None
+            query = viz.get("query") if isinstance(viz, dict) else None
+            fields = query.get("fields") if isinstance(query, dict) else None
+            fields = fields if isinstance(fields, dict) else {}
+            metrics = {m for m in (_bare(_using(s), ("metric",)) for s in fields.values()) if m}
+            # The breakdown is what view_by and segment_by place; a field may sit in `fields` only to be filtered on.
+            placed = [
+                field_id
+                for key in ("view_by", "segment_by")
+                for field_id in (viz.get(key) or [] if isinstance(viz, dict) and isinstance(viz.get(key), list) else [])
+            ]
+            shown = (
+                [fields[f] for f in placed if isinstance(f, str) and f in fields] if placed else list(fields.values())
+            )
+            attributes = {
+                a for a in (_bare(_using(s), ("label", "attribute")) for s in shown if not _aggregates(s)) if a
+            }
+            found = (metrics, attributes)
+        else:
+            measures = result.get("measures")
+            if not isinstance(measures, list):
+                found = None
+                continue
+            usings = [m.get("using") for m in measures if isinstance(m, dict)]
+            metrics = {m for m in (_bare(u, ("metric",)) for u in usings) if m}
+            found = (metrics, None) if metrics else None
+    return found
+
+
+def _using(spec: object) -> object:
+    return spec.get("using") if isinstance(spec, dict) else spec
+
+
+def _aggregates(spec: object) -> bool:
+    """Whether an ad-hoc field computes a value: gen-ai reads such a field as a measure."""
+    return isinstance(spec, dict) and any(spec.get(key) is not None for key in ("aggregation", "maql", "operator"))
+
+
+def _result_columns(execute_result: dict | None, has_baseline: bool) -> tuple[set[str], set[str]]:
+    """(value columns, attribute columns) of the comparison's first run, by the values of its rows.
+
+    The fallback for a chart no call describes, and for the breakdown of a previewed one. gen-ai
+    names a column after its field's title, else the id the field uses, so a titled field does not
+    match an id and the check fails with the column names in its detail.
+    """
+    baseline, scenarios = _scenario_entries(execute_result, has_baseline)
+    first = baseline if baseline is not None else (scenarios[0] if scenarios else None)
+    rows = _rows(first)
+    values = {k for row in rows for k, v in row.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
+    attributes = {k for row in rows for k, v in row.items() if isinstance(v, str)}
+    return values - attributes, attributes
+
+
+def _base_metric_correct(
+    expected: str | list[str], chart: tuple[set[str], set[str] | None] | None, columns: tuple[set[str], set[str]]
+) -> bool:
+    wanted = {expected} if isinstance(expected, str) else set(expected)
+    metrics = chart[0] if chart is not None else columns[0]
+    return bool(metrics & wanted)
+
+
+def _viz_attributes_correct(
+    expected: list, chart: tuple[set[str], set[str] | None] | None, columns: tuple[set[str], set[str]]
+) -> bool:
+    attributes = chart[1] if chart is not None and chart[1] is not None else columns[1]
+    return all(any(alt in attributes for alt in ([entry] if isinstance(entry, str) else entry)) for entry in expected)
 
 
 def _row_key(row: dict, value_columns: set[str]) -> tuple:
@@ -559,11 +724,15 @@ class WhatIfEvaluation:
     """Scores for a single what-if run.
 
     ``triggered``/``executed``/``success``/``turn_completed`` are the shared process checks;
-    ``success`` needs every scenario to return data. ``part_present``: the answer carries the
-    what-if part of that scenario. ``metric_correct``, ``maql_correct``,
-    ``scenario_count_correct``, ``baseline_correct`` and ``effect_correct`` are content checks,
+    ``success`` needs every run of the comparison to return data. ``part_present``: the answer
+    carries the what-if part of that scenario. ``metric_correct``, ``maql_correct``,
+    ``scenario_count_correct``, ``baseline_correct`` and ``effect_correct`` are content checks, and
+    ``base_metric_correct``, ``viz_attributes_correct`` and ``rubric_passed`` behaviour checks,
     each True when the fixture did not pin it; ``asserted`` records which ones it did, so a run
-    that verified nothing is not reported as a full pass.
+    that verified nothing is not reported as a full pass. With ``expect_scenario`` False the run
+    gates on ``turn_completed``, ``not_run`` and the rubric instead. ``unscored`` names the checks
+    the harness could not grade (the judge gave no verdict): they read False, and ``judge_error``
+    says why.
     """
 
     triggered: bool
@@ -578,10 +747,21 @@ class WhatIfEvaluation:
     part_present: bool = True
     asserted: list[str] = field(default_factory=list)
     disambiguated: bool = False
+    base_metric_correct: bool = True
+    viz_attributes_correct: bool = True
+    expect_scenario: bool = True
+    not_run: bool = True
+    rubric_passed: bool = True
+    unscored: tuple[str, ...] = ()
+    judge_error: str | None = None
+    # What each behaviour check compared, by score name.
+    behaviour_detail: dict[str, Any] = field(default_factory=dict)
 
     @property
     def strict_checks(self) -> dict[str, bool]:
         """Every check strict_pass requires, by name."""
+        if not self.expect_scenario:
+            return {"turn_completed": self.turn_completed, "not_run": self.not_run, "rubric": self.rubric_passed}
         return {
             "triggered": self.triggered,
             "executed": self.executed,
@@ -593,11 +773,50 @@ class WhatIfEvaluation:
             "baseline_correct": self.baseline_correct,
             "effect_correct": self.effect_correct,
             "part_present": self.part_present,
+            "base_metric_correct": self.base_metric_correct,
+            "viz_attributes_correct": self.viz_attributes_correct,
+            "rubric": self.rubric_passed,
         }
 
     @property
     def strict_pass(self) -> bool:
         return all(self.strict_checks.values())
+
+    @property
+    def scores(self) -> dict[str, bool]:
+        """The Langfuse scores of the run: the process checks and only the checks the fixture pinned.
+
+        An unasserted check is True internally so it cannot fail a run, but publishing that as a
+        BOOLEAN 1 would claim the evaluator verified something it never looked at. An unscored check
+        is not published either: the run's eval_error marker says why it has no verdict.
+        """
+        if self.expect_scenario:
+            scores = {
+                "what_if_triggered": self.triggered,
+                "what_if_executed": self.executed,
+                "what_if_success": self.success,
+                "what_if_turn_completed": self.turn_completed,
+                "what_if_part_present": self.part_present,
+            }
+        else:
+            scores = {"what_if_turn_completed": self.turn_completed, "what_if_not_run": self.not_run}
+        for key, attr, score in _PINNED_CHECKS:
+            if key in self.asserted and score not in self.unscored:
+                scores[score] = getattr(self, attr)
+        return scores
+
+
+# The checks published only when the fixture pins them: expectation key, field of WhatIfEvaluation, score.
+_PINNED_CHECKS = (
+    ("metric_id", "metric_correct", "what_if_metric_correct"),
+    ("scenario_maql", "maql_correct", "what_if_maql_correct"),
+    ("scenarios", "scenario_count_correct", "what_if_scenario_count_correct"),
+    ("include_baseline", "baseline_correct", "what_if_baseline_correct"),
+    ("expected_effect", "effect_correct", "what_if_effect_correct"),
+    ("base_metric", "base_metric_correct", "what_if_base_metric_correct"),
+    ("viz_attributes", "viz_attributes_correct", "what_if_viz_attributes_correct"),
+    ("rubric", "rubric_passed", "what_if_rubric"),
+)
 
 
 @dataclass
@@ -633,6 +852,24 @@ class AgenticWhatIfSummary:
     best: WhatIfRunResult
 
 
+def _shown_text(result: ChatResult) -> str:
+    """An answer as the user sees it: the UI draws a whatIf part as a chart, it never shows its JSON."""
+    parts = list(result.unhandled_parts or [])
+    kept = [p for p in parts if not (isinstance(p, dict) and p.get("type") == "whatIf")]
+    if len(kept) == len(parts):
+        return render_answer_text(result)
+    text = render_answer_text(result.model_copy(update={"unhandled_parts": kept}))
+    return f"{text}\n\n{_CHART_NOTE}" if text else _CHART_NOTE
+
+
+def _judge(judge: LLMJudge, rubric: str, question: str, transcript: list[tuple[str, str]]) -> JudgeVerdict:
+    conversation = "\n\n".join(f"{role}: {text}" for role, text in transcript)
+    try:
+        return score_run(judge, input=question, expected_output=rubric, actual_output=conversation)
+    except _judge_provider_errors() as exc:
+        return JudgeVerdict(passed=False, reasoning="", error=f"{type(exc).__name__}: {exc}")
+
+
 def _evaluate_run(
     create_args: dict | None,
     execute_result: dict | None,
@@ -641,7 +878,12 @@ def _evaluate_run(
     disambiguated: bool = False,
     final_parts: list[dict] | None = None,
     tool_call_events: list[ToolCallEvent] | None = None,
+    *,
+    question: str = "",
+    transcript: list[tuple[str, str]] | None = None,
+    judge: LLMJudge | None = None,
 ) -> WhatIfEvaluation:
+    """Score one run. ``transcript`` is the conversation the rubric is graded on, reasoning steps included."""
     triggered = create_args is not None
     executed = execute_result is not None
     success = _all_scenarios_ran(execute_result, _has_baseline(create_args))
@@ -701,6 +943,65 @@ def _evaluate_run(
         asserted.append("expected_effect")
         effect_correct = _effect_correct(expected_effect, create_args, execute_result, tool_call_events or [])
 
+    events = tool_call_events or []
+    detail: dict[str, Any] = {}
+    chart = _chart_fields(events, (create_args or {}).get("visualization_ref"))
+    columns = _result_columns(execute_result, _has_baseline(create_args))
+
+    expected_base = expected_output.get("base_metric")
+    base_metric_correct = True
+    if expected_base is not None:
+        asserted.append("base_metric")
+        base_metric_correct = _base_metric_correct(expected_base, chart, columns)
+        detail["what_if_base_metric_correct"] = {
+            "expected": expected_base,
+            "actual": sorted(chart[0] if chart is not None else columns[0]),
+        }
+
+    expected_attributes = expected_output.get("viz_attributes")
+    viz_attributes_correct = True
+    if expected_attributes is not None:
+        asserted.append("viz_attributes")
+        viz_attributes_correct = _viz_attributes_correct(expected_attributes, chart, columns)
+        detail["what_if_viz_attributes_correct"] = {
+            "expected": expected_attributes,
+            "actual": sorted(chart[1] if chart is not None and chart[1] is not None else columns[1]),
+        }
+
+    expect_scenario = expected_output.get("expect_scenario") is not False
+    not_run = True
+    if not expect_scenario:
+        asserted.append("expect_scenario")
+        # Any attempt counts, a rejected one or an execute of an unknown ref too: the agent set out to
+        # model what it should have declined.
+        attempted = (
+            any(tc.function_name in ("create_what_if_scenario", "execute_what_if_scenario") for tc in events)
+            or create_args is not None
+            or execute_result is not None
+        )
+        # A run whose chat failed before any complete answer proves no decline.
+        not_run = turn_completed and not attempted
+        detail["what_if_not_run"] = {"scenario_attempted": attempted, "answered": turn_completed}
+
+    rubric_passed = True
+    unscored: list[str] = []
+    judge_error: str | None = None
+    rubric = expected_output.get("rubric")
+    if rubric is not None:
+        asserted.append("rubric")
+        if judge is None:
+            rubric_passed = False
+            unscored.append("what_if_rubric")
+            judge_error = "no judge to grade the rubric"
+        else:
+            verdict = _judge(judge, rubric, question, transcript or [("User", question)])
+            rubric_passed = verdict.passed and verdict.error is None
+            if verdict.error is not None:
+                unscored.append("what_if_rubric")
+                judge_error = f"judge gave no verdict: {verdict.error}"
+            else:
+                detail["what_if_rubric"] = {"reasoning": verdict.reasoning}
+
     return WhatIfEvaluation(
         triggered=triggered,
         executed=executed,
@@ -714,6 +1015,14 @@ def _evaluate_run(
         part_present=_part_present(create_args, final_parts),
         asserted=asserted,
         disambiguated=disambiguated,
+        base_metric_correct=base_metric_correct,
+        viz_attributes_correct=viz_attributes_correct,
+        expect_scenario=expect_scenario,
+        not_run=not_run,
+        rubric_passed=rubric_passed,
+        unscored=tuple(unscored),
+        judge_error=judge_error,
+        behaviour_detail=detail,
     )
 
 
@@ -736,10 +1045,24 @@ def run_agentic_what_if(
     simulated replies up to ``max_iterations``, without trying to classify whether the
     agent's text was a question: missing a genuine one hard-fails the run, while answering
     a final answer costs one harmless extra turn.
+
+    An item with ``expect_scenario: false`` ends at the agent's first answer instead: a
+    simulated reply would steer the agent into the scenario it should decline.
+
+    Raises:
+        ValueError: ``k`` is below 1, or the expectation is unusable.
+        ImportError, OSError: the item has a rubric and its LLM judge cannot be built.
     """
     if k < 1:
         raise ValueError(f"k must be >= 1, got {k}")
     _validate_expectation(expected_output)
+    expect_scenario = expected_output.get("expect_scenario") is not False
+    # Built before the first request: a missing judge is a setup error, not one to find after every run.
+    judge = (
+        LLMJudge(_RUBRIC_STEPS, model=os.environ.get(JUDGE_MODEL_ENV_VAR, "").strip() or _RUBRIC_JUDGE_MODEL)
+        if expected_output.get("rubric") is not None
+        else None
+    )
     run_results: list[WhatIfRunResult] = []
     client = ChatClient(
         host=host,
@@ -766,6 +1089,8 @@ def run_agentic_what_if(
         turn_offset = 0.0  # each turn's call_ts/ts restarts near 0 -- shift by prior turns' wall time
         tool_index_offset = 0
         reasoning_index_offset = 0
+        # What the rubric is graded on. The reasoning steps are in it: the user sees them stream.
+        transcript: list[tuple[str, str]] = [("User", question)]
 
         def _accumulate(result: ChatResult) -> None:
             nonlocal turn_offset, tool_index_offset, reasoning_index_offset
@@ -794,6 +1119,10 @@ def run_agentic_what_if(
                 if partial is not None:
                     final_parts = list(partial.unhandled_parts or [])
                     reasoning_steps.extend(partial.reasoning_steps or [])
+                    transcript.extend(("Assistant (reasoning)", step) for step in partial.reasoning_steps or [])
+                    # What the user saw before the stream broke is part of what the rubric grades.
+                    if partial.text_response or partial.unhandled_parts:
+                        transcript.append(("Assistant", _shown_text(partial)))
                     response_id = partial.response_id or response_id
                     _accumulate(partial)
                     create_args, execute_result = _extract_what_if_calls(all_tool_call_events)
@@ -801,6 +1130,7 @@ def run_agentic_what_if(
                 exit_reason = chat_failure_exit(exc)
                 break
             reasoning_steps.extend(chat_result.reasoning_steps or [])
+            transcript.extend(("Assistant (reasoning)", step) for step in chat_result.reasoning_steps or [])
             response_id = chat_result.response_id or response_id
             final_parts = list(chat_result.unhandled_parts or [])
             _accumulate(chat_result)
@@ -809,6 +1139,8 @@ def run_agentic_what_if(
             # scenario the execution actually ran.
             create_args, execute_result = _extract_what_if_calls(all_tool_call_events)
             response_text = render_answer_text(chat_result)
+            if response_text:
+                transcript.append(("Assistant", _shown_text(chat_result)))
             turn_completed = chat_result.stream_ended and bool(response_text)
             if execute_result is not None:
                 # The turn that ran the scenario, not an earlier disambiguation turn.
@@ -818,16 +1150,24 @@ def run_agentic_what_if(
             if not response_text:
                 exit_reason = LoopExit.AGENT_SILENT
                 break
+            if not expect_scenario:
+                # The answer without a scenario is the goal; a simulated reply would steer it to one.
+                turn_wall_clock_sec = chat_result.turn_wall_clock_sec
+                exit_reason = LoopExit.STOPPED_EARLY
+                break
             if iteration >= max_iterations - 1:
                 break
             try:
                 current_question = generate_simulated_what_if_response(response_text, expected_output)
+                transcript.append(("User", current_question))
                 disambiguated = True
             except Exception as exc:  # noqa: BLE001 -- harness-side fault; end only this run
                 _log.warning("Simulated what-if user reply failed for conversation %s: %s", conv_id, exc)
                 exit_reason = LoopExit.SIMULATED_USER_FAILED
                 break
 
+        # Before the scoring: a rubric's judge call is not part of the conversation.
+        run_latency_s = time.monotonic() - run_started
         return WhatIfRunResult(
             conversation_id=conv_id,
             evaluation=_evaluate_run(
@@ -838,6 +1178,9 @@ def run_agentic_what_if(
                 disambiguated,
                 final_parts=final_parts,
                 tool_call_events=all_tool_call_events,
+                question=question,
+                transcript=transcript,
+                judge=judge,
             ),
             actual_create_args=create_args,
             actual_execute_result=execute_result,
@@ -847,7 +1190,7 @@ def run_agentic_what_if(
             response_id=response_id,
             tool_call_events=all_tool_call_events,
             reasoning_step_events=all_reasoning_step_events,
-            run_latency_s=time.monotonic() - run_started,
+            run_latency_s=run_latency_s,
         )
 
     try:
@@ -869,21 +1212,14 @@ def run_agentic_what_if(
 
     pass_at_k = any(r.evaluation.strict_pass for r in run_results)
     pass_power_k = all(r.evaluation.strict_pass for r in run_results)
+    # A run the judge graded beats one it left without a verdict, whatever their check counts: the
+    # item reports a run whose every check was graded.
     best = max(
         run_results,
-        key=lambda r: sum(
-            [
-                r.evaluation.triggered,
-                r.evaluation.executed,
-                r.evaluation.success,
-                r.evaluation.turn_completed,
-                r.evaluation.metric_correct,
-                r.evaluation.maql_correct,
-                r.evaluation.scenario_count_correct,
-                r.evaluation.baseline_correct,
-                r.evaluation.effect_correct,
-                r.evaluation.part_present,
-            ]
+        key=lambda r: (
+            r.evaluation.strict_pass,
+            not r.evaluation.unscored,
+            sum(r.evaluation.strict_checks.values()),
         ),
     )
     return AgenticWhatIfSummary(
@@ -922,23 +1258,24 @@ class WhatIfAssertionError(AgenticAssertionError):
 def _detail(best: WhatIfRunResult) -> dict[str, Any]:
     ev = best.evaluation
     adjustments = _adjustments(best.actual_create_args)
+    # Every boolean here counts in ItemReport.quality_score: the pinned strict checks, minus an unscored
+    # rubric, and disambiguated. A declined item ends before any simulated reply, so it reports none.
+    checks = {name: ok for name, ok in ev.strict_checks.items() if not (name == "rubric" and ev.unscored)}
+    if "rubric" not in ev.asserted:
+        checks.pop("rubric", None)
+    for key, name in (("base_metric", "base_metric_correct"), ("viz_attributes", "viz_attributes_correct")):
+        if key not in ev.asserted:
+            checks.pop(name, None)
     return agentic_detail(
         best.tool_call_events,
         best.reasoning_step_events,
-        triggered=ev.triggered,
-        executed=ev.executed,
-        success=ev.success,
-        turn_completed=ev.turn_completed,
-        metric_correct=ev.metric_correct,
-        maql_correct=ev.maql_correct,
-        scenario_count_correct=ev.scenario_count_correct,
-        baseline_correct=ev.baseline_correct,
-        effect_correct=ev.effect_correct,
-        part_present=ev.part_present,
-        # Which content checks the fixture pinned -- without it a run that verified nothing
+        **checks,
+        # Which checks the fixture pinned -- without it a run that verified nothing
         # reads the same as one where everything matched.
         asserted=ev.asserted,
-        disambiguated=ev.disambiguated,
+        **({"disambiguated": ev.disambiguated} if ev.expect_scenario or ev.disambiguated else {}),
+        **({"behaviour_detail": ev.behaviour_detail} if ev.behaviour_detail else {}),
+        **({"judge_error": ev.judge_error} if ev.judge_error else {}),
         actual_adjustments=adjustments,
         actual_scenario_labels=[
             s.get("label") for s in ((best.actual_create_args or {}).get("scenarios") or []) if isinstance(s, dict)
@@ -952,9 +1289,25 @@ def _detail(best: WhatIfRunResult) -> dict[str, Any]:
     )
 
 
+def _harness_error_of(run: WhatIfRunResult) -> str | None:
+    """The judge failure, only when it is what left the run without a verdict.
+
+    A run that failed a check the harness did grade is a FAIL whatever the rubric would have said.
+    """
+    ev = run.evaluation
+    if not ev.judge_error:
+        return None
+    graded = [ok for name, ok in ev.strict_checks.items() if name != "rubric"]
+    return ev.judge_error if all(graded) else None
+
+
 def _failed_checks(run: WhatIfRunResult) -> list[dict]:
     """The checks this run failed, by name. What the agent sent is in the run's detail."""
-    return failed_checks_from(run.evaluation.strict_checks)
+    ev = run.evaluation
+    # A rubric the judge could not grade failed no check: the run's ERROR label says why.
+    return failed_checks_from(
+        {name: ok for name, ok in ev.strict_checks.items() if not (name == "rubric" and ev.unscored)}
+    )
 
 
 def evaluate_agentic_what_if(
@@ -1007,7 +1360,9 @@ def evaluate_agentic_what_if(
         )
 
     # Before the Langfuse scores, so an ERROR run gets its marker beside its usual scores.
-    run_labels = label_runs(summary.run_results, passed=lambda r: r.evaluation.strict_pass)
+    run_labels = label_runs(
+        summary.run_results, passed=lambda r: r.evaluation.strict_pass, judge_error=_harness_error_of
+    )
 
     if langfuse is not None and dataset_item_id:
         # Pinned on the calling thread: a deferred poll must not widen its query window.
@@ -1019,29 +1374,7 @@ def evaluate_agentic_what_if(
             for run_idx, run in enumerate(summary.run_results):
                 pt = ctx.trace(run.conversation_id)
                 ev = run.evaluation
-                strict_checks = {
-                    "what_if_triggered": ev.triggered,
-                    "what_if_executed": ev.executed,
-                    "what_if_success": ev.success,
-                    "what_if_turn_completed": ev.turn_completed,
-                    "what_if_part_present": ev.part_present,
-                }
-                # Only the content checks the fixture actually pinned. An unasserted check
-                # is True internally so it cannot fail a run, but publishing that as a
-                # BOOLEAN 1 would claim the evaluator verified something it never looked at.
-                strict_checks.update(
-                    {
-                        key: value
-                        for name, key, value in (
-                            ("metric_id", "what_if_metric_correct", ev.metric_correct),
-                            ("scenario_maql", "what_if_maql_correct", ev.maql_correct),
-                            ("scenarios", "what_if_scenario_count_correct", ev.scenario_count_correct),
-                            ("include_baseline", "what_if_baseline_correct", ev.baseline_correct),
-                            ("expected_effect", "what_if_effect_correct", ev.effect_correct),
-                        )
-                        if name in ev.asserted
-                    }
-                )
+                strict_checks = ev.scores
                 with ctx.observe(pt, run_idx, conversation_id=run.conversation_id) as tid:
                     if (run_error := run_labels.error_label(run_idx)) is not None:
                         log_eval_error_score(ctx, tid, run_error)
@@ -1097,12 +1430,10 @@ def evaluate_agentic_what_if(
         gate_note = failure_message_head(gate, run_labels, runs_passed, failed_runs)
         message = (
             f"What-if assertion failed. {gate_note} strict_pass={ev.strict_pass} "
-            f"(triggered={ev.triggered}, executed={ev.executed}, success={ev.success}, "
-            f"turn_completed={ev.turn_completed}, metric_correct={ev.metric_correct}, "
-            f"maql_correct={ev.maql_correct}, scenario_count_correct={ev.scenario_count_correct}, "
-            f"baseline_correct={ev.baseline_correct}, effect_correct={ev.effect_correct}, "
-            f"part_present={ev.part_present}). "
-            f"Actual effects: {detail['actual_effects']}. "
+            f"({', '.join(f'{name}={ok}' for name, ok in ev.strict_checks.items())}). "
+            + (f"Behaviour checks: {ev.behaviour_detail}. " if ev.behaviour_detail else "")
+            + (f"Judge error: {ev.judge_error}. " if ev.judge_error else "")
+            + f"Actual effects: {detail['actual_effects']}. "
             f"Actual adjustments: {detail['actual_adjustments']}. "
             f"Actual execute result: {best.actual_execute_result}."
         )

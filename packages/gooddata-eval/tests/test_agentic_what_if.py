@@ -670,6 +670,13 @@ def test_an_empty_scenario_next_to_a_baseline_with_rows_is_not_a_success():
     assert _evaluate(_create_args(), result, expected={}).success is False
 
 
+def test_a_comparison_with_an_empty_baseline_is_not_a_success() -> None:
+    """A previewed chart with its own date filter returned 0 rows for the baseline and the scenario
+    alike, and the tool reported success: the user saw no numbers."""
+    empty = _execute(("Baseline", [], None), ("Scenario A", [], None))
+    assert _evaluate(_create_args(), empty).success is False
+
+
 def test_scenarios_without_a_baseline_succeed_on_their_own_data():
     result = _execute(
         ("5% Sales Growth", [{"net_sales": 266.8}], None), ("10% Sales Growth", [{"net_sales": 279.5}], None)
