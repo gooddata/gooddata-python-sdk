@@ -81,7 +81,7 @@ starts a thread afresh.
 | `charts` | Each chart with its columns and rows |
 | `needs_input` | True when the agent asks back: send the user's reply on the same thread |
 | `questions`, `suggestions` | Clarifying questions and follow-ups, for buttons |
-| `provenance.trace_id` | The id to quote to GoodData support |
+| `trace_id` | The id to quote to GoodData support |
 
 Show progress while the agent works:
 
