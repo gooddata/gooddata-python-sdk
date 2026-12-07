@@ -32,6 +32,12 @@ The behaviour keys are opt-in, and each adds one score:
   It needs a ``rubric``: only the rubric tells a fitting answer from any answer.
 - ``rubric``: an LLM judge grades the conversation, reasoning steps included, against it
   (``what_if_rubric``). The judge is ``GD_EVAL_JUDGE_MODEL`` when set, else gpt-5.2.
+- ``turns``: the item is a conversation. The question is the first turn, and each entry is a later
+  one, ``{"message": ..., "expected": {...}}``. The last entry may be a message alone: the item's own
+  keys check it, and ``expect_scenario: false`` there means the last turn answers without a new
+  scenario. ``first_turn`` checks the question, and every other turn states its ``expected``
+  (``what_if_turns_correct``). An unchecked turn would take the agent's first answer, and the next
+  message would answer its question. Each turn is scored on the scenario it ran itself.
 """
 
 from __future__ import annotations
@@ -110,7 +116,10 @@ _SCENARIO_KEYS = frozenset(
         "viz_attributes",
     }
 )
-_KNOWN_KEYS = _SCENARIO_KEYS | {"expect_scenario", "rubric"}
+_KNOWN_KEYS = _SCENARIO_KEYS | {"expect_scenario", "rubric", "turns", "first_turn"}
+# What one checked turn of a conversation may state; the rubric and the turns belong to the item.
+_TURN_KEYS = _SCENARIO_KEYS | {"expect_scenario"}
+_TURN_ENTRY_KEYS = frozenset({"message", "expected"})
 # The judge of the rubric when GD_EVAL_JUDGE_MODEL is not set. The rubrics give facts and accept one of
 # several replies, and gpt-4o, the default judge, reads "A or B" in them as "A and B".
 _RUBRIC_JUDGE_MODEL = "gpt-5.2"
@@ -168,45 +177,98 @@ def _validate_expectation(expected_output: object) -> None:
     rubric = expected_output.get("rubric")
     if rubric is not None and not (isinstance(rubric, str) and rubric.strip()):
         raise ValueError(f"rubric must be a non-empty string, got {rubric!r}")
-    expect_scenario = expected_output.get("expect_scenario")
+    _validate_turns(expected_output)
+    _validate_scenario_spec(expected_output, "expected_output")
+    if expected_output.get("expect_scenario") is False and rubric is None:
+        raise ValueError("expect_scenario: false needs a rubric stating what the answer must say instead")
+
+
+def _validate_turns(expected_output: dict) -> None:
+    turns = expected_output.get("turns")
+    if turns is None:
+        if expected_output.get("first_turn") is not None:
+            raise ValueError("first_turn checks the first turn of a conversation, so turns must be set too")
+        return
+    if not isinstance(turns, list) or not turns:
+        raise ValueError(f"turns must be a non-empty list of messages, got {turns!r}")
+    for index, entry in enumerate(turns):
+        where = f"turns[{index}]"
+        if isinstance(entry, str):
+            if not entry.strip():
+                raise ValueError(f"{where} is an empty message")
+            continue
+        if not isinstance(entry, dict):
+            raise ValueError(f"{where} must be a message or an object with message and expected, got {entry!r}")
+        if unknown := sorted(set(entry) - _TURN_ENTRY_KEYS):
+            raise ValueError(f"{where} has unknown keys {unknown}; a turn takes {sorted(_TURN_ENTRY_KEYS)}")
+        message = entry.get("message")
+        if not isinstance(message, str) or not message.strip():
+            raise ValueError(f"{where}.message must be a non-empty string, got {message!r}")
+        if entry.get("expected") is not None:
+            if index == len(turns) - 1:
+                raise ValueError(f"{where} is the last turn: the item's own keys check it, so it takes no expected")
+            _validate_turn_expectation(entry["expected"], f"{where}.expected")
+    # A turn without an expectation takes the agent's first answer, which may be a question. The next
+    # message would then answer it, and the conversation would pass on a scenario no earlier turn built.
+    if expected_output.get("first_turn") is None:
+        raise ValueError(
+            "a conversation needs first_turn: the question is a turn, and every turn but the last is checked"
+        )
+    _validate_turn_expectation(expected_output["first_turn"], "first_turn")
+    for index, entry in enumerate(turns[:-1]):
+        if isinstance(entry, str) or entry.get("expected") is None:
+            raise ValueError(f"turns[{index}] needs expected: every turn but the last is checked")
+
+
+def _validate_turn_expectation(spec: object, where: str) -> None:
+    if not isinstance(spec, dict) or not spec:
+        raise ValueError(f"{where} must be a non-empty object, got {spec!r}")
+    if unknown := sorted(set(spec) - _TURN_KEYS):
+        raise ValueError(f"{where} has unknown keys {unknown}; a turn may state only {sorted(_TURN_KEYS)}")
+    _validate_scenario_spec(spec, where)
+
+
+def _validate_scenario_spec(spec: dict, where: str) -> None:
+    """The scenario keys of an item or of one turn: ``metric_id`` unless the spec expects no scenario."""
+    # The item's own keys keep their bare names; a turn's are prefixed with where they are.
+    at = "" if where == "expected_output" else f"{where}."
+    expect_scenario = spec.get("expect_scenario")
     if expect_scenario is not None and not isinstance(expect_scenario, bool):
-        raise ValueError(f"expect_scenario must be true or false, got {expect_scenario!r}")
+        raise ValueError(f"{at}expect_scenario must be true or false, got {expect_scenario!r}")
     if expect_scenario is False:
-        if pinned := sorted(key for key in _SCENARIO_KEYS if expected_output.get(key) is not None):
-            raise ValueError(f"expect_scenario: false checks that no scenario was created, so it cannot pin {pinned}")
-        if rubric is None:
-            raise ValueError("expect_scenario: false needs a rubric stating what the answer must say instead")
+        if pinned := sorted(key for key in _SCENARIO_KEYS if spec.get(key) is not None):
+            raise ValueError(f"{where} expects no scenario, so it cannot pin {pinned}")
         return
 
-    metric = expected_output.get("metric_id")
+    metric = spec.get("metric_id")
     if not (_is_id(metric) or (isinstance(metric, list) and metric and all(_is_id(m) for m in metric))):
         raise ValueError(
-            f"metric_id must be a metric or fact id (no type prefix) or a non-empty list of them, got {metric!r}"
+            f"{at}metric_id must be a metric or fact id (no type prefix) or a non-empty list of them, got {metric!r}"
         )
     for hint in ("change", "period"):
-        value = expected_output.get(hint)
+        value = spec.get(hint)
         if value is not None and not (isinstance(value, str) and value.strip()):
-            raise ValueError(f"{hint} must be a non-empty string, got {value!r}")
-    maql = expected_output.get("scenario_maql")
+            raise ValueError(f"{at}{hint} must be a non-empty string, got {value!r}")
+    maql = spec.get("scenario_maql")
     if maql is not None and not (
         (isinstance(maql, str) and maql.strip())
         or (isinstance(maql, list) and maql and all(isinstance(m, str) and m.strip() for m in maql))
     ):
-        raise ValueError(f"scenario_maql must be a non-empty string or a non-empty list of them, got {maql!r}")
-    count = expected_output.get("scenarios")
+        raise ValueError(f"{at}scenario_maql must be a non-empty string or a non-empty list of them, got {maql!r}")
+    count = spec.get("scenarios")
     if count is not None and not (isinstance(count, int) and not isinstance(count, bool) and count > 0):
-        raise ValueError(f"scenarios must be a positive integer, got {count!r}")
-    baseline = expected_output.get("include_baseline")
+        raise ValueError(f"{at}scenarios must be a positive integer, got {count!r}")
+    baseline = spec.get("include_baseline")
     if baseline is not None and not isinstance(baseline, bool):
-        raise ValueError(f"include_baseline must be true or false, got {baseline!r}")
-    base_metric = expected_output.get("base_metric")
+        raise ValueError(f"{at}include_baseline must be true or false, got {baseline!r}")
+    base_metric = spec.get("base_metric")
     if base_metric is not None and not (
         _is_id(base_metric) or (isinstance(base_metric, list) and base_metric and all(_is_id(m) for m in base_metric))
     ):
         raise ValueError(
-            f"base_metric must be a metric id (no type prefix) or a non-empty list of them, got {base_metric!r}"
+            f"{at}base_metric must be a metric id (no type prefix) or a non-empty list of them, got {base_metric!r}"
         )
-    attributes = expected_output.get("viz_attributes")
+    attributes = spec.get("viz_attributes")
     if attributes is not None and not (
         isinstance(attributes, list)
         and attributes
@@ -216,35 +278,43 @@ def _validate_expectation(expected_output: object) -> None:
         )
     ):
         raise ValueError(
-            "viz_attributes must be a non-empty list of attribute or label ids (no type prefix), each entry "
+            f"{at}viz_attributes must be a non-empty list of attribute or label ids (no type prefix), each entry "
             f"an id or a non-empty list of alternative ids, got {attributes!r}"
         )
 
-    effect = expected_output.get("expected_effect")
+    effect = spec.get("expected_effect")
     if effect is None:
         return
     if not isinstance(effect, list) or not effect:
-        raise ValueError(f"expected_effect must be a non-empty list, one entry per scenario, got {effect!r}")
+        raise ValueError(f"{at}expected_effect must be a non-empty list, one entry per scenario, got {effect!r}")
     if baseline is False:
-        raise ValueError("expected_effect divides each scenario by the baseline, so include_baseline cannot be false")
+        raise ValueError(
+            f"{at}expected_effect divides each scenario by the baseline, so include_baseline cannot be false"
+        )
     if count is not None and count != len(effect):
-        raise ValueError(f"expected_effect has {len(effect)} entries but scenarios is {count}")
+        raise ValueError(f"{at}expected_effect has {len(effect)} entries but scenarios is {count}")
     for index, entry in enumerate(effect):
         alternatives = _effect_alternatives(entry)
         if not alternatives:
-            raise ValueError(f"expected_effect[{index}] must be an object or a non-empty list of them, got {entry!r}")
+            raise ValueError(
+                f"{at}expected_effect[{index}] must be an object or a non-empty list of them, got {entry!r}"
+            )
         for alt in alternatives:
-            where = f"expected_effect[{index}]"
+            entry_at = f"{at}expected_effect[{index}]"
             if not isinstance(alt, dict) or set(alt) != _EFFECT_KEYS:
-                raise ValueError(f"{where} alternatives take exactly {sorted(_EFFECT_KEYS)}, got {alt!r}")
+                raise ValueError(f"{entry_at} alternatives take exactly {sorted(_EFFECT_KEYS)}, got {alt!r}")
             if not _is_id(alt["metric"]):
-                raise ValueError(f"{where}.metric must be a metric or fact id (no type prefix), got {alt['metric']!r}")
+                raise ValueError(
+                    f"{entry_at}.metric must be a metric or fact id (no type prefix), got {alt['metric']!r}"
+                )
             ratio = alt["ratio"]
             by_row = (
                 isinstance(ratio, dict) and ratio and all(isinstance(k, str) and _is_ratio(v) for k, v in ratio.items())
             )
             if not (_is_ratio(ratio) or by_row):
-                raise ValueError(f"{where}.ratio must be a number or an object of row label to number, got {ratio!r}")
+                raise ValueError(
+                    f"{entry_at}.ratio must be a number or an object of row label to number, got {ratio!r}"
+                )
 
 
 def _build_clarification_prompt(agent_message: str, expected_output: dict) -> str:
@@ -727,7 +797,7 @@ class WhatIfEvaluation:
     ``success`` needs every run of the comparison to return data. ``part_present``: the answer
     carries the what-if part of that scenario. ``metric_correct``, ``maql_correct``,
     ``scenario_count_correct``, ``baseline_correct`` and ``effect_correct`` are content checks, and
-    ``base_metric_correct``, ``viz_attributes_correct`` and ``rubric_passed`` behaviour checks,
+    ``base_metric_correct``, ``viz_attributes_correct``, ``rubric_passed`` and ``turns_correct`` behaviour checks,
     each True when the fixture did not pin it; ``asserted`` records which ones it did, so a run
     that verified nothing is not reported as a full pass. With ``expect_scenario`` False the run
     gates on ``turn_completed``, ``not_run`` and the rubric instead. ``unscored`` names the checks
@@ -752,6 +822,7 @@ class WhatIfEvaluation:
     expect_scenario: bool = True
     not_run: bool = True
     rubric_passed: bool = True
+    turns_correct: bool = True
     unscored: tuple[str, ...] = ()
     judge_error: str | None = None
     # What each behaviour check compared, by score name.
@@ -761,7 +832,12 @@ class WhatIfEvaluation:
     def strict_checks(self) -> dict[str, bool]:
         """Every check strict_pass requires, by name."""
         if not self.expect_scenario:
-            return {"turn_completed": self.turn_completed, "not_run": self.not_run, "rubric": self.rubric_passed}
+            return {
+                "turn_completed": self.turn_completed,
+                "not_run": self.not_run,
+                "rubric": self.rubric_passed,
+                "turns_correct": self.turns_correct,
+            }
         return {
             "triggered": self.triggered,
             "executed": self.executed,
@@ -776,6 +852,7 @@ class WhatIfEvaluation:
             "base_metric_correct": self.base_metric_correct,
             "viz_attributes_correct": self.viz_attributes_correct,
             "rubric": self.rubric_passed,
+            "turns_correct": self.turns_correct,
         }
 
     @property
@@ -816,6 +893,7 @@ _PINNED_CHECKS = (
     ("base_metric", "base_metric_correct", "what_if_base_metric_correct"),
     ("viz_attributes", "viz_attributes_correct", "what_if_viz_attributes_correct"),
     ("rubric", "rubric_passed", "what_if_rubric"),
+    ("turns", "turns_correct", "what_if_turns_correct"),
 )
 
 
@@ -882,8 +960,15 @@ def _evaluate_run(
     question: str = "",
     transcript: list[tuple[str, str]] | None = None,
     judge: LLMJudge | None = None,
+    final_turn_events: list[ToolCallEvent] | None = None,
+    turn_results: list[dict[str, Any]] | None = None,
 ) -> WhatIfEvaluation:
-    """Score one run. ``transcript`` is the conversation the rubric is graded on, reasoning steps included."""
+    """Score one run. ``transcript`` is the conversation the rubric is graded on, reasoning steps included.
+
+    A conversation (an item with ``turns``) passes the pair of its last turn, ``final_turn_events``,
+    the tool calls of that turn, and ``turn_results``, the checks of its earlier turns. A single
+    question passes neither.
+    """
     triggered = create_args is not None
     executed = execute_result is not None
     success = _all_scenarios_ran(execute_result, _has_baseline(create_args))
@@ -974,8 +1059,10 @@ def _evaluate_run(
         asserted.append("expect_scenario")
         # Any attempt counts, a rejected one or an execute of an unknown ref too: the agent set out to
         # model what it should have declined.
+        # In a conversation only the last turn must decline: an earlier turn built the scenario it discusses.
+        scope = final_turn_events if final_turn_events is not None else events
         attempted = (
-            any(tc.function_name in ("create_what_if_scenario", "execute_what_if_scenario") for tc in events)
+            any(tc.function_name in ("create_what_if_scenario", "execute_what_if_scenario") for tc in scope)
             or create_args is not None
             or execute_result is not None
         )
@@ -1002,6 +1089,15 @@ def _evaluate_run(
             else:
                 detail["what_if_rubric"] = {"reasoning": verdict.reasoning}
 
+    turns_correct = True
+    if turn_results:
+        asserted.append("turns")
+        turns_correct = all(result["ok"] for result in turn_results)
+        detail["what_if_turns_correct"] = {
+            "first_failed_turn": next((r["turn"] for r in turn_results if not r["ok"]), None),
+            "turns": turn_results,
+        }
+
     return WhatIfEvaluation(
         triggered=triggered,
         executed=executed,
@@ -1020,10 +1116,80 @@ def _evaluate_run(
         expect_scenario=expect_scenario,
         not_run=not_run,
         rubric_passed=rubric_passed,
+        turns_correct=turns_correct,
         unscored=tuple(unscored),
         judge_error=judge_error,
         behaviour_detail=detail,
     )
+
+
+_SCENARIO_TOOLS = ("create_what_if_scenario", "execute_what_if_scenario")
+
+
+def _turn_pair(prior: list[ToolCallEvent], turn: list[ToolCallEvent]) -> tuple[dict | None, dict | None]:
+    """The spec and the execution of one turn of a conversation.
+
+    The execution must run in this turn, or a turn that changed nothing would pass on an earlier
+    turn's. Its spec is the one its ``scenario_ref`` names, which may come from an earlier turn. A
+    turn that created a spec and ran none has that spec and no execution. A spec created after the
+    turn's last execution does not replace the one that ran: the turn is scored on what it ran.
+    """
+    # The same test as _extract_what_if_calls: an execute without a result paired with nothing.
+    ran = [i for i, tc in enumerate(turn) if tc.function_name == "execute_what_if_scenario" and tc.result]
+    if ran:
+        return _extract_what_if_calls(prior + turn[: ran[-1] + 1])
+    create_args, _ = _extract_what_if_calls(turn)
+    return create_args, None
+
+
+def _turn_check(
+    spec: dict, prior: list[ToolCallEvent], turn: list[ToolCallEvent], completed: bool, parts: list[dict]
+) -> tuple[bool, dict[str, Any]]:
+    """Whether one checked turn of a conversation did what its expectation states, and what failed."""
+    if spec.get("expect_scenario") is False:
+        attempted = any(tc.function_name in _SCENARIO_TOOLS for tc in turn)
+        # A questionnaire renders as text, but it leaves the user's message unanswered.
+        asked = any(isinstance(p, dict) and p.get("type") == "clarifyingQuestions" for p in parts)
+        return completed and not attempted and not asked, {
+            "answered": completed,
+            "scenario_attempted": attempted,
+            "asked_question": asked,
+        }
+    create_args, execute_result = _turn_pair(prior, turn)
+    ev = _evaluate_run(create_args, execute_result, spec, completed, final_parts=parts, tool_call_events=prior + turn)
+    failed = [name for name, ok in ev.strict_checks.items() if not ok]
+    return not failed, {
+        "failed": failed,
+        "actual_adjustments": _adjustments(create_args),
+        "actual_effects": _actual_effects(create_args, execute_result),
+    }
+
+
+@dataclass(frozen=True)
+class _PlannedTurn:
+    """One user turn of a conversation item: its message, what is checked after it, and how it is run."""
+
+    message: str
+    # The expectation checked right after this turn. None for the last turn, which the item's own
+    # keys check; validation gives every other turn one.
+    expected: dict | None
+    # Whether the turn waits for a scenario: the simulated user answers its questions until one runs.
+    waits: bool
+    # The fields the simulated user answers this turn's questions from.
+    hints: dict
+
+
+def _conversation_plan(question: str, expected_output: dict) -> list[_PlannedTurn]:
+    """The turns of a conversation item: the question with ``first_turn``, then each of ``turns``."""
+    entries: list[dict] = [{"message": question, "expected": expected_output.get("first_turn")}]
+    entries += [{"message": entry} if isinstance(entry, str) else entry for entry in expected_output["turns"]]
+    plan: list[_PlannedTurn] = []
+    for index, entry in enumerate(entries):
+        last = index == len(entries) - 1
+        expected = None if last else entry.get("expected")
+        checked = expected_output if last else (expected or {})
+        plan.append(_PlannedTurn(entry["message"], expected, checked.get("expect_scenario") is not False, checked))
+    return plan
 
 
 def run_agentic_what_if(
@@ -1047,14 +1213,18 @@ def run_agentic_what_if(
     a final answer costs one harmless extra turn.
 
     An item with ``expect_scenario: false`` ends at the agent's first answer instead: a
-    simulated reply would steer the agent into the scenario it should decline.
+    simulated reply would steer the agent into the scenario it should decline. An item with
+    ``turns`` sends each turn in order, with the same clarification loop inside a turn that
+    waits for a scenario; a turn that broke off ends the conversation.
 
     Raises:
-        ValueError: ``k`` is below 1, or the expectation is unusable.
+        ValueError: ``k`` or ``max_iterations`` is below 1, or the expectation is unusable.
         ImportError, OSError: the item has a rubric and its LLM judge cannot be built.
     """
     if k < 1:
         raise ValueError(f"k must be >= 1, got {k}")
+    if max_iterations < 1:
+        raise ValueError(f"max_iterations must be >= 1, got {max_iterations}")
     _validate_expectation(expected_output)
     expect_scenario = expected_output.get("expect_scenario") is not False
     # Built before the first request: a missing judge is a setup error, not one to find after every run.
@@ -1193,10 +1363,165 @@ def run_agentic_what_if(
             run_latency_s=run_latency_s,
         )
 
+    def _run_turns(conv_id: str) -> WhatIfRunResult:
+        plan = _conversation_plan(question, expected_output)
+        reasoning_steps: list[str] = []
+        response_id: str | None = None
+        all_tool_call_events: list[ToolCallEvent] = []
+        all_reasoning_step_events: list[ReasoningStepEvent] = []
+        turn_offset = 0.0
+        tool_index_offset = 0
+        reasoning_index_offset = 0
+        transcript: list[tuple[str, str]] = []
+        # The tool calls, the completion and the last answer's parts of each turn that ran, in order.
+        turn_events: list[list[ToolCallEvent]] = []
+        turn_completed: list[bool] = []
+        turn_parts: list[list[dict]] = []
+        disambiguated = False
+        turn_wall_clock_sec: float | None = None
+        exit_reason = LoopExit.SUCCESS
+        replies_per_turn = max(max_iterations - 1, 0)
+
+        def _accumulate(result: ChatResult) -> None:
+            nonlocal turn_offset, tool_index_offset, reasoning_index_offset
+            turn_offset, tool_index_offset, reasoning_index_offset = shift_and_index_events(
+                result,
+                turn_offset=turn_offset,
+                tool_index_offset=tool_index_offset,
+                reasoning_index_offset=reasoning_index_offset,
+            )
+            all_tool_call_events.extend(result.tool_call_events or [])
+            all_reasoning_step_events.extend(result.reasoning_step_events or [])
+
+        run_started = time.monotonic()
+        for turn in plan:
+            events: list[ToolCallEvent] = []
+            parts: list[dict] = []
+            current = turn.message
+            completed = False
+            stopped = False
+            for reply in range(replies_per_turn + 1):
+                transcript.append(("User", current))
+                # The answer of this reply only: a failed reply must not show an earlier reply's part.
+                parts = []
+                try:
+                    chat_result = client.send_message(conv_id, current)
+                except Exception as exc:  # noqa: BLE001 -- end this run, not the whole item
+                    _log.warning("What-if send_message failed for conversation %s: %s", conv_id, exc)
+                    partial = getattr(exc, "partial_result", None)
+                    if partial is not None:
+                        parts = list(partial.unhandled_parts or [])
+                        reasoning_steps.extend(partial.reasoning_steps or [])
+                        transcript.extend(("Assistant (reasoning)", step) for step in partial.reasoning_steps or [])
+                        if partial.text_response or partial.unhandled_parts:
+                            transcript.append(("Assistant", _shown_text(partial)))
+                        response_id = partial.response_id or response_id
+                        _accumulate(partial)
+                        events.extend(partial.tool_call_events or [])
+                        if any(tc.function_name == "execute_what_if_scenario" and tc.result for tc in events):
+                            turn_wall_clock_sec = partial.turn_wall_clock_sec
+                    completed = False
+                    stopped = True
+                    exit_reason = chat_failure_exit(exc)
+                    break
+                reasoning_steps.extend(chat_result.reasoning_steps or [])
+                transcript.extend(("Assistant (reasoning)", step) for step in chat_result.reasoning_steps or [])
+                response_id = chat_result.response_id or response_id
+                parts = list(chat_result.unhandled_parts or [])
+                _accumulate(chat_result)
+                events.extend(chat_result.tool_call_events or [])
+                answer = render_answer_text(chat_result)
+                if answer:
+                    transcript.append(("Assistant", _shown_text(chat_result)))
+                completed = chat_result.stream_ended and bool(answer)
+                ran = any(tc.function_name == "execute_what_if_scenario" and tc.result for tc in events)
+                if ran:
+                    # The turn that ran the scenario, not a later clarification or recommendation turn.
+                    turn_wall_clock_sec = chat_result.turn_wall_clock_sec
+                if not answer:
+                    exit_reason = LoopExit.AGENT_SILENT
+                elif not chat_result.stream_ended:
+                    exit_reason = LoopExit.TURN_INCOMPLETE
+                elif not turn.waits and turn is plan[-1]:
+                    # A last turn that must answer without a scenario: any follow-up would press for one.
+                    turn_wall_clock_sec = chat_result.turn_wall_clock_sec
+                    exit_reason = LoopExit.STOPPED_EARLY
+                # A reply cut off before the stream ended is not one to answer: the turn ends incomplete.
+                if ran or not turn.waits or not answer or not chat_result.stream_ended:
+                    break
+                if reply == replies_per_turn:
+                    # An earlier turn that ran out of replies fails its own check, and the conversation goes on.
+                    if turn is plan[-1]:
+                        exit_reason = LoopExit.BUDGET_EXHAUSTED
+                    break
+                try:
+                    current = generate_simulated_what_if_response(answer, turn.hints)
+                    disambiguated = True
+                except Exception as exc:  # noqa: BLE001 -- harness-side fault; end only this run
+                    _log.warning("Simulated what-if user reply failed for conversation %s: %s", conv_id, exc)
+                    stopped = True
+                    exit_reason = LoopExit.SIMULATED_USER_FAILED
+                    break
+            turn_events.append(events)
+            turn_completed.append(completed)
+            turn_parts.append(parts)
+            # A later turn builds on this one, so a turn that broke off ends the conversation.
+            if stopped or not completed:
+                break
+
+        reached_last = len(turn_events) == len(plan)
+        if reached_last:
+            prior = [tc for events in turn_events[:-1] for tc in events]
+            create_args, execute_result = _turn_pair(prior, turn_events[-1])
+        else:
+            create_args, execute_result = None, None
+        turn_results: list[dict[str, Any]] = []
+        for index, turn in enumerate(plan[:-1]):
+            if index < len(turn_events):
+                before = [tc for events in turn_events[:index] for tc in events]
+                ok, turn_detail = _turn_check(
+                    turn.expected or {}, before, turn_events[index], turn_completed[index], turn_parts[index]
+                )
+            else:
+                ok, turn_detail = False, {"reached": False}
+            turn_results.append({"turn": index + 1, "message": turn.message, "ok": ok, **turn_detail})
+
+        # Before the scoring: a rubric's judge call is not part of the conversation.
+        run_latency_s = time.monotonic() - run_started
+        return WhatIfRunResult(
+            conversation_id=conv_id,
+            evaluation=_evaluate_run(
+                create_args,
+                execute_result,
+                expected_output,
+                reached_last and turn_completed[-1],
+                disambiguated,
+                final_parts=turn_parts[-1] if reached_last else [],
+                tool_call_events=all_tool_call_events,
+                question=question,
+                transcript=transcript,
+                judge=judge,
+                final_turn_events=turn_events[-1] if reached_last else [],
+                turn_results=turn_results,
+            ),
+            actual_create_args=create_args,
+            actual_execute_result=execute_result,
+            exit_reason=exit_reason,
+            turn_wall_clock_sec=turn_wall_clock_sec,
+            reasoning_steps=reasoning_steps,
+            response_id=response_id,
+            tool_call_events=all_tool_call_events,
+            reasoning_step_events=all_reasoning_step_events,
+            run_latency_s=run_latency_s,
+        )
+
+    # A conversation item runs turn by turn; a single question runs the clarification loop.
+    run = _run_turns if expected_output.get("turns") is not None else _run_once
+
     try:
         conv_id_0 = initial_conversation_id if initial_conversation_id is not None else client.create_conversation()
         try:
-            run_results.append(_run_once(conv_id_0))
+            run_results.append(run(conv_id_0))
         finally:
             if initial_conversation_id is None:  # only delete conversations we created
                 client.delete_conversation(conv_id_0)
@@ -1204,7 +1529,7 @@ def run_agentic_what_if(
         for _ in range(1, k):
             conv_id = client.create_conversation()
             try:
-                run_results.append(_run_once(conv_id))
+                run_results.append(run(conv_id))
             finally:
                 client.delete_conversation(conv_id)
     finally:
@@ -1263,7 +1588,11 @@ def _detail(best: WhatIfRunResult) -> dict[str, Any]:
     checks = {name: ok for name, ok in ev.strict_checks.items() if not (name == "rubric" and ev.unscored)}
     if "rubric" not in ev.asserted:
         checks.pop("rubric", None)
-    for key, name in (("base_metric", "base_metric_correct"), ("viz_attributes", "viz_attributes_correct")):
+    for key, name in (
+        ("base_metric", "base_metric_correct"),
+        ("viz_attributes", "viz_attributes_correct"),
+        ("turns", "turns_correct"),
+    ):
         if key not in ev.asserted:
             checks.pop(name, None)
     return agentic_detail(

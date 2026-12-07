@@ -298,7 +298,7 @@ def test_a_declined_scenario_passes_on_its_first_answer() -> None:
     )
     ev = summary.best.evaluation
     assert ev.strict_pass is True
-    assert ev.strict_checks == {"turn_completed": True, "not_run": True, "rubric": True}
+    assert ev.strict_checks == {"turn_completed": True, "not_run": True, "rubric": True, "turns_correct": True}
     # The answer is the goal: a simulated reply would steer the agent into a scenario.
     assert client.send_message.call_count == 1
     simulate.assert_not_called()
