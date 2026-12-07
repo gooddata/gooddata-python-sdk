@@ -197,6 +197,42 @@ def _row_values(data: Any) -> tuple[list[float], list[tuple[float, str]]]:
     return raw, formatted
 
 
+# Messages of a create_adhoc_visualization error that reject the chart itself, not the
+# environment: the backend found the definition unbuildable against the workspace's model.
+# Kept equal to gen-ai's `_COMPATIBILITY_REJECTIONS` in
+# app/infrastructure/services/tools/create_adhoc_visualization_tool.py, which raises them.
+_UNBUILDABLE_VIZ_MARKERS: tuple[str, ...] = ("is not comparable to the dimensionality", "has no witness")
+
+
+def _rejected_as_unbuildable(event: ToolCallEvent) -> bool:
+    """Whether a create_adhoc_visualization result is an error rejecting the chart's definition."""
+    result = event.parsed_result()
+    if not isinstance(result, dict) or result.get("status") != "error":
+        return False
+    message = str(result.get("message") or "")
+    return any(marker in message for marker in _UNBUILDABLE_VIZ_MARKERS)
+
+
+def _shown_adhoc_chart(tool_call_events: list[ToolCallEvent]) -> CreatedVisualization | None:
+    """The chart of the last create_adhoc_visualization call meant for the user, or None.
+
+    Lookups (``show_to_user: false``, a chart built only to read a value) are skipped: the
+    user never saw one, so it is never the answer. If the backend rejected the remaining call's
+    definition as unbuildable, there is no answer: an earlier call is never fallen back to.
+    """
+    for event in reversed(tool_call_events):
+        if event.function_name != "create_adhoc_visualization":
+            continue
+        arguments = event.parsed_arguments()
+        viz = arguments.get("visualization")
+        if not isinstance(viz, dict) or arguments.get("show_to_user") is False:
+            continue
+        if _rejected_as_unbuildable(event):
+            return None
+        return CreatedVisualization.model_validate({**viz, "id": ADHOC_VIZ_ID})
+    return None
+
+
 def execution_signals(tool_call_events: list[ToolCallEvent], reply_text: str | None) -> tuple[bool, bool | None]:
     """``(executed, stated_value_matches)`` for one conversation.
 
@@ -288,6 +324,11 @@ class ExpectationOptions:
     - ``format_intents``: per metric uri, how its numbers must read (see ``number_format``).
     - ``requires_visualization_part``: the chart must come back as a part of the answer. Without
       it, a chart that exists only in the tool arguments is scored like one the user saw.
+    - ``rejected_definition_is_no_chart``: when the answer has no chart part, score the last
+      ``create_adhoc_visualization`` call the user was meant to see -- skipping lookups
+      (``show_to_user: false``) -- and score no chart if the backend rejected that definition as
+      unbuildable. Without it, the last call's arguments are scored whatever they were. See
+      ``answer_chart``.
     - ``date_filter_from_context``: the chart may carry the date filter of the dashboard in the
       item's ``user_context`` instead of none (see ``ContextDateFilter``). For a question that
       names no period asked from an open dashboard, where carrying the dashboard's period over
@@ -302,6 +343,22 @@ class ExpectationOptions:
     format_intents: Mapping[str, Mapping[str, Any] | None] | None = None
     requires_visualization_part: bool = False
     date_filter_from_context: ContextDateFilter | None = None
+    rejected_definition_is_no_chart: bool = False
+
+
+def answer_chart(chat_result: ChatResult, options: ExpectationOptions) -> CreatedVisualization | None:
+    """The chart a turn is scored on.
+
+    The chart part of the answer when there is one. Otherwise the parser's fallback, built from
+    the last create_adhoc_visualization call's arguments -- unless the item states
+    ``rejected_definition_is_no_chart``, which takes the last call meant for the user instead and
+    scores no chart when the backend rejected it (see ``_shown_adhoc_chart``).
+    """
+    cv = chat_result.created_visualizations
+    actual = cv.objects[0] if cv is not None and cv.objects else None
+    if actual is None or actual.id != ADHOC_VIZ_ID or not options.rejected_definition_is_no_chart:
+        return actual
+    return _shown_adhoc_chart(chat_result.tool_call_events)
 
 
 _DATASET_PREFIX = "dataset/"
@@ -398,6 +455,7 @@ _EXPECTATION_KEYS = frozenset(
         "format_intents",
         "requires_visualization_part",
         "date_filter_from_context",
+        "rejected_definition_is_no_chart",
     }
 )
 
@@ -452,11 +510,17 @@ def expectation_options(expected_output: object) -> ExpectationOptions:
     part = expected_output.get("requires_visualization_part", False)
     if not isinstance(part, bool):
         raise ValueError(f"requires_visualization_part must be true or false, got {part!r}")
+    rejected_is_none = expected_output.get("rejected_definition_is_no_chart", False)
+    if not isinstance(rejected_is_none, bool):
+        raise ValueError(f"rejected_definition_is_no_chart must be true or false, got {rejected_is_none!r}")
     intents = expected_output.get("format_intents")
     if intents is not None:
         validate_format_intents(intents)
-    if not expects and (intents is not None or part):
-        raise ValueError("an expectation without a chart cannot state format_intents or requires_visualization_part")
+    if not expects and (intents is not None or part or rejected_is_none):
+        raise ValueError(
+            "an expectation without a chart cannot state format_intents, requires_visualization_part "
+            "or rejected_definition_is_no_chart"
+        )
     context_date = _context_date_filter(expected_output)
     if not expects and context_date is not None:
         raise ValueError("an expectation without a chart cannot state date_filter_from_context")
@@ -469,6 +533,7 @@ def expectation_options(expected_output: object) -> ExpectationOptions:
         format_intents=intents,
         requires_visualization_part=part,
         date_filter_from_context=context_date,
+        rejected_definition_is_no_chart=rejected_is_none,
     )
 
 
@@ -750,13 +815,6 @@ def _parse_expected(expected_output: dict) -> list[CreatedVisualization]:
     raise ValueError("'expected_output.visualization' must be a JSON object or non-empty array")
 
 
-def _extract_actual(chat_result: ChatResult) -> CreatedVisualization | None:
-    cv = chat_result.created_visualizations
-    if cv is None or not cv.objects:
-        return None
-    return cv.objects[0]
-
-
 def evaluation_result_detail(ev: EvaluationResult) -> dict:
     """The per-check breakdown reported as ``detail`` for a visualization evaluation.
 
@@ -844,7 +902,7 @@ class VisualizationEvaluator:
         options = expectation_options(item.expected_output)
         check_context_date_filter(options, item.user_context)
         candidates = _parse_expected(item.expected_output)
-        actual = _extract_actual(chat_result)
+        actual = answer_chart(chat_result, options)
         skill_activated = _check_visualization_skill_activated(chat_result.tool_call_events)
         ev, _best_expected = _evaluate_against_candidates(
             candidates,
