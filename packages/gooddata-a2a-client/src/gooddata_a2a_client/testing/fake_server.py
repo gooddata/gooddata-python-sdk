@@ -66,8 +66,8 @@ class WorkspaceScenario:
         title: The workspace name.
         description: The workspace description.
         parent: The parent workspace id.
-        datasets: The datasets the workspace lists.
-        metrics: The metrics the workspace lists.
+        datasets: The datasets the workspace lists; their titles also resolve `dataset/<id>`.
+        metrics: The metrics the workspace lists; their titles also resolve `metric/<id>`.
         agents: The agents a user can use there, as `GET /api/v1/ai/workspaces/{ws}/agents` lists them.
         model_readable: Whether its datasets and metrics can be listed; 403 when False.
         agents_readable: Whether its agents can be listed; 403 when False.
@@ -157,7 +157,8 @@ class FakeGoodDataServer:
         host: The fake host URL.
         workspace: The workspace the endpoint serves.
         users: Email to GoodData user id, served by the users entity filter.
-        titles: Object reference such as `metric/net_sales` to its title, served by the entities API.
+        titles: Object reference such as `metric/net_sales` to its title, served by the entities API
+            of `workspace` and of every scenario workspace.
         post_failures: What the next POSTs fail with before a turn is replayed: an HTTP status, or an
             `httpx.TransportError` subclass to raise.
         agents: The agent ids that exist; a card request for another named agent gets 404. None
@@ -390,7 +391,20 @@ class FakeGoodDataServer:
                     for e in entries
                 ]
                 return _page(request, data)
+            if path.startswith(f"{entity}/") and "/" in path.removeprefix(f"{entity}/"):
+                if not self._may_open(request, workspace):
+                    return httpx.Response(403, json={"title": "Forbidden", "status": 403})
+                return self._object(path.removeprefix(f"{entity}/"), self._scenario_titles(workspace))
         return None
+
+    def _scenario_titles(self, workspace: str) -> dict[str, str]:
+        scenario = self.scenarios[workspace]
+        listed = {
+            f"{_OBJECT_KINDS[kind]}/{e.id}": e.title
+            for kind in ("datasets", "metrics")
+            for e in getattr(scenario, kind)
+        }
+        return {**self.titles, **listed}
 
     def _workspace_list(self, request: httpx.Request) -> httpx.Response:
         data: list[dict[str, Any]] = []
@@ -482,10 +496,10 @@ class FakeGoodDataServer:
         ]
         return httpx.Response(200, json={"data": found})
 
-    def _object(self, rest: str) -> httpx.Response:
+    def _object(self, rest: str, titles: Mapping[str, str] | None = None) -> httpx.Response:
         kind, _, object_id = rest.partition("/")
         singular = _OBJECT_KINDS.get(kind)
-        title = self.titles.get(f"{singular}/{object_id}") if singular else None
+        title = (self.titles if titles is None else titles).get(f"{singular}/{object_id}") if singular else None
         if title is None:
             return httpx.Response(404, json={"title": "Not Found", "status": 404})
         return httpx.Response(200, json={"data": {"id": object_id, "type": singular, "attributes": {"title": title}}})

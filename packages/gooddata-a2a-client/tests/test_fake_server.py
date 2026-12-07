@@ -178,3 +178,22 @@ async def test_scenario_directory_is_filtered_per_caller_and_links_a_next_page()
     assert [w["id"] for w in limited.json()["data"]] == ["support"]
     assert metrics.json()["data"][0]["attributes"] == {"title": "Revenue", "description": "Net revenue"}
     assert refused.status_code == 403
+
+
+async def test_scenario_workspaces_resolve_titles_from_the_server_and_their_own_listings() -> None:
+    server = FakeGoodDataServer(
+        scenarios=SCENARIOS, titles={"metric/net_sales": "Net Sales"}, visible={"tok-b": ["support"]}
+    )
+    async with server.client() as http:
+
+        async def get(path: str, token: str = "tok") -> httpx.Response:
+            return await http.get(f"{server.host}{path}", headers={"authorization": f"Bearer {token}"})
+
+        shared = await get("/api/v1/entities/workspaces/support/metrics/net_sales")
+        listed = await get("/api/v1/entities/workspaces/sales/metrics/revenue")
+        not_listed = await get("/api/v1/entities/workspaces/support/metrics/revenue")
+        unknown = await get("/api/v1/entities/workspaces/sales/metrics/gross")
+        refused = await get("/api/v1/entities/workspaces/sales/metrics/net_sales", token="tok-b")
+    assert shared.json()["data"]["attributes"]["title"] == "Net Sales"
+    assert listed.json()["data"]["attributes"]["title"] == "Revenue"
+    assert (not_listed.status_code, unknown.status_code, refused.status_code) == (404, 404, 403)

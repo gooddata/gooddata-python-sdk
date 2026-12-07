@@ -35,10 +35,11 @@ ROUTER = KeywordRouter(
 
 async def main(question: str) -> None:
     server = FakeGoodDataServer(
-        scenarios={ref.id: WorkspaceScenario(streams=["chart_follow_up"], title=ref.title) for ref in WORKSPACES}
+        scenarios={ref.id: WorkspaceScenario(streams=["chart_follow_up"], title=ref.title) for ref in WORKSPACES},
+        titles={"metric/net_sales": "Net Sales"},
     )
     async with server.client() as http:
-        agent = GoodDataAgent(AgentConfig(host=server.host, token="demo", workspace="sales"), http=http)
+        agent = GoodDataAgent(AgentConfig(host=server.host, token="demo", workspace="sales", agent="demo"), http=http)
         federated = FederatedAgent(agent, WorkspaceSet.of(*WORKSPACES), router=ROUTER, workspace_timeout_s=120)
         async for event in federated.stream(question, user="jane@example.com", thread="demo-thread"):
             if isinstance(event, RouteDecided):
