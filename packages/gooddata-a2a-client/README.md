@@ -77,7 +77,9 @@ asyncio.run(main())
 
 Scripts and notebooks can use `GoodDataAgentSync`, which has the same methods without `await`.
 [`examples/`](examples/) has runnable versions of each pattern: `ask.py`, `stream.py`,
-`sync_script.py` and `per_user.py`.
+`sync_script.py` and `per_user.py`. `smoke.py` runs one short check of each surface (asking,
+streaming, the guards, every tool adapter and the MCP server) against the bundled fake server, or
+with `--live` against your organization, and prints one line per check.
 
 ### Try it with the example agent
 
