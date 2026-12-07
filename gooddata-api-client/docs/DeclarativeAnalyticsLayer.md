@@ -7,6 +7,7 @@ Name | Type | Description | Notes
 **analytical_dashboard_extensions** | [**[DeclarativeAnalyticalDashboardExtension]**](DeclarativeAnalyticalDashboardExtension.md) | A list of dashboard permissions assigned to a related dashboard. | [optional] 
 **analytical_dashboards** | [**[DeclarativeAnalyticalDashboard]**](DeclarativeAnalyticalDashboard.md) | A list of analytical dashboards available in the model. | [optional] 
 **attribute_hierarchies** | [**[DeclarativeAttributeHierarchy]**](DeclarativeAttributeHierarchy.md) | A list of attribute hierarchies. | [optional] 
+**catalog_collections** | [**[DeclarativeCatalogCollection]**](DeclarativeCatalogCollection.md) | A list of catalog collections and their folders available in the model. | [optional] 
 **computed_attributes** | [**[DeclarativeComputedAttribute]**](DeclarativeComputedAttribute.md) | A list of computed attributes available in the model. | [optional] 
 **dashboard_plugins** | [**[DeclarativeDashboardPlugin]**](DeclarativeDashboardPlugin.md) | A list of dashboard plugins available in the model. | [optional] 
 **document_templates** | [**[DeclarativePublisherDocumentTemplate]**](DeclarativePublisherDocumentTemplate.md) | A list of document templates available in the model. | [optional] 

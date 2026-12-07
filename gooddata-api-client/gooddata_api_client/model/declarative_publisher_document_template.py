@@ -157,7 +157,7 @@ class DeclarativePublisherDocumentTemplate(ModelNormal):
             content (PublisherDocumentContent):
             id (str): Document template ID.
             title (str): Document template title.
-            version (str): Version of the content format.
+            version (str): Version of the content format. Version 2 content is stored as version 3.
 
         Keyword Args:
             _check_type (bool): if True, values for parameters in openapi_types
@@ -258,7 +258,7 @@ class DeclarativePublisherDocumentTemplate(ModelNormal):
             content (PublisherDocumentContent):
             id (str): Document template ID.
             title (str): Document template title.
-            version (str): Version of the content format.
+            version (str): Version of the content format. Version 2 content is stored as version 3.
 
         Keyword Args:
             _check_type (bool): if True, values for parameters in openapi_types

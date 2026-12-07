@@ -2133,7 +2133,8 @@
                   "workspaceTheme",
                   "workspaceColorPalette",
                   "fiscalCalendar",
-                  "fiscalCalendarGranularity"
+                  "fiscalCalendarGranularity",
+                  "catalogCollection"
                 ],
                 "type": "string"
               }

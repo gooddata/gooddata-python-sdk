@@ -1,6 +1,6 @@
 # PublisherDocumentPageTemplateContent
 
-Content of a page template, in the shape its `version` names.
+Content of a page template at version 3.
 
 ## Properties
 Name | Type | Description | Notes

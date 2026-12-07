@@ -1111,7 +1111,7 @@
                 "writeOnly": true
               },
               "sessionToken": {
-                "description": "AWS Session Token (for temporary credentials).",
+                "description": "AWS Session Token (for temporary credentials). A new access key ID or region sent without a session token may drop the stored session token.",
                 "maxLength": 10000,
                 "nullable": true,
                 "type": "string",
@@ -5513,112 +5513,6 @@
         ],
         "type": "object"
       },
-      "TrendingObjectItem": {
-        "description": "Trending analytics catalog objects",
-        "properties": {
-          "createdAt": {
-            "description": "Timestamp when object was created.",
-            "format": "date-time",
-            "type": "string"
-          },
-          "createdBy": {
-            "description": "ID of the user who created the object.",
-            "type": "string"
-          },
-          "datasetId": {
-            "description": "ID of the associated dataset, if applicable.",
-            "type": "string"
-          },
-          "datasetTitle": {
-            "description": "Title of the associated dataset, if applicable.",
-            "type": "string"
-          },
-          "datasetType": {
-            "description": "Type of the associated dataset, if applicable.",
-            "type": "string"
-          },
-          "description": {
-            "description": "Object description.",
-            "type": "string"
-          },
-          "id": {
-            "description": "Object ID.",
-            "type": "string"
-          },
-          "isHidden": {
-            "description": "If true, this object is hidden from AI search results by default.",
-            "type": "boolean"
-          },
-          "isHiddenFromKda": {
-            "description": "If true, this object is hidden from KDA.",
-            "type": "boolean"
-          },
-          "metricType": {
-            "description": "Type of the metric (e.g. MAQL), if applicable.",
-            "type": "string"
-          },
-          "modifiedAt": {
-            "description": "Timestamp when object was last modified.",
-            "format": "date-time",
-            "type": "string"
-          },
-          "modifiedBy": {
-            "description": "ID of the user who last modified the object.",
-            "type": "string"
-          },
-          "tags": {
-            "items": {
-              "description": "Tags assigned to the object.",
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "title": {
-            "description": "Object title.",
-            "type": "string"
-          },
-          "type": {
-            "description": "Object type, e.g. dashboard, visualization, metric.",
-            "type": "string"
-          },
-          "usageCount": {
-            "description": "Number of times this object has been used/referenced.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "visualizationUrl": {
-            "description": "URL of the visualization, if applicable.",
-            "type": "string"
-          },
-          "workspaceId": {
-            "description": "Workspace ID the object belongs to.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "tags",
-          "title",
-          "type",
-          "usageCount",
-          "workspaceId"
-        ],
-        "type": "object"
-      },
-      "TrendingObjectsResult": {
-        "properties": {
-          "objects": {
-            "items": {
-              "$ref": "#/components/schemas/TrendingObjectItem"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "objects"
-        ],
-        "type": "object"
-      },
       "TriggerQualityIssuesCalculationResponse": {
         "properties": {
           "processId": {
@@ -6004,7 +5898,8 @@
     },
     "/api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/trendingObjects": {
       "get": {
-        "description": "Returns a list of trending objects for this workspace",
+        "deprecated": true,
+        "description": "Permanently removed. Always returns 410 Gone.",
         "operationId": "trendingObjects",
         "parameters": [
           {
@@ -6019,18 +5914,12 @@
           }
         ],
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TrendingObjectsResult"
-                }
-              }
-            },
-            "description": "OK"
+          "410": {
+            "content": {},
+            "description": "Gone"
           }
         },
-        "summary": "Get Trending Analytics Catalog Objects",
+        "summary": "Get Trending Analytics Catalog Objects (Removed)",
         "tags": [
           "Smart Functions",
           "actions"
