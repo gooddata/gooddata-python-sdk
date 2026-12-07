@@ -1,0 +1,39 @@
+packages/gooddata-eval/tests/test_chat_render.py
+  s_749d477863e5a1::t_096c4116eb3d71 289
+  s_749d477863e5a1::t_fcf308186562d0 290
+  s_749d477863e5a1::t_f745cca30e991a 225,233,238,247,260,281-288,291-322
+  s_749d477863e5a1::t_0210b237d321ca 323-330
+packages/gooddata-eval/tests/test_agentic_chart_values.py
+  s_749d477863e5a1::t_33ffa922657c7b 313-347
+  s_749d477863e5a1::t_096c4116eb3d71 8-9,63,77,85,99,138,150-312
+packages/gooddata-eval/src/gooddata_eval/core/agentic/general_question.py
+  s_749d477863e5a1::t_2e61fce7c2de8e 9,79-86,145-147,154
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_chart_values.py
+  s_749d477863e5a1::t_0954fdaf8662c9 2,5-6,8-17,27,32,37-40,69-72,74,76-120,124,164,179-184,190-193,197-214,216-218,220,222-223,229-230,249-250,252-264,266-310
+  s_749d477863e5a1::t_2e61fce7c2de8e 194-196
+  s_749d477863e5a1::t_33ffa922657c7b 231-248,251,265
+packages/gooddata-eval/src/gooddata_eval/core/chat/render.py
+  s_749d477863e5a1::t_be322906b90e3d 16-20,23,29,31-33,35-37,86-93,95-97,100,103-115,117,121,124-125,128-133
+  s_749d477863e5a1::t_fcf308186562d0 42-45,47-51
+  s_749d477863e5a1::t_ab6ea1f8d65d76 34
+  s_749d477863e5a1::t_faec6c3e42baff 46
+  s_749d477863e5a1::t_0210b237d321ca 5,81-85,94,116
+packages/gooddata-eval/tests/test_agentic_general_question.py
+  s_749d477863e5a1::t_f745cca30e991a 5,816,853,856-893
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e4657f96c1a6d6de0d0db0fd72e18a5b1e8e82c8",
+  "prompts": {},
+  "sessions": {
+    "s_749d477863e5a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af26eed-f3e9-41a3-8a88-3c2c385bc808",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
