@@ -1,5 +1,5 @@
 # (C) 2026 GoodData Corporation
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from gooddata_a2a_client import ConfigError, IdentityMissing, WriteRefused
@@ -15,8 +15,13 @@ checkpoint = pytest.importorskip("langgraph.checkpoint.memory")
 adapter = pytest.importorskip("gooddata_a2a_client.adapters.langgraph")
 runnables = pytest.importorskip("langchain_core.runnables")
 
+if TYPE_CHECKING:
+    from gooddata_a2a_client.adapters.langgraph import GoodDataGraphState
+else:
+    GoodDataGraphState = adapter.GoodDataGraphState
 
-class State(adapter.GoodDataGraphState, total=False):
+
+class State(GoodDataGraphState, total=False):
     question: str
     asked_user: bool
 
@@ -161,9 +166,9 @@ async def test_a_node_needs_a_question_and_a_user() -> None:
     server = FakeGoodDataServer(streams=["chart_follow_up"])
     node = make_agent(server, write=READ_ONLY).as_langgraph_node()
     with pytest.raises(ConfigError, match="question"):
-        await node({}, config())
+        await node(State(), config())
     with pytest.raises(IdentityMissing):
-        await node({"question": "Top 5"}, config(user=None))
+        await node(State(question="Top 5"), config(user=None))
     assert server.posts == []
 
 

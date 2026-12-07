@@ -1,15 +1,21 @@
 # (C) 2026 GoodData Corporation
+from __future__ import annotations
+
 import sys
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
-from gooddata_a2a_client import ConfigError, IdentityMissing
+from gooddata_a2a_client import ConfigError, GoodDataAgent, IdentityMissing
 from gooddata_a2a_client.adapters._core import AskTarget
+from gooddata_a2a_client.federation import FederatedAgent
 from gooddata_a2a_client.testing import FakeGoodDataServer
 from pydantic import JsonValue
 
 from tests.adapter_contract import READ_ONLY, AdapterContract, CallResult, make_agent
+
+if TYPE_CHECKING:
+    from langchain_core.runnables import RunnableConfig
 
 pytestmark = pytest.mark.anyio
 
@@ -21,12 +27,13 @@ def tool_call(arguments: Mapping[str, JsonValue], call_id: str = "call_1") -> di
     return {"type": "tool_call", "id": call_id, "name": "ask_analytics", "args": dict(arguments)}
 
 
-def configurable(user: str | None, thread: str | None) -> dict[str, Any]:
+def configurable(user: str | None, thread: str | None) -> RunnableConfig:
     return {"configurable": {"user": user, "thread_id": thread}}
 
 
 class TestLangChainContract(AdapterContract):
     def build(self, target: AskTarget, *, allow_writes: bool = False) -> Any:
+        assert isinstance(target, (GoodDataAgent, FederatedAgent))
         return target.as_langchain_tool(allow_writes=allow_writes)  # the mixin method, as users call it
 
     def schema(self, built: Any) -> Mapping[str, JsonValue]:
@@ -63,10 +70,10 @@ async def test_a_run_without_a_user_in_its_config_is_a_setup_error() -> None:
 async def test_your_own_readers_choose_the_user_and_the_thread() -> None:
     server = FakeGoodDataServer(streams=["chart_follow_up", "chart_follow_up"])
     tool = make_agent(server, write=READ_ONLY).as_langchain_tool(
-        user_from=lambda config: config["metadata"]["tenant_user"],
-        thread_from=lambda config: config["metadata"]["chat"],
+        user_from=lambda config: config.get("metadata", {})["tenant_user"],
+        thread_from=lambda config: config.get("metadata", {})["chat"],
     )
-    config = {"metadata": {"tenant_user": "jane", "chat": "c42"}}
+    config: RunnableConfig = {"metadata": {"tenant_user": "jane", "chat": "c42"}}
     first = await tool.ainvoke(tool_call({"question": "Top 5"}), config=config)
     await tool.ainvoke(tool_call({"question": "And the bottom 3?"}, "call_2"), config=config)
     assert first.status == "success"

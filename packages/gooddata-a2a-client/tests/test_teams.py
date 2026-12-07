@@ -1,9 +1,10 @@
 # (C) 2026 GoodData Corporation
 import json
 import os
+from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from gooddata_a2a_client import Answer, Chart, ClarifyingQuestion, Column, FoundObject, Suggestion
@@ -37,12 +38,12 @@ def validator() -> Draft6Validator:
     return Draft6Validator(schema)
 
 
-def assert_valid(card: object) -> None:
+def assert_valid(card: Mapping[str, Any]) -> None:
     errors = list(validator().iter_errors(card))
     assert not errors, [f"{list(e.absolute_path)}: {e.message[:200]}" for e in errors[:5]]
 
 
-def recorded(name: str, protocol: str = "1.0") -> Answer:
+def recorded(name: str, protocol: Literal["1.0", "0.3"] = "1.0") -> Answer:
     folder = TaskFolder()
     for event in load_stream(name, protocol)[0].events:
         folder.apply(from_json(event))
@@ -77,7 +78,7 @@ def drawing(card_body: list[dict[str, Any]]) -> dict[str, Any]:
 
 @pytest.mark.parametrize("protocol", ["1.0", "0.3"])
 @pytest.mark.parametrize("name", stream_names())
-def test_every_recorded_answer_is_a_valid_card(name: str, protocol: str) -> None:
+def test_every_recorded_answer_is_a_valid_card(name: str, protocol: Literal["1.0", "0.3"]) -> None:
     assert_valid(to_adaptive_card(recorded(name, protocol)).content)
 
 

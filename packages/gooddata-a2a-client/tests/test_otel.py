@@ -163,6 +163,7 @@ async def test_stopping_early_leaves_no_span_or_trace_behind_in_the_callers_task
     async with server.client() as http:
         agent = make(server, http, telemetry, workspace="sales")
         federated = FederatedAgent(agent, WorkspaceSet.of(*refs), router=RuleRouter([(r".", "sales")]))
+        federated_trace: str | None = None
         async for event in federated.stream("Revenue"):
             if isinstance(event, FederatedFinal):
                 federated_trace = event.answer.trace_id

@@ -82,7 +82,7 @@ def test_cli_without_arguments_prints_help(capsys: pytest.CaptureFixture[str]) -
 
 def test_the_v01_import_paths_still_work() -> None:
     assert all(callable(item) for item in (Discovery, ResolvedAgent, endpoint_url, to_markdown))
-    assert NO_TEXT
+    assert NO_TEXT.startswith("GoodData")
 
 
 # SHA-256 of lower-cased names that must never appear in what this package publishes. Hashed so

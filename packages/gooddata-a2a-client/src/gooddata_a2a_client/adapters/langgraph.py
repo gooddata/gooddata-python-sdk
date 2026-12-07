@@ -82,7 +82,7 @@ class GoodDataGraphState(TypedDict, total=False):
 class Node(Protocol):
     """The node `build_langgraph_node()` returns; `StateGraph.add_node()` accepts it."""
 
-    def __call__(self, state: Mapping[str, Any], config: RunnableConfig) -> Awaitable[dict[str, Any]]:
+    def __call__(self, state: GoodDataGraphState, config: RunnableConfig) -> Awaitable[dict[str, Any]]:
         """Ask the state's question and return the state updates."""
         ...
 
@@ -114,6 +114,8 @@ def build_langgraph_node(
     if workspace is not None and isinstance(target, FederatedAgent):
         raise ConfigError(detail="A federated target routes questions itself; do not pass workspace.")
 
+    # LangGraph reads this annotation at run time and passes the node only the keys of a TypedDict
+    # it names; `Mapping` gets the whole state, the question included.
     async def gooddata(state: Mapping[str, Any], config: RunnableConfig) -> dict[str, Any]:
         question = state.get(question_key)
         if not isinstance(question, str) or not question.strip():

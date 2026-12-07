@@ -2,7 +2,7 @@
 import json
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from gooddata_a2a_client import Answer, Chart, ClarifyingQuestion, Column, FoundObject, Suggestion
@@ -31,7 +31,7 @@ GOLDEN = Path(__file__).parent / "golden" / "slack"
 VISUAL = {"data_visualization", "data_table"}
 
 
-def recorded(name: str, protocol: str = "1.0") -> Answer:
+def recorded(name: str, protocol: Literal["1.0", "0.3"] = "1.0") -> Answer:
     folder = TaskFolder()
     for event in load_stream(name, protocol)[0].events:
         folder.apply(from_json(event))

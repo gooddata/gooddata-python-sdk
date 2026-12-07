@@ -66,7 +66,7 @@ def check_answer(answer: Answer) -> str:
         raise AssertionError(f"state={answer.state} error={code}")
     if not answer.text.strip():
         raise AssertionError("empty answer text")
-    trace = answer.provenance.trace_id if answer.provenance else None
+    trace = answer.trace_id
     return f"state={answer.state} charts={len(answer.charts)} trace={trace}"
 
 

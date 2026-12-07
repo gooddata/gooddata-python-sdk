@@ -219,7 +219,9 @@ def _questions(by_name: Mapping[str, list[dict[str, Any]]]) -> tuple[ClarifyingQ
         for question in data.get("questions") or []:
             if not isinstance(question, dict):
                 continue
-            control = question.get("control") if isinstance(question.get("control"), dict) else {}
+            control = question.get("control")
+            if not isinstance(control, dict):
+                control = {}
             options = tuple(
                 o["text"]
                 for o in control.get("options") or []

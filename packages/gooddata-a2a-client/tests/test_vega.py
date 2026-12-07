@@ -1,7 +1,9 @@
 # (C) 2026 GoodData Corporation
 import json
+from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
+from typing import Any, Literal
 
 import pytest
 from gooddata_a2a_client import Chart, Column
@@ -20,7 +22,7 @@ def validator() -> Draft7Validator:
     return Draft7Validator(json.loads(SCHEMA_FILE.read_text(encoding="utf-8")))
 
 
-def assert_valid(spec: object) -> None:
+def assert_valid(spec: Mapping[str, Any]) -> None:
     errors = sorted(validator().iter_errors(spec), key=lambda e: list(e.absolute_path))
     assert not errors, [f"{list(e.absolute_path)}: {e.message}" for e in errors[:5]]
 
@@ -44,13 +46,14 @@ def chart(kind: str, *, metrics: int = 1, attributes: int = 1) -> Chart:
 
 @pytest.mark.parametrize("protocol", ["1.0", "0.3"])
 @pytest.mark.parametrize("name", stream_names())
-def test_every_recorded_chart_is_valid_vega_lite_or_a_table(name: str, protocol: str) -> None:
+def test_every_recorded_chart_is_valid_vega_lite_or_a_table(name: str, protocol: Literal["1.0", "0.3"]) -> None:
     folder = TaskFolder()
     for event in load_stream(name, protocol)[0].events:
         folder.apply(from_json(event))
     for recorded in read_task(folder.task).charts:
         rendered = to_vega_lite(recorded)
         if rendered.fallback is None:
+            assert rendered.spec is not None
             assert_valid(rendered.spec)
         else:
             assert rendered.spec is None
@@ -114,7 +117,7 @@ def test_pie_draws_the_first_metric_only() -> None:
     assert spec is not None
     data = spec["data"]
     assert isinstance(data, dict) and isinstance(data["values"], list)
-    assert {v["series"] for v in data["values"] if isinstance(v, dict)} == {"M0.x"}
+    assert {str(v["series"]) for v in data["values"] if isinstance(v, dict)} == {"M0.x"}
 
 
 @pytest.mark.parametrize("kind", ["table", "headline", "treemap", None])

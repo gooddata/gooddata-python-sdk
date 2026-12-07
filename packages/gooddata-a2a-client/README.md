@@ -549,7 +549,7 @@ The client retries only failures where the turn cannot have started, such as a r
 
 Every request carries `User-Agent: gooddata-python-sdk/<version> gooddata-a2a-client/<version>`,
 so GoodData can tell this client's traffic apart. Each turn starts its own W3C trace
-(`traceparent` header); its id is in `answer.provenance.trace_id`. The client logs one line per
+(`traceparent` header); its id is in `answer.trace_id`. The client logs one line per
 turn on the `gooddata_a2a_client.turn` logger, at `INFO` when it completes and at `WARNING` when
 it fails. The line holds ids, timings and the error's type, never the question, the answer or
 GoodData's response:
@@ -572,7 +572,7 @@ agent = GoodDataAgent(config, auth=auth, instrumentation=OtelInstrumentation())
 
 A turn is a `gooddata.a2a.turn` span with `auth`, `resolve`, `stream` and `enrich` children, and a
 federated ask is one trace with a turn span per workspace. The trace id is the one in
-`traceparent` and `provenance.trace_id`, so your traces and GoodData's name the same turn. Spans
+`traceparent` and `answer.trace_id`, so your traces and GoodData's name the same turn. Spans
 carry the workspace, the agent, the A2A context and task ids and a hash of the user; the question
 text only with `OtelInstrumentation(record_prompts=True)`. Errors are recorded by type and
 redacted message, without stack traces.
