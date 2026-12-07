@@ -29,6 +29,8 @@ import logging
 import os
 import re
 import time
+
+import httpx
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -60,7 +62,7 @@ from gooddata_eval.core.agentic._trace_linker import (
     utc_now,
 )
 from gooddata_eval.core.chat.render import render_answer_text
-from gooddata_eval.core.chat.sse_client import ChatClient
+from gooddata_eval.core.chat.sse_client import ChatClient, ChatError
 from gooddata_eval.core.config import ReasoningEffort
 from gooddata_eval.core.langfuse.item_scope import item_scope
 from gooddata_eval.core.models import (
@@ -423,7 +425,7 @@ def run_agentic_anomaly_detection(
         for iteration in range(max_iterations):
             try:
                 chat_result = client.send_message(conv_id, current_question)
-            except Exception as exc:  # noqa: BLE001 -- end this run, not the whole item
+            except (ChatError, httpx.HTTPError) as exc:
                 _log.warning("Anomaly send_message failed for conversation %s: %s", conv_id, exc)
                 partial = getattr(exc, "partial_result", None)
                 if partial is not None:
