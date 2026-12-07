@@ -398,7 +398,7 @@ def test_the_item_gates_on_its_runs(
         chat_summary, "run_chat_summary", lambda *a, **k: [_conversation(answer), _conversation(answer)]
     )
     monkeypatch.setattr(chat_summary, "make_judges", lambda model=None, needed=True: (_Judge(verdict), _Judge(False)))
-    args = ("h", "t", "ws", "[widget] Top Spenders", AgenticSummaryInput(scope="widget"), {}, {"must_include": ["x"]})
+    args = ("h", "t", "ws", "[widget] Top Shoppers", AgenticSummaryInput(scope="widget"), {}, {"must_include": ["x"]})
     if outcome == "pass":
         result = chat_summary.evaluate_agentic_summary(*args, k=2)
         assert result.runs_passed == 2

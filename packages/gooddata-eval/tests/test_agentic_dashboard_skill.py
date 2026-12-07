@@ -140,7 +140,7 @@ _DC03_EXPECTED = {
 # Shapes trimmed from real edit runs: the base a saved dashboard relays is version 2 with
 # `sections` at the root and no `tabs`, and it carries the id it was loaded from.
 _ORDER_STATUS = "bc9120de-8d50-4c92-be62-6bbbda34208d"
-_TOP_10_SPENDERS = "607e9724-37ed-44f6-9fb4-55676d58df6e"
+_TOP_10_SHOPPERS = "607e9724-37ed-44f6-9fb4-55676d58df6e"
 _OVERVIEW_DASHBOARD = "092929af-375a-4e9c-964f-2add8cdbd259"
 
 
@@ -609,19 +609,19 @@ class TestEditing:
         expected = {
             "type": "dashboardPatch",
             "saved_dashboard_id": _OVERVIEW_DASHBOARD,
-            "visualizations": [{"id": _TOP_10_SPENDERS, "title": "Top 10 Spenders", "columns": 12}],
+            "visualizations": [{"id": _TOP_10_SHOPPERS, "title": "Top 10 Shoppers", "columns": 12}],
             "min_new_visualizations": 0,
         }
-        base = _edit_base_part([_widget("Top 10 Spenders", _TOP_10_SPENDERS, columns=6)])
+        base = _edit_base_part([_widget("Top 10 Shoppers", _TOP_10_SHOPPERS, columns=6)])
         widened = _patch_part(
             [{"op": "replace", "path": "/sections/0/widgets/0/columns", "value": 12}],
-            visualizations=[_TOP_10_SPENDERS],
+            visualizations=[_TOP_10_SHOPPERS],
         )
         assert evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=widened).strict_pass
 
         too_narrow = _patch_part(
             [{"op": "replace", "path": "/sections/0/widgets/0/columns", "value": 8}],
-            visualizations=[_TOP_10_SPENDERS],
+            visualizations=[_TOP_10_SHOPPERS],
         )
         ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=too_narrow)
         assert not ev.charts_matched
@@ -939,14 +939,14 @@ class TestEmptyPatch:
         """jsonpatch applies an empty list happily and hands the document back untouched, so
         without this the run would score the saved dashboard and pass every case the saved
         dashboard already satisfied."""
-        base = _edit_base_part([_widget("Top 10 Spenders", _TOP_10_SPENDERS, columns=12)])
+        base = _edit_base_part([_widget("Top 10 Shoppers", _TOP_10_SHOPPERS, columns=12)])
         expected = {
             "type": "dashboardPatch",
             "saved_dashboard_id": _OVERVIEW_DASHBOARD,
-            "visualizations": [{"id": _TOP_10_SPENDERS, "title": "Top 10 Spenders", "columns": 12}],
+            "visualizations": [{"id": _TOP_10_SHOPPERS, "title": "Top 10 Shoppers", "columns": 12}],
             "min_new_visualizations": 0,
         }
-        empty = _patch_part([], visualizations=[_TOP_10_SPENDERS])
+        empty = _patch_part([], visualizations=[_TOP_10_SHOPPERS])
         ev = evaluate_dashboard_response(_patch_result(), base, expected, True, patch_part=empty)
         assert ev.strict_checks["patch_applies"] is False
         assert not ev.strict_pass

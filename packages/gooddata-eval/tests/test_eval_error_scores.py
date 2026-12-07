@@ -57,7 +57,7 @@ _KINDS = {
     "anomaly_detection": _Kind(
         anomaly_detection,
         anomaly_detection.evaluate_agentic_anomaly_detection,
-        {"metric": "metric/spend", "granularity": "MONTH"},
+        {"metric": "metric/cost", "granularity": "MONTH"},
         "generate_simulated_anomaly_response",
     ),
     "what_if": _Kind(

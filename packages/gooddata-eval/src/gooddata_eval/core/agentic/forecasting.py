@@ -94,7 +94,7 @@ _log = logging.getLogger(__name__)
 
 _DEFAULT_K = 1
 # The agent routinely asks which measure to forecast before it builds anything (observed
-# live: "your data has two different Spend metrics"), so the budget covers a couple of
+# live: "your data has two different Cost metrics"), so the budget covers a couple of
 # disambiguation rounds plus slack, matching kda_skill's reasoning.
 _DEFAULT_MAX_ITERATIONS = 4
 

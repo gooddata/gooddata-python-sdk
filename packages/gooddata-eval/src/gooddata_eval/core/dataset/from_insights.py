@@ -84,7 +84,7 @@ FILTER_WORDS = re.compile(
 # names no single direction and is left alone.
 PLACEHOLDER = re.compile(r"\b(breakdown|split|filter)\s+dimension\b|[{}<>]")
 # The text a question breaks down by. `(?<!...)` keeps a bare "by" from matching the
-# ranking phrasing ("top 5 by Spend"), which is legitimate without any dimension.
+# ranking phrasing ("top 5 by Cost"), which is legitimate without any dimension.
 BY_CLAUSE = re.compile(
     r"\b(?:broken down by|split by|grouped by|(?<!ranked )(?<!sorted )(?<!\d )by)\s+(.+?)(?:\?|$|,| for | with | in | over )",
     re.I,

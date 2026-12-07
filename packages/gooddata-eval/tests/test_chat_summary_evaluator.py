@@ -118,7 +118,7 @@ def test_a_users_own_format_replaces_the_default_shape() -> None:
 
 @pytest.mark.parametrize(
     "leak",
-    ["See {visualization/top_10_spenders} for details.", "Widget 0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b is empty."],
+    ["See {visualization/top_10_shoppers} for details.", "Widget 0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b is empty."],
 )
 def test_ids_never_reach_the_answer(leak: str) -> None:
     result = _grade(f"{CHART}\n{leak}", {}, CHART_SCOPE)
@@ -165,7 +165,7 @@ def test_each_turn_is_graded_with_its_own_expectation(monkeypatch: pytest.Monkey
     )
     passed = kind.grade_conversation(
         run,
-        scenario="[widget] Top 10 Spenders",
+        scenario="[widget] Top 10 Shoppers",
         expected_outputs=[
             {"must_include": ["summary criterion"]},
             {"no_tool_calls": True, "must_include": ["follow-up"]},
@@ -300,9 +300,9 @@ def test_a_format_value_of_the_wrong_type_is_rejected(fmt: dict[str, Any], messa
 
 def test_a_widget_title_with_digits_is_no_figure_on_no_data() -> None:
     empty = cs.SummaryScope("widget", kpi_only=False, all_empty=True)
-    answer = "No data is available for Top 10 Spenders."
+    answer = "No data is available for Top 10 Shoppers."
     result = cs.evaluate_turn(
-        judge_input="[widget] Top 10 Spenders",
+        judge_input="[widget] Top 10 Shoppers",
         answer=answer,
         tool_names=[],
         expected={},
@@ -310,10 +310,10 @@ def test_a_widget_title_with_digits_is_no_figure_on_no_data() -> None:
         positive_judge=cast(LLMJudge, _Judge(True)),
         violation_judge=cast(LLMJudge, _Judge(False)),
         tables=[],
-        known_text=["Top 10 Spenders"],
+        known_text=["Top 10 Shoppers"],
     )
     assert result.passed
-    assert not _grade("No data for Top 10 Spenders, but sales were $1.2 M.", {}, empty).passed
+    assert not _grade("No data for Top 10 Shoppers, but sales were $1.2 M.", {}, empty).passed
 
 
 def test_figures_in_a_follow_up_need_data_read_in_the_conversation() -> None:

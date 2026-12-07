@@ -210,10 +210,8 @@ def test_generate_simulated_response_prompt_preserves_maql_fidelity(monkeypatch)
     fake_openai_module = types.SimpleNamespace(OpenAI=MagicMock(return_value=mock_client), OpenAIError=Exception)
     monkeypatch.setitem(sys.modules, "openai", fake_openai_module)
 
-    expected_output = {"maql": 'SELECT {metric/spend_amount_-_cutcgco} WHERE {label/ecommerce_indicator_code} = "1"'}
-    generate_simulated_response(
-        "Which base metric should I use?", [expected_output], "I need a metric for spend amount"
-    )
+    expected_output = {"maql": 'SELECT {metric/cost_amount} WHERE {label/channel_code} = "1"'}
+    generate_simulated_response("Which base metric should I use?", [expected_output], "I need a metric for cost amount")
 
     call_kwargs = mock_client.chat.completions.create.call_args.kwargs
     sent_prompt = call_kwargs["messages"][0]["content"]
