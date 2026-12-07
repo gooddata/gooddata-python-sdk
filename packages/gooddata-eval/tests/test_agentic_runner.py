@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: LicenseRef-GoodData-Enterprise
 import importlib
 import inspect
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -21,6 +23,7 @@ from gooddata_eval.cli.agentic_runner import (
 )
 from gooddata_eval.core.agentic import chat_summary as chat_summary_kind
 from gooddata_eval.core.agentic.alert_skill import AlertSkillAssertionError
+from gooddata_eval.core.chat import sse_client as sse_mod
 from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError
 from gooddata_eval.core.langfuse.item_scope import ItemTraceScope, current_scope
 from gooddata_eval.core.models import AgenticAssertionError, AgenticEvalOutcome, CreatedVisualization, DatasetItem
@@ -261,6 +264,23 @@ def test_run_agentic_items_surfaces_reasoning_steps_from_exception_on_fail():
     assert report.items[0].conversation_id == "conv-2"
     assert report.items[0].response_id == "resp-2"
     assert report.items[0].best_detail == {"alert_created": False}
+
+
+def test_run_agentic_items_reports_the_conversation_a_chat_error_failed_in():
+    """A send failure that escapes the evaluator still names its conversation in the report,
+    so a run with --keep-conversations can find the conversation it kept."""
+    exc = sse_mod.ChatError("upstream 500 outlasted the retries")
+    exc.conversation_id = "conv-3"
+    with patch("gooddata_eval.cli.agentic_runner.evaluate_agentic_alert_skill", side_effect=exc):
+        report = run_agentic_items(
+            [_item()],
+            host="http://host",
+            token="tok",
+            workspace_id="ws1",
+            run_ts="2026-01-01",
+        )
+    assert report.items[0].error is not None
+    assert report.items[0].conversation_id == "conv-3"
 
 
 def test_run_agentic_items_defaults_reasoning_steps_to_empty_when_exception_has_none():
@@ -1243,6 +1263,36 @@ def test_run_agentic_items_passes_custom_tags_as_run_metadata(tags, expected_ext
     assert mock_eval.call_args.kwargs["run_metadata_extra"] == expected_extra
 
 
+@pytest.mark.parametrize(
+    ("run_metadata", "tags", "expected_extra"),
+    [
+        # --run-metadata-json alone: reaches the dataset-run metadata with no tags key.
+        ({"agent_id": "a-1", "child_workspace_id": "ws-1"}, (), {"agent_id": "a-1", "child_workspace_id": "ws-1"}),
+        # Both: merged, not one replacing the other.
+        ({"agent_id": "a-1"}, ("nightly",), {"agent_id": "a-1", "tags": ["nightly"]}),
+        # A "tags" key in the JSON file loses -- tags is derived here from --tag.
+        ({"tags": ["from-json"]}, ("nightly",), {"tags": ["nightly"]}),
+        # Neither: forward None when no metadata or tags are supplied.
+        ({}, (), None),
+    ],
+)
+def test_run_agentic_items_merges_run_metadata_with_tags(run_metadata, tags, expected_extra):
+    with patch(
+        "gooddata_eval.cli.agentic_runner.evaluate_agentic_alert_skill",
+        return_value=AgenticEvalOutcome(detail={"alert_created": True}),
+    ) as mock_eval:
+        run_agentic_items(
+            [_item()],
+            host="http://host",
+            token="tok",
+            workspace_id="ws1",
+            run_ts="2026-01-01",
+            tags=tags,
+            run_metadata=run_metadata,
+        )
+    assert mock_eval.call_args.kwargs["run_metadata_extra"] == expected_extra
+
+
 class _FirstSend(BaseException):
     """Ends a run at its first chat turn; BaseException so no kind's error handling keeps it."""
 
@@ -1563,3 +1613,65 @@ def test_a_text_expectation_is_rejected_for_the_summary_and_describe_kinds(kind:
             run_ts="2026-01-01",
             model_version_override=None,
         )
+
+
+@pytest.mark.parametrize("keep", [True, False])
+def test_parallel_agentic_workers_see_the_runs_keep_conversations(monkeypatch: pytest.MonkeyPatch, keep: bool) -> None:
+    """The agentic evaluators build their ChatClient inside a pool worker, which does not
+    inherit the submitting thread's ContextVars; the runner has to carry the run's choice in."""
+    monkeypatch.setattr(sse_mod, "_KEEP_CONVERSATIONS", False)
+    items = [
+        DatasetItem(
+            id=f"g{n}", dataset_name="d", test_kind="agentic_general_question", question=f"q{n}", expected_output="x"
+        )
+        for n in range(1, 4)
+    ]
+    seen: list[bool] = []
+
+    def evaluate(*args: Any, **kwargs: Any) -> AgenticEvalOutcome:
+        seen.append(sse_mod._retention_on())
+        return AgenticEvalOutcome(reasoning_steps=[], detail={})
+
+    with (
+        patch("gooddata_eval.cli.agentic_runner.evaluate_agentic_general_question", side_effect=evaluate),
+        sse_mod.keep_conversations(keep),
+    ):
+        run_agentic_items(
+            items, host="http://host", token="tok", workspace_id="ws1", run_ts="2026-01-01", concurrency=3
+        )
+
+    assert seen == [keep] * 3
+
+
+def _agentic_module_sources() -> dict[str, str]:
+    """Every agentic evaluator module's source, keyed by name. Discovered by scanning the
+    package so a new kind is covered the day it lands rather than when someone remembers."""
+    package = importlib.import_module("gooddata_eval.core.agentic")
+    directory = Path(package.__file__).parent
+    return {
+        path.stem: path.read_text(encoding="utf-8")
+        for path in sorted(directory.glob("*.py"))
+        if not path.stem.startswith("_")
+    }
+
+
+@pytest.mark.parametrize("module_name", sorted(_agentic_module_sources()))
+def test_every_agentic_module_deletes_through_the_client_method(module_name: str) -> None:
+    """--keep-conversations is enforced inside ChatClient.delete_conversation, so a module
+    that issues its own DELETE would quietly ignore it. Thirteen modules delete twenty times
+    between them; one bypass is enough to lose the conversation a diagnostic run needed."""
+    source = _agentic_module_sources()[module_name]
+    # Only HTTP deletes: `created.delete(sdk, workspace_id)` is workspace-object cleanup,
+    # which has nothing to do with conversation retention.
+    bypasses = [
+        line.strip() for line in source.splitlines() if re.search(r"\b(httpx|requests|_client)\.delete\(", line)
+    ]
+    assert not bypasses, f"{module_name} issues its own DELETE; call client.delete_conversation instead: {bypasses}"
+
+
+def test_the_agentic_modules_do_delete_conversations() -> None:
+    """Guards the guard: an assertion that only forbids a pattern still passes once the
+    cleanup it is protecting has been deleted outright."""
+    sources = _agentic_module_sources()
+    deleting = {name for name, src in sources.items() if "delete_conversation(" in src}
+    assert len(deleting) >= 12, f"expected most agentic kinds to clean up, found {sorted(deleting)}"

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import sys
 import time
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 from typing import Any, TypedDict
@@ -32,6 +33,7 @@ from gooddata_eval.core.agentic.metric_skill import evaluate_agentic_metric_skil
 from gooddata_eval.core.agentic.search_tool import evaluate_agentic_search_tool
 from gooddata_eval.core.agentic.visualization import evaluate_agentic_visualization
 from gooddata_eval.core.agentic.what_if import evaluate_agentic_what_if
+from gooddata_eval.core.chat.sse_client import bind_run_retention
 from gooddata_eval.core.config import ReasoningEffort
 from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError
 from gooddata_eval.core.evaluators.visualization import expectation_options
@@ -606,6 +608,7 @@ def run_agentic_items(
     concurrency: int = 1,
     gate: EvalGate = DEFAULT_GATE,
     tags: tuple[str, ...] = (),
+    run_metadata: Mapping[str, Any] | None = None,
 ) -> EvalReport:
     """Run agentic items through evaluate_agentic_* and return an EvalReport.
 
@@ -619,10 +622,16 @@ def run_agentic_items(
     automatic ones. They reach Langfuse whenever trace linking runs, with or without
     ``use_langfuse``.
 
+    ``run_metadata`` is merged into the Langfuse dataset-run metadata, once per run rather
+    than once per item. ``tags`` wins on a "tags" key, since that one is derived here.
+
     Results are collected in dataset order regardless of completion order.
     """
     langfuse = make_langfuse_client() if use_langfuse else None
-    run_metadata_extra: dict[str, Any] | None = {"tags": list(tags)} if tags else None
+    extra: dict[str, Any] = dict(run_metadata or {})
+    if tags:
+        extra["tags"] = list(tags)
+    run_metadata_extra: dict[str, Any] | None = extra or None
 
     report = EvalReport(model=model_version, gate=normalize_gate(gate))
     total = len(items)
@@ -735,6 +744,9 @@ def run_agentic_items(
         except Exception as exc:
             item_report.error = f"{type(exc).__name__}: {exc}"
             item_report.runs = 0
+            # A ChatError carries the conversation it failed in; with --keep-conversations that
+            # conversation is still on the server, and this id is how anyone gets to it.
+            item_report.conversation_id = getattr(exc, "conversation_id", None)
             # An item that errored still measured whatever it got through, and those are
             # the most useful numbers on the report -- an item unevaluable because its
             # judge broke should not also report the agent as costing 0s. Kinds that
@@ -787,7 +799,10 @@ def run_agentic_items(
             # regardless), so this bounds the wait at one wave rather than the dataset.
             pool = ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="agentic")
             try:
-                futures = {pool.submit(_process_item, i, it): i for i, it in parallel}
+                # Each evaluator builds its ChatClient inside the worker, so the run's
+                # --keep-conversations has to be carried into the thread explicitly.
+                process_item = bind_run_retention(_process_item)
+                futures = {pool.submit(process_item, i, it): i for i, it in parallel}
                 for future in as_completed(futures):
                     results[futures[future]] = future.result()
             except BaseException:
