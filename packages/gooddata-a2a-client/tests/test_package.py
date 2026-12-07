@@ -1,5 +1,6 @@
 # (C) 2026 GoodData Corporation
 import hashlib
+import os
 import re
 import subprocess
 import sys
@@ -108,3 +109,15 @@ def test_no_denied_name_appears_in_the_published_files() -> None:
         if any(hashlib.sha256(word.encode()).hexdigest() in DENIED for word in words):
             found.append(str(path.relative_to(root)))
     assert not found
+
+
+def test_importing_the_client_raises_no_warning_even_as_an_error() -> None:
+    environ = {k: v for k, v in os.environ.items() if k != "OTEL_INSTRUMENTATION_A2A_SDK_ENABLED"}
+    result = subprocess.run(
+        [sys.executable, "-W", "error", "-c", "import gooddata_a2a_client"],
+        capture_output=True,
+        text=True,
+        env=environ,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr[-2000:]

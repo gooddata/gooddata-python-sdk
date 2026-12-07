@@ -9,6 +9,7 @@ typed answer with its charts and rows.
 import importlib
 from typing import TYPE_CHECKING
 
+from gooddata_a2a_client import _a2a_sdk as _a2a_sdk  # first: loads the A2A SDK quietly
 from gooddata_a2a_client._extras import requires_extra
 from gooddata_a2a_client._version import __version__
 from gooddata_a2a_client.agent import GoodDataAgent
