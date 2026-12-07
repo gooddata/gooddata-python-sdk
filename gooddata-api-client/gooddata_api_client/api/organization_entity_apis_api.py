@@ -456,6 +456,7 @@ class OrganizationEntityAPIsApi(object):
                     ('meta_include',): {
 
                         "PAGE": "page",
+                        "DEFAULT": "default",
                         "ALL": "all",
                         "ALL": "ALL"
                     },

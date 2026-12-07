@@ -48,11 +48,8 @@ from gooddata_api_client.model.json_api_llm_provider_in_attributes_provider_conf
 from gooddata_api_client.model.publisher_document_area_style import PublisherDocumentAreaStyle
 from gooddata_api_client.model.publisher_document_auto_visibility import PublisherDocumentAutoVisibility
 from gooddata_api_client.model.publisher_document_container_style import PublisherDocumentContainerStyle
-from gooddata_api_client.model.publisher_document_date_filter_date_filter import (
-    PublisherDocumentDateFilterDateFilter,
-)
-from gooddata_api_client.model.publisher_document_page_template_content_v2 import (
-    PublisherDocumentPageTemplateContentV2,
+from gooddata_api_client.model.publisher_document_page_template_content_v3 import (
+    PublisherDocumentPageTemplateContentV3,
 )
 from gooddata_api_client.model_utils import (
     composed_union_allowed_values,
@@ -211,20 +208,20 @@ _ROW = {"type": "row", "children": [_TEXT]}
 _COLUMN = {"type": "column", "children": [_TEXT, _ROW]}
 
 
-def _page_template_content_from_python_names(layout: dict[str, Any]) -> PublisherDocumentPageTemplateContentV2:
+def _page_template_content_from_python_names(layout: dict[str, Any]) -> PublisherDocumentPageTemplateContentV3:
     """Builds typed page template content from python names, `camel_case=False`.
 
     The declarative and JSON:API models hold Publisher content as a free-form object, so these tests guard
     the generator's handling of the discriminated layout-node union on the model that still types it.
     """
-    return PublisherDocumentPageTemplateContentV2.from_dict({"layout": layout}, camel_case=False)
+    return PublisherDocumentPageTemplateContentV3.from_dict({"layout": layout}, camel_case=False)
 
 
 @pytest.mark.parametrize("layout", [_TEXT, _ROW, _COLUMN], ids=["text", "row", "column"])
 def test_layout_node_resolves_from_python_names(layout: dict[str, Any]) -> None:
     """A discriminated composed model must dispatch on `type`, not try every member.
 
-    `PublisherDocumentLayoutNode` is a `oneOf` with a `type` discriminator. Built
+    `PublisherDocumentLayoutNodeV3` is a `oneOf` with a `type` discriminator. Built
     from python names, it must resolve to the member `type` names; trying the
     members in turn fails on the first one whose required arguments are missing.
     """
@@ -281,14 +278,6 @@ _PRIMITIVE_UNION_SITES = {
     ),
     "auto-visibility": _PrimitiveUnionSite(
         PublisherDocumentAutoVisibility, "visible", "visible", (True, False, "auto", ""), ({"a": 1}, [1], 20, 1.5)
-    ),
-    "publisher-date-filter-from": _PrimitiveUnionSite(
-        PublisherDocumentDateFilterDateFilter,
-        "_from",
-        "from",
-        (-3, 0.5, "2020-01-01"),
-        _NOT_NUMBER_OR_STRING,
-        {"granularity": "GDC.time.month", "type": "relative"},
     ),
     "dashboard-date-filter-from": _PrimitiveUnionSite(
         DashboardDateFilterDateFilter,

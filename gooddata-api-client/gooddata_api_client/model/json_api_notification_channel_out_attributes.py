@@ -76,6 +76,7 @@ class JsonApiNotificationChannelOutAttributes(ModelNormal):
             'SMTP': "SMTP",
             'DEFAULT_SMTP': "DEFAULT_SMTP",
             'IN_PLATFORM': "IN_PLATFORM",
+            'S3': "S3",
         },
         ('in_platform_notification',): {
             'DISABLED': "DISABLED",

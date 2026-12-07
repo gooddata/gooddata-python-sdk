@@ -31,10 +31,10 @@ from gooddata_api_client.exceptions import ApiAttributeError
 
 
 def lazy_import():
-    from gooddata_api_client.model.json_api_api_token_out_list_meta import JsonApiApiTokenOutListMeta
+    from gooddata_api_client.model.json_api_organization_setting_out_list_meta import JsonApiOrganizationSettingOutListMeta
     from gooddata_api_client.model.json_api_organization_setting_out_with_links import JsonApiOrganizationSettingOutWithLinks
     from gooddata_api_client.model.list_links import ListLinks
-    globals()['JsonApiApiTokenOutListMeta'] = JsonApiApiTokenOutListMeta
+    globals()['JsonApiOrganizationSettingOutListMeta'] = JsonApiOrganizationSettingOutListMeta
     globals()['JsonApiOrganizationSettingOutWithLinks'] = JsonApiOrganizationSettingOutWithLinks
     globals()['ListLinks'] = ListLinks
 
@@ -96,7 +96,7 @@ class JsonApiOrganizationSettingOutList(ModelNormal):
         return {
             'data': ([JsonApiOrganizationSettingOutWithLinks],),  # noqa: E501
             'links': (ListLinks,),  # noqa: E501
-            'meta': (JsonApiApiTokenOutListMeta,),  # noqa: E501
+            'meta': (JsonApiOrganizationSettingOutListMeta,),  # noqa: E501
         }
 
     @cached_property
@@ -155,7 +155,7 @@ class JsonApiOrganizationSettingOutList(ModelNormal):
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
             links (ListLinks): [optional]  # noqa: E501
-            meta (JsonApiApiTokenOutListMeta): [optional]  # noqa: E501
+            meta (JsonApiOrganizationSettingOutListMeta): [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)
@@ -246,7 +246,7 @@ class JsonApiOrganizationSettingOutList(ModelNormal):
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
             links (ListLinks): [optional]  # noqa: E501
-            meta (JsonApiApiTokenOutListMeta): [optional]  # noqa: E501
+            meta (JsonApiOrganizationSettingOutListMeta): [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)

@@ -162,7 +162,7 @@ class JsonApiPublisherDocumentPageTemplatePatchAttributes(ModelNormal):
             description (str): [optional]  # noqa: E501
             tags ([str]): [optional]  # noqa: E501
             title (str): [optional]  # noqa: E501
-            version (str): Version of the content format.. [optional]  # noqa: E501
+            version (str): Version of the content format. Version 2 content is stored as version 3.. [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)
@@ -253,7 +253,7 @@ class JsonApiPublisherDocumentPageTemplatePatchAttributes(ModelNormal):
             description (str): [optional]  # noqa: E501
             tags ([str]): [optional]  # noqa: E501
             title (str): [optional]  # noqa: E501
-            version (str): Version of the content format.. [optional]  # noqa: E501
+            version (str): Version of the content format. Version 2 content is stored as version 3.. [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)
