@@ -23,7 +23,7 @@ well (for example with `graph.update_state()`), or the next turn puts the conver
 # No `from __future__ import annotations`: LangGraph finds the config parameter by its annotation.
 from collections.abc import Awaitable, Callable, Mapping
 from contextlib import aclosing
-from typing import Any, Literal, TypedDict
+from typing import TYPE_CHECKING, Any, Literal, Protocol, TypedDict
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.config import get_stream_writer
@@ -79,7 +79,12 @@ class GoodDataGraphState(TypedDict, total=False):
     gd_conversations: Copies | None
 
 
-Node = Callable[[dict[str, Any], RunnableConfig], Awaitable[dict[str, Any]]]
+class Node(Protocol):
+    """The node `build_langgraph_node()` returns; `StateGraph.add_node()` accepts it."""
+
+    def __call__(self, state: Mapping[str, Any], config: RunnableConfig) -> Awaitable[dict[str, Any]]:
+        """Ask the state's question and return the state updates."""
+        ...
 
 
 def build_langgraph_node(
@@ -109,7 +114,7 @@ def build_langgraph_node(
     if workspace is not None and isinstance(target, FederatedAgent):
         raise ConfigError(detail="A federated target routes questions itself; do not pass workspace.")
 
-    async def gooddata(state: dict[str, Any], config: RunnableConfig) -> dict[str, Any]:
+    async def gooddata(state: Mapping[str, Any], config: RunnableConfig) -> dict[str, Any]:
         question = state.get(question_key)
         if not isinstance(question, str) or not question.strip():
             raise ConfigError(detail=f"The graph state has no question under {question_key!r}.")
@@ -135,7 +140,7 @@ def build_langgraph_node(
     return gooddata
 
 
-def route_on_clarification(state: dict[str, Any]) -> Literal["ask_user", "done"]:
+def route_on_clarification(state: Mapping[str, Any]) -> Literal["ask_user", "done"]:
     """Route to `ask_user` when GoodData asked back, else to `done`; use it for a conditional edge."""
     return "ask_user" if state.get("gd_pending") else "done"
 
@@ -225,3 +230,12 @@ def _federated_updates(answer: FederatedAnswer) -> dict[str, Any]:
         "gd_error": error.model_dump(mode="json") if error is not None else None,
         "gd_conversations": None,
     }
+
+
+if TYPE_CHECKING:
+    from langgraph.graph import StateGraph
+
+    def _fits_state_graph(graph: StateGraph[Any], node: Node) -> None:
+        """Never runs: CI type-checks `src`, so a node or router LangGraph rejects fails there."""
+        graph.add_node("gooddata", node)
+        graph.add_conditional_edges("gooddata", route_on_clarification)
