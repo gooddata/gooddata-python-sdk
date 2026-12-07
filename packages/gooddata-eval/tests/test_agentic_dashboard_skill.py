@@ -5,6 +5,7 @@ import dataclasses
 import inspect
 import json
 import re
+from contextlib import nullcontext
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -1231,6 +1232,80 @@ class TestFixtureValidation:
         with pytest.raises(ValueError, match="unsupported date_range"):
             _run_with(client, expected)
         client.send_message.assert_not_called()
+
+
+_CUSTOMERS_BY_STATE = "544ee04b-7fcc-41a3-8323-852de0613815"
+_CUSTOMERS_BY_COUNTRY_AND_STATE = "2f12ace7-e626-47f1-953d-5ae957ca108e"
+_EITHER_CUSTOMER_MAP = {
+    "any_of": [
+        {"id": _CUSTOMERS_BY_STATE, "title": "Customers by State"},
+        {"id": _CUSTOMERS_BY_COUNTRY_AND_STATE, "title": "Customers by Country and State"},
+    ],
+    "columns": 6,
+    "date_dataset": "date",
+}
+_ANY_OF_EXPECTED = {**_DC05_EXPECTED, "visualizations": [*_DC05_EXPECTED["visualizations"], _EITHER_CUSTOMER_MAP]}
+
+
+class TestAnyOf:
+    """An open-ended request can be met by more than one saved chart."""
+
+    @pytest.mark.parametrize(
+        ("placed", "failure"),
+        [
+            ([_widget("Customers by State", _CUSTOMERS_BY_STATE)], None),
+            ([_widget("Customers by Country and State", _CUSTOMERS_BY_COUNTRY_AND_STATE)], None),
+            ([], f"title='Customers by State' or id={_CUSTOMERS_BY_COUNTRY_AND_STATE!r}"),
+            (
+                [_widget("Customers by Country and State", _CUSTOMERS_BY_COUNTRY_AND_STATE, columns=12)],
+                "12 column(s) wide, expected 6",
+            ),
+        ],
+        ids=["first", "second", "neither", "matched_one_too_wide"],
+    )
+    def test_any_alternative_meets_the_entry(self, placed: list[dict], failure: str | None) -> None:
+        widgets = [_widget("Total Customers", _TOTAL_CUSTOMERS), _widget("Active Customers", _ACTIVE_CUSTOMERS)]
+        part = _dashboard_part([*widgets, *({**w, "date": "date"} for w in placed)], date_filter=_THIS_YEAR_FILTER)
+        ev = evaluate_dashboard_response(_draft_result(), part, _ANY_OF_EXPECTED, skill_activated=True)
+        assert ev.strict_pass is (failure is None), ev.failures
+        assert failure is None or any(failure in f for f in ev.failures), ev.failures
+        assert ev.diagnostics["titles_matched"] is True
+
+    @pytest.mark.parametrize(
+        "entry",
+        [
+            _EITHER_CUSTOMER_MAP,
+            {"any_of": None},
+            {"any_of": _EITHER_CUSTOMER_MAP["any_of"][:1]},
+            {"any_of": [_CUSTOMERS_BY_STATE, _CUSTOMERS_BY_COUNTRY_AND_STATE]},
+            {"any_of": [{"id": None, "title": "Customers by State"}, _EITHER_CUSTOMER_MAP["any_of"][1]]},
+            {"any_of": [{"id": _CUSTOMERS_BY_STATE, "title": ""}, _EITHER_CUSTOMER_MAP["any_of"][1]]},
+            {"any_of": [{**_EITHER_CUSTOMER_MAP["any_of"][0], "columns": 6}, _EITHER_CUSTOMER_MAP["any_of"][1]]},
+            {**_EITHER_CUSTOMER_MAP, "id": _CUSTOMERS_BY_STATE},
+            {**_EITHER_CUSTOMER_MAP, "title": "Customers"},
+        ],
+        ids=[
+            "well_formed",
+            "null",
+            "one_alternative",
+            "bare_ids",
+            "no_id",
+            "empty_title",
+            "key_inside_alternative",
+            "own_id",
+            "own_title",
+        ],
+    )
+    def test_only_a_well_formed_entry_passes_the_fixture_check(self, entry: dict) -> None:
+        rejected = entry is not _EITHER_CUSTOMER_MAP
+        with pytest.raises(ValueError, match="any_of") if rejected else nullcontext():
+            _validate_expectation({**_DC05_EXPECTED, "visualizations": [entry]})
+
+    def test_the_simulated_reply_offers_either_title(self) -> None:
+        assert build_simulated_reply(_ANY_OF_EXPECTED).startswith(
+            "Please use these charts: Total Customers, Active Customers, "
+            "Customers by State or Customers by Country and State. "
+        )
 
 
 # ── layout and filter checks added for the M2 bug fixes ─────────────────────

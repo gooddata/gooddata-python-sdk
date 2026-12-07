@@ -1262,7 +1262,10 @@ names are `KDA_BEHAVIOUR_SCORES`; an item publishes only those of the keys it se
 ### `agentic_dashboard_skill` opt-in checks
 
 A dashboard item is scored on the charts it finds and, on an edit, on the patch applying to the
-saved dashboard. These keys add a check each, published only when the item states the key:
+saved dashboard. A `visualizations` entry `{"any_of": [{"id": ..., "title": ...}, ...], "columns": 6}`
+is met by any of two or more saved charts, each compared with its own title; its other keys apply to
+whichever is placed, and the simulated user names the titles joined with "or". These keys add a
+check each, published only when the item states the key:
 
 | Key | Score | Passes when |
 |---|---|---|

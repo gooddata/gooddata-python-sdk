@@ -271,7 +271,9 @@ def _check_visualizations(widgets: list[dict], new_ids: set[str], expected: list
     An entry with an ``id`` is matched on that id. ``id: null`` marks a chart the agent had to
     author, whose real id is generated at run time, so there the title *is* the match -- taken
     among the authored charts only, since matching against every chart would let an existing
-    one of the same title satisfy it.
+    one of the same title satisfy it. An ``any_of`` entry lists existing charts by ``id`` and
+    ``title``, any of which meets it: the widgets of every one on the dashboard are its matches,
+    each compared with its own title.
 
     Title mismatches come back separately from the failures rather than mixed into them, so
     the caller can gate on them or merely record them without the two decisions drifting: on
@@ -286,23 +288,27 @@ def _check_visualizations(widgets: list[dict], new_ids: set[str], expected: list
     failures: list[str] = []
     title_mismatches: list[str] = []
     for exp in expected:
-        exp_id = exp.get("id")
-        exp_title = str(exp.get("title") or "")
         exp_columns = exp.get("columns")
 
-        if exp_id is not None:
-            matches = [w for w in widgets if w.get("visualization") == exp_id]
+        if "any_of" in exp or exp.get("id") is not None:
+            alternatives = exp.get("any_of", [exp])
+            title_by_id = {alt["id"]: str(alt.get("title") or "") for alt in alternatives}
+            exp_title = " or ".join(title_by_id.values())
+            matches = [w for w in widgets if w.get("visualization") in title_by_id]
             if not matches:
-                failures.append(f"missing existing chart id={exp_id!r} title={exp_title!r}")
+                named = " or ".join(f"id={viz_id!r} title={title!r}" for viz_id, title in title_by_id.items())
+                failures.append(f"missing existing chart {named}")
                 continue
-            titled = [w for w in matches if _norm(str(w.get("title") or "")) == _norm(exp_title)]
+            titled = [w for w in matches if _norm(str(w.get("title") or "")) == _norm(title_by_id[w["visualization"]])]
             if not titled:
                 # Every title the id appears under: the same chart can be placed twice, and
                 # naming only the first would hide the rest.
-                titles = ", ".join(repr(w.get("title")) for w in matches)
-                title_mismatches.append(f"chart {exp_id!r} is titled {titles}, expected {exp_title!r}")
+                for viz_id in dict.fromkeys(w["visualization"] for w in matches):
+                    titles = ", ".join(repr(w.get("title")) for w in matches if w["visualization"] == viz_id)
+                    title_mismatches.append(f"chart {viz_id!r} is titled {titles}, expected {title_by_id[viz_id]!r}")
             candidates = titled or matches
         else:
+            exp_title = str(exp.get("title") or "")
             candidates = [
                 w
                 for w in widgets
@@ -729,16 +735,26 @@ def _expected_selection(expected_filter: dict) -> tuple[str, list] | None:
 
 
 def _matching_widgets(widgets: list[dict], new_ids: set[str], expected: dict) -> list[dict]:
-    """The widgets an expected chart entry names: by ``id``, or by title among the authored charts.
+    """The widgets an expected chart entry names: by ``id``, by any ``any_of`` id, or by title among the authored charts.
 
     Every widget the id appears under counts, whatever its title -- the checks that use this
     look at what a chart is bound to, and a rename is ``charts_matched``'s business.
     """
+    if "any_of" in expected:
+        ids = {alt["id"] for alt in expected["any_of"]}
+        return [w for w in widgets if w.get("visualization") in ids]
     exp_id = expected.get("id")
     if exp_id is not None:
         return [w for w in widgets if w.get("visualization") == exp_id]
     title = _norm(str(expected.get("title") or ""))
     return [w for w in widgets if w.get("visualization") in new_ids and _norm(str(w.get("title") or "")) == title]
+
+
+def _chart_label(expected: dict) -> object:
+    """How a failure names an expected chart entry: its id, an authored chart's title, or every ``any_of`` id."""
+    if "any_of" in expected:
+        return " or ".join(str(alt["id"]) for alt in expected["any_of"])
+    return expected.get("title") if expected.get("id") is None else expected.get("id")
 
 
 def _chart_entry(chart: str | dict) -> dict:
@@ -767,7 +783,7 @@ def _check_date_bindings(widgets: list[dict], new_ids: set[str], expected: list[
         if not isinstance(exp, dict) or "date_dataset" not in exp:
             continue
         wanted = exp["date_dataset"]
-        label = exp.get("title") if exp.get("id") is None else exp.get("id")
+        label = _chart_label(exp)
         candidates = _matching_widgets(widgets, new_ids, exp)
         if not candidates:
             # Not left to charts_matched alone: a check that could not look must not read as passed.
@@ -868,7 +884,7 @@ def _check_chart_types(
         if not isinstance(exp, dict) or "chart_type" not in exp:
             continue
         wanted = exp["chart_type"]
-        label = exp.get("title") if exp.get("id") is None else exp.get("id")
+        label = _chart_label(exp)
         candidates = _matching_widgets(widgets, new_ids, exp)
         if not candidates:
             failures.append(f"cannot check the type of chart {label!r}: it is not on the dashboard")
@@ -1649,8 +1665,12 @@ def build_simulated_reply(expected_output: dict) -> str:
     existing charts the case expects to be reused.
     """
     visualizations = expected_output.get("visualizations") or []
-    existing = [str(v.get("title", "")) for v in visualizations if v.get("id") is not None]
-    authored = [str(v.get("title", "")) for v in visualizations if v.get("id") is None]
+    existing = [
+        " or ".join(str(alt["title"]) for alt in v["any_of"]) if "any_of" in v else str(v.get("title", ""))
+        for v in visualizations
+        if "any_of" in v or v.get("id") is not None
+    ]
+    authored = [str(v.get("title", "")) for v in visualizations if "any_of" not in v and v.get("id") is None]
 
     segments: list[str] = []
     if existing:
@@ -2022,6 +2042,8 @@ def _validate_layout_expectations(expected_output: dict) -> None:
             fixture checks: a typo would otherwise assert nothing and read green.
     """
     for chart in expected_output.get("visualizations") or []:
+        if isinstance(chart, dict) and "any_of" in chart:
+            _validate_any_of(chart)
         if isinstance(chart, dict) and "date_dataset" in chart and not _is_dataset_or_null(chart["date_dataset"]):
             raise ValueError(f"date_dataset must name a date dataset or be null, got {chart!r}")
         if (
@@ -2133,6 +2155,31 @@ def _validate_layout_expectations(expected_output: dict) -> None:
             _validate_parameter_entry(entry)
     if "sizes" in expected_output:
         _validate_size_entries(expected_output)
+
+
+def _validate_any_of(chart: dict) -> None:
+    """An ``any_of`` entry lists two or more existing charts as ``{"id": ..., "title": ...}`` and names none itself.
+
+    Raises:
+        ValueError: the entry is not that shape. An alternative without an id matches no chart,
+            and an ``id`` or ``title`` beside ``any_of`` would be read by no check.
+    """
+    if "id" in chart or "title" in chart:
+        raise ValueError(f"an any_of entry names its charts only inside any_of, not with an id or title, got {chart!r}")
+    alternatives = chart["any_of"]
+    if (
+        not isinstance(alternatives, list)
+        or len(alternatives) < 2
+        or not all(
+            isinstance(alt, dict)
+            and alt.keys() == {"id", "title"}
+            and _is_chart_id(alt["id"])
+            and isinstance(alt["title"], str)
+            and alt["title"].strip()
+            for alt in alternatives
+        )
+    ):
+        raise ValueError(f"any_of must list two or more charts as {{'id': ..., 'title': ...}}, got {chart!r}")
 
 
 def _validate_size_entries(expected_output: dict) -> None:
