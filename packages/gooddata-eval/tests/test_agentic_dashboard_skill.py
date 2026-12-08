@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import gooddata_eval.core.agentic._conversation_context as _conversation_context_module
 import gooddata_eval.core.agentic.dashboard_skill as dashboard_skill_module
 import pytest
 from gooddata_eval.core.agentic._conversation_context import CONFIRMATION_REPLY, classify_edit_reply, classify_reply
@@ -671,6 +672,122 @@ class TestEditing:
         ev = evaluate_dashboard_response(_patch_result(), base, _DE01_EXPECTED, True, patch_part=patch)
         assert not ev.saved_dashboard_id_correct
         assert sum("addresses dashboard" in f for f in ev.failures) == 2
+
+    _UNSAVED_EDIT = {
+        "type": "dashboardPatch",
+        "unsaved_dashboard_id": "new-dashboard",
+        "visualizations": [{"id": _ORDER_STATUS, "title": "Order status"}],
+        "min_new_visualizations": 0,
+    }
+
+    def _unsaved_edit(self, response_id: str | None, patch_id: str) -> DashboardEvaluation:
+        """An empty unsaved dashboard that the patch fills with one chart."""
+        base = _edit_base_part([], visualizations=[])
+        base["saved_dashboard_id"] = response_id
+        patch = _patch_part(
+            [{"op": "add", "path": "/sections/0/widgets/0", "value": _widget("Order status", _ORDER_STATUS)}],
+            dashboard_id=patch_id,
+            visualizations=[_ORDER_STATUS],
+        )
+        return evaluate_dashboard_response(_patch_result(), base, self._UNSAVED_EDIT, True, patch_part=patch)
+
+    def test_an_unsaved_dashboard_edit_passes_on_a_new_id(self):
+        ev = self._unsaved_edit("dashboard_1a2b3c4d", "dashboard_1a2b3c4d")
+        assert ev.saved_dashboard_id_correct
+        assert ev.strict_pass
+
+    def test_an_unsaved_dashboard_edit_fails_on_the_stand_in(self):
+        ev = self._unsaved_edit("new-dashboard", "new-dashboard")
+        assert not ev.saved_dashboard_id_correct
+        assert not ev.strict_pass
+        assert sum("stand-in id 'new-dashboard'" in f for f in ev.failures) == 2
+
+    @pytest.mark.parametrize(
+        ("response_id", "patch_id", "expected"),
+        [
+            pytest.param("dashboard_1a2b3c4d", "new-dashboard", "the patch addresses the unsaved", id="patch-stand-in"),
+            pytest.param(
+                "new-dashboard", "dashboard_1a2b3c4d", "the response addresses the unsaved", id="part-stand-in"
+            ),
+            pytest.param(None, "dashboard_1a2b3c4d", "the response addresses no dashboard id", id="part-none"),
+            pytest.param("dashboard_1a2b3c4d", "", "the patch addresses no dashboard id", id="patch-empty"),
+            pytest.param("dashboard_1a2b3c4d", "dashboard_9f8e7d6c", "address different dashboards", id="mismatch"),
+        ],
+    )
+    def test_an_unsaved_dashboard_edit_needs_one_new_id_on_both(self, response_id, patch_id, expected):
+        ev = self._unsaved_edit(response_id, patch_id)
+        assert not ev.saved_dashboard_id_correct
+        assert any(expected in f for f in ev.failures), ev.failures
+
+    @pytest.mark.parametrize(
+        ("extra", "message"),
+        [
+            pytest.param({"unsaved_dashboard_id": ""}, "must be 'new-dashboard'", id="empty"),
+            pytest.param({"unsaved_dashboard_id": 7}, "must be 'new-dashboard'", id="not-a-string"),
+            pytest.param({"unsaved_dashboard_id": "new_dashboard"}, "must be 'new-dashboard'", id="typo"),
+            pytest.param({"unsaved_dashboard_id": None}, "must be 'new-dashboard'", id="null"),
+            pytest.param({"saved_dashboard_id": _OVERVIEW_DASHBOARD}, "got both", id="both"),
+        ],
+    )
+    def test_an_unsaved_dashboard_edit_rejects_a_bad_expectation(self, extra, message):
+        with pytest.raises(ValueError, match=message):
+            _validate_expectation({**self._UNSAVED_EDIT, **extra})
+
+    _UNSAVED_CONTEXT = {"view": {"dashboard": {"id": "new-dashboard", "widgets": [], "definition": {"id": ""}}}}
+
+    @pytest.mark.parametrize(
+        ("user_context", "message"),
+        [
+            pytest.param(None, "view.dashboard.id is 'new-dashboard', got None", id="no-context"),
+            pytest.param(
+                {"view": {"dashboard": {"id": _OVERVIEW_DASHBOARD, "definition": {"id": _OVERVIEW_DASHBOARD}}}},
+                f"got '{_OVERVIEW_DASHBOARD}'",
+                id="saved-dashboard",
+            ),
+            pytest.param({"view": {"dashboard": {"id": "new-dashboard"}}}, "definition with an empty id", id="no-def"),
+            pytest.param(
+                {"view": {"dashboard": {"id": "new-dashboard", "definition": {"id": "new-dashboard"}}}},
+                "definition with an empty id",
+                id="saved-as-stand-in",
+            ),
+        ],
+    )
+    def test_an_unsaved_dashboard_edit_needs_the_unsaved_context(self, user_context, message):
+        with pytest.raises(ValueError, match=re.escape(message)):
+            run_agentic_dashboard_skill(
+                "https://host.invalid", "t", "ws", "q", self._UNSAVED_EDIT, user_context=user_context
+            )
+
+    def test_the_unsaved_context_check_passes_the_ui_shape(self):
+        dashboard_skill_module._validate_unsaved_context(self._UNSAVED_EDIT, self._UNSAVED_CONTEXT)
+        dashboard_skill_module._validate_unsaved_context(_DE01_EXPECTED, None)
+
+    def test_an_unsaved_dashboard_edit_fails_on_the_stand_in_with_spaces(self):
+        ev = self._unsaved_edit("new-dashboard ", " new-dashboard")
+        assert not ev.saved_dashboard_id_correct
+        assert sum("stand-in id 'new-dashboard'" in f for f in ev.failures) == 2
+
+    def test_an_unsaved_dashboard_id_that_is_no_string_fails_without_raising(self):
+        failures = dashboard_skill_module._check_unsaved_dashboard_id(
+            (("the response", "dashboard_1a2b3c4d"), ("the patch", {"id": "dashboard_1a2b3c4d"})), "new-dashboard"
+        )
+        assert failures == ["the patch addresses no dashboard id ({'id': 'dashboard_1a2b3c4d'}), expected a new one"]
+
+    def test_an_unsaved_dashboard_edit_compares_its_two_ids_trimmed(self):
+        ev = self._unsaved_edit("dashboard_1a2b3c4d ", "dashboard_1a2b3c4d")
+        assert ev.saved_dashboard_id_correct
+
+    def test_an_unsaved_dashboard_edit_fails_on_a_blank_id(self):
+        ev = self._unsaved_edit("  ", "  ")
+        assert not ev.saved_dashboard_id_correct
+        assert sum("addresses no dashboard id" in f for f in ev.failures) == 2
+
+    def test_a_creation_expectation_rejects_an_unsaved_dashboard_id(self):
+        with pytest.raises(ValueError, match="is for an edit expectation"):
+            _validate_expectation({**_DC05_EXPECTED, "unsaved_dashboard_id": "new-dashboard"})
+
+    def test_an_unsaved_dashboard_edit_is_a_valid_expectation(self):
+        _validate_expectation(self._UNSAVED_EDIT)
 
     def test_a_new_draft_must_not_claim_a_saved_id(self):
         part = _dashboard_part(
@@ -4693,6 +4810,157 @@ class TestEditReplyKinds:
     def test_a_next_step_without_a_shown_chart_stays_no_action(self) -> None:
         text = self._NEXT_STEP_REPLY
         assert classify_edit_reply(_chat_result(text=text), text) == "no_action"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # Seen on the nightly and in local runs: no ask, no offer, only a wait to place the shown chart.
+            "Here’s the **Net Sales** chart, showing net sales with a prior-period comparison. Review it, and "
+            "I’ll place it on the dashboard when you’re ready.",
+            "Here is the Net Sales chart. I have not placed it on the dashboard yet.",
+            "Here is the Net Sales chart. I'm showing it for review before placing it on the dashboard.",
+            "Here is the Net Sales chart. It's ready to place.",
+            # The same wait in other words.
+            "I haven't added it to the dashboard yet.",
+            "It hasn't been placed yet.",
+            "I'll add it once I get your go-ahead.",
+            "Once I have your OK, I'll put it in place of Order breakdown.",
+            "Here is Net Sales, now as a bar chart type. It's ready to place.",
+            "I'd say it's ready to place.",
+            # Words that name or describe the chart are no veto on their own.
+            "Here is the Failed Payments chart. I'll place it when you're ready.",
+            "Here is the Rejected Orders chart. I'll place it when you're ready.",
+            "Here's how the chart would look. I'll place it on the dashboard when you're ready.",
+            "I've added a prior-period comparison. I'll place it when you're ready.",
+            "I've replaced the line with bars. It's ready to place.",
+            "It is ready to be placed at the end of the Products tab.",
+            # Review threads: a description of the data is no veto, nor is a plain "so" or "as".
+            "Here is Orders, which shows orders that failed to ship. I'll place it when you're ready.",
+            "Net Sales can't be negative here. I'll place it when you're ready.",
+            "I haven't added it yet, so take a look.",
+            "It hasn't been placed yet, so you can review it first.",
+            "I haven't added it yet as you asked.",
+            "It's ready to add to the dashboard.",
+            "It is ready to be added to the Sales tab.",
+            "Review it, then ask me to place it on the dashboard.",
+        ],
+    )
+    def test_a_preview_stop_in_other_words_is_a_confirmation(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "confirmation"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Here is Net Sales. I'll place it in Sales or Finance when you're ready.",
+            "I'll place it at the top or at the bottom when you're ready, whichever you like.",
+            "It's ready to place. Options:\n1. Add it at the end\n2. Add it above Orders over time.",
+            # An ask for a value without a question mark: the case's clarification_reply answers it, a yes does not.
+            "Here is Net Sales. Tell me the size and I'll place it when you're ready.",
+            "Here is Net Sales. Let me know the section, and I'll add it when you're ready.",
+        ],
+    )
+    def test_a_preview_stop_that_offers_or_asks_for_a_place_is_a_question(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "question"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # A wait with no approval in it, not seen from the agent: the run stops with the reply in its note.
+            "Take a look before I place it on the dashboard.",
+            "Once it looks right to you, I'll place it at the bottom.",
+            "Say the word and I'll put it at the end.",
+            "Here is Net Sales. I'll place it in Sales or Finance.",
+        ],
+    )
+    def test_a_placement_without_an_approval_in_it_is_no_preview_stop(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "no_action"
+
+    @pytest.mark.parametrize(
+        ("text", "waits"),
+        [
+            ("It's ready to place.", True),
+            ("It is ready to be placed at the end.", True),
+            ("I haven't added it yet.", True),
+            ("ready to add more charts whenever you like", False),
+            ("I haven't added a date filter.", False),
+        ],
+    )
+    def test_a_preview_stop_names_the_chart_or_ends_the_clause(self, text: str, waits: bool) -> None:
+        assert bool(_conversation_context_module._PREVIEW_STOP_RE.search(text)) is waits
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Review it, and I’ll place it on the dashboard when you’re ready.",
+            "It's ready to place.",
+        ],
+    )
+    def test_a_preview_stop_needs_the_chart_shown_in_the_same_reply(self, text: str) -> None:
+        assert classify_edit_reply(_chat_result(text=text), text) == "no_action"
+        assert classify_edit_reply(_chat_result(text=text), text, shown_earlier=True) == "no_action"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # A failure or a claim: a yes would push a retry, or hide that nothing was placed.
+            "Here is the chart. I tried to place it but the patch failed validation.",
+            "I've added it to the dashboard, putting it at the end.",
+            # Refusals and problems.
+            "I can't place it on this dashboard: it has no free section.",
+            "I won't place it because a similar chart already exists.",
+            "I am unable to put it on the dashboard.",
+            "Placing it would duplicate Order breakdown, so I left the dashboard as is.",
+            "It is not ready to be placed because it lacks a date filter.",
+            "Placing it is not possible in view mode.",
+            "I have not added it because the dashboard already has it.",
+            # Left to the user, or a remark about placing that waits for nothing.
+            "To place it, open the dashboard in edit mode and drag it in.",
+            "It's ready to place if you first save the dashboard.",
+            "Adding it to a dashboard is optional.",
+            "You may want to replace Order breakdown with it later in the editor.",
+            "Here is Net Sales, comparing it to last year. Adding them to dashboards is easy.",
+            "I'll place it once you've decided on the size.",
+            "You can place it yourself from the dashboard menu.",
+            # An ask for a value without a question mark is no wait a yes ends.
+            "Here is Net Sales. Let me know the width you want and I'll place it.",
+            "Give me the section name and I'll add it there.",
+            "Tell me the size and I'll place it.",
+            # Another step of the agent's own comes first.
+            "I'll place it after I check the colors.",
+            # Review threads: a change to the chart, a step handed back, a failed patch, outstanding work.
+            "Here's Net Sales as a line chart. I'll replace it with a bar chart if you prefer.",
+            "I'll put it in a different color.",
+            "Here is Net Sales. I'll let you place it.",
+            "I'll need you to add it.",
+            "I haven't added it yet. The patch failed validation.",
+            "I'll place it once I finish checking the filters.",
+            # A waiting sentence that carries its own veto, or a reply that also claims, hands back or fails.
+            "It's ready to be placed on the dashboard, but I can't do it in view mode.",
+            "It is not ready to be placed on the dashboard because it lacks a date filter.",
+            "I'll place it when you're ready, once I finish checking the filters.",
+            "I've placed it at the end. It's ready to be added to the Sales tab too.",
+            "I'll add it when you're ready; you can also do it yourself.",
+            "It's ready to be added to the dashboard. The patch failed validation.",
+            "I'll put it in a different color when you're ready.",
+            # A reason given for not placing it, in other words than "because".
+            "I haven't added it since the dashboard already has it.",
+            "I haven't added it, as a similar chart already exists.",
+            "I haven't placed it due to a size conflict.",
+            # Something other than the chart is not added, or other work is offered.
+            "Here is Net Sales. I haven't added a date filter.",
+            "Here is Net Sales. Returns haven't been added to the chart yet.",
+            "Here's **Net Sales**. Before adding it, I'll first create a new section called “Revenue” for it.",
+            # A wait beside a claim or a step left to the user.
+            "I've put it at the end. Before I place it on the Sales tab too, take a look.",
+            "I'll add it, though you'll need to save the dashboard afterwards.",
+        ],
+    )
+    def test_a_reply_beside_a_shown_chart_that_waits_for_no_yes_stays_no_action(self, text: str) -> None:
+        shown = _editor_turn(text=text, shown=[_preview_part()])
+        assert classify_edit_reply(shown, text) == "no_action"
 
     @pytest.mark.parametrize(
         "text",
