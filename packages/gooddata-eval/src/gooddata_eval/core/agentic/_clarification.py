@@ -140,6 +140,8 @@ class WorkspaceObjects(BaseModel):
     titles: dict[str, str] = Field(default_factory=dict)
     # `visualizationObjects/<id>` -> the chart type, `local:donut` read as `donut`.
     chart_types: dict[str, str] = Field(default_factory=dict)
+    # Label id -> the id of the attribute it belongs to. A label's id need not be its attribute's.
+    label_attributes: dict[str, str] = Field(default_factory=dict)
 
     def titles_of(self, entity_kind: str) -> set[str]:
         return {title for ref, title in self.titles.items() if ref.startswith(f"{entity_kind}/")}
@@ -168,7 +170,11 @@ def fetch_workspace_objects(sdk: GoodDataSdk, workspace_id: str) -> WorkspaceObj
     found = WorkspaceObjects()
     api = sdk._client.entities_api
     for kind in _ENTITY_KINDS:
-        list_page = functools.partial(getattr(api, _LIST_METHODS[kind]), workspace_id, _check_return_type=False)
+        # Only a label listing that includes its attribute says which attribute a label belongs to.
+        include = {"include": ["attribute"]} if kind == "labels" else {}
+        list_page = functools.partial(
+            getattr(api, _LIST_METHODS[kind]), workspace_id, _check_return_type=False, **include
+        )
         try:
             data = load_all_entities(functools.partial(_page_with_retry, list_page), page_size=_PAGE_SIZE).data
         except NotFoundException:
@@ -183,12 +189,26 @@ def fetch_workspace_objects(sdk: GoodDataSdk, workspace_id: str) -> WorkspaceObj
             title = attributes.get("title")
             if isinstance(title, str) and title:
                 found.titles[ref] = _title_key(title)
+            if kind == "labels":
+                attribute_id = _related_id(obj, "attribute")
+                if attribute_id:
+                    found.label_attributes[obj["id"]] = attribute_id
             raw_content = attributes.get("content")
             content: dict[str, Any] = raw_content if isinstance(raw_content, dict) else {}
             chart_url = str(content.get("visualizationUrl") or "")
             if chart_url.startswith("local:"):
                 found.chart_types[ref] = chart_url.removeprefix("local:")
     return found
+
+
+def _related_id(obj: dict[str, Any], relationship: str) -> str | None:
+    raw_relationships = obj.get("relationships")
+    relationships: dict[str, Any] = raw_relationships if isinstance(raw_relationships, dict) else {}
+    raw_related = relationships.get(relationship)
+    related: dict[str, Any] = raw_related if isinstance(raw_related, dict) else {}
+    data = related.get("data")
+    related_id = data.get("id") if isinstance(data, dict) else None
+    return related_id if isinstance(related_id, str) and related_id else None
 
 
 def ungrounded_refs(refs: list[str], known: set[str]) -> list[str]:
@@ -448,17 +468,110 @@ def build_clarifying_answers(chat_result: ChatResult, picks: list[ClarifyingPick
     return out
 
 
-def _names_option(text: str, option: str) -> bool:
-    """Whether ``text`` names the option: one of its references whole, or its words as whole words."""
-    refs_in_text = [f"{kind}/{obj_id}" for kind, obj_id in _REF_RE.findall(text)]
-    for kind, obj_id in _REF_RE.findall(option):
-        if any(_same_object(f"{kind}/{obj_id}", ref) for ref in refs_in_text):
-            return True
-    label = _plain(option)
-    return (
-        len(label) >= _MIN_NAMED_OPTION_CHARS
-        and re.search(rf"(?<!\w){re.escape(label)}(?!\w)", _plain(text)) is not None
+def _names_words(text: str, words: str) -> bool:
+    return len(words) >= _MIN_NAMED_OPTION_CHARS and re.search(rf"(?<!\w){re.escape(words)}(?!\w)", text) is not None
+
+
+def _title_text(text: str) -> str:
+    """``text`` as titles are keyed, with markdown's ``_`` emphasis read as a space."""
+    return _title_key(text.replace("_", " "))
+
+
+def _without_longer_titles(text: str, title: str, objects: WorkspaceObjects, own: set[str]) -> str:
+    """``text`` with the longer titles that contain ``title`` blanked out, so the metric "Net Sales Goal"
+    or the dashboard "Net Sales Overview" does not name the metric Net Sales. Chart titles stay: a chart
+    is named after what it shows, so "Net Sales by Region" names the metric. So do the titles of ``own``,
+    the objects the option itself names: the label "Customer Account Name" names its attribute.
+    """
+    longer = sorted(
+        {
+            key
+            for ref, other in objects.titles.items()
+            if not ref.startswith("visualizationObjects/")
+            and ref not in own
+            and len(key := _title_text(other)) > len(title)
+            and _names_words(key, title)
+        },
+        key=len,
+        reverse=True,
     )
+    for other in longer:
+        text = re.sub(rf"(?<!\w){re.escape(other)}(?!\w)", " ", text)
+    return text
+
+
+def _names_option(text: str, option: str, objects: WorkspaceObjects | None = None) -> bool:
+    """Whether ``text`` names the option: one of its references whole, its words as whole words, or,
+    with ``objects``, the title of an object it references as whole words.
+
+    A reply usually spells an object by its title, so an option that is ``{attribute/x}`` is named by
+    "Product Category" in the text. A title counts only with two words or more, since one-word titles
+    such as "Date" or "Region" are common words in any reply, and not inside a longer title of another
+    object that is not a chart.
+    """
+    refs_in_text = [f"{kind}/{obj_id}" for kind, obj_id in _REF_RE.findall(text)]
+    option_refs = [f"{kind}/{obj_id}" for kind, obj_id in _REF_RE.findall(option)]
+    if any(_same_object(ref, other) for ref in option_refs for other in refs_in_text):
+        return True
+    if _names_words(_plain(text), _plain(option)):
+        return True
+    if objects is None:
+        return False
+    key = _title_text(_REF_RE.sub(" ", text))
+    own = {entity for ref in option_refs for entity in _option_entities(ref, objects)}
+    titles = {_title_text(objects.titles[entity]) for entity in own if entity in objects.titles}
+    return any(
+        len(title.split()) >= 2 and _names_words(_without_longer_titles(key, title, objects, own), title)
+        for title in titles
+    )
+
+
+def _option_entities(ref: str, objects: WorkspaceObjects) -> set[str]:
+    """The entities ``ref`` names: those ``_entity_refs`` spells it as and, for an attribute or a label,
+    the attribute and every label of it.
+    """
+    entities = _entity_refs(ref)
+    ref_type, _, obj_id = ref.partition("/")
+    if "attributes" not in _REF_ENTITIES.get(ref_type, ()):
+        return entities
+    attribute_ids = {obj_id, objects.label_attributes.get(obj_id, obj_id)}
+    entities |= {f"attributes/{attribute_id}" for attribute_id in attribute_ids}
+    entities |= {
+        f"labels/{label}" for label, attribute in objects.label_attributes.items() if attribute in attribute_ids
+    }
+    return entities
+
+
+def _references_objects(question: dict) -> bool:
+    """Whether an option of ``question`` (``after_answers_mismatches``'s ``skipped`` shape) references an
+    object a title can name.
+    """
+    return any(
+        is_object_ref(f"{kind}/{obj_id}") for option in question["options"] for kind, obj_id in _REF_RE.findall(option)
+    )
+
+
+def _names_skipped(
+    question: dict, replies_after: list[tuple[str, ChatResult, bool]], objects: WorkspaceObjects | None
+) -> bool:
+    """Whether a reply in ``replies_after`` names an option of the skipped ``question``.
+
+    A reply that asks a question does not count by titles: "Net Sales or Total Sales?" names two
+    options and assumes neither. By reference or by an option's own words it still counts, as it
+    did before titles were read.
+    """
+    return any(
+        _names_option(reply.text_response or "", option, objects if kind != "question" else None)
+        for kind, reply, _ in replies_after
+        for option in question["options"]
+    )
+
+
+def skipped_needing_titles(skipped: list[dict], replies_after: list[tuple[str, ChatResult, bool]]) -> bool:
+    """Whether a skipped question that references an object is named by no reply without its titles,
+    so only the workspace's titles can tell whether the agent named it.
+    """
+    return any(_references_objects(q) and not _names_skipped(q, replies_after, None) for q in skipped)
 
 
 def _same_question(question: dict, skipped: dict) -> bool:
@@ -481,6 +594,8 @@ def after_answers_mismatches(
     states_skipped_assumption: bool,
     skipped_questions_not_reasked: bool,
     expects_confirmation_after_answers: bool,
+    objects: WorkspaceObjects | None = None,
+    titles_unreadable: str | None = None,
 ) -> list[str]:
     """How the turn after its structured answers differs from the fixture; empty when it matches.
 
@@ -490,16 +605,23 @@ def after_answers_mismatches(
     ``states_skipped_assumption`` stands in for "the agent says what it assumed": it passes when any reply
     after the answers names an option of each skipped question. It cannot tell an assumption from a
     mention, and it does not need the assumption in the final reply, since a reply that asks for
-    confirmation usually states it.
+    confirmation usually states it. With ``objects``, an option that references an object is also named
+    by that object's title, in a reply that does not ask a question; ``titles_unreadable`` is why the
+    titles could not be read, added to the failure so it does not read as the agent's.
     """
     out = [f"no questionnaire offered the picked option {pick!r}" for pick in unmatched_picks]
     if states_skipped_assumption:
-        texts = [reply.text_response or "" for _, reply, _ in replies_after]
-        out.extend(
-            f"no reply after the answers names an option of the skipped question {question['text']!r}"
-            for question in skipped
-            if not any(_names_option(text, option) for text in texts for option in question["options"])
-        )
+        for question in skipped:
+            if _names_skipped(question, replies_after, objects):
+                continue
+            unread = (
+                f" (workspace titles not readable: {titles_unreadable})"
+                if titles_unreadable and _references_objects(question)
+                else ""
+            )
+            out.append(
+                f"no reply after the answers names an option of the skipped question {question['text']!r}{unread}"
+            )
     if skipped_questions_not_reasked:
         for question in skipped:
             asked_again = any(

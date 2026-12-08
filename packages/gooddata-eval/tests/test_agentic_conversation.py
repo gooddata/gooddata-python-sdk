@@ -5,6 +5,7 @@ import sys
 import types
 from datetime import date
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -19,6 +20,7 @@ from gooddata_eval.core.agentic._clarification import (
     fetch_workspace_objects,
     off_candidate_options,
     read_first_reply,
+    skipped_needing_titles,
     ungrounded_refs,
     untitled_options,
 )
@@ -45,9 +47,12 @@ from gooddata_eval.core.agentic.conversation import (
     _check_output_correct,
     _created_alert_ids,
     _expected_viz,
+    _FailedAttemptSkills,
     _get_sim_user_response,
     _metric_creations,
     _resolve_refs,
+    _unanswered_set_skills,
+    _WorkspaceObjects,
     evaluate_agentic_conversation,
     resolve_conversation_mode,
     run_agentic_conversation,
@@ -102,6 +107,7 @@ def _metric_turn_result(tool_calls):
     r.tool_call_events = tool_calls
     r.reasoning_step_events = []
     r.turn_wall_clock_sec = None
+    r.failed_attempts = 0
     return r
 
 
@@ -222,6 +228,7 @@ def test_run_agentic_conversation_single_turn():
     mock_chat_result.tool_call_events = [tc]
     mock_chat_result.reasoning_step_events = []
     mock_chat_result.turn_wall_clock_sec = None
+    mock_chat_result.failed_attempts = 0
     mock_client.send_message.return_value = mock_chat_result
 
     fixture = ConversationFixture(
@@ -263,6 +270,7 @@ def test_run_agentic_conversation_uses_initial_conversation_id():
     mock_chat_result.tool_call_events = [tc]
     mock_chat_result.reasoning_step_events = []
     mock_chat_result.turn_wall_clock_sec = None
+    mock_chat_result.failed_attempts = 0
     mock_client.send_message.return_value = mock_chat_result
 
     fixture = ConversationFixture(
@@ -305,6 +313,7 @@ def test_run_agentic_conversation_creates_and_deletes_conversation():
     mock_chat_result.tool_call_events = [tc]
     mock_chat_result.reasoning_step_events = []
     mock_chat_result.turn_wall_clock_sec = None
+    mock_chat_result.failed_attempts = 0
     mock_client.send_message.return_value = mock_chat_result
 
     fixture = ConversationFixture(
@@ -445,6 +454,364 @@ def test_run_agentic_conversation_skill_routing_persists_across_turns():
     assert result.turn_results[1].active_skills == ["metric"]
 
 
+def _item(role: str, content: dict[str, Any], response: str | None) -> dict[str, Any]:
+    return {"role": role, "content": content, "responseId": response}
+
+
+def _user(text: str, response: str | None) -> dict[str, Any]:
+    return _item("user", {"type": "text", "text": text}, response)
+
+
+def _set_skills_call(response: str | None, *skills: str, call_id: str = "c") -> dict[str, Any]:
+    arguments = {"skill_names": list(skills)}
+    return _item(
+        "assistant", {"type": "toolCall", "callId": call_id, "name": "set_skills", "arguments": arguments}, response
+    )
+
+
+def _set_skills_result(response: str | None, call_id: str = "c", **result: Any) -> dict[str, Any]:
+    return _item("tool", {"type": "toolResult", "callId": call_id, "result": _json.dumps(result)}, response)
+
+
+def _set_skills_items(response: str | None, *skills: str) -> list[dict[str, Any]]:
+    """A set_skills call and its result, as gen-ai stores a call that ran."""
+    call_id = f"c-{response}-{'-'.join(skills)}"
+    return [
+        _set_skills_call(response, *skills, call_id=call_id),
+        _set_skills_result(response, call_id, skills_to_activate=list(skills)),
+    ]
+
+
+def _call_item(name: str, response: str | None) -> dict[str, Any]:
+    return _item("assistant", {"type": "toolCall", "callId": "c", "name": name, "arguments": {}}, response)
+
+
+def _reply_item(response: str | None) -> dict[str, Any]:
+    return _item("assistant", {"type": "multipart", "parts": [{"type": "text", "text": "Done."}]}, response)
+
+
+def _recovered(items: list[dict[str, Any]], failed_attempts: int = 1) -> list[list[str]]:
+    events, _ = _unanswered_set_skills(items, failed_attempts)
+    return [c.parsed_arguments()["skill_names"] for c in events]
+
+
+_WHAT_IF = "What if sales grow 10%?"
+
+
+def test_unanswered_set_skills_reads_a_failed_attempt_as_gen_ai_stores_it() -> None:
+    # The stored shape of a nightly run whose first attempt died before replying: its tool result
+    # and the synthetic skillsActivated item sit in the same response as the set_skills call.
+    items = [
+        _user(_WHAT_IF, "r1"),
+        _set_skills_call("r1", "what_if_analysis", call_id="call_a7"),
+        _set_skills_result("r1", "call_a7", skills_to_activate=["visualization", "what_if_analysis"]),
+        _item("assistant", {"type": "skillsActivated"}, "r1"),
+        _call_item("search_objects", "r1"),
+        _user(_WHAT_IF, "r2"),
+        _call_item("create_what_if_scenario", "r2"),
+    ]
+    assert _recovered(items) == [["what_if_analysis"]]
+
+
+_THREE_ATTEMPTS = [
+    _user("Show sales", "r0"),
+    *_set_skills_items("r0", "visualization"),
+    _reply_item("r0"),
+    _user(_WHAT_IF, "r1"),
+    *_set_skills_items("r1", "metric"),
+    _user(_WHAT_IF, "r2"),
+    *_set_skills_items("r2", "what_if_analysis"),
+    _user(_WHAT_IF, "r3"),
+    *_set_skills_items("r3", "visualization"),
+]
+
+
+@pytest.mark.parametrize(
+    ("failed_attempts", "expected"),
+    [
+        (2, [["metric"], ["what_if_analysis"]]),
+        (1, [["what_if_analysis"]]),
+        (5, [["metric"], ["what_if_analysis"]]),
+        (0, []),
+    ],
+)
+def test_unanswered_set_skills_reads_as_many_failed_attempts_as_failed_in_stored_order(
+    failed_attempts: int, expected: list[list[str]]
+) -> None:
+    assert _recovered(_THREE_ATTEMPTS, failed_attempts) == expected
+
+
+def test_unanswered_set_skills_does_not_take_an_earlier_message_with_the_same_text() -> None:
+    items = [
+        _user("Yes, go ahead.", "r0"),
+        *_set_skills_items("r0", "dashboard"),
+        _reply_item("r0"),
+        _user("Yes, go ahead.", "r1"),
+        *_set_skills_items("r1", "metric"),
+        _user("Yes, go ahead.", "r2"),
+    ]
+    assert _recovered(items, failed_attempts=1) == [["metric"]]
+
+
+def test_unanswered_set_skills_reads_only_the_agent_s_set_skills_calls() -> None:
+    echoed = _item("tool", {"type": "toolCall", "name": "set_skills", "arguments": {"skill_names": ["alert"]}}, "r1")
+    items = [_user(_WHAT_IF, "r1"), echoed, *_set_skills_items("r1", "metric"), _user(_WHAT_IF, "r2")]
+    assert _recovered(items) == [["metric"]]
+
+
+def test_unanswered_set_skills_keeps_a_failed_attempt_that_showed_a_chart_before_it_died() -> None:
+    items = [
+        _user(_WHAT_IF, "r1"),
+        *_set_skills_items("r1", "what_if_analysis"),
+        _reply_item("r1"),
+        _user(_WHAT_IF, "r2"),
+    ]
+    assert _recovered(items) == [["what_if_analysis"]]
+
+
+def test_unanswered_set_skills_stops_at_an_earlier_message_even_one_left_without_a_reply() -> None:
+    items = [
+        _user("Alert me on sales", "r0"),
+        *_set_skills_items("r0", "alert"),
+        _user(_WHAT_IF, "r1"),
+        _call_item("search_objects", "r1"),
+        _user(_WHAT_IF, "r2"),
+    ]
+    assert _recovered(items, failed_attempts=3) == []
+
+
+@pytest.mark.parametrize(
+    "items",
+    [
+        [],
+        [_user("q", "r1")],
+        [_user("q", None), *_set_skills_items(None, "metric"), _user("q", "r2")],
+        [_user("q", "r1"), *_set_skills_items("r1", "metric"), _user("q", None)],
+        # An item without a response id between the attempt and the message ends the walk where it
+        # sits, even when an earlier item without one came first.
+        [_user("x", None), _user("q", "r1"), *_set_skills_items("r1", "metric"), _reply_item(None), _user("q", "r2")],
+    ],
+    ids=[
+        "empty",
+        "first message",
+        "attempt without response id",
+        "last message without response id",
+        "item without response id in between",
+    ],
+)
+def test_unanswered_set_skills_finds_nothing_it_cannot_attribute(items: list[dict[str, Any]]) -> None:
+    assert _unanswered_set_skills(items, 1) == ([], [])
+
+
+def test_unanswered_set_skills_keeps_arguments_stored_as_a_string() -> None:
+    stored = _item(
+        "assistant",
+        {"type": "toolCall", "callId": "c", "name": "set_skills", "arguments": '{"skill_names": ["metric"]}'},
+        "r1",
+    )
+    items = [_user("q", "r1"), stored, _set_skills_result("r1", skills_to_activate=["metric"]), _user("q", "r2")]
+    assert _recovered(items) == [["metric"]]
+
+
+def test_unanswered_set_skills_does_not_count_a_call_without_a_result() -> None:
+    # The attempt died before the tool ran: the skill was never activated.
+    items = [_user(_WHAT_IF, "r1"), _set_skills_call("r1", "metric"), _user(_WHAT_IF, "r2")]
+    assert _unanswered_set_skills(items, 1) == ([], ["metric"])
+
+
+def test_unanswered_set_skills_drops_the_skills_the_result_names_unavailable() -> None:
+    items = [
+        _user(_WHAT_IF, "r1"),
+        _set_skills_call("r1", "metric", "forecast"),
+        _set_skills_result("r1", skills_to_activate=["metric"], unavailable_skills=["forecast"]),
+        _user(_WHAT_IF, "r2"),
+    ]
+    assert _recovered(items) == [["metric"]]
+
+
+def test_recovering_failed_attempt_skills_times_the_read() -> None:
+    client = MagicMock()
+    client.list_items.return_value = _FAILED_ATTEMPT_ITEMS
+    result = ChatResult(text_response="done", failed_attempts=1)
+    skills = _FailedAttemptSkills()
+
+    with patch("gooddata_eval.core.agentic.conversation.time.monotonic", side_effect=[10.0, 12.5]):
+        calls, read_s = skills.recover(client, "conv-1", result)
+
+    assert [c.parsed_arguments() for c in calls] == [{"skill_names": ["metric"]}]
+    assert read_s == 2.5
+    assert skills.declared == ["metric"]
+
+
+def _run_one_metric_turn(mock_client: MagicMock) -> ConversationResult:
+    with (
+        patch("gooddata_eval.core.agentic.conversation.ChatClient", return_value=mock_client),
+        patch("gooddata_eval.core.agentic.conversation.GoodDataSdk"),
+    ):
+        return run_agentic_conversation(
+            host="http://host/api/v1/actions/workspaces/ws1/ai",
+            token="tok",
+            workspace_id="ws1",
+            fixture=ConversationFixture(
+                id="retried",
+                expected_skills=["metric"],
+                turns=[
+                    TurnDefinition(
+                        turn_id="t1", message="Create m", expected_skill="metric", expected_output_type="metric"
+                    )
+                ],
+            ),
+        )
+
+
+def _retried_result(tool_calls: list[Any], failed_attempts: int) -> MagicMock:
+    r = _metric_turn_result(tool_calls)
+    r.failed_attempts = failed_attempts
+    return r
+
+
+_FAILED_ATTEMPT_ITEMS = [_user("Create m", "r1"), *_set_skills_items("r1", "metric"), _user("Create m", "r2")]
+
+
+def test_skills_a_failed_attempt_declared_count_for_the_retried_message() -> None:
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    mock_client.send_message.return_value = _retried_result([_create_metric_tc("m1")], failed_attempts=1)
+    mock_client.list_items.return_value = _FAILED_ATTEMPT_ITEMS
+
+    turn = _run_one_metric_turn(mock_client).turn_results[0]
+
+    mock_client.list_items.assert_called_once_with("conv-1")
+    assert turn.skill_routing is True
+    assert turn.activated_skills == ["metric"]
+    detail = turn.detail()
+    assert (detail["failed_attempts"], detail["skills_from_failed_attempts"]) == (1, ["metric"])
+    assert "skills_unreadable" not in detail
+    assert "skills_unconfirmed" not in detail
+
+
+def test_the_output_checks_do_not_read_the_calls_of_failed_attempts() -> None:
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    mock_client.send_message.return_value = _retried_result([_create_metric_tc("m1")], failed_attempts=1)
+    mock_client.list_items.return_value = _FAILED_ATTEMPT_ITEMS
+    checked: list[list[str]] = []
+
+    def check(turn: TurnDefinition, result: ChatResult, calls: list[ToolCallEvent]) -> tuple[bool, list[str]]:
+        checked.append([c.function_name for c in calls])
+        return True, []
+
+    with patch("gooddata_eval.core.agentic.conversation._check_output_correct", side_effect=check):
+        turn = _run_one_metric_turn(mock_client).turn_results[0]
+
+    assert turn.skill_routing is True
+    assert checked == [["create_metric"]]
+
+
+def test_a_set_skills_call_without_a_result_is_named_in_the_routing_failure() -> None:
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    mock_client.send_message.return_value = _retried_result([_create_metric_tc("m1")], failed_attempts=1)
+    mock_client.list_items.return_value = [
+        _user("Create m", "r1"),
+        _set_skills_call("r1", "metric"),
+        _user("Create m", "r2"),
+    ]
+
+    turn = _run_one_metric_turn(mock_client).turn_results[0]
+
+    assert turn.skill_routing is False
+    assert turn.failure_reasons() == [
+        "skill 'metric' not active (a failed attempt declared ['metric'] without a result, so not counted)"
+    ]
+    assert turn.detail()["skills_unconfirmed"] == ["metric"]
+
+
+def test_skills_a_failed_attempt_declared_count_for_a_partial_result() -> None:
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    partial = ChatResult(text_response="half", failed_attempts=1)
+    mock_client.send_message.side_effect = [
+        TurnIncompleteError("max iterations", partial_result=partial),
+        _retried_result([_create_metric_tc("m1")], failed_attempts=0),
+    ]
+    mock_client.list_items.return_value = _FAILED_ATTEMPT_ITEMS
+
+    with patch("gooddata_eval.core.agentic.conversation._get_sim_user_response", return_value="Go on."):
+        turn = _run_one_metric_turn(mock_client).turn_results[0]
+
+    mock_client.list_items.assert_called_once_with("conv-1")
+    assert turn.skill_routing is True
+
+
+def test_a_chat_error_after_failed_attempts_reports_them_and_keeps_their_skills() -> None:
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    partial = ChatResult(text_response="half", failed_attempts=2)
+    mock_client.send_message.side_effect = ChatError("stream broke", partial_result=partial)
+    mock_client.list_items.return_value = _FAILED_ATTEMPT_ITEMS
+
+    turn = _run_one_metric_turn(mock_client).turn_results[0]
+
+    assert turn.no_error is False
+    mock_client.list_items.assert_called_once_with("conv-1")
+    # The next turn starts from what this one left active.
+    assert turn.active_skills == ["metric"]
+    detail = turn.detail()
+    assert (detail["failed_attempts"], detail["skills_from_failed_attempts"]) == (2, ["metric"])
+
+
+def test_a_message_that_needed_no_retry_does_not_read_the_conversation() -> None:
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    mock_client.send_message.return_value = _retried_result([_create_metric_tc("m1")], failed_attempts=0)
+
+    turn = _run_one_metric_turn(mock_client).turn_results[0]
+
+    mock_client.list_items.assert_not_called()
+    assert turn.skill_routing is False
+    assert "failed_attempts" not in turn.detail()
+
+
+def test_a_retried_message_that_declared_its_own_skills_does_not_read_the_conversation() -> None:
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    mock_client.send_message.return_value = _retried_result(
+        [_skills_tc("metric"), _create_metric_tc("m1")], failed_attempts=1
+    )
+
+    turn = _run_one_metric_turn(mock_client).turn_results[0]
+
+    mock_client.list_items.assert_not_called()
+    assert turn.skill_routing is True
+    assert turn.detail()["skills_from_failed_attempts"] == []
+
+
+def test_an_unreadable_conversation_names_the_harness_in_the_routing_failure() -> None:
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    mock_client.send_message.return_value = _retried_result([_create_metric_tc("m1")], failed_attempts=2)
+    mock_client.list_items.side_effect = RuntimeError("boom")
+
+    turn = _run_one_metric_turn(mock_client).turn_results[0]
+
+    assert turn.skill_routing is False
+    assert turn.no_error is True
+    assert turn.failure_reasons() == [
+        "skill 'metric' not active (the skills a failed attempt declared could not be read: RuntimeError: boom)"
+    ]
+    assert turn.detail()["skills_unreadable"] == "RuntimeError: boom"
+
+
+def test_writing_a_metric_again_dates_the_workspace_listing() -> None:
+    created = _WorkspaceObjects()
+    created.record([_create_metric_tc("m1")])
+    first = created.state()
+    created.record([_create_metric_tc("m1")])
+    assert created.state() != first
+    assert created.metrics == ["m1"]
+
+
 def test_run_agentic_conversation_skill_routing_false_after_a_later_call_deactivates_it():
     """set_skills REPLACES the active set, so a skill dropped by a later call is no longer
     active and must lose routing credit.
@@ -551,6 +918,7 @@ def test_run_agentic_conversation_coverage_counts_a_skill_replaced_within_its_ow
     clarification.tool_call_events = [_skills_tc("metric")]
     clarification.reasoning_step_events = []
     clarification.turn_wall_clock_sec = None
+    clarification.failed_attempts = 0
     clarification.alert_proposals = None
     mock_client.send_message.side_effect = [
         clarification,
@@ -740,6 +1108,7 @@ def _viz_turn_result(text=None, viz=None, tool_calls=()):
     r.tool_call_events = list(tool_calls)
     r.reasoning_step_events = []
     r.turn_wall_clock_sec = None
+    r.failed_attempts = 0
     r.alert_proposals = []
     return r
 
@@ -907,6 +1276,7 @@ def test_run_agentic_conversation_accumulates_reasoning_steps_across_turns():
     turn1_result.tool_call_events = [tc]
     turn1_result.reasoning_step_events = []
     turn1_result.turn_wall_clock_sec = None
+    turn1_result.failed_attempts = 0
     turn1_result.reasoning_steps = ["turn one reasoning"]
 
     turn2_result = MagicMock()
@@ -915,6 +1285,7 @@ def test_run_agentic_conversation_accumulates_reasoning_steps_across_turns():
     turn2_result.tool_call_events = [tc]
     turn2_result.reasoning_step_events = []
     turn2_result.turn_wall_clock_sec = None
+    turn2_result.failed_attempts = 0
     turn2_result.reasoning_steps = ["turn two reasoning"]
 
     mock_client.send_message.side_effect = [turn1_result, turn2_result]
@@ -963,6 +1334,7 @@ def test_evaluate_agentic_conversation_returns_reasoning_steps_on_pass():
     chat_result.tool_call_events = [tc]
     chat_result.reasoning_step_events = []
     chat_result.turn_wall_clock_sec = None
+    chat_result.failed_attempts = 0
     chat_result.reasoning_steps = ["thinking about it"]
     chat_result.response_id = "resp-1"
     mock_client.send_message.return_value = chat_result
@@ -1041,6 +1413,7 @@ def test_evaluate_agentic_conversation_attaches_reasoning_steps_to_exception_on_
     chat_result.tool_call_events = [tc]
     chat_result.reasoning_step_events = []
     chat_result.turn_wall_clock_sec = None
+    chat_result.failed_attempts = 0
     chat_result.alert_proposals = []
     chat_result.reasoning_steps = ["confused thinking"]
     chat_result.response_id = "resp-2"
@@ -2701,8 +3074,11 @@ def _entities_sdk(pages: dict[tuple[str, int], list | Exception]) -> MagicMock:
     calls: list[tuple[str, int]] = []
 
     def method(name: str) -> object:
-        def list_page(workspace_id: str, *, page: int, size: int, _check_return_type: bool) -> SimpleNamespace:
+        def list_page(
+            workspace_id: str, *, page: int, size: int, _check_return_type: bool, include: list[str] | None = None
+        ) -> SimpleNamespace:
             assert (workspace_id, _check_return_type) == ("ws", False)
+            assert include == (["attribute"] if name == "labels" else None)
             calls.append((name, page))
             served = pages.get((name, page), [])
             if isinstance(served, Exception):
@@ -2749,6 +3125,24 @@ def test_fetch_workspace_objects_pages_each_kind_until_a_short_page(monkeypatch:
     assert objects.chart_types == {"visualizationObjects/v": "donut"}
     assert [p for k, p in sdk.calls if k == "metrics"] == [0, 1]
     assert not any(r.startswith("parameters/") for r in objects.refs)
+
+
+def test_fetch_workspace_objects_reads_which_attribute_each_label_belongs_to() -> None:
+    def label(label_id: str, relationships: object) -> dict[str, object]:
+        return {"id": label_id, "attributes": {"title": label_id}, "relationships": relationships}
+
+    sdk = _entities_sdk(
+        {
+            ("labels", 0): [
+                label("customer_name", {"attribute": {"data": {"id": "customer_id", "type": "attribute"}}}),
+                label("region", {"attribute": {"data": {"id": "region", "type": "attribute"}}}),
+                label("orphan", None),
+                label("broken", {"attribute": {"data": None}}),
+            ]
+        }
+    )
+    objects = fetch_workspace_objects(sdk, "ws")
+    assert objects.label_attributes == {"customer_name": "customer_id", "region": "region"}
 
 
 def test_fetch_workspace_objects_retries_a_transient_failure(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2952,23 +3346,38 @@ def test_a_lost_context_verdict_on_the_expected_questionnaire_does_not_divert_th
     assert result.turn_results[0].clarification_correct is True
 
 
+_SALES_TITLES = WorkspaceObjects(
+    refs={"metrics/total_sales", "metrics/net_sales"},
+    titles={"metrics/total_sales": "total sales", "metrics/net_sales": "net sales"},
+)
+
+
 @pytest.mark.parametrize(
-    ("final_text", "named"),
+    ("final_text", "named", "fetched"),
     [
-        ("You skipped the measure, so I used {metric/total_sales}.", True),
-        ("I used Default SMTP for the channel and net sales for the rest.", False),
-        ("Here is the chart.", False),
+        # Named by reference: the titles cannot change the answer, so the workspace is not read.
+        ("You skipped the measure, so I used {metric/total_sales}.", True, 0),
+        ("I used Default SMTP for the channel and net sales for the rest.", True, 1),
+        ("I used Default SMTP for the channel.", False, 1),
+        ("Here is the chart.", False, 1),
     ],
 )
-def test_the_final_reply_must_name_an_option_of_each_skipped_question(final_text: str, named: bool) -> None:
+def test_the_final_reply_must_name_an_option_of_each_skipped_question(
+    final_text: str, named: bool, fetched: int
+) -> None:
     card = {"type": "clarifyingQuestions", "questions": [_SALES_CARD["questions"][0]]}
     turn_def = _answers_turn(
         [], states_skipped_assumption=True, expected=_viz(metric="metric/total_sales", dim="label/product_category")
     )
-    result, _ = _run(
-        [_card(card), _result(text=final_text, viz=_viz(metric="metric/total_sales", dim="label/product_category"))],
-        [turn_def],
-    )
+    with patch("gooddata_eval.core.agentic.conversation.fetch_workspace_objects", return_value=_SALES_TITLES) as fetch:
+        result, _ = _run(
+            [
+                _card(card),
+                _result(text=final_text, viz=_viz(metric="metric/total_sales", dim="label/product_category")),
+            ],
+            [turn_def],
+        )
+    assert fetch.call_count == fetched
     turn = result.turn_results[0]
     assert turn.clarification_correct is named
     if not named:
@@ -2976,6 +3385,31 @@ def test_the_final_reply_must_name_an_option_of_each_skipped_question(final_text
             "no reply after the answers names an option of the skipped question "
             "'Which sales measure should the alert monitor?'"
         ]
+
+
+def test_an_unreadable_workspace_listing_is_named_in_the_skipped_question_failure() -> None:
+    card = {"type": "clarifyingQuestions", "questions": [_SALES_CARD["questions"][0]]}
+    viz = _viz(metric="metric/total_sales", dim="label/product_category")
+    turn_def = _answers_turn([], states_skipped_assumption=True, expected=viz)
+    with patch("gooddata_eval.core.agentic.conversation.fetch_workspace_objects", side_effect=ValueError("down")):
+        result, _ = _run([_card(card), _result(text="I used Total Sales.", viz=viz)], [turn_def])
+    turn = result.turn_results[0]
+    assert turn.clarification_correct is False
+    assert turn.clarification_ungraded is None
+    assert turn.clarification_mismatches == [
+        "no reply after the answers names an option of the skipped question "
+        "'Which sales measure should the alert monitor?' (workspace titles not readable: ValueError: down)"
+    ]
+
+
+def test_skipped_options_without_a_reference_do_not_read_the_workspace() -> None:
+    card = {"type": "clarifyingQuestions", "questions": [_SALES_CARD["questions"][1]]}
+    viz = _viz(metric="metric/total_sales", dim="label/product_category")
+    turn_def = _answers_turn([], states_skipped_assumption=True, expected=viz)
+    with patch("gooddata_eval.core.agentic.conversation.fetch_workspace_objects") as fetch:
+        result, _ = _run([_card(card), _result(text="I used Default SMTP.", viz=viz)], [turn_def])
+    fetch.assert_not_called()
+    assert result.turn_results[0].clarification_correct is True
 
 
 def test_an_assumption_stated_in_the_reply_that_asks_for_confirmation_counts() -> None:
@@ -3063,6 +3497,226 @@ def test_a_skipped_option_is_named_only_as_whole_words_or_a_whole_reference(
         states_skipped_assumption=True,
         skipped_questions_not_reasked=False,
         expects_confirmation_after_answers=False,
+    )
+    assert (mismatches == []) is named
+
+
+_TITLED = WorkspaceObjects(
+    refs={
+        "attributes/product_category",
+        "attributes/region",
+        "attributes/customer_country",
+        "metrics/net_sales",
+        "metrics/net_sales_goal",
+        "datasets/date",
+        "visualizationObjects/v1",
+        "analyticalDashboards/d1",
+        "attributes/net_sales_channel",
+        "labels/country_group",
+    },
+    titles={
+        "attributes/product_category": "product category",
+        "attributes/region": "region",
+        "attributes/customer_country": "customer country",
+        "metrics/net_sales": "net sales",
+        "metrics/net_sales_goal": "net sales goal",
+        "datasets/date": "date",
+        "visualizationObjects/v1": "net sales by product category",
+        "analyticalDashboards/d1": "net sales overview",
+        "attributes/net_sales_channel": "net sales channel",
+        "labels/country_group": "country group name",
+    },
+)
+_BREAKDOWN = ["{attribute/product_category}", "{attribute/customer_country}"]
+_MEASURE = ["{metric/net_sales}", "{metric/total_sales}"]
+
+
+@pytest.mark.parametrize(
+    ("final_text", "options", "objects", "named"),
+    [
+        ("Net Sales split by **Product Category**.", _BREAKDOWN, _TITLED, True),
+        ("Since you skipped it, I grouped by customer country.", _BREAKDOWN, _TITLED, True),
+        ("Net Sales split by {label/product_category}.", _BREAKDOWN, None, True),
+        ("Net Sales split by **Product Category**.", _BREAKDOWN, None, False),
+        ("Net Sales split by product categories.", _BREAKDOWN, _TITLED, False),
+        ("Net Sales split by productcategory.", _BREAKDOWN, _TITLED, False),
+        ("Net Sales by customer country-level groups.", _BREAKDOWN, _TITLED, True),
+        ("Net Sales split by subcategory and Region.", _BREAKDOWN, _TITLED, False),
+        (
+            "Here is Net Sales for the EMEA region.",
+            ["{attribute/region}", "{attribute/product_category}"],
+            _TITLED,
+            False,
+        ),
+        ("Sales for the selected date range.", ["{date/date}", "{attribute/product_category}"], _TITLED, False),
+        ("Progress against the Net Sales Goal.", _MEASURE, _TITLED, False),
+        ("Net Sales against the Net Sales Goal.", _MEASURE, _TITLED, True),
+        ("I created Net Sales by Product Category.", _MEASURE, _TITLED, True),
+        ("I placed the chart on the Net Sales Overview dashboard.", _MEASURE, _TITLED, False),
+        ("Grouped by Net Sales Channel.", _MEASURE, _TITLED, False),
+        ("Net Sales goals were met.", _MEASURE, _TITLED, True),
+        ("I went with __Net Sales__.", _MEASURE, _TITLED, True),
+        ("I kept the Net Salesforce feed.", _MEASURE, _TITLED, False),
+        ("Compared with {attribute/product_category_old}.", _BREAKDOWN, _TITLED, False),
+        ("Grouped by Country Group Name.", ["{attribute/country_group}", "{attribute/region}"], _TITLED, True),
+    ],
+    ids=[
+        "title",
+        "title lower case",
+        "reference",
+        "title without the listing",
+        "plural is another word",
+        "title inside a word",
+        "title before a hyphen",
+        "title of an object no option names",
+        "one-word title",
+        "one-word date title",
+        "title only inside a longer title of its kind",
+        "title also on its own",
+        "title inside a chart title still counts",
+        "title inside a dashboard title",
+        "title inside an attribute title",
+        "longer title only as part of a word",
+        "underscore emphasis",
+        "title followed by more letters",
+        "reference left out of the title text",
+        "title of the label spelling",
+    ],
+)
+def test_a_skipped_reference_option_is_named_by_its_object_title(
+    final_text: str, options: list[str], objects: WorkspaceObjects | None, named: bool
+) -> None:
+    mismatches = after_answers_mismatches(
+        unmatched_picks=[],
+        skipped=[{"index": 0, "text": "Break down by?", "options": options}],
+        replies_after=[("output", _result(text=final_text), True)],
+        states_skipped_assumption=True,
+        skipped_questions_not_reasked=False,
+        expects_confirmation_after_answers=False,
+        objects=objects,
+    )
+    assert (mismatches == []) is named
+
+
+def test_a_title_is_matched_case_folded_like_the_listing() -> None:
+    objects = WorkspaceObjects(refs={"attributes/street"}, titles={"attributes/street": "strasse name"})
+    mismatches = after_answers_mismatches(
+        unmatched_picks=[],
+        skipped=[{"index": 0, "text": "By?", "options": ["{attribute/street}", "{attribute/x}"]}],
+        replies_after=[("output", _result(text="Split by Straße Name."), True)],
+        states_skipped_assumption=True,
+        skipped_questions_not_reasked=False,
+        expects_confirmation_after_answers=False,
+        objects=objects,
+    )
+    assert mismatches == []
+
+
+def test_a_skipped_question_left_unnamed_says_when_the_titles_could_not_be_read() -> None:
+    mismatches = after_answers_mismatches(
+        unmatched_picks=[],
+        skipped=[
+            {"index": 0, "text": "Break down by?", "options": _BREAKDOWN},
+            {"index": 1, "text": "Which channel?", "options": ["HN SMTP", "Default SMTP"]},
+        ],
+        replies_after=[("output", _result(text="Net Sales by Product Category."), True)],
+        states_skipped_assumption=True,
+        skipped_questions_not_reasked=False,
+        expects_confirmation_after_answers=False,
+        titles_unreadable="ApiException: 503",
+    )
+    assert mismatches == [
+        "no reply after the answers names an option of the skipped question 'Break down by?' "
+        "(workspace titles not readable: ApiException: 503)",
+        "no reply after the answers names an option of the skipped question 'Which channel?'",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("options", "text", "needed"),
+    [
+        (["All", "{metric/net_sales}"], "Here is the chart.", True),
+        (["All", "Top 10"], "Here is the chart.", False),
+        # Types no listing holds have no title to name them by.
+        (["{computed_attribute/bucket}", "{filter_context/f1}"], "Here is the chart.", False),
+        (["{metric/net_sales}", "{metric/total_sales}"], "I used {metric/net_sales}.", False),
+        (["{metric/net_sales}", "Last quarter"], "I used last quarter.", False),
+    ],
+    ids=[
+        "unnamed reference",
+        "no reference",
+        "reference without a title",
+        "named by reference",
+        "named by a plain option",
+    ],
+)
+def test_skipped_needing_titles(options: list[str], text: str, needed: bool) -> None:
+    skipped = [{"index": 0, "text": "Which?", "options": options}]
+    assert skipped_needing_titles(skipped, [("output", _result(text=text), True)]) is needed
+    assert skipped_needing_titles([], [("output", _result(text=text), True)]) is False
+
+
+def test_a_reply_that_asks_again_does_not_name_a_skipped_option_by_its_title() -> None:
+    def mismatches(kind: str, text: str) -> list[str]:
+        return after_answers_mismatches(
+            unmatched_picks=[],
+            skipped=[{"index": 0, "text": "Which measure?", "options": _MEASURE}],
+            replies_after=[(kind, _result(text=text), True)],
+            states_skipped_assumption=True,
+            skipped_questions_not_reasked=False,
+            expects_confirmation_after_answers=False,
+            objects=_TITLED,
+        )
+
+    assert mismatches("question", "Should I use Net Sales or Total Sales?") != []
+    # A reference still counts, as it did before titles were read, and so does a confirmation.
+    assert mismatches("question", "Should I use {metric/net_sales}?") == []
+    assert mismatches("confirmation", "I'll use Net Sales, OK?") == []
+
+
+_LABELLED = WorkspaceObjects(
+    refs={
+        "attributes/customer_account",
+        "labels/customer_account",
+        "labels/customer_account_name",
+        "attributes/customer_account_type",
+        "labels/customer_account_type_name",
+    },
+    titles={
+        "attributes/customer_account": "customer account",
+        "labels/customer_account": "customer account",
+        "labels/customer_account_name": "customer account name",
+        "attributes/customer_account_type": "customer account type",
+        "labels/customer_account_type_name": "customer account type name",
+    },
+    label_attributes={
+        "customer_account": "customer_account",
+        "customer_account_name": "customer_account",
+        "customer_account_type_name": "customer_account_type",
+    },
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "option", "named"),
+    [
+        ("I grouped by Customer Account Name.", "{attribute/customer_account}", True),
+        ("I grouped by Customer Account.", "{label/customer_account_name}", True),
+        # A label of another attribute still hides the shorter title inside it.
+        ("I grouped by Customer Account Type Name.", "{attribute/customer_account}", False),
+        ("I grouped by Customer Account Type.", "{attribute/customer_account}", False),
+    ],
+    ids=["own label's title", "attribute title for a label option", "another attribute's label", "another attribute"],
+)
+def test_an_attribute_is_named_by_the_title_of_its_own_label(text: str, option: str, named: bool) -> None:
+    mismatches = after_answers_mismatches(
+        unmatched_picks=[],
+        skipped=[{"index": 0, "text": "Group by?", "options": [option, "{attribute/region}"]}],
+        replies_after=[("output", _result(text=text), True)],
+        states_skipped_assumption=True,
+        skipped_questions_not_reasked=False,
+        expects_confirmation_after_answers=False,
+        objects=_LABELLED,
     )
     assert (mismatches == []) is named
 

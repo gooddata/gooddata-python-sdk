@@ -783,7 +783,11 @@ class ChatClient:
         if context is not None:
             body["userContext"] = context
 
+        attempts = 0
+
         def _do() -> ChatResult:
+            nonlocal attempts
+            attempts += 1
             # Set fresh on every retry attempt (before opening this attempt's stream, so its
             # own connection setup time counts) -- excludes not just the sleep backoff between
             # attempts, but the entire duration of any earlier failed attempt.
@@ -799,8 +803,10 @@ class ChatClient:
                     except ChatError as exc:
                         if exc.partial_result is not None:
                             exc.partial_result.turn_wall_clock_sec = time.monotonic() - t0
+                            exc.partial_result.failed_attempts = attempts - 1
                         raise
                     result.turn_wall_clock_sec = time.monotonic() - t0
+                    result.failed_attempts = attempts - 1
                     return result
             except httpx.ReadTimeout as exc:
                 # A read timeout in the stream body is a ChatError by now, so this one came while

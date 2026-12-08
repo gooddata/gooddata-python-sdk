@@ -397,6 +397,10 @@ class ChatResult(BaseModel):
     stream_ended: bool = False
     # Wall-clock seconds for the whole chat turn, timed by the client.
     turn_wall_clock_sec: float | None = None
+    # Attempts of this message that failed with a transient error before the one this result
+    # comes from, which may itself be a partial result. Each may have reached the agent: its tool
+    # calls, a set_skills among them, took effect server-side but are not in tool_call_events.
+    failed_attempts: int = 0
     # The endpoint's whole JSON response, for single-shot endpoints whose answer carries
     # more than its text (the takeaway endpoint's `noData`). None for chat responses.
     raw_response: dict[str, Any] | None = None
