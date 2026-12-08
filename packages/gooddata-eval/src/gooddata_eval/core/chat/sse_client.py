@@ -29,6 +29,7 @@ from urllib.parse import quote
 import httpx
 
 from gooddata_eval.core._retry import RETRYABLE_STATUS_CODES, float_env, int_env, retry_transient
+from gooddata_eval.core.chat.failed_attempts import recover_failed_attempts
 from gooddata_eval.core.config import (
     DocumentFormat,
     ReasoningEffort,
@@ -898,6 +899,9 @@ class ChatClient:
         try:
             result = self.send_message(conversation_id, item.question, user_context=item.user_context)
             result.conversation_id = conversation_id
+            recovered = recover_failed_attempts(self, conversation_id, result)
+            result.failed_attempt_skill_calls = recovered.routing_calls(result)
+            result.failed_attempts_read_s = recovered.read_s
             success = True
             return result
         except Exception as exc:

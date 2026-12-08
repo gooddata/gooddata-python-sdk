@@ -903,7 +903,10 @@ class VisualizationEvaluator:
         check_context_date_filter(options, item.user_context)
         candidates = _parse_expected(item.expected_output)
         actual = answer_chart(chat_result, options)
-        skill_activated = _check_visualization_skill_activated(chat_result.tool_call_events)
+        # A failed attempt's set_skills left the skill active for the attempt that answered.
+        skill_activated = _check_visualization_skill_activated(
+            [*chat_result.failed_attempt_skill_calls, *chat_result.tool_call_events]
+        )
         ev, _best_expected = _evaluate_against_candidates(
             candidates,
             actual,

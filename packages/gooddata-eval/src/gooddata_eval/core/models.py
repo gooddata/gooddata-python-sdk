@@ -401,6 +401,12 @@ class ChatResult(BaseModel):
     # comes from, which may itself be a partial result. Each may have reached the agent: its tool
     # calls, a set_skills among them, took effect server-side but are not in tool_call_events.
     failed_attempts: int = 0
+    # Single-shot runs (``ChatClient.ask``) only: the set_skills calls of those failed attempts that
+    # ran, read back from the conversation before it is deleted and kept only when this result
+    # declared no skills of its own, and how long the read took, which is the harness's. They are
+    # not the answer: an evaluator reads them for skill diagnostics only.
+    failed_attempt_skill_calls: list[ToolCallEvent] = Field(default_factory=list)
+    failed_attempts_read_s: float = 0.0
     # The endpoint's whole JSON response, for single-shot endpoints whose answer carries
     # more than its text (the takeaway endpoint's `noData`). None for chat responses.
     raw_response: dict[str, Any] | None = None

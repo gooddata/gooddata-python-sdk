@@ -42,6 +42,8 @@ from gooddata_eval.core.chat.sse_client import ChatError
 from gooddata_eval.core.evaluators._llm_judge import JudgeVerdict
 from gooddata_eval.core.models import ChatResult, LoopExit, ToolCallEvent
 
+from tests._stored_items import created_metric_items, user_item
+
 # Shapes trimmed from the 2026-11-19 probe on an ecommerce_demo copy.
 _NET_SALES = {
     "title": "Net Sales",
@@ -1959,3 +1961,65 @@ def test_a_guarded_metric_the_run_left_alone_is_not_restored() -> None:
     assert summary.best.checks == {"metric_not_created": True, "metric_none_deleted": True}
     assert summary.best.passed
     assert ws.restored == []
+
+
+def test_a_later_reply_s_failed_attempts_stop_at_the_run_s_last_answer() -> None:
+    # The question and the reply have the same text. Two of the reply's three failed attempts were refused
+    # before gen-ai stored them, so only the run's first answer keeps the walk out of the seed.
+    first = _turn("Should I create it?")
+    first.response_id = "r1"
+    second = _turn("Created it.", {"metric_id": "m2", "maql": "SELECT 1", "created_new": True})
+    second.response_id = "r2"
+    second.failed_attempts = 3
+    stored = [
+        user_item("yes", "r0"),
+        *created_metric_items("r0", "m_seed"),
+        user_item("yes", "r1"),
+        user_item("yes", "rF"),
+        *created_metric_items("rF", "m_failed"),
+        user_item("yes", "r2"),
+    ]
+    with (
+        _run_env([first, second], _FakeWorkspace({})) as (client, _),
+        patch("gooddata_eval.core.agentic.metric_skill._delete_metric") as delete,
+    ):
+        client.list_items.return_value = stored
+        run_agentic_metric_skill(
+            "http://h",
+            "t",
+            "ws",
+            "yes",
+            {"expect_no_create": True, "user_replies": ["yes"]},
+            k=1,
+            max_iterations=2,
+            initial_conversation_id="seed",
+        )
+    assert sorted(c.args[2] for c in delete.call_args_list) == ["m2", "m_failed"]
+
+
+def test_a_failed_attempt_s_metric_under_a_snapshot_id_is_put_back_not_deleted() -> None:
+    # The failed attempt removed m_pre and created a metric under its id. Deleting it would lose the
+    # workspace's metric, and the run's own writes never named it, so it would not be put back either.
+    original = {"title": "Pre", "maql": "SELECT 1"}
+    answer = _turn("Nothing to create.")
+    answer.response_id = "r1"
+    answer.failed_attempts = 1
+    workspace = _FakeWorkspace({"m_pre": original})
+
+    def _failed_attempt_rewrote_it() -> None:
+        workspace.metrics["m_pre"] = {"title": "Pre", "maql": "SELECT 2"}
+
+    with (
+        _run_env([answer], workspace, after_turn=_failed_attempt_rewrote_it) as (client, _),
+        patch("gooddata_eval.core.agentic.metric_skill._delete_metric") as delete,
+    ):
+        client.list_items.return_value = [
+            user_item("q", "rF"),
+            *created_metric_items("rF", "m_pre"),
+            *created_metric_items("rF", "m_new"),
+            user_item("q", "r1"),
+        ]
+        run_agentic_metric_skill("http://h", "t", "ws", "q", {"expect_no_create": True}, k=1, max_iterations=1)
+    assert [c.args[2] for c in delete.call_args_list] == ["m_new"]
+    assert ("m_pre", True) in workspace.restored
+    assert workspace.metrics["m_pre"] == original

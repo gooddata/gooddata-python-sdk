@@ -25,8 +25,11 @@ from gooddata_eval.core.agentic.document_skill import (
     render_document_text,
     run_agentic_document_skill,
 )
+from gooddata_eval.core.chat.failed_attempts import FailedAttemptCalls
 from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError
 from gooddata_eval.core.models import ChatResult, DatasetItem, TakeawayInput
+
+from tests._stored_items import set_skills_items, user_item
 
 # Shapes follow what gen-ai writes for a drafted document (composed_report.aac.json): a cover
 # page, then content pages whose layout nests `column` and `row` entries down to the slots.
@@ -263,8 +266,10 @@ def _drafting_turn(**part_kwargs: Any) -> ChatResult:
 class _ScriptedChatClient:
     """Stands in for ChatClient: answers each message with the next scripted turn."""
 
-    def __init__(self, turns: list[ChatResult]) -> None:
+    def __init__(self, turns: list[ChatResult], stored_items: list[dict[str, Any]] | None = None) -> None:
         self._turns = list(turns)
+        self._stored_items = stored_items or []
+        self.items_read: list[str] = []
         self.sent: list[str] = []
         self.created: list[str] = []
         self.deleted: list[str] = []
@@ -278,6 +283,10 @@ class _ScriptedChatClient:
     def send_message(self, conversation_id: str, question: str) -> ChatResult:
         self.sent.append(question)
         return self._turns.pop(0) if self._turns else _chat_result()
+
+    def list_items(self, conversation_id: str) -> list[dict[str, Any]]:
+        self.items_read.append(conversation_id)
+        return self._stored_items
 
     def delete_conversation(self, conversation_id: str) -> None:
         self.deleted.append(conversation_id)
@@ -1557,6 +1566,76 @@ def test_a_failing_item_routed_to_the_other_document_skill_is_a_routing_failure_
     message = str(excinfo.value)
     assert f"activated {skill} instead of {required}" in message
     assert "enableGenAiReportBuilderSkill" not in message
+
+
+def test_a_mis_route_in_a_retried_attempt_is_a_routing_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The attempt that answered declared no skills: the failed attempt's set_skills call routed the agent.
+    turn = _chat_result(text="Which charts would you like?")
+    turn.failed_attempts = 1
+    stored = [
+        user_item("Create a document", "r1"),
+        *set_skills_items("r1", "document_editor"),
+        user_item("Create a document", "r2"),
+    ]
+    client = _ScriptedChatClient([turn], stored)
+    _install_client(monkeypatch, client)
+    with pytest.raises(DocumentSkillAssertionError) as excinfo:
+        evaluate_agentic_document_skill("https://h", "tok", "ws", "Create a document", {}, max_iterations=1)
+    assert client.items_read == ["conv-1"]
+    assert "activated document_editor instead of document_builder" in str(excinfo.value)
+
+
+def test_a_retried_attempt_that_routed_elsewhere_points_at_the_flags(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Left out, the attempt that answered has no set_skills call, which reads as the other document skill.
+    turn = _chat_result(text="Which charts would you like?")
+    turn.failed_attempts = 1
+    stored = [
+        user_item("Create a document", "r1"),
+        *set_skills_items("r1", "visualization"),
+        user_item("Create a document", "r2"),
+    ]
+    _install_client(monkeypatch, _ScriptedChatClient([turn], stored))
+    with pytest.raises(DocumentSkillAssertionError) as excinfo:
+        evaluate_agentic_document_skill("https://h", "tok", "ws", "Create a document", {}, max_iterations=1)
+    message = str(excinfo.value)
+    assert "enableGenAiReportBuilderSkill" in message
+    assert "instead of" not in message
+
+
+def test_a_retry_that_routed_elsewhere_is_not_credited_with_the_failed_attempt_s_skill(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # set_skills replaces the active set: the attempt that answered overrode the failed one.
+    turn = _chat_result(tool_calls=[_set_skills("document_editor")], text="Which charts would you like?")
+    turn.failed_attempts = 1
+    stored = [
+        user_item("Create a document", "r1"),
+        *set_skills_items("r1", "document_builder"),
+        user_item("Create a document", "r2"),
+    ]
+    _install_client(monkeypatch, _ScriptedChatClient([turn], stored))
+    with pytest.raises(DocumentSkillAssertionError) as excinfo:
+        evaluate_agentic_document_skill("https://h", "tok", "ws", "Create a document", {}, max_iterations=1)
+    assert "activated document_editor instead of document_builder" in str(excinfo.value)
+
+
+def test_a_send_that_needed_no_retry_does_not_read_the_conversation(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _ScriptedChatClient([_chat_result(text="Which charts would you like?")])
+    _install_client(monkeypatch, client)
+    run_agentic_document_skill("https://h", "tok", "ws", "Create a document", {}, max_iterations=1)
+    assert client.items_read == []
+
+
+def test_reading_a_retried_attempt_back_is_not_in_the_run_s_latency(monkeypatch: pytest.MonkeyPatch) -> None:
+    turn = _chat_result(text="Which charts would you like?")
+    turn.failed_attempts = 1
+    _install_client(monkeypatch, _ScriptedChatClient([turn]))
+    # The run itself takes well under a second, so a 1000 s read taken out once leaves about -1000 s.
+    monkeypatch.setattr(document_skill, "recover_failed_attempts", lambda *_args: FailedAttemptCalls(read_s=1000.0))
+
+    summary = run_agentic_document_skill("https://h", "tok", "ws", "Create a document", {}, max_iterations=1)
+
+    assert summary.run_results[0].run_latency_s == pytest.approx(-1000.0, abs=1.0)
 
 
 def test_an_unusable_fixture_fails_before_any_request(monkeypatch: pytest.MonkeyPatch) -> None:
