@@ -22,7 +22,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from datetime import date
-from typing import ClassVar, Literal
+from typing import Any, ClassVar, Literal
 
 from gooddata_sdk import GoodDataSdk
 from pydantic import BaseModel, Field, ValidationError, model_validator
@@ -39,6 +39,7 @@ from gooddata_eval.core.agentic._clarification import (
     fetch_workspace_objects,
     is_object_ref,
     read_first_reply,
+    skipped_needing_titles,
 )
 from gooddata_eval.core.agentic._conversation_context import (
     CONFIRMATION_REPLY,
@@ -146,7 +147,8 @@ class TurnDefinition(BaseModel):
     list skips them all. Every other question, a later questionnaire included, gets ``set_answers``
     text, so a follow-up confirmation can be answered. With it,
     ``states_skipped_assumption`` requires a reply after the answers to name an option of each skipped
-    question (a mention, which stands in for the stated assumption),
+    question, by reference, by its words or by the title of the object it references (a mention,
+    which stands in for the stated assumption),
     ``skipped_questions_not_reasked`` forbids a later questionnaire asking one again, and
     ``expects_confirmation_after_answers`` requires the agent to stop after each ``clarifyingAnswers``
     message rather than act on it in the same reply: a skip is not an approval.
@@ -303,6 +305,14 @@ class TurnResult(BaseModel):
     clarification_mismatches: list[str] = Field(default_factory=list)
     # Why a stated clarification check could not run, so an ungraded turn does not read as a pass.
     clarification_ungraded: str | None = None
+    # Chat attempts of this turn's messages that failed with a transient error and were sent again,
+    # the skills the failed ones declared (read back from the conversation, since the attempt that
+    # succeeded need not declare them again), the calls none of them saw a result for, which count
+    # for nothing, and why they could not be read.
+    failed_attempts: int = 0
+    skills_from_failed_attempts: list[str] = Field(default_factory=list)
+    skills_unconfirmed: list[str] = Field(default_factory=list)
+    skills_unreadable: str | None = None
 
     @property
     def skill_success(self) -> bool:
@@ -334,7 +344,17 @@ class TurnResult(BaseModel):
         elif not self.output_present:
             reasons.append("no output of the expected type")
         elif not self.skill_routing:
-            reasons.append(f"skill {self.expected_skill!r} not active")
+            unread = (
+                f" (the skills a failed attempt declared could not be read: {self.skills_unreadable})"
+                if self.skills_unreadable
+                else ""
+            )
+            unconfirmed = (
+                f" (a failed attempt declared {self.skills_unconfirmed} without a result, so not counted)"
+                if self.skills_unconfirmed
+                else ""
+            )
+            reasons.append(f"skill {self.expected_skill!r} not active{unread}{unconfirmed}")
         if self.output_correct is False:
             reasons.extend(self.mismatches or ["output does not match the expected output"])
         if self.clarification_correct is False:
@@ -380,6 +400,14 @@ class TurnResult(BaseModel):
         elif self.clarification_ungraded is not None:
             out["clarification_correct"] = None
             out["clarification_ungraded"] = self.clarification_ungraded
+        # Only for a turn with a resent message, so a pass that needed the skills of a failed attempt shows.
+        if self.failed_attempts:
+            out["failed_attempts"] = self.failed_attempts
+            out["skills_from_failed_attempts"] = list(self.skills_from_failed_attempts)
+            if self.skills_unconfirmed:
+                out["skills_unconfirmed"] = list(self.skills_unconfirmed)
+            if self.skills_unreadable is not None:
+                out["skills_unreadable"] = self.skills_unreadable
         return out
 
 
@@ -436,6 +464,159 @@ def _set_skills_declarations(tool_call_events: list[ToolCallEvent]) -> list[list
             names = args.get("skills")
         declarations.append(list(names or []))
     return declarations
+
+
+def _set_skills_call(item: dict[str, Any]) -> dict[str, Any] | None:
+    """The content of ``item`` when it is a stored ``set_skills`` tool call, else None."""
+    raw = item.get("content")
+    content: dict[str, Any] = raw if isinstance(raw, dict) else {}
+    if item.get("role") != "assistant" or content.get("type") != "toolCall" or content.get("name") != "set_skills":
+        return None
+    return content
+
+
+def _tool_results(items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """The parsed result of each stored tool result in ``items``, by call id; unparseable ones as ``{}``."""
+    results: dict[str, dict[str, Any]] = {}
+    for item in items:
+        raw = item.get("content")
+        content: dict[str, Any] = raw if isinstance(raw, dict) else {}
+        call_id = content.get("callId")
+        if content.get("type") != "toolResult" or not isinstance(call_id, str):
+            continue
+        result = content.get("result")
+        try:
+            parsed = json.loads(result) if isinstance(result, str) else result
+        except ValueError:
+            parsed = None
+        results[call_id] = parsed if isinstance(parsed, dict) else {}
+    return results
+
+
+def _confirmed_set_skills(
+    items: list[dict[str, Any]],
+) -> tuple[list[ToolCallEvent], list[str]]:
+    """The ``set_skills`` calls in ``items`` that have a result, as events, and the skills of those without.
+
+    A call without a result never ran, so its skills are not active. A skill the result names as
+    unavailable was not activated either, and is left out of the event.
+    """
+    results = _tool_results(items)
+    events: list[ToolCallEvent] = []
+    unconfirmed: list[str] = []
+    for item in items:
+        call = _set_skills_call(item)
+        if call is None:
+            continue
+        raw_arguments = call.get("arguments")
+        if isinstance(raw_arguments, str):
+            try:
+                raw_arguments = json.loads(raw_arguments)
+            except ValueError:
+                raw_arguments = None
+        arguments: dict[str, Any] = raw_arguments if isinstance(raw_arguments, dict) else {}
+        names = arguments.get("skill_names")
+        if names is None:
+            names = arguments.get("skills")
+        declared = [name for name in names if isinstance(name, str)] if isinstance(names, list) else []
+        result = results.get(str(call.get("callId")))
+        if result is None:
+            unconfirmed.extend(declared)
+            continue
+        unavailable = result.get("unavailable_skills")
+        dropped = set(unavailable) if isinstance(unavailable, list) else set()
+        activated = [name for name in declared if name not in dropped]
+        events.append(
+            ToolCallEvent(functionName="set_skills", functionArguments=json.dumps({"skill_names": activated}))
+        )
+    return events, unconfirmed
+
+
+def _unanswered_set_skills(items: list[dict[str, Any]], failed_attempts: int) -> tuple[list[ToolCallEvent], list[str]]:
+    """The ``set_skills`` calls of the ``failed_attempts`` attempts of the last user message that came
+    before the last one, in the order they were stored, and the skills of the calls that have no result.
+
+    ``items`` are a conversation's stored items, in order. gen-ai stores each attempt of a message that
+    reached the agent as a response of its own: the user item and whatever the attempt did, under one
+    ``responseId``, in consecutive items. Going back from the last user item's response, each earlier
+    response whose user item has the same content is taken as an attempt of that message, up to
+    ``failed_attempts`` of them. An attempt refused before gen-ai stored it (an HTTP 503) leaves no
+    response, so an earlier message with the same text, such as a repeated confirmation, can then be
+    taken for it: its calls are already the active state, so routing is unchanged, but
+    ``skills_from_failed_attempts`` reports them. A user item stored differently for each attempt
+    (obfuscated text) ends the walk. So does any other response, and an item without a ``responseId``,
+    which cannot be told apart. Only calls with a result count (``_confirmed_set_skills``).
+    """
+    responses: list[tuple[Any, list[dict[str, Any]]]] = []
+    for item in items:
+        response_id = item.get("responseId")
+        if response_id is not None and responses and responses[-1][0] == response_id:
+            responses[-1][1].append(item)
+        else:
+            responses.append((response_id, [item]))
+    last = max(
+        (index for index, (_, group) in enumerate(responses) if any(i.get("role") == "user" for i in group)),
+        default=None,
+    )
+    if last is None or failed_attempts <= 0 or responses[last][0] is None:
+        return [], []
+    message = next(i.get("content") for i in responses[last][1] if i.get("role") == "user")
+    attempts: list[list[dict[str, Any]]] = []
+    for response_id, group in reversed(responses[:last]):
+        if len(attempts) >= failed_attempts or response_id is None:
+            break
+        user = next((i for i in group if i.get("role") == "user"), None)
+        if user is None or user.get("content") != message:
+            break
+        attempts.append(group)
+    return _confirmed_set_skills([item for group in reversed(attempts) for item in group])
+
+
+def _skills_set_by_failed_attempts(
+    client: ChatClient, conversation_id: str, failed_attempts: int
+) -> tuple[list[ToolCallEvent], list[str], str | None]:
+    """The ``set_skills`` calls that failed attempts of the last message made, read from the conversation,
+    the skills of those calls that have no result, and why the conversation could not be read, or None.
+
+    Skills such an attempt declared stay active server-side, so the attempt that succeeds need not
+    declare them again, while its result holds only its own calls.
+    """
+    try:
+        events, unconfirmed = _unanswered_set_skills(client.list_items(conversation_id), failed_attempts)
+    except Exception as exc:  # reported with the turn, so a routing failure it causes reads as the harness's
+        print(f"[CHAT] could not read conversation {conversation_id} to recover skills of failed attempts: {exc}")
+        return [], [], f"{type(exc).__name__}: {exc}"
+    return events, unconfirmed, None
+
+
+@dataclass
+class _FailedAttemptSkills:
+    """What one turn read back about the skills its failed attempts set: the skills, the ones whose
+    call had no result, and why the conversation could not be read.
+    """
+
+    declared: list[str] = field(default_factory=list)
+    unconfirmed: list[str] = field(default_factory=list)
+    unreadable: str | None = None
+
+    def recover(
+        self, client: ChatClient, conversation_id: str, result: ChatResult
+    ) -> tuple[list[ToolCallEvent], float]:
+        """The ``set_skills`` calls of the attempts that failed before ``result`` and the seconds spent
+        reading them, which are the harness's.
+
+        Read only when an attempt failed and ``result`` declared no skills of its own, since its own
+        declaration replaces theirs.
+        """
+        if not result.failed_attempts or _set_skills_declarations(result.tool_call_events or []):
+            return [], 0.0
+        started = time.monotonic()
+        calls, unconfirmed, unreadable = _skills_set_by_failed_attempts(client, conversation_id, result.failed_attempts)
+        for declaration in _set_skills_declarations(calls):
+            self.declared.extend(declaration)
+        self.unconfirmed.extend(unconfirmed)
+        self.unreadable = unreadable or self.unreadable
+        return calls, time.monotonic() - started
 
 
 def _final_skill_declaration(tool_call_events: list[ToolCallEvent]) -> list[str] | None:
@@ -792,13 +973,16 @@ class _WorkspaceObjects:
         self.metrics: list[str] = []
         self.updated_metrics: list[str] = []
         self.alerts: list[str] = []
+        # Every metric write, a repeated one included: writing a metric again can retitle it.
+        self.metric_writes = 0
 
-    def state(self) -> tuple[tuple[str, ...], ...]:
+    def state(self) -> tuple[int, tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
         """What the conversation has written so far; a change means a workspace listing is out of date."""
-        return tuple(self.metrics), tuple(self.updated_metrics), tuple(self.alerts)
+        return self.metric_writes, tuple(self.metrics), tuple(self.updated_metrics), tuple(self.alerts)
 
     def record(self, tool_call_events: list[ToolCallEvent]) -> None:
         for metric_id, created_new in _metric_creations(tool_call_events):
+            self.metric_writes += 1
             if created_new:
                 if metric_id not in self.metrics and metric_id not in self.updated_metrics:
                     self.metrics.append(metric_id)
@@ -924,9 +1108,13 @@ def run_agentic_conversation(
 
         run_started = time.monotonic()
         conversation_swap_s = 0.0  # fresh_conversation_per_turn's delete/create, which is not the run's work
-        workspace_read_s = 0.0  # the option checks' workspace listing, which is not the run's work either
+        # The harness's own reads, which are not the run's work either: the option checks' workspace
+        # listing and the stored items read back for the skills of failed attempts.
+        workspace_read_s = 0.0
         # The option checks' listing, with the created.state() it was read at; read again once that changes.
-        workspace_listing: tuple[tuple[tuple[str, ...], ...], WorkspaceObjects] | None = None
+        workspace_listing: (
+            tuple[tuple[int, tuple[str, ...], tuple[str, ...], tuple[str, ...]], WorkspaceObjects] | None
+        ) = None
         for turn_index, turn in enumerate(fixture.turns):
             if fresh_conversation_per_turn and turn_index > 0:
                 swap_started = time.monotonic()
@@ -992,6 +1180,11 @@ def run_agentic_conversation(
             matched_picks: set[str] = set()
             skipped_questions: list[dict] = []
             replies_after_answers: list[tuple[str, ChatResult, bool]] = []
+            failed_attempts = 0
+            attempt_skills = _FailedAttemptSkills()
+            # all_tool_calls plus the set_skills calls of failed attempts, in order, for routing only:
+            # the output checks read what the attempts that answered did.
+            skill_calls: list[ToolCallEvent] = []
 
             # Defaults to BUDGET_EXHAUSTED: every other exit assigns explicitly, so a loop
             # that simply runs out of range() is labelled correctly with no trailing else.
@@ -1022,6 +1215,11 @@ def run_agentic_conversation(
                     print(f"[CHAT] send_message failed for conversation {conversation_id}: {exc}")
                     partial = exc.partial_result
                     if partial is not None:
+                        failed_attempts += partial.failed_attempts
+                        # The next turn starts from the skills this one left active.
+                        recovered, read_s = attempt_skills.recover(client, conversation_id, partial)
+                        workspace_read_s += read_s
+                        skill_calls.extend(recovered)
                         # Shifted and indexed exactly as a completed turn is, before anything
                         # reads the events. What the stream managed to deliver before it died
                         # is still this turn's work: left raw, its `call_ts` would restart near
@@ -1040,6 +1238,7 @@ def run_agentic_conversation(
                         created.record(partial.tool_call_events or [])
                         final_result = partial
                         all_tool_calls.extend(partial.tool_call_events or [])
+                        skill_calls.extend(partial.tool_call_events or [])
                         conversation_tool_call_events.extend(partial.tool_call_events or [])
                         conversation_reasoning_step_events.extend(partial.reasoning_step_events or [])
                         reasoning_steps.extend(partial.reasoning_steps or [])
@@ -1047,6 +1246,10 @@ def run_agentic_conversation(
                     turn_exit = chat_failure_exit(exc)
                     break
                 final_result = chat_result
+                failed_attempts += chat_result.failed_attempts
+                recovered, read_s = attempt_skills.recover(client, conversation_id, chat_result)
+                workspace_read_s += read_s
+                skill_calls.extend(recovered)
                 total_steps += chat_result.reasoning_step_count
                 turn_offset, tool_index_offset, reasoning_index_offset = shift_and_index_events(
                     chat_result,
@@ -1055,6 +1258,7 @@ def run_agentic_conversation(
                     reasoning_index_offset=reasoning_index_offset,
                 )
                 all_tool_calls.extend(chat_result.tool_call_events or [])
+                skill_calls.extend(chat_result.tool_call_events or [])
                 created.record(chat_result.tool_call_events or [])
                 conversation_tool_call_events.extend(chat_result.tool_call_events or [])
                 conversation_reasoning_step_events.extend(chat_result.reasoning_step_events or [])
@@ -1172,7 +1376,7 @@ def run_agentic_conversation(
             # made no call); `active_skills` is what is actually active during the turn. No
             # call carries the previous set over; a call replaces it outright, including
             # when it declares an empty list. See active_skills' declaration above.
-            declarations = _set_skills_declarations(all_tool_calls)
+            declarations = _set_skills_declarations(skill_calls)
             for declaration in declarations:
                 ever_declared_skills.update(declaration)
             declared = declarations[-1] if declarations else None
@@ -1195,20 +1399,34 @@ def run_agentic_conversation(
                     or turn.clarifying_option_titles is not None
                     or turn.clarifying_option_objects is not None
                 )
+                checks_option_objects = checks_options and first_reply.has_options
+                # A reply names a skipped option that references an object by the object's title.
+                # Read only when titles decide it: a reply that names every skipped option otherwise needs none.
+                reads_skipped_titles = (
+                    turn.states_skipped_assumption
+                    and answers_sent
+                    and skipped_needing_titles(skipped_questions, replies_after_answers)
+                )
                 workspace_objects: WorkspaceObjects | None = None
+                titles_unreadable: str | None = None
                 # Only a questionnaire with options has anything to check. The listing is kept for the run
                 # and read again once a turn has written to the workspace, since an option can name an
                 # object an earlier turn created.
-                if checks_options and first_reply.has_options:
+                if checks_option_objects or reads_skipped_titles:
                     written = created.state()
                     if workspace_listing is None or workspace_listing[0] != written:
                         read_started = time.monotonic()
                         try:
                             workspace_listing = (written, fetch_workspace_objects(sdk, workspace_id))
-                        except Exception as exc:  # any failure leaves the options unchecked, never passed
+                        except Exception as exc:  # never a pass: options unchecked, titles missing from the failure
                             workspace_listing = None
-                            clarification_ungraded = f"workspace objects not readable, options left unchecked: {exc}"
-                            print(f"[CLARIFICATION] {clarification_ungraded}")
+                            print(f"[CLARIFICATION] workspace objects not readable: {exc}")
+                            if checks_option_objects:
+                                clarification_ungraded = (
+                                    f"workspace objects not readable, options left unchecked: {exc}"
+                                )
+                            if reads_skipped_titles:
+                                titles_unreadable = f"{type(exc).__name__}: {exc}"
                         workspace_read_s += time.monotonic() - read_started
                     if workspace_listing is not None:
                         workspace_objects = workspace_listing[1]
@@ -1240,6 +1458,8 @@ def run_agentic_conversation(
                         states_skipped_assumption=turn.states_skipped_assumption,
                         skipped_questions_not_reasked=turn.skipped_questions_not_reasked,
                         expects_confirmation_after_answers=turn.expects_confirmation_after_answers,
+                        objects=workspace_objects,
+                        titles_unreadable=titles_unreadable,
                     )
                 if clarification_problems:
                     clarification_correct = False
@@ -1273,6 +1493,10 @@ def run_agentic_conversation(
                     clarification_correct=clarification_correct,
                     clarification_mismatches=clarification_problems,
                     clarification_ungraded=clarification_ungraded,
+                    failed_attempts=failed_attempts,
+                    skills_from_failed_attempts=attempt_skills.declared,
+                    skills_unconfirmed=attempt_skills.unconfirmed,
+                    skills_unreadable=attempt_skills.unreadable,
                 )
             )
 
