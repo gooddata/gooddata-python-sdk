@@ -37,7 +37,10 @@ experiment. The newest and most actively developed package in the repo.
 | `core/models.py` | `DatasetItem`, `ChatResult`, `ItemReport` and friends |
 | `core/outcome.py` | `Outcome` (PASS / FAIL / ERROR): the one fail-closed rule that labels a failing run ERROR when the harness failed (simulated user, judge), plus the item label and the recorded-only shadow verdict. Labels decide no verdict; the agentic kinds reach it through `core/agentic/_outcome.py`'s `label_runs` |
 
-**Depends on**: `gooddata-sdk`, `httpx`, `pydantic`, `orjson`, `rich`. The LLM-judge
+**Depends on**: `gooddata-sdk`, `gooddata-code-convertors`, `httpx`, `pydantic`, `orjson`, `rich`.
+`gooddata-code-convertors` is pinned to one minor release by hand, not by `tbump`: bump it with the
+one gen-ai executes charts with, since `core/agentic/_chart_values.py` converts a chart to its
+execution with it to show the judge the values the user sees. The LLM-judge
 evaluator is an optional extra (`llm-judge`, pulling `openai>=1.45,<2.0`); every `openai`
 import site is guarded or deferred so the base install stays usable without it — keep it
 that way.
@@ -236,7 +239,8 @@ so they are skipped with a printed reason — and stripping the no-op filters AD
 "All" selection, which would otherwise let a question claim a filter its chart lacks. Teach
 the comparator about a construct and the matching skip can go; do not make one convert by
 hand. Chart type names are the convertor's, which are also the agent's — do not rename them. One
-granularity is patched in `CONVERTOR_GRANULARITY_FIXES`: `week_us` → `WEEK_US` is a convertor
+granularity is patched in `CONVERTOR_GRANULARITY_FIXES` (`core/granularity.py`, shared with the
+chart execution): `week_us` → `WEEK_US` is a convertor
 bug, the platform enum is `WEEK`.
 
 **The snapshot is a plain-JSON contract.** `--snapshot-in`/`--snapshot-out` is what makes

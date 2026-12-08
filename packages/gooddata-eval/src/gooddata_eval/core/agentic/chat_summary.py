@@ -24,7 +24,7 @@ from typing import Any, cast
 
 import httpx
 
-from gooddata_eval.core._retry import is_retryable_request_error, retry_transient
+from gooddata_eval.core.agentic._afm_execution import execute_widget, fetch_result
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._gate import (
     DEFAULT_GATE,
@@ -86,25 +86,6 @@ DASHBOARD_QUESTION = "Summarize this dashboard"
 _EXECUTE_TIMEOUT_S = 120.0
 
 
-def execute_widget(client: httpx.Client, workspace_id: str, execution: WidgetExecution) -> str:
-    """Run one stored execution and return the id of the result it produced; a 429/5xx is retried."""
-    body: dict[str, Any] = {"execution": execution.afm, "resultSpec": execution.result_spec}
-
-    def _post() -> httpx.Response:
-        resp = client.post(f"/api/v1/actions/workspaces/{workspace_id}/execution/afm/execute", json=body)
-        resp.raise_for_status()
-        return resp
-
-    resp = retry_transient(_post, is_retryable=is_retryable_request_error)
-    body = resp.json()
-    response = body.get("executionResponse") if isinstance(body, dict) else None
-    links = response.get("links") if isinstance(response, dict) else None
-    result_id = links.get("executionResult") if isinstance(links, dict) else None
-    if not isinstance(result_id, str) or not result_id:
-        raise ValueError(f"execute returned no result id: {str(body)[:200]}")
-    return result_id
-
-
 def execute_widgets(
     host: str, token: str, workspace_id: str, executions: dict[str, WidgetExecution]
 ) -> dict[str, str | None]:
@@ -144,20 +125,10 @@ def fetch_results(
             results[widget_id] = None
             if not result_id:
                 continue
-            url = f"/api/v1/actions/workspaces/{workspace_id}/execution/afm/execute/result/{result_id}"
-
-            def _get(url: str = url) -> httpx.Response:
-                resp = client.get(url)
-                resp.raise_for_status()
-                return resp
-
             try:
-                body = retry_transient(_get, is_retryable=is_retryable_request_error).json()
+                results[widget_id] = fetch_result(client, workspace_id, result_id)
             except (httpx.HTTPError, ValueError) as exc:  # read the next widget anyway
                 log_timer(f"[chat_summary] result of widget '{widget_id}' unreadable: {exc}")
-                continue
-            # a body without `data` (e.g. still computing) is unreadable, unlike an empty `data` list
-            results[widget_id] = body if isinstance(body, dict) and "data" in body else None
     return results
 
 

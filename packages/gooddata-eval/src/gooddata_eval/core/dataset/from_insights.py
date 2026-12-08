@@ -27,6 +27,7 @@ from gooddata_sdk.catalog.workspace.aac import declarative_visualization_to_aac
 from pydantic import ValidationError
 
 from gooddata_eval.core.granularity import (
+    CONVERTOR_GRANULARITY_FIXES,
     GRANULARITIES,
     GRANULARITY_BY_ID,
     _camel,
@@ -35,12 +36,6 @@ from gooddata_eval.core.granularity import (
 )
 from gooddata_eval.core.models import AacBucketRef, CreatedVisualization, DatasetItem
 from gooddata_eval.core.scoring import resolve_alias_to_uri, uri_to_display_name
-
-# `GDC.time.week_us` converts to `WEEK_US`, which is not a platform granularity -- the
-# SDK's own `_GRANULARITY_CONVERSION` maps it to `WEEK`. Override until the convertor is
-# fixed; an expected_output carrying `WEEK_US` can never match what the agent builds.
-# TODO(AIS-48): drop this once gooddata-code-convertors maps week_us to WEEK.
-CONVERTOR_GRANULARITY_FIXES = {"WEEK_US": "WEEK"}
 
 # Words that make a question *name* a chart form. `expected_output.type` is only set
 # when the question actually constrains the form -- an insight's `visualizationUrl`

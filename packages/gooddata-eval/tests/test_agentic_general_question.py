@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-GoodData-Enterprise
 import contextlib
 import io
+import json
 import time
 from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
@@ -11,8 +12,11 @@ from gooddata_eval.core.agentic.general_question import (
     GeneralQuestionAssertionError,
     GeneralQuestionResult,
     evaluate_agentic_general_question,
+    render_for_judge,
     run_agentic_general_question,
 )
+from gooddata_eval.core.chat.chart_reading import ChartReading, ChartValue
+from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID
 from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError
 from gooddata_eval.core.models import ChatResult
 from gooddata_eval.core.timing import TIMERS_ENV_VAR
@@ -31,6 +35,8 @@ _CLOCK_AGENT_2_5_JUDGE_1_5 = [10.0, 10.5, 13.0, 13.0, 14.5, 14.5]
 _CLOCK_AGENT_2_JUDGE_1 = [0.0, 0.0, 2.0, 2.0, 3.0, 3.0]
 # one run: agent 4.0s, judge 2.0s
 _CLOCK_AGENT_4_JUDGE_2 = [0.0, 0.0, 4.0, 4.0, 6.0, 6.0]
+# one run: agent 2.0s, 5.0s reading the charts for the judge, judge 1.0s
+_CLOCK_AGENT_2_CHARTS_5_JUDGE_1 = [0.0, 0.0, 2.0, 7.0, 8.0, 8.0]
 # two runs: agent 2.0s + 3.0s, judge 1.0s + 0.5s
 _CLOCK_TWO_RUNS_AGENT_5_JUDGE_1_5 = [0.0, 0.0, 2.0, 2.0, 3.0, 3.0, 10.0, 10.0, 13.0, 13.0, 13.5, 13.5]
 # two runs: agent 4.0s + 3.0s, judge 1.0s each
@@ -365,6 +371,21 @@ def test_evaluate_general_question_submits_trace_link_even_when_the_item_fails()
         )
 
     assert len(submitted) == 1
+
+
+def test_the_time_spent_reading_charts_is_not_counted_in_the_run_latency():
+    client, judge = _pass_client_and_judge(text_response="The answer is 42")
+
+    with _patched(client, judge, monotonic=_CLOCK_AGENT_2_CHARTS_5_JUDGE_1):
+        summary = run_agentic_general_question(
+            host="http://host/api/v1/actions/workspaces/ws1/ai",
+            token="tok",
+            workspace_id="ws1",
+            question="What is 6 times 7?",
+            expected_output="42",
+        )
+
+    assert summary.run_results[0].run_latency_s == 3.0
 
 
 def test_records_agent_and_judge_latency_separately():
@@ -798,3 +819,132 @@ def test_the_document_format_is_recorded_in_the_run_metadata(document_format, ex
             document_format=document_format,
         )
     assert [identity.run_metadata_extra for identity in identities] == [expected]
+
+
+# --- what the judge reads of a chart ------------------------------------------------------
+
+_HEADLINE = {
+    "id": "viz-1",
+    "title": "Current Discount Rate",
+    "type": "headline_chart",
+    "query": {"fields": {"m0": {"using": "metric/discount_rate"}}},
+    "metrics": ["m0"],
+}
+_DISCOUNT_READING = ChartReading(rows=[[ChartValue(title="Discount Rate", value=0.00912, format="#,##0.0%")]])
+
+
+def _chart_turn(text: str, *charts: dict) -> ChatResult:
+    return ChatResult.model_validate(
+        {"textResponse": text, "createdVisualizations": {"objects": list(charts)} if charts else None}
+    )
+
+
+def _readers(reading: ChartReading = _DISCOUNT_READING) -> tuple[MagicMock, MagicMock]:
+    charts = MagicMock()
+    charts.read.return_value = reading
+    titles = MagicMock()
+    titles.resolve.side_effect = lambda text: text.replace(
+        "{metric/discount_rate}", "Discount Rate (metric/discount_rate)"
+    )
+    return charts, titles
+
+
+def test_the_judge_reads_the_value_of_a_headline_shown_under_the_reply():
+    charts, titles = _readers()
+    rendered = render_for_judge(
+        _chart_turn(
+            "{metric/discount_rate} is the share of list price given as discount. See the chart below.", _HEADLINE
+        ),
+        charts,
+        titles,
+    )
+    assert rendered == (
+        "Discount Rate (metric/discount_rate) is the share of list price given as discount. See the chart below.\n\n"
+        '[Chart shown to the user: headline_chart "Current Discount Rate"; '
+        "metrics: Discount Rate (metric/discount_rate); filters: none; "
+        'values: Discount Rate = 0.00912 (number format "#,##0.0%")]'
+    )
+    charts.read.assert_called_once()
+
+
+def test_every_chart_is_executed_by_the_eval_when_the_agent_did_not_execute_it():
+    charts, titles = _readers()
+    bar = {**_HEADLINE, "type": "bar_chart"}
+    render_for_judge(_chart_turn("Here it is.", bar), charts, titles)
+    charts.read.assert_called_once()
+
+
+def _tool_call(name: str, arguments: dict, result: dict) -> dict:
+    return {"functionName": name, "functionArguments": json.dumps(arguments), "result": json.dumps(result)}
+
+
+def test_the_rows_the_agent_read_are_used_instead_of_executing_again():
+    charts, titles = _readers()
+    turn = ChatResult.model_validate(
+        {
+            "textResponse": "The rate is 0.9%.",
+            "createdVisualizations": {"objects": [_HEADLINE]},
+            "toolCallEvents": [
+                _tool_call(
+                    "create_adhoc_visualization",
+                    {"visualization": {k: v for k, v in _HEADLINE.items() if k != "id"}, "show_to_user": True},
+                    {"status": "success", "ref": "viz_1"},
+                ),
+                _tool_call(
+                    "execute_visualization",
+                    {"visualization_ref": "viz_1", "max_rows": 10},
+                    {
+                        "success": True,
+                        "data": {
+                            "rows": [{"Discount Rate": 0.00912}],
+                            "formatted_rows": [{"Discount Rate": "0.9%"}],
+                            "row_count": 1,
+                            "truncated": False,
+                        },
+                    },
+                ),
+            ],
+        }
+    )
+    rendered = render_for_judge(turn, charts, titles)
+    assert rendered.endswith("values (as the agent read them): Discount Rate = 0.9%]")
+    charts.read.assert_not_called()
+
+
+def test_a_chart_the_user_never_saw_is_left_out():
+    charts, titles = _readers()
+    rendered = render_for_judge(_chart_turn("Done.", {**_HEADLINE, "id": ADHOC_VIZ_ID}), charts, titles)
+    assert rendered == "Done."
+    charts.read.assert_not_called()
+
+
+def test_a_reply_that_is_only_a_chart_is_not_empty():
+    charts, titles = _readers()
+    assert render_for_judge(_chart_turn("", _HEADLINE), charts, titles).startswith("[Chart shown to the user:")
+
+
+def test_the_judge_is_given_the_chart_line_and_the_readers_are_closed():
+    client, judge = _pass_client_and_judge()
+    client.send_message.return_value = _chart_turn("The value is shown in the chart below.", _HEADLINE)
+    charts, titles = _readers()
+
+    with (
+        _patched(client, judge),
+        patch("gooddata_eval.core.agentic.general_question.ChartValues", return_value=charts) as built_charts,
+        patch("gooddata_eval.core.agentic.general_question.ObjectTitles", return_value=titles) as built_titles,
+    ):
+        summary = run_agentic_general_question(
+            host="http://host",
+            token="tok",
+            workspace_id="ws1",
+            question="What is the current value of Discount Rate?",
+            expected_output="The current Discount Rate is about 0.9%.",
+        )
+
+    built_charts.assert_called_once_with("http://host", "tok", "ws1")
+    built_titles.assert_called_once_with("http://host", "tok", "ws1")
+    graded = judge.score.call_args.kwargs["actual_output"]
+    assert "values: Discount Rate = 0.00912" in graded
+    assert summary.best.actual_output == graded
+    charts.close.assert_called_once()
+    titles.close.assert_called_once()

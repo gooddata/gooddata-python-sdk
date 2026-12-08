@@ -6,6 +6,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
+from gooddata_eval.core.agentic._chart_values import ChartValues, agent_reading
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._failure_message import judge_failed_checks
 from gooddata_eval.core.agentic._gate import (
@@ -15,6 +16,7 @@ from gooddata_eval.core.agentic._gate import (
     log_gate_scores,
     stamp_gate_metadata,
 )
+from gooddata_eval.core.agentic._object_titles import ObjectTitles
 from gooddata_eval.core.agentic._outcome import (
     agentic_detail,
     agentic_success,
@@ -34,14 +36,15 @@ from gooddata_eval.core.agentic._trace_linker import (
     submit_trace_scoring,
     utc_now,
 )
-from gooddata_eval.core.chat.render import render_answer_text
-from gooddata_eval.core.chat.sse_client import ChatClient
+from gooddata_eval.core.chat.render import render_answer_text, render_visualization
+from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID, ChatClient
 from gooddata_eval.core.config import DocumentFormat, ReasoningEffort, normalize_document_format
 from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError, LLMJudge, score_run
 from gooddata_eval.core.langfuse.item_scope import item_scope
 from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
+    ChatResult,
     ReasoningStepEvent,
     ToolCallEvent,
     build_latency_breakdown,
@@ -70,6 +73,23 @@ _GENERAL_QUESTION_EVALUATION_STEPS: list[str] = [
         "Do not penalize the chatbot for providing additional relevant context, richer explanations, "
         "or different but equivalent phrasing. "
         "Focus only on whether the core answer aligns with the EXPECTED OUTPUT."
+    ),
+    (
+        "A line starting with '[Chart shown to the user:' describes a chart displayed under the reply: its type, "
+        "title, metrics, breakdowns and filters, and the values it shows when they are given. If there is no such "
+        "line, skip this step. The chart is part of the ACTUAL OUTPUT: a value listed there counts as stated, so a "
+        "reply that points to the chart for a figure (for example 'the value is shown in the chart below') states "
+        "the value the chart line lists. A raw number listed with a number format reads as the user sees it: apply "
+        "the format as a spreadsheet does, including conditional sections such as [>=1000000] and the scaling of a "
+        "comma right after the digits (each such comma divides by 1,000), e.g. 0.0091 with format '#,##0.0%' is 0.9% "
+        "and 5234567 with format '#,##0.0,,\"M\"' is 5.2M. 'values: not listed', 'values: not read' and 'values: "
+        "unavailable' mean the chart's values are not known to you. Then a figure the reply leaves to the chart is "
+        "not stated: judge it as missing in the step above. A figure the text itself states is neither confirmed nor "
+        "contradicted by such a chart. A chart that the question needs for its answer must compute what the question "
+        "asks for; a chart that only supports an answer the text already gives does not fail it. Return FAIL (0) "
+        "for a contradiction only when the text states a value for the same metric and the same row (the same "
+        "attribute values) that the chart lists with a different value. A total, average, share or other figure "
+        "derived from the rows, and a rounded or differently formatted value, is not a contradiction."
     ),
     (
         "If the ACTUAL OUTPUT is empty, null, or contains only an error message unrelated to the question, "
@@ -124,9 +144,28 @@ class AgenticGeneralQuestionSummary:
         return [r.judge_error for r in self.run_results if r.judge_error is not None]
 
 
+def render_for_judge(chat_result: ChatResult, charts: ChartValues, titles: ObjectTitles) -> str:
+    """What the user sees of the turn as text: the reply, one line per chart under it, references as titles.
+
+    A chart's rows are the ones the agent read when it executed that chart in the turn, else the eval
+    executes it, in a workspace with AI on data on only. A chart the agent's failed tool call left behind
+    (``ADHOC_VIZ_ID``) is never shown to the user, so it is left out.
+    """
+    chunks = [render_answer_text(chat_result)]
+    objects = chat_result.created_visualizations.objects if chat_result.created_visualizations else []
+    for viz in objects:
+        if viz.id == ADHOC_VIZ_ID:
+            continue
+        reading = agent_reading(viz, chat_result.tool_call_events) or charts.read(viz)
+        chunks.append(render_visualization(viz, reading))
+    return titles.resolve("\n\n".join(chunk for chunk in chunks if chunk))
+
+
 def _run_single_general_question(
     client: ChatClient,
     judge: LLMJudge,
+    charts: ChartValues,
+    titles: ObjectTitles,
     conversation_id: str,
     question: str,
     expected_output: str,
@@ -134,8 +173,8 @@ def _run_single_general_question(
     item_started = time.monotonic()
     agent_started = time.monotonic()
     chat_result = client.send_message(conversation_id, question)
-    actual_output = render_answer_text(chat_result)
     agent_elapsed = time.monotonic() - agent_started
+    actual_output = render_for_judge(chat_result, charts, titles)
     log_timer(
         f"[timer] general_question {conversation_id} GoodData response complete after "
         f"{agent_elapsed:.2f}s; waiting for {judge.model} judge"
@@ -164,9 +203,9 @@ def _run_single_general_question(
         judge_error=verdict.error,
         tool_call_events=list(chat_result.tool_call_events or []),
         reasoning_step_events=list(chat_result.reasoning_step_events or []),
-        # item_started is taken just before the chat call and total_elapsed right after
-        # scoring, so this is the whole run without a second clock read.
-        run_latency_s=total_elapsed,
+        # The whole run from the chat call to the end of scoring, less the time spent reading
+        # the charts for the judge: that is the eval's own work, not the agent's or the judge's.
+        run_latency_s=total_elapsed - (judge_started - agent_started - agent_elapsed),
     )
 
 
@@ -204,11 +243,15 @@ def run_agentic_general_question(
         document_format=document_format,
     )
     judge = LLMJudge(_GENERAL_QUESTION_EVALUATION_STEPS)
+    charts = ChartValues(host, token, workspace_id)
+    titles = ObjectTitles(host, token, workspace_id)
 
     try:
         conv_id_0 = initial_conversation_id if initial_conversation_id is not None else client.create_conversation()
         try:
-            run_results.append(_run_single_general_question(client, judge, conv_id_0, question, expected_output))
+            run_results.append(
+                _run_single_general_question(client, judge, charts, titles, conv_id_0, question, expected_output)
+            )
         finally:
             if initial_conversation_id is None:
                 client.delete_conversation(conv_id_0)
@@ -216,11 +259,15 @@ def run_agentic_general_question(
         for _ in range(1, k):
             conv_id = client.create_conversation()
             try:
-                run_results.append(_run_single_general_question(client, judge, conv_id, question, expected_output))
+                run_results.append(
+                    _run_single_general_question(client, judge, charts, titles, conv_id, question, expected_output)
+                )
             finally:
                 client.delete_conversation(conv_id)
     finally:
         client.close()
+        charts.close()
+        titles.close()
 
     # The two aggregates treat an ungraded run differently, on purpose. pass@K asks "did
     # any run pass", which an ungraded run cannot change, so it is excluded. pass^K claims
