@@ -1,0 +1,23 @@
+packages/gooddata-eval/README.md
+  s_9e80c98d4a7cd2::t_ea119e8bc71bd8 912
+packages/gooddata-eval/src/gooddata_eval/core/models.py
+  s_9e80c98d4a7cd2::t_64a17ba0788f4e 586
+packages/gooddata-eval/tests/test_catalog_metadata_client.py
+  s_9e80c98d4a7cd2::t_e1b48b11bdeb79 37,39,43,48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "630b0deb2967f1b8f255254b5522d666cf6f8925",
+  "prompts": {},
+  "sessions": {
+    "s_9e80c98d4a7cd2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7fb9b0b8-a61f-4bb8-b3c4-a04fe9f9f5f9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    }
+  }
+}
