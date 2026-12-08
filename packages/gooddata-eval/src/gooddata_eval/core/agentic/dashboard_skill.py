@@ -1304,6 +1304,60 @@ def _tag_set(document: dict | None) -> set[str]:
     return {tag.strip() for tag in raw if isinstance(tag, str)} if isinstance(raw, list) else set()
 
 
+# The id the UI sends for a dashboard that was never saved. gen-ai gives the dashboard a new id for this
+# value sent with a definition whose id is empty, and when no id comes at all
+# (_relayed_or_minted_dashboard_id in gen-ai's conversation_service.py); any other id, or this one without
+# that definition, it keeps. Items state the UI's shape, so only that one is accepted.
+_UNSAVED_STAND_IN = "new-dashboard"
+
+
+def _validate_unsaved_context(expected_output: dict, user_context: dict | None) -> None:
+    """Reject an unsaved-dashboard edit whose context does not send the unsaved dashboard.
+
+    Without it gen-ai keeps the id it is sent: a saved dashboard's id would pass the check without
+    testing anything, and a stand-in without its empty definition would fail correct output.
+
+    Raises:
+        ValueError: the context is not the unsaved dashboard the expectation names.
+    """
+    if "unsaved_dashboard_id" not in expected_output:
+        return
+    view = user_context.get("view") if isinstance(user_context, dict) else None
+    dashboard = view.get("dashboard") if isinstance(view, dict) else None
+    definition = dashboard.get("definition") if isinstance(dashboard, dict) else None
+    if not isinstance(dashboard, dict) or dashboard.get("id") != _UNSAVED_STAND_IN:
+        sent = dashboard.get("id") if isinstance(dashboard, dict) else None
+        raise ValueError(
+            f"unsaved_dashboard_id needs a user_context whose view.dashboard.id is {_UNSAVED_STAND_IN!r}, got {sent!r}"
+        )
+    if not isinstance(definition, dict) or definition.get("id"):
+        raise ValueError(
+            "unsaved_dashboard_id needs view.dashboard.definition with an empty id, as the UI sends for a "
+            f"dashboard never saved (gen-ai keeps the stand-in otherwise), got {definition!r}"
+        )
+
+
+def _check_unsaved_dashboard_id(addressed: tuple[tuple[str, object], ...], stand_in: str) -> list[str]:
+    """Failures when an edit of an unsaved dashboard does not carry an id of its own.
+
+    The context sends an unsaved dashboard under a stand-in id that every unsaved dashboard
+    shares, so a reply that hands it back makes the client save the next one over it. gen-ai
+    gives the dashboard a new id for the turn instead; it cannot be known in advance, so the
+    check is that the response and the patch name the same non-empty id and that it is not
+    the stand-in.
+    """
+    failures: list[str] = []
+    for label, value in addressed:
+        if not isinstance(value, str) or not value.strip():
+            failures.append(f"{label} addresses no dashboard id ({value!r}), expected a new one")
+        elif value.strip() == stand_in:
+            failures.append(f"{label} addresses the unsaved dashboard's stand-in id {stand_in!r}, expected a new one")
+    # Every value is a non-blank string once nothing failed, so the comparison cannot meet a dict or a list.
+    if not failures and len({str(value).strip() for _, value in addressed}) > 1:
+        failures.append(f"the response and the patch address different dashboards: {[value for _, value in addressed]}")
+    return failures
+
+
 def _check_dashboard_tags(dashboard: dict, base: dict | None, expected: list[str]) -> list[str]:
     """Every expected tag must be on the dashboard the response leaves behind.
 
@@ -1806,6 +1860,7 @@ _EXPECTATION_KEYS = (
         {
             "type",
             "saved_dashboard_id",
+            "unsaved_dashboard_id",
             "visualizations",
             "min_new_visualizations",
             "max_new_visualizations",
@@ -2005,7 +2060,24 @@ def _validate_expectation(expected_output: dict) -> None:
             raise ValueError(f"a metric value filter expectation needs its conditions, got {entry!r}")
     _validate_layout_expectations(expected_output)
     saved_id = expected_output.get("saved_dashboard_id")
-    if _is_edit(expected_output):
+    stand_in = expected_output.get("unsaved_dashboard_id")
+    if "unsaved_dashboard_id" in expected_output:
+        if not _is_edit(expected_output):
+            raise ValueError(
+                "unsaved_dashboard_id is for an edit expectation (a new draft reports no saved id at all), "
+                f"got it on {_expected_type(expected_output)!r}"
+            )
+        if stand_in != _UNSAVED_STAND_IN:
+            raise ValueError(
+                f"unsaved_dashboard_id must be {_UNSAVED_STAND_IN!r}, the stand-in the UI sends and gen-ai "
+                f"gives a new id; it keeps any other id it is sent, got {stand_in!r}"
+            )
+        if saved_id is not None:
+            raise ValueError(
+                "an edit expectation names either the saved dashboard (saved_dashboard_id) or the unsaved one "
+                f"(unsaved_dashboard_id), got both: {saved_id!r} and {stand_in!r}"
+            )
+    elif _is_edit(expected_output):
         if not isinstance(saved_id, str) or not saved_id:
             raise ValueError(f"an edit expectation needs the edited dashboard's saved_dashboard_id, got {saved_id!r}")
     elif saved_id is not None:
@@ -2862,9 +2934,13 @@ def evaluate_dashboard_response(
         # The patch names the dashboard it addresses; the part names the one it shipped with.
         # Both have to be the dashboard the fixture asked to edit, or the change landed
         # somewhere nobody looked.
-        for label, value in (("the response", actual_saved_id), ("the patch", patch.get("dashboard_id"))):
-            if value != expected_saved_id:
-                saved_failures.append(f"{label} addresses dashboard {value!r}, expected {expected_saved_id!r}")
+        addressed = (("the response", actual_saved_id), ("the patch", patch.get("dashboard_id")))
+        if "unsaved_dashboard_id" in expected_output:
+            saved_failures.extend(_check_unsaved_dashboard_id(addressed, expected_output["unsaved_dashboard_id"]))
+        else:
+            for label, value in addressed:
+                if value != expected_saved_id:
+                    saved_failures.append(f"{label} addresses dashboard {value!r}, expected {expected_saved_id!r}")
         document, patch_error = _apply_patch(base, patch.get("operations") or [])
         if patch_error is not None:
             patch_failures.append(patch_error)
@@ -3327,9 +3403,10 @@ def run_agentic_dashboard_skill(
     """Run the dashboard-skill agentic evaluation K times and return a summary.
 
     Raises:
-        ValueError: the fixture is unusable — see ``_validate_expectation``.
+        ValueError: the fixture is unusable — see ``_validate_expectation`` and ``_validate_unsaved_context``.
     """
     _validate_expectation(expected_output)
+    _validate_unsaved_context(expected_output, user_context)
     run_results: list[DashboardRunResult] = []
     client = ChatClient(
         host=host,
@@ -3405,7 +3482,8 @@ def evaluate_agentic_dashboard_skill(
 
     Raises:
         DashboardSkillAssertionError: the gate did not pass.
-        ValueError: the fixture is unusable — see ``_validate_expectation``. Raised before
+        ValueError: the fixture is unusable — see ``_validate_expectation`` and
+            ``_validate_unsaved_context``. Raised before
             any request, so it means a fixture to fix rather than a result to read.
     """
     identity = RunIdentity(
