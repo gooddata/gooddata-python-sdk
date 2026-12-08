@@ -180,6 +180,44 @@ _NEXT_STEP_HANDED_BACK_RE = re.compile(
     r"|\bi\s+(?:still\s+)?need\s+(?:the|a|an|your|you\s+to|to\s+know|more)\b",
     re.IGNORECASE,
 )
+# Beside a chart the same reply shows, the editor waiting for a go-ahead to place it, in the wordings seen
+# on the nightly and in local runs: placing it tied to the user's approval ("I'll place it on the dashboard
+# when you're ready", "once you confirm, I'll add it"), or the chart said to wait
+# ("It's ready to place", "ready to be added to the Sales tab", "before placing it", "I haven't added it
+# yet"). An offer to change the chart ("I'll replace it with a bar chart") or a placement with no approval
+# in it ("I'll let you place it", "I'll place it in Sales") is none. Read only through _preview_stop_kind.
+_APPROVAL = (
+    r"(?:when|once|as\s+soon\s+as|after)\s+(?:you(?:['’]re|\s+are)\s+(?:ready|happy)"
+    r"|you\s+(?:confirm|approve|say\s+so|give\s+(?:me\s+)?(?:the\s+|your\s+)?(?:go-ahead|ok|okay))"
+    r"|i\s+(?:get|have|hear|receive)\s+your\s+(?:go-ahead|ok|okay|confirmation|approval))"
+)
+_PREVIEW_VERBS = r"place|add|put|insert"
+_PREVIEW_STOP_RE = re.compile(
+    rf"\bi(?:['’]ll|\s+will)\s+(?:{_PREVIEW_VERBS})\s+(?:it|them)\b[^.;]*?\b{_APPROVAL}"
+    rf"|\b{_APPROVAL}[^.;]*?\bi(?:['’]ll|\s+will)\s+(?:{_PREVIEW_VERBS})\s+(?:it|them)\b"
+    r"|\bready\s+to\s+(?:be\s+)?(?:place|placed|add|added)"
+    r"(?:\s+(?:to|on|in|at|onto|into)\s+(?:the|this|your)\b|\s*(?:[.!]|$))"
+    r"|\bbefore\s+placing\s+(?:it|them)\b"
+    r"|(?:\bi\s+(?:have\s+not|haven['’]t)\s+(?:yet\s+)?(?:placed|added)\s+(?:it|them)\b"
+    r"|\b(?:it|they)\s+(?:has|have)(?:\s+not|n['’]t)\s+(?:yet\s+)?been\s+(?:placed|added)\b)[^.]*\byet\b",
+    re.IGNORECASE,
+)
+# In the sentence that waits, what makes it no wait a yes could end: a refusal or a failure, a reason for
+# not placing it ("not ready to be placed because …"), another step of the agent's own first ("once I
+# finish checking the filters"; "once I get your go-ahead" is the approval itself), or a change to the
+# chart instead of a placement ("I'll put it in a different color when you're ready"). Read in the waiting
+# sentence only, so a description of the data ("orders that failed to ship", "Net Sales can't be negative
+# here") vetoes nothing.
+_PREVIEW_VETO_RE = re.compile(
+    r"\b(?:can['’]t|cannot|unable|won['’]t|failed|tried\s+to|rejected|because|since|due\s+to)\b"
+    r"|\b(?:once|after|until)\s+i\s+(?!(?:get|have|hear|receive)\b)\w+"
+    r"|\b(?:with|as)\s+an?\s+\w+\s+chart\b|\bin\s+a\s+different\b",
+    re.IGNORECASE,
+)
+# Anywhere in the reply: a patch or a placement reported as failed ("The patch failed validation").
+_PATCH_FAILED_RE = re.compile(
+    r"\b(?:patch|change|placement|update|edit)\b[^.;]*\b(?:failed|rejected|errored|error)\b", re.IGNORECASE
+)
 # Beside a chart the same reply shows, an offer to place it ("I can replace Order breakdown with it",
 # "Top 10 Buyers is ready to replace Order breakdown") is that same stop, put as a statement. Without a
 # chart shown it is no step of the flow, so it stays a reply that did nothing.
@@ -351,6 +389,32 @@ def _numbered_placements(text: str) -> int:
     return sum(bool(_ITEM_PLACEMENT_RE.search(i) or _ITEM_OPENS_WITH_PLACE_RE.match(i)) for i in items)
 
 
+def _preview_stop_kind(sentences: list[str], plain: str) -> ReplyKind | None:
+    """How to read a reply beside a chart it shows that waits to place that chart, or None if it does not.
+
+    A waiting sentence (``_PREVIEW_STOP_RE``) makes the reply a ``confirmation``, unless that sentence
+    holds a veto (``_PREVIEW_VETO_RE``), or the reply claims the chart is placed (``_CLAIMS_PLACED_RE``),
+    hands the step back (``_NEXT_STEP_HANDED_BACK_RE``) or reports a failed patch (``_PATCH_FAILED_RE``):
+    then it is no wait. A waiting reply that offers a choice of place ("I'll place it in Sales or Finance
+    when you're ready", a numbered list of places) or asks for one without a question mark ("Tell me the
+    size and I'll place it when you're ready") is a ``question``, by the checks the placing path runs.
+    """
+    waiting = [s for s in sentences if _PREVIEW_STOP_RE.search(s)]
+    if not waiting or any(_PREVIEW_VETO_RE.search(s) for s in waiting):
+        return None
+    if any(
+        _CLAIMS_PLACED_RE.search(s) or _NEXT_STEP_HANDED_BACK_RE.search(s) or _PATCH_FAILED_RE.search(s)
+        for s in sentences
+    ):
+        return None
+    if _numbered_placements(plain) >= 2 or any(
+        _PLACEMENT_CHOICE_RE.search(s) or _DESTINATION_CHOICE_RE.search(s) or _PLACE_REQUEST_RE.search(s)
+        for s in sentences
+    ):
+        return "question"
+    return "confirmation"
+
+
 def classify_edit_reply(chat_result: ChatResult, rendered_text: str, *, shown_earlier: bool = False) -> ReplyKind:
     """Kind of a dashboard-edit reply that did not produce the patch.
 
@@ -367,7 +431,8 @@ def classify_edit_reply(chat_result: ChatResult, rendered_text: str, *, shown_ea
     Finance"), a numbered list with two placement items, something to confirm other than going ahead
     ("once you confirm which section"), a request for a place ("Please specify the size") or, from the
     ask on, any other request. A reply that places nothing but asks for a place in words ("tell me
-    where to place it") is a question too.
+    where to place it") is a question too. A reply that matches none of these but shows a chart and
+    waits for a go-ahead to place it is the same preview stop, worded another way (see ``_preview_stop_kind``).
     """
     if has_structured_question(chat_result):
         return "question"
@@ -413,6 +478,8 @@ def classify_edit_reply(chat_result: ChatResult, rendered_text: str, *, shown_ea
             for i, s in enumerate(sentences)
         ):
             return "question"
+        if kind == "no_action" and shown and (preview := _preview_stop_kind(sentences, plain)) is not None:
+            return preview
         return kind
     # A shown chart's title is a name, so an "or" inside one ("Orders or Returns") is no choice. Only a
     # title of three words or more with an "or" in it is masked, and only as whole words: a title like

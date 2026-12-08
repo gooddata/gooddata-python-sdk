@@ -1272,6 +1272,16 @@ saved dashboard. These keys add a check each, published only when the item state
 | `preview_before_placing: true` (edit items only) | `dashboard_previewed_before_placing` | every existing chart the patch places was shown to the user in a reply, earlier or with the patch; a patch that places none fails |
 | `dashboard_tags` | `dashboard_tags_correct` | the dashboard the response leaves (the draft, or the document the patch produces) carries every listed tag; extra tags are allowed. Tags are compared trimmed (gen-ai's `clean_tags` trims every tag it writes) and case-sensitively (as gen-ai's tag scope matches them), unlike the metric skill's case-folded `tags_include`. On an edit, a listed tag must not be on the saved dashboard already, and every tag the saved dashboard carried must still be there, so an edit that removes or renames a tag cannot be expressed |
 
+An edit of a dashboard that was never saved states `unsaved_dashboard_id: "new-dashboard"` in place of
+`saved_dashboard_id`. It adds no score: it changes what `saved_dashboard_id_correct` asks. The UI
+sends such a dashboard as `new-dashboard` with a `definition` whose `id` is empty, and gen-ai gives
+it a new random id. The harness sends the same context on every turn, so each turn gets a new id
+(a refinement of an earlier proposal keeps that proposal's id): never expect one id across turns. The
+check passes when the response and the patch name the same non-blank id and it is not
+`new-dashboard`: an app that saves under a handed-back stand-in saves every new dashboard over the
+last one. The item's `user_context` must send exactly that unsaved dashboard, or the item is rejected
+before any request, since gen-ai keeps any other id it is sent.
+
 A `sizes` entry names its widget one way: `visualization` (a chart), `text` (a note, case and
 spacing ignored), `switcher` (its charts, in order), `container` (its id) or `container_path`,
 optionally on a `tab`. Every placement of the widget is checked. A widget that states no size
