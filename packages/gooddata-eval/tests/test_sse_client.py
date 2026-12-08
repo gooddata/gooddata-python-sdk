@@ -1003,18 +1003,18 @@ def test_create_conversation_does_not_retry_4xx(monkeypatch):
     assert sleeps == []
 
 
-def test_create_conversation_omits_agent_id_by_default():
-    # No agent_id given -> unchanged, existing behavior: GoodData's own
-    # last-used/last-edited default-agent resolution still applies.
+def test_create_conversation_sends_eval_mode():
+    # No agent_id given -> no agentId, so GoodData's own last-used/last-edited
+    # default-agent resolution still applies.
     seen = {}
 
     def handler(request):
-        seen["body"] = request.content
+        seen["body"] = json.loads(request.content)
         return httpx.Response(200, json={"conversationId": "abc"})
 
     client = _client_with_handler(handler)
     client.create_conversation()
-    assert seen["body"] in (b"", b"{}")
+    assert seen["body"] == {"mode": "EVAL"}
 
 
 def test_create_conversation_sends_agent_id_when_given():
@@ -1026,7 +1026,13 @@ def test_create_conversation_sends_agent_id_when_given():
 
     client = _client_with_handler(handler, agent_id="agent-123")
     client.create_conversation()
-    assert seen["body"] == {"agentId": "agent-123"}
+    assert seen["body"] == {"mode": "EVAL", "agentId": "agent-123"}
+
+
+def test_create_conversation_rejects_a_response_without_conversation_id():
+    client = _client_with_handler(lambda request: httpx.Response(200, json={"mode": "EVAL"}))
+    with pytest.raises(ValueError, match="missing 'conversationId'"):
+        client.create_conversation()
 
 
 def test_switch_agent_posts_the_agent_and_returns_the_conversation() -> None:

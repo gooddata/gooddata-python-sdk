@@ -644,14 +644,23 @@ class ChatClient:
         self._run_index: dict[str, int] = {}
 
     def create_conversation(self) -> str:
+        """Create a conversation in ``EVAL`` mode and return its id.
+
+        ``EVAL`` marks the conversation as an evaluation run, which gen-ai treats exactly like
+        a user's own thread. A gen-ai whose conversation mode lacks ``EVAL`` rejects the request
+        with 422; one older than the mode field ignores it and stores a ``USER`` conversation.
+        """
+
         def _do() -> str:
-            body = {"agentId": self._agent_id} if self._agent_id else {}
+            body: dict[str, str] = {"mode": "EVAL"}
+            if self._agent_id:
+                body["agentId"] = self._agent_id
             resp = self._client.post(self._base, headers={**self._auth, "Content-Type": "application/json"}, json=body)
             resp.raise_for_status()
-            body = resp.json()
-            if "conversationId" not in body:
-                raise ValueError(f"GoodData /chat/conversations response missing 'conversationId': {body}")
-            return body["conversationId"]
+            created = resp.json()
+            if "conversationId" not in created:
+                raise ValueError(f"GoodData /chat/conversations response missing 'conversationId': {created}")
+            return created["conversationId"]
 
         # NOTE: retrying create is not idempotent — a created-then-503 can leak an
         # orphaned (ephemeral) conversation. Acceptable for eval; do not reuse blindly.
