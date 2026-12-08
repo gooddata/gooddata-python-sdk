@@ -34,17 +34,18 @@ def _sequence(captured: list, responses: list[dict]) -> Callable[[httpx.Request]
     return handler
 
 
+@pytest.mark.parametrize("object_type", ["Metric", "Document"])
 @pytest.mark.parametrize(("output", "action"), [("title", "generateTitle"), ("description", "generateDescription")])
-def test_posts_object_to_the_action_of_the_output(output: str, action: str) -> None:
+def test_posts_object_to_the_action_of_the_output(output: str, action: str, object_type: str) -> None:
     captured: list = []
     client = _client(_sequence(captured, [{output: "Average Revenue per Customer", "note": None}]))
 
-    result = client.ask(_item({"object_type": "Metric", "object_id": "arpu", "output": output}))
+    result = client.ask(_item({"object_type": object_type, "object_id": "arpu", "output": output}))
 
     assert captured == [
         {
             "url": f"https://h/api/v1/actions/workspaces/ws/ai/analyticsCatalog/{action}",
-            "body": {"objectType": "Metric", "objectId": "arpu"},
+            "body": {"objectType": object_type, "objectId": "arpu"},
         }
     ]
     assert result.text_response == "Average Revenue per Customer"

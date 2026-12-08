@@ -587,7 +587,7 @@ class CatalogInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    object_type: Literal["Visualization", "Dashboard", "Metric", "Fact", "Attribute"]
+    object_type: Literal["Visualization", "Dashboard", "Metric", "Fact", "Attribute", "Document"]
     object_id: str = Field(min_length=1)
     output: Literal["title", "description"]
 
