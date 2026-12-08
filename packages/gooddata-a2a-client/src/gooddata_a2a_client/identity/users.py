@@ -123,6 +123,9 @@ class EmailUserResolver:
             return cached[0]
         if not email:
             raise UserNotFound(detail="The email address is empty.")
+        if "@" not in email:
+            # A GoodData user id here would only miss in the lookup; say what is wrong instead.
+            raise UserNotFound(detail="This is not an email address; pass the user's email, not a GoodData user id.")
         for candidate in dict.fromkeys((email, key)):
             user_id = await self._lookup(candidate, context)
             if user_id is not None:

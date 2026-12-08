@@ -587,11 +587,11 @@ production; the client logs a warning when it is missing.
 
 | Command | What it does |
 |---|---|
-| `gd-a2a ask "question" [--as USER] [--json]` | Ask once; progress on stderr, markdown or `Answer` JSON on stdout |
+| `gd-a2a ask "question" [--as EMAIL] [--json]` | Ask once; progress on stderr, markdown or `Answer` JSON on stdout |
 | `gd-a2a card` | The agent card and the protocol version that will be used |
-| `gd-a2a whoami --as USER` | Who GoodData sees for a user |
-| `gd-a2a token --as USER` | A per-user JWT, for debugging |
-| `gd-a2a doctor [--as USER]` | Check the setup step by step; print the fix for the first problem |
+| `gd-a2a whoami --as EMAIL` | Who GoodData sees for a user |
+| `gd-a2a token --as EMAIL` | A per-user JWT, for debugging |
+| `gd-a2a doctor [--as EMAIL]` | Check the setup step by step; print the fix for the first problem |
 | `gd-a2a setup jwk generate\|certificate\|register\|list\|rotate\|delete` | Manage the signing key |
 
 Every command reads the `GOODDATA_*` variables. With `--profile`, the host and token come from
