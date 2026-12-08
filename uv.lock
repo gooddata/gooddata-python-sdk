@@ -1035,6 +1035,7 @@ name = "gooddata-eval"
 version = "1.82.0"
 source = { editable = "packages/gooddata-eval" }
 dependencies = [
+    { name = "gooddata-code-convertors" },
     { name = "gooddata-sdk" },
     { name = "httpx" },
     { name = "jsonpatch" },
@@ -1062,6 +1063,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
+    { name = "gooddata-code-convertors", specifier = ">=11.71.0,<11.72" },
     { name = "gooddata-sdk", editable = "packages/gooddata-sdk" },
     { name = "httpx", specifier = ">=0.27,<1.0" },
     { name = "jsonpatch", specifier = ">=1.33,<2.0" },

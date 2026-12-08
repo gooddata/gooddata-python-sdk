@@ -1,6 +1,8 @@
 # (C) 2026 GoodData Corporation
 """Date granularities: a closed platform enum, shared by dataset generation and scoring."""
 
+from typing import Any
+
 # Date granularities are a closed platform enum (`gooddata_api_client`), identical in
 # every workspace, so unlike metric and label names they can be described once and for
 # all. Each entry is (title, phrase): the title names the label, the phrase says what the
@@ -63,3 +65,24 @@ def canonical_date_uri(uri: str) -> str:
         return uri
     dataset = uri.split("/", 1)[-1].rpartition(".")[0]
     return f"label/{dataset}.{_camel(enum)}"
+
+
+# `GDC.time.week_us` converts to `WEEK_US`, which is not a platform granularity -- the
+# SDK's own `_GRANULARITY_CONVERSION` maps it to `WEEK`. Override until the convertor is
+# fixed; an expected_output carrying `WEEK_US` can never match what the agent builds.
+# TODO(AIS-48): drop this once gooddata-code-convertors maps week_us to WEEK.
+CONVERTOR_GRANULARITY_FIXES = {"WEEK_US": "WEEK"}
+
+
+def fix_convertor_granularity(value: Any) -> Any:
+    """``value`` with every ``granularity`` the convertor does not map written as the platform enum, at any depth."""
+    if isinstance(value, dict):
+        return {
+            key: CONVERTOR_GRANULARITY_FIXES.get(item, item)
+            if key == "granularity" and isinstance(item, str)
+            else fix_convertor_granularity(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [fix_convertor_granularity(item) for item in value]
+    return value
