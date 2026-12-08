@@ -757,6 +757,7 @@ def _client_with_handler(handler, **kwargs):
 _TRANSIENT_SSE = b'data: {"statusCode": 503, "detail": null}\n'
 _NONRETRY_SSE = b'data: {"statusCode": 400, "detail": "bad"}\n'
 _OK_SSE = b'data: {"item": {"role": "assistant", "content": {"type": "text", "text": "ok"}}}\n'
+_INCOMPLETE_SSE = _OK_SSE + b'data: {"statusCode": 502, "detail": "iteration limit", "reason": "max_iterations"}\n'
 
 
 def test_send_message_retries_transient_then_succeeds(monkeypatch):
@@ -773,6 +774,29 @@ def test_send_message_retries_transient_then_succeeds(monkeypatch):
     assert result.text_response == "ok"
     assert calls["n"] == 3
     assert sleeps == [5, 10]
+    assert result.failed_attempts == 2
+
+
+def test_a_partial_result_after_a_transient_failure_counts_the_failed_attempt(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sse_mod.time, "sleep", lambda s: None)
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return httpx.Response(200, content=_TRANSIENT_SSE)
+        return httpx.Response(200, content=_INCOMPLETE_SSE)
+
+    client = _client_with_handler(handler)
+    with pytest.raises(sse_mod.TurnIncompleteError) as exc_info:
+        client.send_message("conv", "q")
+    assert exc_info.value.partial_result is not None
+    assert exc_info.value.partial_result.failed_attempts == 1
+
+
+def test_send_message_that_succeeds_first_time_has_no_failed_attempts() -> None:
+    client = _client_with_handler(lambda request: httpx.Response(200, content=_OK_SSE))
+    assert client.send_message("conv", "q").failed_attempts == 0
 
 
 def test_send_message_backoff_schedule_then_raises(monkeypatch):
