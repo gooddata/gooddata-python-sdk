@@ -1,0 +1,69 @@
+packages/gooddata-eval/tests/test_agentic_runner.py
+  s_c9e6b31f85e827::t_e8c0da282e946b 112,909,953-954
+packages/gooddata-eval/src/gooddata_eval/cli/agentic_runner.py
+  s_c9e6b31f85e827::t_307a1332585780 417-418
+  s_c9e6b31f85e827::t_101b92426829b7 28,71,91,101,407-416
+packages/gooddata-eval/tests/test_agentic_memory.py
+  s_c9e6b31f85e827::t_8aee45c363304d 40-44,98,100,104-107,110,190,196,200-213,215-218
+  s_c9e6b31f85e827::t_824c77a1177eab 198-199,463-499
+  s_c9e6b31f85e827::t_df93783ce01e44 462
+  s_c9e6b31f85e827::t_8d64fa7cd3101b 17,420-461
+  s_c9e6b31f85e827::t_60a4db2bc8d304 24,36,45,56,77,88,108,123,127,140,145,157,166,176,183,224,251,263,273,281,292,305,312,317,329,359,378-386
+  s_c9e6b31f85e827::t_4aa26a5c36ae50 214,219-221
+  s_c9e6b31f85e827::t_8c5caa0b1b7430 1-3,6-16,18,21-23,25-35,37-39,46-55,57-76,78-87,95-97,99,101-103,109,111-122,124-126,128-139,141-144,146-156,158-165,167-175,177-182,184-189,191-195,197,225-250,252-262,264-272,274-278,298,300,302,306-307,309
+  s_c9e6b31f85e827::t_adabceb66ddfe4 4-5,19,310-311,313-316,318-328,330-358,360-377
+  s_c9e6b31f85e827::t_a698b4478ae069 222-223
+  s_c9e6b31f85e827::t_e6638214ce1d47 20
+  s_c9e6b31f85e827::t_e8c0da282e946b 279-280,282-289,299
+  s_c9e6b31f85e827::t_ebdf7292b09233 290-291,293-297,301,303-304,308
+  s_c9e6b31f85e827::t_50c8fa68a8c59d 89-94
+  s_c9e6b31f85e827::t_8d69079ec977f5 387-419
+packages/gooddata-eval/src/gooddata_eval/core/dataset/langfuse_source.py
+  s_c9e6b31f85e827::t_53f44f07ff319a 21-28,134-154,214-215,225-226,238
+packages/gooddata-eval/tests/test_trace_linker.py
+  s_c9e6b31f85e827::t_ccaffdf3b34e4f 129
+packages/gooddata-eval/src/gooddata_eval/core/models.py
+  s_c9e6b31f85e827::t_53f44f07ff319a 12-20,652-653
+  s_c9e6b31f85e827::t_101b92426829b7 640-651,654-665,684-685
+packages/gooddata-eval/src/gooddata_eval/core/interaction.py
+  s_c9e6b31f85e827::t_101b92426829b7 32
+packages/gooddata-eval/README.md
+  s_c9e6b31f85e827::t_adabceb66ddfe4 1006-1008
+  s_c9e6b31f85e827::t_3ac47f53fedf50 993-998
+  s_c9e6b31f85e827::t_2ef21dbbe26e31 323,986-992,999-1005,1009-1025
+  s_c9e6b31f85e827::t_bc1456fc653877 1026
+packages/gooddata-eval/src/gooddata_eval/core/agentic/__init__.py
+  s_c9e6b31f85e827::t_710fe65a44301d 64-70,102-106
+packages/gooddata-eval/src/gooddata_eval/core/agentic/memory.py
+  s_c9e6b31f85e827::t_4aa26a5c36ae50 13,260-261,371-373
+  s_c9e6b31f85e827::t_ea08686d479e4f 1-9,14-21,24-36,38-53,55-62,64-68,70-116,118-127,132-134,136-140,146,148-158,160-162,164-169,178-180,183,190-192,201-205,207-220,256-259,263-265,270-289,291-320,322,325-346,348-360,362-367,370,374-378,390-393,399-466,472-478,480-482,486,493,496-510,512-536,542-547,551-561,564-568,574-581,587
+  s_c9e6b31f85e827::t_8d69079ec977f5 141-145,147,159,163,347,467-471,479,494-495,511
+  s_c9e6b31f85e827::t_60a4db2bc8d304 69,540-541
+  s_c9e6b31f85e827::t_c50717309d2fff 379-389,394-398,548-550,569-573,582-586
+  s_c9e6b31f85e827::t_0a7db615495263 591-596
+  s_c9e6b31f85e827::t_adabceb66ddfe4 321,323-324
+  s_c9e6b31f85e827::t_8d64fa7cd3101b 63
+  s_c9e6b31f85e827::t_54756091eec51d 588-590
+  s_c9e6b31f85e827::t_50c8fa68a8c59d 483-485,537-539
+  s_c9e6b31f85e827::t_61c90891ef9235 37,54,128-131,135,221-255,361,368-369,487-492,562-563
+  s_c9e6b31f85e827::t_d615abec018c67 10-12,117,170-177,181-182,184-189,193-200,206,262,267-269,290
+  s_c9e6b31f85e827::t_408d5bd813767e 22-23,266
+packages/gooddata-eval/AGENTS.md
+  s_c9e6b31f85e827::t_710fe65a44301d 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f3972ed163aeffc24036e0f7442037d9190a9f3a",
+  "prompts": {},
+  "sessions": {
+    "s_c9e6b31f85e827": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3cc824b4-576f-4e23-840d-38ac20ccdc3b",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "duongthimy <my.duong@gooddata.com>"
+    }
+  }
+}

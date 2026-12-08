@@ -1,0 +1,21 @@
+packages/gooddata-sdk/pyproject.toml
+  s_2634b9e7c292fd::t_8dd0cb8262bb96 37
+uv.lock
+  s_2634b9e7c292fd::t_2642218f9ed4dc 1473
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b7840bd52f9e02471ba6929c504c03a6b586dae8",
+  "prompts": {},
+  "sessions": {
+    "s_2634b9e7c292fd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e9fc961-a6c7-40f7-b6bd-8c7bb11bec25",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Chris Bonilla <christopher.bonilla@gooddata.com>"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_afm_execution.py
+  s_749d477863e5a1::t_1961f8522601de 1-67
+packages/gooddata-eval/src/gooddata_eval/core/agentic/chat_summary.py
+  s_749d477863e5a1::t_efbe9adb9726b3 27,129
+packages/gooddata-eval/src/gooddata_eval/core/dataset/from_insights.py
+  s_749d477863e5a1::t_a08b4f09ca501b 30
+packages/gooddata-eval/src/gooddata_eval/core/granularity.py
+  s_749d477863e5a1::t_cc4fef1cd6bc13 4-5,68-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5a4eabed2fe2945d57aae7e88424a7fb862be4fb",
+  "prompts": {},
+  "sessions": {
+    "s_749d477863e5a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af26eed-f3e9-41a3-8a88-3c2c385bc808",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "my.nguyen <my.nguyen@gooddata.com>"
+    }
+  }
+}
