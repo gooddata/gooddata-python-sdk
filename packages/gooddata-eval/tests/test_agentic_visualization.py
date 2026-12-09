@@ -19,9 +19,12 @@ from gooddata_eval.core.agentic.visualization import (
     evaluate_agentic_visualization,
     run_agentic_visualization,
 )
+from gooddata_eval.core.chat.failed_attempts import FailedAttemptCalls
 from gooddata_eval.core.chat.sse_client import ChatError, TurnIncompleteError, TurnTimeoutError, parse_sse_lines
 from gooddata_eval.core.evaluators.visualization import ExpectationOptions
 from gooddata_eval.core.models import ChatResult, CreatedVisualization, LoopExit
+
+from tests._stored_items import set_skills_items, user_item
 
 
 def _viz(id_: str = "v1") -> dict:
@@ -570,6 +573,110 @@ def test_execute_single_run_records_chat_error_on_a_follow_up_request(monkeypatc
 
     assert result.exit_reason is LoopExit.CHAT_ERROR
     assert client.send_message.call_count == 2
+
+
+_SKILLS_FROM_A_FAILED_ATTEMPT = [
+    user_item("Show revenue", "r1"),
+    *set_skills_items("r1", "visualization"),
+    user_item("Show revenue", "r2"),
+]
+
+
+def test_the_skill_a_retried_attempt_activated_counts_for_the_run():
+    """The attempt that answered declared no skills: the failed attempt's set_skills call routed it."""
+    retried = ChatResult.model_validate({"createdVisualizations": {"objects": [_viz()], "reasoning": ""}})
+    retried.failed_attempts = 1
+    client = MagicMock()
+    client.send_message.return_value = retried
+    client.list_items.return_value = _SKILLS_FROM_A_FAILED_ATTEMPT
+
+    result = _execute_single_run(client, "conv-1", "Show revenue", [_expected()])
+
+    client.list_items.assert_called_once_with("conv-1")
+    assert result.eval_result.skill_activated is True
+
+
+def test_a_retry_that_routed_elsewhere_is_not_credited_with_the_failed_attempt_s_skill():
+    retried = ChatResult.model_validate(
+        {
+            "createdVisualizations": {"objects": [_viz()], "reasoning": ""},
+            "toolCallEvents": [
+                {
+                    "functionName": "set_skills",
+                    "functionArguments": '{"skill_names": ["metric"]}',
+                    "result": '{"skills_to_activate": ["metric"]}',
+                }
+            ],
+        }
+    )
+    retried.failed_attempts = 1
+    client = MagicMock()
+    client.send_message.return_value = retried
+    client.list_items.return_value = _SKILLS_FROM_A_FAILED_ATTEMPT
+
+    result = _execute_single_run(client, "conv-1", "Show revenue", [_expected()])
+
+    assert result.eval_result.skill_activated is False
+
+
+@pytest.mark.parametrize("follow_up_broke", [False, True], ids=["follow-up answered", "follow-up broke"])
+def test_the_skill_a_retried_follow_up_activated_counts(monkeypatch, follow_up_broke):
+    monkeypatch.setattr(
+        "gooddata_eval.core.agentic.visualization.generate_simulated_response", lambda *a, **k: "the revenue one"
+    )
+    follow_up = ChatResult.model_validate({"createdVisualizations": {"objects": [_viz()], "reasoning": ""}})
+    follow_up.failed_attempts = 1
+    second = ChatError("stream died", partial_result=follow_up) if follow_up_broke else follow_up
+    client = MagicMock()
+    client.send_message.side_effect = [_chat_clarification(), second]
+    client.list_items.return_value = [
+        user_item("the revenue one", "r2"),
+        *set_skills_items("r2", "visualization"),
+        user_item("the revenue one", "r3"),
+    ]
+
+    result = _execute_single_run(client, "conv-1", "Show revenue", [_expected()])
+
+    client.list_items.assert_called_once_with("conv-1")
+    assert result.eval_result.skill_activated is True
+
+
+def test_reading_a_retried_attempt_back_is_not_in_the_run_s_latency():
+    retried = ChatResult.model_validate({"createdVisualizations": {"objects": [_viz()], "reasoning": ""}})
+    retried.failed_attempts = 1
+    client = MagicMock()
+    client.send_message.return_value = retried
+    # The run itself takes well under a second, so a 1000 s read taken out once leaves about -1000 s.
+    slow_read = FailedAttemptCalls(read_s=1000.0)
+
+    with patch("gooddata_eval.core.agentic.visualization.recover_failed_attempts", return_value=slow_read):
+        result = _execute_single_run(client, "conv-1", "Show revenue", [_expected()])
+
+    assert result.run_latency_s == pytest.approx(-1000.0, abs=1.0)
+
+
+def test_the_skill_a_retried_attempt_activated_counts_when_the_retry_breaks():
+    partial = ChatResult(text_response="half", failed_attempts=1)
+    client = MagicMock()
+    client.send_message.side_effect = ChatError("stream died", partial_result=partial)
+    client.list_items.return_value = _SKILLS_FROM_A_FAILED_ATTEMPT
+
+    result = _execute_single_run(client, "conv-1", "Show revenue", [_expected()])
+
+    assert result.exit_reason is LoopExit.CHAT_ERROR
+    assert result.eval_result.skill_activated is True
+
+
+def test_a_run_that_needed_no_retry_does_not_read_the_conversation():
+    client = MagicMock()
+    client.send_message.return_value = ChatResult.model_validate(
+        {"createdVisualizations": {"objects": [_viz()], "reasoning": ""}}
+    )
+
+    result = _execute_single_run(client, "conv-1", "Show revenue", [_expected()])
+
+    client.list_items.assert_not_called()
+    assert result.eval_result.skill_activated is False
 
 
 def test_a_partial_result_that_carries_the_chart_counts_its_execution(monkeypatch):

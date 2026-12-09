@@ -39,6 +39,7 @@ from gooddata_eval.core.agentic._trace_linker import (
     submit_trace_scoring,
     utc_now,
 )
+from gooddata_eval.core.chat.failed_attempts import recover_failed_attempts
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ChatClient, ChatError
 from gooddata_eval.core.config import ReasoningEffort
@@ -248,15 +249,28 @@ def _execute_single_run(
     # simply runs out of range() is labelled correctly with no trailing else.
     exit_reason = LoopExit.BUDGET_EXHAUSTED
 
+    # The tool calls of attempts that failed and were sent again, for the skill check only, and the
+    # time spent reading them back, which is the harness's.
+    failed_attempt_skill_calls: list[ToolCallEvent] = []
+    harness_read_s = 0.0
+
+    def read_failed_attempts(result: ChatResult) -> None:
+        nonlocal harness_read_s
+        recovered = recover_failed_attempts(client, conversation_id, result)
+        failed_attempt_skill_calls.extend(recovered.routing_calls(result))
+        harness_read_s += recovered.read_s
+
     run_started = time.monotonic()
     try:
         current_result = client.send_message(conversation_id, question)
+        read_failed_attempts(current_result)
     except ChatError as exc:
         # The opening request, so there is no partial conversation to evaluate: fall through
         # to the empty-result path with its exit recorded. Raising here would discard every
         # K-run already completed along with any exit_reason.
         print(f"[CHAT] send_message failed for conversation {conversation_id}: {exc}")
         current_result = getattr(exc, "partial_result", None) or ChatResult()
+        read_failed_attempts(current_result)
         # The loop that collects events does not run after a failed opening request, so a partial result's
         # chart executions are added here.
         all_tool_call_events.extend(current_result.tool_call_events)
@@ -310,6 +324,7 @@ def _execute_single_run(
             break
         try:
             current_result = client.send_message(conversation_id, follow_up)
+            read_failed_attempts(current_result)
         except ChatError as exc:
             # Unlike the opening request there IS a conversation to evaluate here, so the
             # last good result stands and whatever the agent had produced is still scored.
@@ -317,13 +332,14 @@ def _execute_single_run(
             partial = getattr(exc, "partial_result", None)
             if partial is not None:
                 current_result = partial
+                read_failed_attempts(partial)
                 # The loop adds a turn's events at its next pass, which a break skips. The
                 # partial result is scored, so its chart executions count too.
                 all_tool_call_events.extend(partial.tool_call_events)
             exit_reason = chat_failure_exit(exc)
             break
 
-    skill_activated = _check_visualization_skill_activated(all_tool_call_events)
+    skill_activated = _check_visualization_skill_activated([*failed_attempt_skill_calls, *all_tool_call_events])
     actual_output: CreatedVisualization | None = answer_chart(current_result, options)
 
     eval_result, best_expected = _evaluate_against_candidates(
@@ -358,7 +374,7 @@ def _execute_single_run(
         tool_call_events=all_tool_call_events,
         reasoning_step_events=all_reasoning_step_events,
         exit_reason=exit_reason,
-        run_latency_s=time.monotonic() - run_started,
+        run_latency_s=time.monotonic() - run_started - harness_read_s,
         answer_text=answer_text,
     )
 

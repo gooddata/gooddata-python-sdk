@@ -27,8 +27,11 @@ from gooddata_eval.core.agentic.dashboard_skill import (
     evaluate_dashboard_response,
     run_agentic_dashboard_skill,
 )
+from gooddata_eval.core.chat.failed_attempts import FailedAttemptCalls
 from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID, ChatError, TurnIncompleteError, TurnTimeoutError
 from gooddata_eval.core.models import ChatResult, LoopExit, ToolCallEvent
+
+from tests._stored_items import set_skills_items, user_item
 
 # Ids and titles are the ones the eval layout seeds; shapes are trimmed from real runs of
 # `agent_dashboard_skill` against ecommerce_demo.
@@ -3126,6 +3129,36 @@ class TestRunLoop:
         assert run.total_steps == 1
         assert [tc.function_name for tc in run.tool_call_events] == ["search_objects"]
 
+    def test_a_chat_error_keeps_the_skill_a_retried_attempt_activated(self) -> None:
+        client = MagicMock()
+        client.send_message.side_effect = ChatError(
+            "gen-ai fell over", partial_result=ChatResult(text_response="half", failed_attempts=1)
+        )
+        client.list_items.return_value = [
+            user_item("Could you create a dashboard?", "r1"),
+            *set_skills_items("r1", "search"),
+            user_item("Could you create a dashboard?", "r2"),
+        ]
+
+        run = _run_with(client, _DC05_EXPECTED).run_results[0]
+
+        assert run.exit_reason is LoopExit.CHAT_ERROR
+        assert [c.function_name for c in run.failed_attempt_skill_calls] == ["set_skills"]
+        assert run.evaluation.skill_activated is False
+
+    def test_reading_a_retried_attempt_back_is_not_in_the_run_s_latency(self) -> None:
+        client = MagicMock()
+        retried = _chat_result(text="Which charts would you like?")
+        retried.failed_attempts = 1
+        client.send_message.return_value = retried
+        # The run itself takes well under a second, so a 1000 s read taken out once leaves about -1000 s.
+        slow_read = FailedAttemptCalls(read_s=1000.0)
+
+        with patch.object(dashboard_skill_module, "recover_failed_attempts", return_value=slow_read):
+            run = _run_with(client, _DC05_EXPECTED, max_iterations=1).run_results[0]
+
+        assert run.run_latency_s == pytest.approx(-1000.0, abs=1.0)
+
     def test_a_chat_error_on_a_later_turn_keeps_the_earlier_ones(self) -> None:
         """The whole point of recording it: turns already completed survive the fault."""
         client = MagicMock()
@@ -3170,6 +3203,69 @@ class TestEvaluateEntryPoint:
         assert "activated dashboard_builder instead of dashboard_editor" in message
         assert "routing failure, not the flag" in message
         assert "feature flag" not in message
+
+    def test_a_mis_route_in_a_retried_attempt_is_named(self):
+        """The chat client resent the message and the attempt that answered declared no skills:
+        the failed attempt's set_skills call is what routed the agent, so it is read back."""
+        client = MagicMock()
+        retried = _chat_result(tool_calls=[_tool_call("draft_dashboard", _draft_result())])
+        retried.failed_attempts = 1
+        client.send_message.return_value = retried
+        client.list_items.return_value = [
+            user_item("Could you create a dashboard?", "r1"),
+            *set_skills_items("r1", "dashboard_builder"),
+            user_item("Could you create a dashboard?", "r2"),
+        ]
+        with pytest.raises(DashboardSkillAssertionError) as excinfo:
+            _evaluate_with(client, _DE01_EXPECTED)
+        client.list_items.assert_called_once_with("conv-1")
+        assert excinfo.value.detail["dashboard_skill_activated"] is False
+        assert "activated dashboard_builder instead of dashboard_editor" in str(excinfo.value)
+
+    def test_a_retry_that_routed_elsewhere_is_not_credited_with_the_failed_attempt_s_skill(self):
+        """set_skills replaces the active set: the attempt that answered overrode the failed one."""
+        client = MagicMock()
+        retried = _chat_result(
+            tool_calls=[
+                _tool_call("set_skills", {"skills_to_activate": ["dashboard_builder"]}),
+                _tool_call("draft_dashboard", _draft_result()),
+            ]
+        )
+        retried.failed_attempts = 1
+        client.send_message.return_value = retried
+        client.list_items.return_value = [
+            user_item("Could you create a dashboard?", "r1"),
+            *set_skills_items("r1", "dashboard_editor"),
+            user_item("Could you create a dashboard?", "r2"),
+        ]
+        with pytest.raises(DashboardSkillAssertionError) as excinfo:
+            _evaluate_with(client, _DE01_EXPECTED)
+        assert excinfo.value.detail["dashboard_skill_activated"] is False
+        assert "activated dashboard_builder instead of dashboard_editor" in str(excinfo.value)
+
+    def test_a_send_that_needed_no_retry_does_not_read_the_conversation(self):
+        client = MagicMock()
+        client.send_message.return_value = _chat_result(text="Which charts would you like?")
+        _run_with(client, _DC05_EXPECTED, max_iterations=1)
+        client.list_items.assert_not_called()
+
+    def test_a_retried_attempt_that_routed_elsewhere_points_at_the_feature_flag(self):
+        """Read back, the failed attempt's call shows neither dashboard skill was activated. Left
+        out, the attempt that answered has no set_skills call, which reads as the other skill."""
+        client = MagicMock()
+        retried = _chat_result(tool_calls=[_tool_call("draft_dashboard", _draft_result())])
+        retried.failed_attempts = 1
+        client.send_message.return_value = retried
+        client.list_items.return_value = [
+            user_item("Could you create a dashboard?", "r1"),
+            *set_skills_items("r1", "search"),
+            user_item("Could you create a dashboard?", "r2"),
+        ]
+        with pytest.raises(DashboardSkillAssertionError) as excinfo:
+            _evaluate_with(client, _DE01_EXPECTED)
+        message = str(excinfo.value)
+        assert "one feature flag registers both" in message
+        assert "instead of" not in message
 
     def test_no_dashboard_skill_at_all_points_at_the_feature_flag(self):
         """The other failure wearing the same missing skill: neither dashboard skill was

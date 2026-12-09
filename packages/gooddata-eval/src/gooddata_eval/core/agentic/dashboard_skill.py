@@ -48,6 +48,7 @@ from gooddata_eval.core.agentic._trace_linker import (
     submit_trace_scoring,
     utc_now,
 )
+from gooddata_eval.core.chat.failed_attempts import recover_failed_attempts
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID, ChatClient, ChatError
 from gooddata_eval.core.config import ReasoningEffort
@@ -2761,6 +2762,10 @@ class DashboardRunResult:
     reasoning_steps: list[str] = field(default_factory=list)
     response_id: str | None = None
     tool_call_events: list[ToolCallEvent] = field(default_factory=list)
+    # The set_skills calls of attempts the chat client retried, read back from the stored
+    # conversation: kept only for a send whose answer declared no skills, since those calls
+    # are then what routed the agent.
+    failed_attempt_skill_calls: list[ToolCallEvent] = field(default_factory=list)
     reasoning_step_events: list[ReasoningStepEvent] = field(default_factory=list)
     timings: PhaseTimings = field(default_factory=PhaseTimings)
     # This run's own wall time, from just before its chat call to the end of its scoring.
@@ -3171,6 +3176,10 @@ def _execute_single_dashboard_run(
     reasoning_steps: list[str] = []
     response_id: str | None = None
     all_tool_call_events: list[ToolCallEvent] = []
+    failed_attempt_skill_calls: list[ToolCallEvent] = []
+    # Time spent reading retried attempts back, taken out of the run's wall time: it is the
+    # harness's, not the agent's.
+    harness_read_s = 0.0
     all_reasoning_step_events: list[ReasoningStepEvent] = []
     # Every chart shown to the user as a visualization part, in any turn up to and including the one
     # that produced the patch: the editor usually shows a chart and places it after the user's yes, and
@@ -3213,10 +3222,16 @@ def _execute_single_dashboard_run(
                 all_tool_call_events.extend(partial.tool_call_events or [])
                 all_reasoning_step_events.extend(partial.reasoning_step_events or [])
                 steps += partial.reasoning_step_count
+                recovered = recover_failed_attempts(client, conversation_id, partial)
+                harness_read_s += recovered.read_s
+                failed_attempt_skill_calls.extend(recovered.routing_calls(partial))
             exit_reason = chat_failure_exit(exc)
             break
         agent_elapsed = time.monotonic() - agent_started
         timings.agent_s += agent_elapsed
+        recovered = recover_failed_attempts(client, conversation_id, chat_result)
+        harness_read_s += recovered.read_s
+        failed_attempt_skill_calls.extend(recovered.routing_calls(chat_result))
         reasoning_steps.extend(chat_result.reasoning_steps or [])
         response_id = chat_result.response_id or response_id
         turn_offset, tool_index_offset, reasoning_index_offset = shift_and_index_events(
@@ -3332,7 +3347,7 @@ def _execute_single_dashboard_run(
         tool_result,
         dashboard_part,
         expected_output,
-        _skill_activated(all_tool_call_events, _required_skill(expected_output)),
+        _skill_activated([*failed_attempt_skill_calls, *all_tool_call_events], _required_skill(expected_output)),
         patch_part=patch_part,
         answer_text=answer_text,
         earlier_answers=tuple(earlier_answers),
@@ -3357,9 +3372,10 @@ def _execute_single_dashboard_run(
         reasoning_steps=reasoning_steps,
         response_id=response_id,
         tool_call_events=all_tool_call_events,
+        failed_attempt_skill_calls=failed_attempt_skill_calls,
         reasoning_step_events=all_reasoning_step_events,
         timings=timings,
-        run_latency_s=time.monotonic() - run_started,
+        run_latency_s=time.monotonic() - run_started - harness_read_s,
         exit_reason=exit_reason,
     )
 
@@ -3593,7 +3609,7 @@ def evaluate_agentic_dashboard_skill(
         other_skill = _BUILDER_SKILL if required_skill == _EDITOR_SKILL else _EDITOR_SKILL
         if best.evaluation.skill_activated:
             skill_note = ""
-        elif _skill_activated(best.tool_call_events, other_skill):
+        elif _skill_activated([*best.failed_attempt_skill_calls, *best.tool_call_events], other_skill):
             skill_note = f" It activated {other_skill} instead of {required_skill}: a routing failure, not the flag."
         else:
             skill_note = (

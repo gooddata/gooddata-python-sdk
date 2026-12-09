@@ -28,8 +28,16 @@ from gooddata_eval.core.langfuse.item_scope import (
     joined_turns,
     trace_ids_for,
 )
-from gooddata_eval.core.models import DatasetItem, ReasoningStepEvent, ToolCallEvent, build_latency_breakdown
+from gooddata_eval.core.models import (
+    ChatResult,
+    DatasetItem,
+    ReasoningStepEvent,
+    ToolCallEvent,
+    build_latency_breakdown,
+)
 from gooddata_eval.core.timing import TraceRecorder
+
+from tests._stored_items import set_skills_items, user_item
 
 
 def test_parse_sse_lines_collects_text_and_visualization(fixtures_dir):
@@ -1184,6 +1192,90 @@ def test_ask_attaches_conversation_id_to_result(monkeypatch):
     result = client.ask(item)
     assert result.conversation_id == "conv-abc"
     assert "delete" in calls  # conversation cleaned up on success
+
+
+def test_ask_reads_a_retried_attempt_back_before_deleting_the_conversation(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sse_mod, "_KEEP_CONVERSATIONS", False)
+    monkeypatch.setattr(sse_mod.time, "sleep", lambda s: None)
+    requests: list[str] = []
+    sends = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST" and request.url.path.endswith("/conversations"):
+            return httpx.Response(200, json={"conversationId": "conv-abc"})
+        if request.method == "POST" and "messages" in str(request.url):
+            sends["n"] += 1
+            return httpx.Response(200, content=_TRANSIENT_SSE if sends["n"] == 1 else _OK_SSE)
+        if request.method == "GET" and request.url.path.endswith("/conv-abc/items"):
+            requests.append("items")
+            return httpx.Response(
+                200,
+                json={"items": [user_item("q", "r1"), *set_skills_items("r1", "visualization"), user_item("q", "r2")]},
+            )
+        if request.method == "DELETE":
+            requests.append("delete")
+            return httpx.Response(204)
+        return httpx.Response(404)
+
+    client = _client_with_handler(handler)
+    item = DatasetItem(id="t1", dataset_name="d", test_kind="visualization", question="q", expected_output={})
+    result = client.ask(item)
+
+    assert requests == ["items", "delete"]
+    assert result.failed_attempts == 1
+    assert [c.parsed_arguments() for c in result.failed_attempt_skill_calls] == [{"skill_names": ["visualization"]}]
+    # The attempt that answered keeps only its own calls.
+    assert all(c.function_name != "set_skills" for c in result.tool_call_events)
+
+
+def test_ask_keeps_no_skill_of_a_failed_attempt_when_the_answer_declared_its_own(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(sse_mod, "_KEEP_CONVERSATIONS", False)
+    answer = ChatResult(
+        text_response="ok",
+        failed_attempts=1,
+        tool_call_events=[
+            ToolCallEvent(
+                functionName="set_skills",
+                functionArguments='{"skill_names": ["metric"]}',
+                result='{"skills_to_activate": ["metric"]}',
+            )
+        ],
+    )
+    stored = [user_item("q", "r1"), *set_skills_items("r1", "visualization"), user_item("q", "r2")]
+    client = _client_with_handler(
+        lambda request: (
+            httpx.Response(200, json={"conversationId": "conv-abc"})
+            if request.method == "POST"
+            else httpx.Response(204)
+        )
+    )
+    monkeypatch.setattr(client, "send_message", lambda *_args, **_kwargs: answer)
+    monkeypatch.setattr(client, "list_items", lambda _conversation_id: stored)
+    item = DatasetItem(id="t1", dataset_name="d", test_kind="visualization", question="q", expected_output={})
+
+    assert client.ask(item).failed_attempt_skill_calls == []
+
+
+def test_ask_without_a_retry_does_not_read_the_conversation(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sse_mod, "_KEEP_CONVERSATIONS", False)
+    requests: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request.method)
+        if request.method == "POST" and request.url.path.endswith("/conversations"):
+            return httpx.Response(200, json={"conversationId": "conv-abc"})
+        if request.method == "POST":
+            return httpx.Response(200, content=_OK_SSE)
+        return httpx.Response(204)
+
+    client = _client_with_handler(handler)
+    item = DatasetItem(id="t1", dataset_name="d", test_kind="visualization", question="q", expected_output={})
+    result = client.ask(item)
+
+    assert "GET" not in requests
+    assert (result.failed_attempt_skill_calls, result.failed_attempts_read_s) == ([], 0.0)
 
 
 def test_ask_preserve_failed_keeps_conversation_on_error(monkeypatch):

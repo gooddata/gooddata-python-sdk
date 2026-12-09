@@ -1372,6 +1372,30 @@ def test_evaluate_agentic_runs_its_k_runs_inside_the_item_scope(
     assert seen == [scope]
 
 
+@pytest.mark.parametrize(
+    ("module_name", "run_fn", "evaluate_fn", "expected"),
+    [
+        ("metric_skill", "run_agentic_metric_skill", "evaluate_agentic_metric_skill", {}),
+        ("conversation", "run_agentic_conversation", "evaluate_agentic_conversation", _MIN_CONVERSATION_FIXTURE),
+    ],
+)
+@pytest.mark.parametrize("is_new", [True, False])
+def test_evaluate_agentic_says_whether_the_handed_conversation_is_new(
+    module_name: str, run_fn: str, evaluate_fn: str, expected: Any, is_new: bool
+) -> None:
+    """The cleanup of a failed attempt's objects in the first message hangs on it."""
+    module = importlib.import_module(f"gooddata_eval.core.agentic.{module_name}")
+    if module_name == "conversation":
+        args: tuple = (module.ConversationFixture.model_validate(expected),)
+    else:
+        args = ("q", expected)
+    with patch.object(module, run_fn, side_effect=_Stop) as mock_run, pytest.raises(_Stop):
+        getattr(module, evaluate_fn)(
+            "https://h", "tok", "ws1", *args, initial_conversation_id="c", initial_conversation_is_new=is_new
+        )
+    assert mock_run.call_args.kwargs["initial_conversation_is_new"] is is_new
+
+
 @pytest.mark.parametrize(("kind", "expected_output", "target"), _ALL_AGENTIC_KIND_CASES)
 def test_every_evaluator_hands_out_its_run_latencies(kind, expected_output, target):
     """Structural, for the reason the failed_runs check above is: the report test below cans

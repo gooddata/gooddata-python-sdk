@@ -47,22 +47,31 @@ from gooddata_eval.core.agentic.conversation import (
     _check_output_correct,
     _created_alert_ids,
     _expected_viz,
-    _FailedAttemptSkills,
     _get_sim_user_response,
     _metric_creations,
     _resolve_refs,
-    _unanswered_set_skills,
     _WorkspaceObjects,
     evaluate_agentic_conversation,
     resolve_conversation_mode,
     run_agentic_conversation,
 )
+from gooddata_eval.core.chat.failed_attempts import FailedAttemptCalls
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ChatError, TurnIncompleteError, TurnTimeoutError
 from gooddata_eval.core.chat.sse_client import ChatError as ChatError_
 from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError
 from gooddata_eval.core.models import ChatResult, LoopExit, ToolCallEvent
 from urllib3.exceptions import ProtocolError
+
+from tests._stored_items import (
+    created_metric_items,
+    reply_item,
+    set_skills_call_item,
+    set_skills_items,
+    tool_call_item,
+    tool_result_item,
+    user_item,
+)
 
 
 def _skills_tc(*skills):
@@ -75,6 +84,7 @@ def _skills_tc(*skills):
     # previously used a bare `skills`, which only passed via _activated_skills' fallback
     # spelling -- so they exercised a payload shape the platform never actually sends.
     tc.parsed_arguments = lambda: {"skill_names": list(skills)}
+    tc.result = '{"skills_to_activate": []}'  # a call that ran, as the stream carries it
     return tc
 
 
@@ -454,196 +464,9 @@ def test_run_agentic_conversation_skill_routing_persists_across_turns():
     assert result.turn_results[1].active_skills == ["metric"]
 
 
-def _item(role: str, content: dict[str, Any], response: str | None) -> dict[str, Any]:
-    return {"role": role, "content": content, "responseId": response}
-
-
-def _user(text: str, response: str | None) -> dict[str, Any]:
-    return _item("user", {"type": "text", "text": text}, response)
-
-
-def _set_skills_call(response: str | None, *skills: str, call_id: str = "c") -> dict[str, Any]:
-    arguments = {"skill_names": list(skills)}
-    return _item(
-        "assistant", {"type": "toolCall", "callId": call_id, "name": "set_skills", "arguments": arguments}, response
-    )
-
-
-def _set_skills_result(response: str | None, call_id: str = "c", **result: Any) -> dict[str, Any]:
-    return _item("tool", {"type": "toolResult", "callId": call_id, "result": _json.dumps(result)}, response)
-
-
-def _set_skills_items(response: str | None, *skills: str) -> list[dict[str, Any]]:
-    """A set_skills call and its result, as gen-ai stores a call that ran."""
-    call_id = f"c-{response}-{'-'.join(skills)}"
-    return [
-        _set_skills_call(response, *skills, call_id=call_id),
-        _set_skills_result(response, call_id, skills_to_activate=list(skills)),
-    ]
-
-
-def _call_item(name: str, response: str | None) -> dict[str, Any]:
-    return _item("assistant", {"type": "toolCall", "callId": "c", "name": name, "arguments": {}}, response)
-
-
-def _reply_item(response: str | None) -> dict[str, Any]:
-    return _item("assistant", {"type": "multipart", "parts": [{"type": "text", "text": "Done."}]}, response)
-
-
-def _recovered(items: list[dict[str, Any]], failed_attempts: int = 1) -> list[list[str]]:
-    events, _ = _unanswered_set_skills(items, failed_attempts)
-    return [c.parsed_arguments()["skill_names"] for c in events]
-
-
-_WHAT_IF = "What if sales grow 10%?"
-
-
-def test_unanswered_set_skills_reads_a_failed_attempt_as_gen_ai_stores_it() -> None:
-    # The stored shape of a nightly run whose first attempt died before replying: its tool result
-    # and the synthetic skillsActivated item sit in the same response as the set_skills call.
-    items = [
-        _user(_WHAT_IF, "r1"),
-        _set_skills_call("r1", "what_if_analysis", call_id="call_a7"),
-        _set_skills_result("r1", "call_a7", skills_to_activate=["visualization", "what_if_analysis"]),
-        _item("assistant", {"type": "skillsActivated"}, "r1"),
-        _call_item("search_objects", "r1"),
-        _user(_WHAT_IF, "r2"),
-        _call_item("create_what_if_scenario", "r2"),
-    ]
-    assert _recovered(items) == [["what_if_analysis"]]
-
-
-_THREE_ATTEMPTS = [
-    _user("Show sales", "r0"),
-    *_set_skills_items("r0", "visualization"),
-    _reply_item("r0"),
-    _user(_WHAT_IF, "r1"),
-    *_set_skills_items("r1", "metric"),
-    _user(_WHAT_IF, "r2"),
-    *_set_skills_items("r2", "what_if_analysis"),
-    _user(_WHAT_IF, "r3"),
-    *_set_skills_items("r3", "visualization"),
-]
-
-
-@pytest.mark.parametrize(
-    ("failed_attempts", "expected"),
-    [
-        (2, [["metric"], ["what_if_analysis"]]),
-        (1, [["what_if_analysis"]]),
-        (5, [["metric"], ["what_if_analysis"]]),
-        (0, []),
-    ],
-)
-def test_unanswered_set_skills_reads_as_many_failed_attempts_as_failed_in_stored_order(
-    failed_attempts: int, expected: list[list[str]]
-) -> None:
-    assert _recovered(_THREE_ATTEMPTS, failed_attempts) == expected
-
-
-def test_unanswered_set_skills_does_not_take_an_earlier_message_with_the_same_text() -> None:
-    items = [
-        _user("Yes, go ahead.", "r0"),
-        *_set_skills_items("r0", "dashboard"),
-        _reply_item("r0"),
-        _user("Yes, go ahead.", "r1"),
-        *_set_skills_items("r1", "metric"),
-        _user("Yes, go ahead.", "r2"),
-    ]
-    assert _recovered(items, failed_attempts=1) == [["metric"]]
-
-
-def test_unanswered_set_skills_reads_only_the_agent_s_set_skills_calls() -> None:
-    echoed = _item("tool", {"type": "toolCall", "name": "set_skills", "arguments": {"skill_names": ["alert"]}}, "r1")
-    items = [_user(_WHAT_IF, "r1"), echoed, *_set_skills_items("r1", "metric"), _user(_WHAT_IF, "r2")]
-    assert _recovered(items) == [["metric"]]
-
-
-def test_unanswered_set_skills_keeps_a_failed_attempt_that_showed_a_chart_before_it_died() -> None:
-    items = [
-        _user(_WHAT_IF, "r1"),
-        *_set_skills_items("r1", "what_if_analysis"),
-        _reply_item("r1"),
-        _user(_WHAT_IF, "r2"),
-    ]
-    assert _recovered(items) == [["what_if_analysis"]]
-
-
-def test_unanswered_set_skills_stops_at_an_earlier_message_even_one_left_without_a_reply() -> None:
-    items = [
-        _user("Alert me on sales", "r0"),
-        *_set_skills_items("r0", "alert"),
-        _user(_WHAT_IF, "r1"),
-        _call_item("search_objects", "r1"),
-        _user(_WHAT_IF, "r2"),
-    ]
-    assert _recovered(items, failed_attempts=3) == []
-
-
-@pytest.mark.parametrize(
-    "items",
-    [
-        [],
-        [_user("q", "r1")],
-        [_user("q", None), *_set_skills_items(None, "metric"), _user("q", "r2")],
-        [_user("q", "r1"), *_set_skills_items("r1", "metric"), _user("q", None)],
-        # An item without a response id between the attempt and the message ends the walk where it
-        # sits, even when an earlier item without one came first.
-        [_user("x", None), _user("q", "r1"), *_set_skills_items("r1", "metric"), _reply_item(None), _user("q", "r2")],
-    ],
-    ids=[
-        "empty",
-        "first message",
-        "attempt without response id",
-        "last message without response id",
-        "item without response id in between",
-    ],
-)
-def test_unanswered_set_skills_finds_nothing_it_cannot_attribute(items: list[dict[str, Any]]) -> None:
-    assert _unanswered_set_skills(items, 1) == ([], [])
-
-
-def test_unanswered_set_skills_keeps_arguments_stored_as_a_string() -> None:
-    stored = _item(
-        "assistant",
-        {"type": "toolCall", "callId": "c", "name": "set_skills", "arguments": '{"skill_names": ["metric"]}'},
-        "r1",
-    )
-    items = [_user("q", "r1"), stored, _set_skills_result("r1", skills_to_activate=["metric"]), _user("q", "r2")]
-    assert _recovered(items) == [["metric"]]
-
-
-def test_unanswered_set_skills_does_not_count_a_call_without_a_result() -> None:
-    # The attempt died before the tool ran: the skill was never activated.
-    items = [_user(_WHAT_IF, "r1"), _set_skills_call("r1", "metric"), _user(_WHAT_IF, "r2")]
-    assert _unanswered_set_skills(items, 1) == ([], ["metric"])
-
-
-def test_unanswered_set_skills_drops_the_skills_the_result_names_unavailable() -> None:
-    items = [
-        _user(_WHAT_IF, "r1"),
-        _set_skills_call("r1", "metric", "forecast"),
-        _set_skills_result("r1", skills_to_activate=["metric"], unavailable_skills=["forecast"]),
-        _user(_WHAT_IF, "r2"),
-    ]
-    assert _recovered(items) == [["metric"]]
-
-
-def test_recovering_failed_attempt_skills_times_the_read() -> None:
-    client = MagicMock()
-    client.list_items.return_value = _FAILED_ATTEMPT_ITEMS
-    result = ChatResult(text_response="done", failed_attempts=1)
-    skills = _FailedAttemptSkills()
-
-    with patch("gooddata_eval.core.agentic.conversation.time.monotonic", side_effect=[10.0, 12.5]):
-        calls, read_s = skills.recover(client, "conv-1", result)
-
-    assert [c.parsed_arguments() for c in calls] == [{"skill_names": ["metric"]}]
-    assert read_s == 2.5
-    assert skills.declared == ["metric"]
-
-
-def _run_one_metric_turn(mock_client: MagicMock) -> ConversationResult:
+def _run_one_metric_turn(
+    mock_client: MagicMock, initial_conversation_id: str | None = None, initial_conversation_is_new: bool = False
+) -> ConversationResult:
     with (
         patch("gooddata_eval.core.agentic.conversation.ChatClient", return_value=mock_client),
         patch("gooddata_eval.core.agentic.conversation.GoodDataSdk"),
@@ -661,16 +484,20 @@ def _run_one_metric_turn(mock_client: MagicMock) -> ConversationResult:
                     )
                 ],
             ),
+            initial_conversation_id=initial_conversation_id,
+            initial_conversation_is_new=initial_conversation_is_new,
         )
 
 
-def _retried_result(tool_calls: list[Any], failed_attempts: int) -> MagicMock:
+def _retried_result(tool_calls: list[Any], failed_attempts: int, response_id: str | None = None) -> MagicMock:
     r = _metric_turn_result(tool_calls)
     r.failed_attempts = failed_attempts
+    # A MagicMock id would be truthy and match no stored id, which opens the cleanup gate unbounded.
+    r.response_id = response_id
     return r
 
 
-_FAILED_ATTEMPT_ITEMS = [_user("Create m", "r1"), *_set_skills_items("r1", "metric"), _user("Create m", "r2")]
+_FAILED_ATTEMPT_ITEMS = [user_item("Create m", "r1"), *set_skills_items("r1", "metric"), user_item("Create m", "r2")]
 
 
 def test_skills_a_failed_attempt_declared_count_for_the_retried_message() -> None:
@@ -713,16 +540,16 @@ def test_a_set_skills_call_without_a_result_is_named_in_the_routing_failure() ->
     mock_client.create_conversation.return_value = "conv-1"
     mock_client.send_message.return_value = _retried_result([_create_metric_tc("m1")], failed_attempts=1)
     mock_client.list_items.return_value = [
-        _user("Create m", "r1"),
-        _set_skills_call("r1", "metric"),
-        _user("Create m", "r2"),
+        user_item("Create m", "r1"),
+        set_skills_call_item("r1", "metric"),
+        user_item("Create m", "r2"),
     ]
 
     turn = _run_one_metric_turn(mock_client).turn_results[0]
 
     assert turn.skill_routing is False
     assert turn.failure_reasons() == [
-        "skill 'metric' not active (a failed attempt declared ['metric'] without a result, so not counted)"
+        "skill 'metric' not active (a failed attempt declared ['metric'] in a call that never ran or failed, so not counted)"
     ]
     assert turn.detail()["skills_unconfirmed"] == ["metric"]
 
@@ -773,18 +600,270 @@ def test_a_message_that_needed_no_retry_does_not_read_the_conversation() -> None
     assert "failed_attempts" not in turn.detail()
 
 
-def test_a_retried_message_that_declared_its_own_skills_does_not_read_the_conversation() -> None:
+def test_a_retried_message_that_declared_its_own_skills_takes_none_from_its_failed_attempts() -> None:
+    # Still read back, for what the failed attempts created; only routing ignores them.
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    mock_client.send_message.return_value = _retried_result(
+        [_skills_tc("visualization"), _create_metric_tc("m1")], failed_attempts=1
+    )
+    mock_client.list_items.return_value = _FAILED_ATTEMPT_ITEMS
+
+    turn = _run_one_metric_turn(mock_client).turn_results[0]
+
+    mock_client.list_items.assert_called_once_with("conv-1")
+    assert turn.skill_routing is False
+    assert turn.activated_skills == ["visualization"]
+    assert turn.detail()["skills_from_failed_attempts"] == []
+
+
+def test_a_retried_message_whose_own_set_skills_never_ran_takes_none_from_its_failed_attempts() -> None:
+    # Routing reads the turn's last declaration, result or not, so the failed attempt's skills must not
+    # be added under it: they would be reported while the routing says otherwise.
+    never_ran = _skills_tc("alert")
+    never_ran.result = None
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    mock_client.send_message.return_value = _retried_result([never_ran], failed_attempts=1)
+    mock_client.list_items.return_value = _FAILED_ATTEMPT_ITEMS
+
+    turn = _run_one_metric_turn(mock_client).turn_results[0]
+
+    assert turn.active_skills == ["alert"]
+    assert turn.detail()["skills_from_failed_attempts"] == []
+
+
+def test_a_failed_read_is_not_blamed_for_a_retry_that_routed_itself_elsewhere() -> None:
+    # The retry's own declaration replaced whatever the failed attempts set: the read cannot be the cause.
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    mock_client.send_message.return_value = _retried_result(
+        [_skills_tc("visualization"), _create_metric_tc("m1")], failed_attempts=1
+    )
+    mock_client.list_items.side_effect = RuntimeError("boom")
+
+    turn = _run_one_metric_turn(mock_client).turn_results[0]
+
+    assert turn.failure_reasons() == ["skill 'metric' not active"]
+    assert "skills_unreadable" not in turn.detail()
+
+
+_METRIC_FROM_A_FAILED_ATTEMPT = [
+    user_item("Create m", "r1"),
+    *set_skills_items("r1", "metric"),
+    *created_metric_items("r1", "m_failed"),
+    tool_call_item("create_metric_alert", "r1", call_id="c-alert"),
+    tool_result_item("r1", "c-alert", id="alert_failed"),
+    user_item("Create m", "r2"),
+]
+
+
+def test_cleanup_deletes_what_a_failed_attempt_created() -> None:
     mock_client = MagicMock()
     mock_client.create_conversation.return_value = "conv-1"
     mock_client.send_message.return_value = _retried_result(
         [_skills_tc("metric"), _create_metric_tc("m1")], failed_attempts=1
     )
+    mock_client.list_items.return_value = _METRIC_FROM_A_FAILED_ATTEMPT
 
-    turn = _run_one_metric_turn(mock_client).turn_results[0]
+    with (
+        patch("gooddata_eval.core.agentic.conversation._delete_metric") as del_metric,
+        patch("gooddata_eval.core.agentic.conversation._delete_alert") as del_alert,
+    ):
+        turn = _run_one_metric_turn(mock_client).turn_results[0]
 
-    mock_client.list_items.assert_not_called()
+    assert sorted(c.args[2] for c in del_metric.call_args_list) == ["m1", "m_failed"]
+    assert [c.args[2] for c in del_alert.call_args_list] == ["alert_failed"]
+    # Cleanup only: the output checks read the attempt that answered.
     assert turn.skill_routing is True
-    assert turn.detail()["skills_from_failed_attempts"] == []
+
+
+def test_cleanup_deletes_a_metric_a_failed_attempt_created_and_the_retry_rewrote() -> None:
+    # The resent create_metric finds the metric the failed attempt wrote and updates it in place.
+    rewrite = ToolCallEvent(
+        functionName="create_metric",
+        functionArguments="{}",
+        result=_json.dumps({"data": {"metric_id": "m_same", "maql": "SELECT 1", "created_new": False}}),
+    )
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    mock_client.send_message.return_value = _retried_result([_skills_tc("metric"), rewrite], failed_attempts=1)
+    mock_client.list_items.return_value = [
+        user_item("Create m", "r1"),
+        *created_metric_items("r1", "m_same"),
+        user_item("Create m", "r2"),
+    ]
+
+    with patch("gooddata_eval.core.agentic.conversation._delete_metric") as del_metric:
+        _run_one_metric_turn(mock_client)
+
+    assert [c.args[2] for c in del_metric.call_args_list] == ["m_same"]
+
+
+def test_a_handed_conversation_deletes_nothing_from_before_the_run_s_first_answer() -> None:
+    # The first attempt was refused before gen-ai stored it, so the walk back reaches the conversation's
+    # earlier message with the same text, which the run did not send.
+    mock_client = MagicMock()
+    mock_client.send_message.return_value = _retried_result([_create_metric_tc("m1")], failed_attempts=1)
+    mock_client.list_items.return_value = [
+        user_item("Create m", "r0"),
+        *set_skills_items("r0", "metric"),
+        *created_metric_items("r0", "m_seed"),
+        reply_item("r0"),
+        user_item("Create m", "r2"),
+    ]
+
+    with patch("gooddata_eval.core.agentic.conversation._delete_metric") as del_metric:
+        turn = _run_one_metric_turn(mock_client, initial_conversation_id="seed").turn_results[0]
+
+    assert [c.args[2] for c in del_metric.call_args_list] == ["m1"]
+    # Routing still reads them: the seed's set_skills took effect either way.
+    assert turn.detail()["skills_from_failed_attempts"] == ["metric"]
+    assert turn.skill_routing is True
+
+
+def test_a_conversation_created_new_for_the_run_deletes_what_its_first_failed_attempt_created() -> None:
+    # The shape of a Tavern run: the conversation is created empty just before the evaluator gets it.
+    mock_client = MagicMock()
+    mock_client.send_message.return_value = _retried_result(
+        [_skills_tc("metric"), _create_metric_tc("m1")], failed_attempts=1
+    )
+    mock_client.list_items.return_value = _METRIC_FROM_A_FAILED_ATTEMPT
+
+    with (
+        patch("gooddata_eval.core.agentic.conversation._delete_metric") as del_metric,
+        patch("gooddata_eval.core.agentic.conversation._delete_alert") as del_alert,
+    ):
+        _run_one_metric_turn(mock_client, initial_conversation_id="fresh", initial_conversation_is_new=True)
+
+    assert sorted(c.args[2] for c in del_metric.call_args_list) == ["m1", "m_failed"]
+    assert [c.args[2] for c in del_alert.call_args_list] == ["alert_failed"]
+    # Still the caller's conversation: the run does not delete it.
+    mock_client.delete_conversation.assert_not_called()
+
+
+def test_a_later_message_s_failed_attempts_stop_at_the_run_s_last_answer(capsys: pytest.CaptureFixture[str]) -> None:
+    # Every message has the same text. Two of the second message's three failed attempts were refused
+    # before gen-ai stored them, so only the run's first answer keeps the walk out of the seed.
+    first = _retried_result([_skills_tc("metric"), _create_metric_tc("m1")], failed_attempts=0, response_id="r1")
+    second = _retried_result([_create_metric_tc("m2")], failed_attempts=3, response_id="r2")
+    mock_client = MagicMock()
+    mock_client.send_message.side_effect = [first, second]
+    mock_client.list_items.return_value = [
+        user_item("Create m", "r0"),
+        *created_metric_items("r0", "m_seed"),
+        user_item("Create m", "r1"),
+        user_item("Create m", "rF"),
+        *created_metric_items("rF", "m_failed"),
+        user_item("Create m", "r2"),
+    ]
+    fixture = ConversationFixture(
+        id="two-messages",
+        expected_skills=["metric"],
+        turns=[
+            TurnDefinition(turn_id=t, message="Create m", expected_skill="metric", expected_output_type="metric")
+            for t in ("t1", "t2")
+        ],
+    )
+
+    with (
+        patch("gooddata_eval.core.agentic.conversation.ChatClient", return_value=mock_client),
+        patch("gooddata_eval.core.agentic.conversation.GoodDataSdk"),
+        patch("gooddata_eval.core.agentic.conversation._delete_metric") as del_metric,
+    ):
+        run_agentic_conversation(
+            host="http://host/api/v1/actions/workspaces/ws1/ai",
+            token="tok",
+            workspace_id="ws1",
+            fixture=fixture,
+            initial_conversation_id="seed",
+        )
+
+    assert sorted(c.args[2] for c in del_metric.call_args_list) == ["m1", "m2", "m_failed"]
+    assert "[CLEANUP]" not in capsys.readouterr().out
+
+
+def test_a_handed_conversation_says_what_it_did_not_delete(capsys: pytest.CaptureFixture[str]) -> None:
+    mock_client = MagicMock()
+    mock_client.send_message.return_value = _retried_result([_create_metric_tc("m1")], failed_attempts=1)
+    mock_client.list_items.return_value = _METRIC_FROM_A_FAILED_ATTEMPT
+
+    with patch("gooddata_eval.core.agentic.conversation._delete_metric"):
+        _run_one_metric_turn(mock_client, initial_conversation_id="seed")
+
+    out = capsys.readouterr().out
+    assert "[CLEANUP] not deleting ['m_failed', 'alert_failed'], created by failed attempts in conversation seed" in out
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        [user_item("Create m", "r1"), *set_skills_items("r1", "metric"), user_item("Create m", "r2")],
+        [user_item("Create m", "r1"), *created_metric_items("r1", "m1"), user_item("Create m", "r2")],
+    ],
+    ids=["created nothing", "created what the answer created again"],
+)
+def test_a_handed_conversation_names_nothing_it_did_not_delete(
+    stored: list[dict[str, Any]], capsys: pytest.CaptureFixture[str]
+) -> None:
+    mock_client = MagicMock()
+    mock_client.send_message.return_value = _retried_result([_create_metric_tc("m1")], failed_attempts=1)
+    mock_client.list_items.return_value = stored
+
+    with patch("gooddata_eval.core.agentic.conversation._delete_metric"):
+        _run_one_metric_turn(mock_client, initial_conversation_id="seed")
+
+    assert "[CLEANUP]" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("is_new", [True, False], ids=["created new", "with history"])
+def test_a_handed_conversation_s_chat_error_cleans_up_only_when_created_new(
+    is_new: bool, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mock_client = MagicMock()
+    partial = ChatResult(text_response="half", failed_attempts=1)
+    mock_client.send_message.side_effect = ChatError("stream broke", partial_result=partial)
+    mock_client.list_items.return_value = _METRIC_FROM_A_FAILED_ATTEMPT
+
+    with patch("gooddata_eval.core.agentic.conversation._delete_metric") as del_metric:
+        _run_one_metric_turn(mock_client, initial_conversation_id="seed", initial_conversation_is_new=is_new)
+
+    deleted = [c.args[2] for c in del_metric.call_args_list]
+    out = capsys.readouterr().out
+    if is_new:
+        assert deleted == ["m_failed"]
+        assert "[CLEANUP]" not in out
+    else:
+        assert deleted == []
+        assert "[CLEANUP] not deleting ['m_failed', 'alert_failed']" in out
+
+
+def test_reading_failed_attempts_back_is_not_in_the_conversation_s_latency() -> None:
+    def run(read_s: float) -> float:
+        mock_client = MagicMock()
+        mock_client.create_conversation.return_value = "conv-1"
+        mock_client.send_message.return_value = _retried_result([_create_metric_tc("m1")], failed_attempts=1)
+        with patch(
+            "gooddata_eval.core.agentic.conversation.recover_failed_attempts",
+            return_value=FailedAttemptCalls(read_s=read_s),
+        ):
+            return _run_one_metric_turn(mock_client).run_latency_s
+
+    # The run itself takes well under a second, so a 1000 s read taken out once leaves about -1000 s.
+    assert run(1000.0) == pytest.approx(-1000.0, abs=1.0)
+
+
+def test_cleanup_deletes_a_metric_a_failed_attempt_created_before_a_chat_error() -> None:
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    partial = ChatResult(text_response="half", failed_attempts=1)
+    mock_client.send_message.side_effect = ChatError("stream broke", partial_result=partial)
+    mock_client.list_items.return_value = _METRIC_FROM_A_FAILED_ATTEMPT
+
+    with patch("gooddata_eval.core.agentic.conversation._delete_metric") as del_metric:
+        _run_one_metric_turn(mock_client)
+
+    assert [c.args[2] for c in del_metric.call_args_list] == ["m_failed"]
 
 
 def test_an_unreadable_conversation_names_the_harness_in_the_routing_failure() -> None:

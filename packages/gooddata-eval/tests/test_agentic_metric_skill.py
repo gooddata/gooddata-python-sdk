@@ -22,9 +22,12 @@ from gooddata_eval.core.agentic.metric_skill import (
     generate_simulated_response,
     run_agentic_metric_skill,
 )
+from gooddata_eval.core.chat.failed_attempts import FailedAttemptCalls
 from gooddata_eval.core.chat.sse_client import ChatError, TurnIncompleteError, TurnTimeoutError
 from gooddata_eval.core.models import ChatResult, LoopExit, ToolCallEvent
 from gooddata_eval.core.timing import TIMERS_ENV_VAR
+
+from tests._stored_items import created_metric_items, user_item
 
 # --- time.monotonic() side effects ---------------------------------------------------
 #
@@ -1083,6 +1086,174 @@ def test_a_metric_created_before_the_stream_broke_is_still_cleaned_up():
 
     sdk = mock_sdk_cls.create.return_value
     sdk._client.entities_api.delete_entity_metrics.assert_called_once_with("ws1", "m1")
+
+
+_METRIC_FROM_A_FAILED_ATTEMPT = [
+    user_item("Create metric foo", "r1"),
+    *created_metric_items("r1", "m_failed"),
+    user_item("Create metric foo", "r2"),
+]
+
+
+@pytest.mark.parametrize("stream_broke", [False, True], ids=["retry answered", "retry broke"])
+def test_a_metric_a_failed_attempt_created_is_cleaned_up(stream_broke: bool) -> None:
+    """The chat client resent the message after an attempt that had already written a metric."""
+    mock_client = _client()
+    retried = ChatResult.model_validate(
+        {
+            "textResponse": "",
+            "toolCallEvents": [_create_metric_call('{"data": {"metric_id": "m1", "maql": "SELECT {metric/foo}"}}')],
+        }
+    )
+    retried.failed_attempts = 1
+    if stream_broke:
+        mock_client.send_message.side_effect = ChatError("stream died", partial_result=retried)
+    else:
+        mock_client.send_message.return_value = retried
+    mock_client.list_items.return_value = _METRIC_FROM_A_FAILED_ATTEMPT
+
+    with _patched(mock_client, sdk=True) as (_, mock_sdk_cls):
+        summary = run_agentic_metric_skill(
+            host="http://host/api/v1/actions/workspaces/ws1/ai",
+            token="tok",
+            workspace_id="ws1",
+            question="Create metric foo",
+            expected_output={"maql": "SELECT {metric/foo}"},
+            k=1,
+            max_iterations=1,
+        )
+
+    sdk = mock_sdk_cls.create.return_value
+    deleted = sorted(c.args[1] for c in sdk._client.entities_api.delete_entity_metrics.call_args_list)
+    assert deleted == ["m1", "m_failed"]
+    if not stream_broke:
+        # Cleanup only: the run is graded on the attempt that answered.
+        assert summary.run_results[0].actual_maql == "SELECT {metric/foo}"
+
+
+def test_a_handed_conversation_deletes_no_metric_from_before_the_run_s_first_answer() -> None:
+    # The first attempt was refused before gen-ai stored it, so the walk back reaches the handed
+    # conversation's earlier message with the same text, whose metric is not this run's.
+    mock_client = _client()
+    retried = ChatResult.model_validate(
+        {
+            "textResponse": "",
+            "toolCallEvents": [_create_metric_call('{"data": {"metric_id": "m1", "maql": "SELECT {metric/foo}"}}')],
+        }
+    )
+    retried.failed_attempts = 1
+    mock_client.send_message.return_value = retried
+    mock_client.list_items.return_value = [
+        user_item("Create metric foo", "r0"),
+        *created_metric_items("r0", "m_seed"),
+        user_item("Create metric foo", "r2"),
+    ]
+
+    with _patched(mock_client, sdk=True) as (_, mock_sdk_cls):
+        run_agentic_metric_skill(
+            host="http://host/api/v1/actions/workspaces/ws1/ai",
+            token="tok",
+            workspace_id="ws1",
+            question="Create metric foo",
+            expected_output={"maql": "SELECT {metric/foo}"},
+            k=1,
+            max_iterations=1,
+            initial_conversation_id="seed",
+        )
+
+    sdk = mock_sdk_cls.create.return_value
+    deleted = [c.args[1] for c in sdk._client.entities_api.delete_entity_metrics.call_args_list]
+    assert deleted == ["m1"]
+
+
+def test_a_conversation_created_new_for_the_run_deletes_its_first_failed_attempt_s_metric(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The shape of a Tavern run: the conversation is created empty just before the evaluator gets it.
+    mock_client = _client()
+    retried = ChatResult.model_validate(
+        {
+            "textResponse": "",
+            "toolCallEvents": [_create_metric_call('{"data": {"metric_id": "m1", "maql": "SELECT {metric/foo}"}}')],
+        }
+    )
+    retried.failed_attempts = 1
+    mock_client.send_message.return_value = retried
+    mock_client.list_items.return_value = _METRIC_FROM_A_FAILED_ATTEMPT
+
+    def run(is_new: bool) -> list[str]:
+        with _patched(mock_client, sdk=True) as (_, mock_sdk_cls):
+            run_agentic_metric_skill(
+                host="http://host/api/v1/actions/workspaces/ws1/ai",
+                token="tok",
+                workspace_id="ws1",
+                question="Create metric foo",
+                expected_output={"maql": "SELECT {metric/foo}"},
+                k=1,
+                max_iterations=1,
+                initial_conversation_id="fresh",
+                initial_conversation_is_new=is_new,
+            )
+        calls = mock_sdk_cls.create.return_value._client.entities_api.delete_entity_metrics.call_args_list
+        return sorted(c.args[1] for c in calls)
+
+    assert run(True) == ["m1", "m_failed"]
+    assert "[CLEANUP]" not in capsys.readouterr().out
+    assert run(False) == ["m1"]
+    assert "[CLEANUP] not deleting ['m_failed']" in capsys.readouterr().out
+    # A failed attempt's metric the answer created again is deleted with the answer's, so it is not named.
+    mock_client.list_items.return_value = [
+        user_item("Create metric foo", "r1"),
+        *created_metric_items("r1", "m1"),
+        user_item("Create metric foo", "r2"),
+    ]
+    assert run(False) == ["m1"]
+    assert "[CLEANUP]" not in capsys.readouterr().out
+    # The caller's conversation either way: the run does not delete it.
+    mock_client.delete_conversation.assert_not_called()
+
+
+def test_a_send_that_needed_no_retry_does_not_read_the_conversation() -> None:
+    mock_client = _client()
+    mock_client.send_message.return_value = ChatResult.model_validate({"textResponse": "Which metric did you mean?"})
+
+    with _patched(mock_client, sdk=True):
+        run_agentic_metric_skill(
+            host="http://host/api/v1/actions/workspaces/ws1/ai",
+            token="tok",
+            workspace_id="ws1",
+            question="Create metric foo",
+            expected_output={"maql": "SELECT {metric/foo}"},
+            k=1,
+            max_iterations=1,
+        )
+
+    mock_client.list_items.assert_not_called()
+
+
+def test_reading_a_retried_attempt_back_is_not_in_the_run_s_latency() -> None:
+    mock_client = _client()
+    retried = ChatResult.model_validate({"textResponse": "Which metric did you mean?"})
+    retried.failed_attempts = 1
+    mock_client.send_message.return_value = retried
+    # The run itself takes well under a second, so a 1000 s read taken out once leaves about -1000 s.
+    slow_read = FailedAttemptCalls(read_s=1000.0)
+
+    with (
+        _patched(mock_client, sdk=True),
+        patch("gooddata_eval.core.agentic.metric_skill.recover_failed_attempts", return_value=slow_read),
+    ):
+        summary = run_agentic_metric_skill(
+            host="http://host/api/v1/actions/workspaces/ws1/ai",
+            token="tok",
+            workspace_id="ws1",
+            question="Create metric foo",
+            expected_output={"maql": "SELECT {metric/foo}"},
+            k=1,
+            max_iterations=1,
+        )
+
+    assert summary.run_results[0].run_latency_s == pytest.approx(-1000.0, abs=1.0)
 
 
 def test_extract_created_metric_ids_skips_a_metric_updated_in_place() -> None:
