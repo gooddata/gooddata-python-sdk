@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import ClassVar, Literal
 
+import httpx
 from gooddata_sdk import GoodDataSdk
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
@@ -56,12 +57,22 @@ from gooddata_eval.core.agentic._conversation_context import (
     reply_restating,
     summarize_visualizations,
 )
-from gooddata_eval.core.agentic._gate import log_gate_scores
+from gooddata_eval.core.agentic._failed_runs import build_failed_runs
+from gooddata_eval.core.agentic._failure_message import FailedCheck, failed_check_records
+from gooddata_eval.core.agentic._gate import (
+    DEFAULT_GATE,
+    EvalGate,
+    gate_passed,
+    log_gate_scores,
+    stamp_gate_metadata,
+)
 from gooddata_eval.core.agentic._outcome import (
     CHAT_FAILURE_EXITS,
     agentic_detail,
     agentic_success,
     chat_failure_exit,
+    failure_message_head,
+    label_runs,
     raise_agentic_failure,
 )
 from gooddata_eval.core.agentic._trace_linker import (
@@ -104,6 +115,7 @@ from gooddata_eval.core.scoring import (
 _REF_PATTERN = re.compile(r"\$ref:([\w_]+)\.([\w_]+)")
 
 _DEFAULT_MAX_CLARIFICATION_TURNS = 7
+_DEFAULT_K = 1
 
 ConversationMode = Literal["legacy", "context"]
 CONVERSATION_MODE_ENV_VAR = "GD_EVAL_CONVERSATION_MODE"
@@ -337,14 +349,13 @@ class TurnResult(BaseModel):
             and not self.stalled
         )
 
-    def failure_reasons(self) -> list[str]:
-        """Why ``context_success`` is False, in reading order; empty when it is True."""
-        reasons: list[str] = []
+    def skill_failure_reasons(self) -> list[str]:
+        """Why ``skill_success`` is False: its first failing check, the one the others depend on."""
         if not self.no_error:
-            reasons.append("turn could not run")
-        elif not self.output_present:
-            reasons.append("no output of the expected type")
-        elif not self.skill_routing:
+            return ["turn could not run"]
+        if not self.output_present:
+            return ["no output of the expected type"]
+        if not self.skill_routing:
             unread = (
                 f" (the skills a failed attempt declared could not be read: {self.skills_unreadable})"
                 if self.skills_unreadable
@@ -355,7 +366,12 @@ class TurnResult(BaseModel):
                 if self.skills_unconfirmed
                 else ""
             )
-            reasons.append(f"skill {self.expected_skill!r} not active{unread}{unconfirmed}")
+            return [f"skill {self.expected_skill!r} not active{unread}{unconfirmed}"]
+        return []
+
+    def failure_reasons(self) -> list[str]:
+        """Why ``context_success`` is False, in reading order; empty when it is True."""
+        reasons = self.skill_failure_reasons()
         if self.output_correct is False:
             reasons.extend(self.mismatches or ["output does not match the expected output"])
         if self.clarification_correct is False:
@@ -791,11 +807,47 @@ class ConversationResult:
     stalled_turns: int = 0
     mode: ConversationMode = "legacy"
     judge_model: str | None = None
-    # This conversation's own wall time, across every turn -- mirrors the single-shot
-    # path's best_run_latency_s (see core/runner.py's _run_one_item). There is no
-    # K-of-N selection for this kind (see run_agentic_conversation's docstring), so
-    # this is simply the one conversation's own time, not a "best of" pick.
+    # This conversation's own wall time, across every turn. One ConversationResult is one
+    # run; evaluate_agentic_conversation picks the best of its K runs for best_run_latency_s.
     run_latency_s: float = 0.0
+    # Set on a run that never got to its turns: a later run of K whose conversation could not
+    # be created. It has no turn results and no trace, and it does not pass.
+    lost: str | None = None
+
+    def passed(self) -> bool:
+        """This run's verdict: ``context_success`` in context mode, ``conversation_success`` in legacy."""
+        return self.context_success if self.mode == "context" else self.conversation_success
+
+    def turn_passed(self, tr: TurnResult) -> bool:
+        """Whether one of this run's turns met the run's mode."""
+        return tr.context_success if self.mode == "context" else tr.skill_success
+
+    def turns_passed(self) -> int:
+        """How many turns met this run's mode, for picking the best of several failing runs."""
+        return sum(self.turn_passed(tr) for tr in self.turn_results)
+
+    def failed_turns(self) -> list[tuple[str, list[str]]]:
+        """Each turn that failed this run's mode, with why, in fixture order.
+
+        A list, not a dict keyed by ``turn_id``: nothing makes turn ids unique, and two failing
+        turns that share one must both be reported.
+        """
+        return [
+            (tr.turn_id, tr.failure_reasons() if self.mode == "context" else tr.skill_failure_reasons())
+            for tr in self.turn_results
+            if not self.turn_passed(tr)
+        ]
+
+    @property
+    def exit_reason(self) -> LoopExit | None:
+        """Why the first failing turn stopped (CHAT_ERROR for a lost run), or None when none failed.
+
+        ``label_runs`` and ``failed_runs`` read it, so a run lost to a chat failure is told
+        apart from one whose agent answered wrongly.
+        """
+        if self.lost is not None:
+            return LoopExit.CHAT_ERROR
+        return next((tr.exit_reason for tr in self.turn_results if not self.turn_passed(tr)), None)
 
 
 def _metric_creations(tool_call_events: list[ToolCallEvent]) -> list[tuple[str, bool]]:
@@ -930,8 +982,9 @@ def run_agentic_conversation(
     fresh_conversation_per_turn: bool = False,
     user_context: dict | None = None,
     initial_conversation_is_new: bool = False,
+    client: ChatClient | None = None,
 ) -> ConversationResult:
-    """Run a multi-turn, multi-skill conversation evaluation (no K-runs).
+    """Run one multi-turn, multi-skill conversation; ``evaluate_agentic_conversation`` repeats it K times.
 
     A single conversation is used for all turns in the fixture.  Each turn may
     trigger up to *max_clarification_turns* additional rounds of simulated-user
@@ -951,6 +1004,13 @@ def run_agentic_conversation(
 
     A fixture with ``expects_clarification`` needs ``context`` mode: legacy mode neither sends
     ``clarifying_answers`` nor lets the clarification checks fail the item, so it raises ``ValueError``.
+
+    ``client`` is a ChatClient the caller keeps across runs and closes itself. One client numbers
+    the runs of an item in the order their conversations are first sent to, and that number names
+    each run's experiment; a client per run would name every run run 0. Without it the run makes
+    its own from ``host``, ``token``, ``reasoning_effort`` and ``agent_id``, and closes it. It must
+    carry no default ``user_context`` (``ValueError``): the client sends its default whenever a call
+    passes none, so a turn that clears its context would still send it.
     """
     run_started = time.monotonic()
     resolved_mode = resolve_conversation_mode(mode)
@@ -960,12 +1020,19 @@ def run_agentic_conversation(
             f"turns {graded} set expects_clarification, which only context mode grades; "
             f"pass mode='context' or set {CONVERSATION_MODE_ENV_VAR}=context"
         )
+    if client is not None and isinstance(client.user_context, dict):
+        raise ValueError(
+            "client must carry no default user_context: a turn that clears its context would still send it; "
+            "pass the context as user_context instead"
+        )
     if fresh_conversation_per_turn and initial_conversation_id is not None:
         raise ValueError("fresh_conversation_per_turn needs conversations this run creates itself")
     judge = clarification_judge if clarification_judge is not None else ClarificationJudge()
-    client = ChatClient(
-        host=host, token=token, workspace_id=workspace_id, reasoning_effort=reasoning_effort, agent_id=agent_id
-    )
+    owns_client = client is None
+    if client is None:
+        client = ChatClient(
+            host=host, token=token, workspace_id=workspace_id, reasoning_effort=reasoning_effort, agent_id=agent_id
+        )
     sdk = GoodDataSdk.create(host, token)
     turn_results: list[TurnResult] = []
     turn_outputs: dict[str, dict] = {}
@@ -1428,7 +1495,8 @@ def run_agentic_conversation(
         if owns_conversation and conversation_id:
             client.delete_conversation(conversation_id)
         created.delete(sdk, workspace_id)
-        client.close()
+        if owns_client:
+            client.close()
 
     # Not derived from TurnResult.activated_skills: that field carries only each turn's FINAL
     # declaration, so a skill replaced within its own turn is absent from it despite having
@@ -1484,6 +1552,34 @@ class ConversationAssertionError(AgenticAssertionError):
     """Raised when a conversation evaluation fails."""
 
 
+def _failed_checks(run: ConversationResult) -> list[dict]:
+    """One record per turn that failed the run's mode, named ``turn_<id>``, its reasons as the actual value.
+
+    A lost run has no turns to name, so its one record is ``conversation``, with why it was lost.
+    """
+    if run.lost is not None:
+        return failed_check_records([FailedCheck("conversation", actual=run.lost)])
+    return failed_check_records(
+        FailedCheck(f"turn_{turn_id}", actual=reasons) for turn_id, reasons in run.failed_turns()
+    )
+
+
+def _lost_run(
+    exc: httpx.HTTPError | ValueError, mode: ConversationMode, max_clarification_turns: int
+) -> ConversationResult:
+    """The failed result of a later run whose conversation could not be created."""
+    return ConversationResult(
+        conversation_id="",
+        turn_results=[],
+        full_skill_coverage=False,
+        conversation_success=False,
+        total_clarification_turns=0,
+        max_clarification_turns=max_clarification_turns,
+        mode=mode,
+        lost=f"{type(exc).__name__}: {exc}",
+    )
+
+
 def evaluate_agentic_conversation(
     host: str,
     token: str,
@@ -1504,17 +1600,34 @@ def evaluate_agentic_conversation(
     clarification_judge: ClarificationJudge | None = None,
     user_context: dict | None = None,
     initial_conversation_is_new: bool = False,
+    k: int = _DEFAULT_K,
+    gate: EvalGate = DEFAULT_GATE,
 ) -> AgenticEvalOutcome:
-    """Run conversation evaluation, log to Langfuse, and raise on failure.
+    """Run the conversation K times, log to Langfuse, and raise on failure.
 
-    ``mode`` (default: ``GD_EVAL_CONVERSATION_MODE``, else ``legacy``) picks which verdict
-    raises; both are always scored. Returns the conversation's outcome (reasoning_steps,
-    conversation_id, response_id) as an AgenticEvalOutcome on success; on failure the same
-    three values are attached to the raised exception as
-    ``.reasoning_steps``/``.conversation_id``/``.response_id`` (mirrors the
-    `conversation_id`-on-exception idiom in `ChatClient.ask()`) so callers can retrieve them
-    either way.
+    Each run is a whole conversation of its own: the fixture's turns from the first, in a new
+    conversation, with the metrics and alerts the run created deleted before the next one starts.
+    An existing object the agent changed in place stays changed, and a delete that fails leaves
+    its object for the next run, as between the runs of every kind that creates objects. Only
+    the first run uses ``initial_conversation_id`` (and ``initial_conversation_is_new``); the
+    others create theirs.
+
+    A later run whose conversation cannot be created (a 5xx after its retries, say) is recorded
+    as a failed run and the others go on, so the runs already finished are kept. Anything else a
+    run raises propagates, as does a first run that cannot start: with nothing finished there is
+    nothing to keep.
+
+    ``mode`` (default: ``GD_EVAL_CONVERSATION_MODE``, else ``legacy``) picks the verdict a run
+    passes on; both are always scored. ``gate`` decides the item over the runs: ``any`` passes when
+    one run passed (pass@K), ``power`` only when every run did (pass^K).
+
+    Returns the best run's outcome (reasoning_steps, conversation_id, response_id, detail) as an
+    AgenticEvalOutcome on success; on failure the same values are attached to the raised
+    exception, so callers can retrieve them either way. The best run is a passing one when any
+    passed, else the one with the most turns passing, the earliest on a tie.
     """
+    if k < 1:
+        raise ValueError(f"k must be >= 1, got {k}")
     resolved_mode = resolve_conversation_mode(mode)
     identity = RunIdentity(
         host,
@@ -1526,117 +1639,72 @@ def evaluate_agentic_conversation(
         run_metadata_extra,
         reasoning_effort,
     )
-    langfuse, window_start, scope = open_item_trace(langfuse, identity, dataset_item_id, suffix_runs=False)
-    with item_scope(scope):
-        result = run_agentic_conversation(
-            host=host,
-            token=token,
-            workspace_id=workspace_id,
-            fixture=fixture,
-            max_clarification_turns=max_clarification_turns,
-            initial_conversation_id=initial_conversation_id,
-            initial_conversation_is_new=initial_conversation_is_new,
-            reasoning_effort=reasoning_effort,
-            agent_id=agent_id,
-            mode=resolved_mode,
-            clarification_judge=clarification_judge,
-            user_context=user_context,
-        )
-    passed = result.context_success if resolved_mode == "context" else result.conversation_success
+    langfuse, window_start, scope = open_item_trace(langfuse, identity, dataset_item_id, suffix_runs=k > 1)
+    runs: list[ConversationResult] = []
+    # One client for every run, so it numbers them 0..K-1 (see run_agentic_conversation's ``client``).
+    client = ChatClient(
+        host=host, token=token, workspace_id=workspace_id, reasoning_effort=reasoning_effort, agent_id=agent_id
+    )
+    try:
+        with item_scope(scope):
+            for run_index in range(k):
+                first = run_index == 0
+                # The first run starts as it always has: from the handed conversation, or one
+                # run_agentic_conversation creates and deletes. A later run's conversation is
+                # created here, so that only a failure to start it is caught: anything the run
+                # itself raises still propagates.
+                conversation_id = initial_conversation_id if first else None
+                if not first:
+                    try:
+                        conversation_id = client.create_conversation()
+                    # What a failed create raises: an HTTP status or transport error after its
+                    # retries, or a response without a conversation id. Anything else is a fault
+                    # here, not a lost run, and must not hide behind an earlier passing run.
+                    except (httpx.HTTPError, ValueError) as exc:
+                        print(f"[RUN] run {run_index + 1}/{k} of {fixture.id} could not start: {exc}")
+                        runs.append(_lost_run(exc, resolved_mode, max_clarification_turns))
+                        continue
+                    # Its scores go to run_index, so its trace must be joined under that run too,
+                    # not under its place in first-send order, which a lost run before it shifts.
+                    client.name_run(conversation_id, run_index)
+                try:
+                    runs.append(
+                        run_agentic_conversation(
+                            host=host,
+                            token=token,
+                            workspace_id=workspace_id,
+                            fixture=fixture,
+                            max_clarification_turns=max_clarification_turns,
+                            initial_conversation_id=conversation_id,
+                            initial_conversation_is_new=initial_conversation_is_new if first else True,
+                            reasoning_effort=reasoning_effort,
+                            agent_id=agent_id,
+                            mode=resolved_mode,
+                            clarification_judge=clarification_judge,
+                            user_context=user_context,
+                            client=client,
+                        )
+                    )
+                finally:
+                    if not first and conversation_id:
+                        client.delete_conversation(conversation_id)
+    finally:
+        client.close()
+
+    pass_at_k = any(run.passed() for run in runs)
+    pass_power_k = all(run.passed() for run in runs)
+    run_labels = label_runs(runs, passed=ConversationResult.passed)
 
     if langfuse is not None and dataset_item_id:
         # Pinned on the calling thread: a deferred poll must not widen its query window.
         window_end = utc_now()
-        failed_turns = {tr.turn_id: tr.failure_reasons() for tr in result.turn_results if not tr.context_success}
 
         def _write_scores(ctx: RunTraceContext) -> None:
-            pt = ctx.trace(result.conversation_id)
-            with ctx.observe(
-                pt,
-                0,
-                conversation_id=result.conversation_id,
-                output={
-                    "mode": result.mode,
-                    "conversation_success": result.conversation_success,
-                    "context_success": result.context_success,
-                    "full_skill_coverage": result.full_skill_coverage,
-                    "failed_turns": failed_turns,
-                },
-            ) as tid:
-                ctx.score(
-                    tid,
-                    name="conversation_success",
-                    value=float(result.conversation_success),
-                    data_type="BOOLEAN",
-                )
-                ctx.score(
-                    tid,
-                    name="context_success",
-                    value=float(result.context_success),
-                    data_type="BOOLEAN",
-                )
-                ctx.score(
-                    tid,
-                    name="full_skill_coverage",
-                    value=float(result.full_skill_coverage),
-                    data_type="BOOLEAN",
-                )
-                if result.context_kept_rate is not None:
-                    ctx.score(tid, name="context_kept_rate", value=result.context_kept_rate, data_type="NUMERIC")
-                ctx.score(
-                    tid, name="turns_before_first_break", value=result.turns_before_first_break, data_type="NUMERIC"
-                )
-                ctx.score(
-                    tid,
-                    name="lost_context_clarifications",
-                    value=result.lost_context_clarifications,
-                    data_type="NUMERIC",
-                )
-                ctx.score(tid, name="stalled_turns", value=result.stalled_turns, data_type="NUMERIC")
-                # One turn per fixture turn, plus every simulated-user round the agent triggered.
-                # The clarification count alone hides how much of the conversation the fixture
-                # asked for, so the comparison needs the total.
-                ctx.score(
-                    tid,
-                    name="turns",
-                    value=len(result.turn_results) + result.total_clarification_turns,
-                    data_type="NUMERIC",
-                )
-                ctx.score(tid, name="steps", value=result.total_steps, data_type="NUMERIC")
-                ctx.score(
-                    tid,
-                    name="clarification_turns",
-                    value=result.total_clarification_turns,
-                    data_type="NUMERIC",
-                )
-                # Reports read gate_passed first; it must be the verdict this run raised on.
-                log_gate_scores(ctx, tid, gate=None, pass_at_k=passed, pass_power_k=passed)
-                for tr in result.turn_results:
-                    ctx.score(
-                        tid,
-                        name=f"turn_{tr.turn_id}_skill_success",
-                        value=float(tr.skill_success),
-                        data_type="BOOLEAN",
-                    )
-                    if tr.clarification_correct is not None:
-                        ctx.score(
-                            tid,
-                            name=f"turn_{tr.turn_id}_clarification_correct",
-                            value=float(tr.clarification_correct),
-                            data_type="BOOLEAN",
-                        )
-                strict_checks = {
-                    "conversation_success": result.conversation_success,
-                    "full_skill_coverage": result.full_skill_coverage,
-                }
-                if resolved_mode == "context":
-                    strict_checks["context_success"] = result.context_success
-                ctx.quality(
-                    tid,
-                    strict_checks=strict_checks,
-                    latency_sec=pt.latency if pt else None,
-                    cost_usd=pt.total_cost if pt else None,
-                )
+            stamp_gate_metadata(ctx.run_metadata, k=len(runs), gate=gate)
+            for run_idx, result in enumerate(runs):
+                # A lost run has no conversation, so no trace to score.
+                if result.lost is None:
+                    _write_run_scores(ctx, run_idx, result, gate=gate, pass_at_k=pass_at_k, pass_power_k=pass_power_k)
 
         # Before the pass@K raise: a failing item's scores are the ones worth having.
         submit_trace_scoring(
@@ -1644,49 +1712,124 @@ def evaluate_agentic_conversation(
             identity,
             langfuse=langfuse,
             dataset_item_id=dataset_item_id,
-            conversation_ids=[result.conversation_id],
+            conversation_ids=[run.conversation_id for run in runs if run.lost is None],
             window_start=window_start,
             window_end=window_end,
-            suffix_runs=False,
+            suffix_runs=k > 1,
             write_scores=_write_scores,
             scope=scope,
             item_input=fixture.turns[0].message if fixture.turns else fixture.id,
         )
 
-    detail = _conversation_detail(result)
+    # max() keeps the first of equal keys, so a tie goes to the earliest run.
+    best = max(runs, key=lambda run: (run.passed(), run.turns_passed()))
+    detail = _conversation_detail(best)
+    failed_runs = build_failed_runs(runs, labels=run_labels, detail=_conversation_detail, failed_checks=_failed_checks)
+    runs_passed = sum(1 for run in runs if run.passed())
+    # A lost run never ran, so it has no latency: a 0.0 would pull the multi-turn figures down.
+    run_latencies_s = [run.run_latency_s for run in runs if run.lost is None]
 
-    if not passed:
+    if not gate_passed(gate, pass_at_k=pass_at_k, pass_power_k=pass_power_k):
+        # The head already names every failing run's turns, from failed_runs.
+        gate_note = failure_message_head(gate, run_labels, runs_passed, failed_runs)
         if resolved_mode == "context":
-            failed = {tr.turn_id: tr.failure_reasons() for tr in result.turn_results if not tr.context_success}
-            message = f"Conversation assertion failed (context). Failed turns: {failed}"
+            message = f"Conversation assertion failed (context). {gate_note}"
         else:
-            legacy_failed = [tr.turn_id for tr in result.turn_results if not tr.skill_success]
-            message = (
-                f"Conversation assertion failed. "
-                f"full_skill_coverage={result.full_skill_coverage}. "
-                f"Failed turns: {legacy_failed}"
-            )
-        # This kind takes no k and drives its fixture exactly once, whatever --runs asks
-        # for. Saying so explicitly stops the report claiming K runs that never happened.
+            message = f"Conversation assertion failed. {gate_note} full_skill_coverage={best.full_skill_coverage}."
         raise_agentic_failure(
             ConversationAssertionError,
             message,
-            reasoning_steps=result.reasoning_steps,
-            conversation_id=result.conversation_id,
-            response_id=result.response_id,
+            harness_error=run_labels.harness_error_record,
+            shadow=run_labels.shadow(gate),
+            reasoning_steps=best.reasoning_steps,
+            conversation_id=best.conversation_id,
+            response_id=best.response_id,
             detail=detail,
-            runs_passed=0,
-            runs_effective=1,
-            run_latencies_s=[result.run_latency_s],
-            best_run_latency_s=result.run_latency_s,
+            runs_passed=runs_passed,
+            runs_effective=len(runs),
+            failed_runs=failed_runs,
+            run_latencies_s=run_latencies_s,
+            best_run_latency_s=best.run_latency_s,
         )
     return agentic_success(
-        reasoning_steps=result.reasoning_steps,
-        conversation_id=result.conversation_id,
-        response_id=result.response_id,
+        shadow=run_labels.shadow(gate),
+        reasoning_steps=best.reasoning_steps,
+        conversation_id=best.conversation_id,
+        response_id=best.response_id,
         detail=detail,
-        runs_passed=1,
-        runs_effective=1,
-        run_latencies_s=[result.run_latency_s],
-        best_run_latency_s=result.run_latency_s,
+        runs_passed=runs_passed,
+        runs_effective=len(runs),
+        failed_runs=failed_runs,
+        run_latencies_s=run_latencies_s,
+        best_run_latency_s=best.run_latency_s,
     )
+
+
+def _write_run_scores(
+    ctx: RunTraceContext,
+    run_idx: int,
+    result: ConversationResult,
+    *,
+    gate: EvalGate,
+    pass_at_k: bool,
+    pass_power_k: bool,
+) -> None:
+    """One run's scores on its own trace; the gate scores carry the item's verdict, as every K-run kind's do."""
+    pt = ctx.trace(result.conversation_id)
+    with ctx.observe(
+        pt,
+        run_idx,
+        conversation_id=result.conversation_id,
+        output={
+            "mode": result.mode,
+            "conversation_success": result.conversation_success,
+            "context_success": result.context_success,
+            "full_skill_coverage": result.full_skill_coverage,
+            # A list, as failed_turns() is: turns sharing an id must not collapse into one entry.
+            "failed_turns": [{"turn_id": turn_id, "reasons": reasons} for turn_id, reasons in result.failed_turns()],
+        },
+    ) as tid:
+        ctx.score(tid, name="conversation_success", value=float(result.conversation_success), data_type="BOOLEAN")
+        ctx.score(tid, name="context_success", value=float(result.context_success), data_type="BOOLEAN")
+        ctx.score(tid, name="full_skill_coverage", value=float(result.full_skill_coverage), data_type="BOOLEAN")
+        if result.context_kept_rate is not None:
+            ctx.score(tid, name="context_kept_rate", value=result.context_kept_rate, data_type="NUMERIC")
+        ctx.score(tid, name="turns_before_first_break", value=result.turns_before_first_break, data_type="NUMERIC")
+        ctx.score(
+            tid, name="lost_context_clarifications", value=result.lost_context_clarifications, data_type="NUMERIC"
+        )
+        ctx.score(tid, name="stalled_turns", value=result.stalled_turns, data_type="NUMERIC")
+        # One turn per fixture turn, plus every simulated-user round the agent triggered.
+        # The clarification count alone hides how much of the conversation the fixture
+        # asked for, so the comparison needs the total.
+        ctx.score(
+            tid,
+            name="turns",
+            value=len(result.turn_results) + result.total_clarification_turns,
+            data_type="NUMERIC",
+        )
+        ctx.score(tid, name="steps", value=result.total_steps, data_type="NUMERIC")
+        ctx.score(tid, name="clarification_turns", value=result.total_clarification_turns, data_type="NUMERIC")
+        # Reports read gate_passed first; it must be the verdict the item raised on.
+        log_gate_scores(ctx, tid, gate=gate, pass_at_k=pass_at_k, pass_power_k=pass_power_k)
+        for tr in result.turn_results:
+            ctx.score(tid, name=f"turn_{tr.turn_id}_skill_success", value=float(tr.skill_success), data_type="BOOLEAN")
+            if tr.clarification_correct is not None:
+                ctx.score(
+                    tid,
+                    name=f"turn_{tr.turn_id}_clarification_correct",
+                    value=float(tr.clarification_correct),
+                    data_type="BOOLEAN",
+                )
+        strict_checks = {
+            "conversation_success": result.conversation_success,
+            "full_skill_coverage": result.full_skill_coverage,
+        }
+        if result.mode == "context":
+            strict_checks["context_success"] = result.context_success
+        ctx.quality(
+            tid,
+            strict_checks=strict_checks,
+            latency_sec=pt.latency if pt else None,
+            cost_usd=pt.total_cost if pt else None,
+        )

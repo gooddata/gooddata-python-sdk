@@ -1,5 +1,6 @@
 # (C) 2026 GoodData Corporation. All rights reserved.
 # SPDX-License-Identifier: LicenseRef-GoodData-Enterprise
+import inspect
 import json as _json
 import sys
 import types
@@ -8,6 +9,7 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
 from gooddata_api_client.exceptions import ApiException, NotFoundException
 from gooddata_eval.core.agentic import _conversation_context as ctx_mod
@@ -4036,3 +4038,349 @@ def test_candidate_objects_need_type_id_references(objects: list[str]) -> None:
             expects_clarification=True,
             clarifying_option_objects=objects,
         )
+
+
+# --------------------------------------------------------------------------- #
+# K runs: each run is the whole fixture in a conversation of its own
+# --------------------------------------------------------------------------- #
+def _k_fixture(turns: int = 1) -> ConversationFixture:
+    return ConversationFixture(
+        id="c",
+        expected_skills=["visualization"],
+        turns=[_viz_turn(f"t{i + 1}", expected=_viz()) for i in range(turns)],
+    )
+
+
+def _passing_reply() -> ChatResult:
+    return _result(viz=_viz(), tools=[_SKILLS])
+
+
+def _failing_reply() -> ChatResult:
+    return _result(viz=_viz(metric="metric/units_sold"), tools=[_SKILLS])
+
+
+def _evaluate_k(
+    replies: list[ChatResult],
+    *,
+    k: int,
+    fixture: ConversationFixture | None = None,
+    mode: str = "context",
+    creates: list[Any] | None = None,
+    **kw: Any,
+) -> tuple[Any, MagicMock, MagicMock]:
+    """(outcome or raised ConversationAssertionError, the chat client, the ChatClient class mock).
+
+    ``creates`` is what each create_conversation call returns or raises, in order.
+    """
+    client = MagicMock()
+    client.create_conversation.side_effect = creates if creates is not None else [f"conv-{i}" for i in range(k)]
+    client.send_message.side_effect = replies
+    with (
+        patch("gooddata_eval.core.agentic.conversation.ChatClient", return_value=client) as client_cls,
+        patch("gooddata_eval.core.agentic.conversation.GoodDataSdk"),
+    ):
+        try:
+            result: Any = evaluate_agentic_conversation(
+                host="h",
+                token="t",
+                workspace_id="ws",
+                fixture=fixture or _k_fixture(),
+                mode=mode,
+                clarification_judge=_FakeJudge(False),
+                k=k,
+                **kw,
+            )
+        except ConversationAssertionError as exc:
+            result = exc
+    return result, client, client_cls
+
+
+def test_each_of_k_runs_drives_the_whole_fixture_in_a_conversation_of_its_own() -> None:
+    outcome, client, client_cls = _evaluate_k([_passing_reply() for _ in range(3)], k=3)
+
+    assert (outcome.runs_passed, outcome.runs_effective, outcome.failed_runs) == (3, 3, [])
+    assert len(outcome.run_latencies_s) == 3
+    assert [c.args[0] for c in client.send_message.call_args_list] == ["conv-0", "conv-1", "conv-2"]
+    assert [c.args[0] for c in client.delete_conversation.call_args_list] == ["conv-0", "conv-1", "conv-2"]
+    # One client for every run, so it numbers the runs 0..K-1 for their experiment names.
+    assert client_cls.call_count == 1
+    client.close.assert_called_once()
+
+
+def test_each_run_finishes_and_cleans_up_before_the_next_starts() -> None:
+    _, client, _ = _evaluate_k([_passing_reply() for _ in range(4)], k=2, fixture=_k_fixture(turns=2))
+
+    calls = [
+        (c[0], c.args[0] if c.args else None)
+        for c in client.mock_calls
+        if c[0] in ("create_conversation", "send_message", "delete_conversation")
+    ]
+    assert calls == [
+        ("create_conversation", None),
+        ("send_message", "conv-0"),
+        ("send_message", "conv-0"),
+        ("delete_conversation", "conv-0"),
+        ("create_conversation", None),
+        ("send_message", "conv-1"),
+        ("send_message", "conv-1"),
+        ("delete_conversation", "conv-1"),
+    ]
+
+
+def test_a_run_after_a_lost_one_is_joined_under_its_own_index() -> None:
+    _, client, _ = _evaluate_k([_passing_reply(), _passing_reply()], k=3, creates=["conv-0", _create_503(), "conv-2"])
+
+    client.name_run.assert_called_once_with("conv-2", 2)
+
+
+def test_the_any_gate_passes_on_one_passing_run_and_records_the_others() -> None:
+    outcome, _, _ = _evaluate_k([_failing_reply(), _passing_reply(), _failing_reply()], k=3)
+
+    assert not isinstance(outcome, ConversationAssertionError)
+    assert outcome.runs_passed == 1
+    assert outcome.conversation_id == "conv-1", "the detail describes the passing run"
+    assert outcome.detail["context_success"] is True
+    assert [r["run_index"] for r in outcome.failed_runs] == [1, 3]
+    assert [r["conversation_id"] for r in outcome.failed_runs] == ["conv-0", "conv-2"]
+    check = outcome.failed_runs[0]["failed_checks"][0]
+    assert check["name"] == "turn_t1"
+    assert any(reason.startswith("metrics") for reason in check["actual"])
+
+
+def test_the_power_gate_fails_an_item_with_one_failing_run() -> None:
+    exc, _, _ = _evaluate_k([_passing_reply(), _passing_reply(), _failing_reply()], k=3, gate="power")
+
+    assert isinstance(exc, ConversationAssertionError)
+    assert "pass^3 failed: 2/3 runs passed" in str(exc)
+    assert (exc.runs_passed, exc.runs_effective) == (2, 3)
+    assert exc.conversation_id == "conv-0"
+    assert [r["run_index"] for r in exc.failed_runs] == [3]
+
+
+def test_a_failed_item_reports_the_run_with_the_most_turns_passing() -> None:
+    replies = [
+        _failing_reply(),
+        _failing_reply(),
+        _passing_reply(),
+        _failing_reply(),
+        _failing_reply(),
+        _failing_reply(),
+    ]
+    exc, _, _ = _evaluate_k(replies, k=3, fixture=_k_fixture(turns=2))
+
+    assert isinstance(exc, ConversationAssertionError)
+    assert "pass@3 failed: 0/3 runs passed" in str(exc)
+    assert exc.conversation_id == "conv-1"
+    # Each failing run is named once, with its own failing turns: run 2 failed only t2.
+    assert "run 2/3 FAIL (loop exit: success): turn_t2" in str(exc)
+    assert str(exc).count("turn_t2") == 3
+
+
+def test_a_failed_power_item_names_only_its_failing_run() -> None:
+    exc, _, _ = _evaluate_k([_passing_reply(), _failing_reply()], k=2, gate="power")
+
+    assert isinstance(exc, ConversationAssertionError)
+    assert "Failing runs: run 2/2" in str(exc)
+    assert "run 1/2" not in str(exc)
+    assert "Failed turns" not in str(exc)
+
+
+def _create_503() -> httpx.HTTPStatusError:
+    request = httpx.Request("POST", "https://h/api/v1/actions/workspaces/ws/ai/chat/conversations")
+    return httpx.HTTPStatusError("503 after retries", request=request, response=httpx.Response(503, request=request))
+
+
+def test_a_later_run_that_cannot_start_keeps_the_runs_before_it() -> None:
+    outcome, client, _ = _evaluate_k([_passing_reply()], k=2, creates=["conv-0", _create_503()])
+
+    assert not isinstance(outcome, ConversationAssertionError), "run 1 passed, so pass@2 holds"
+    assert (outcome.runs_passed, outcome.runs_effective) == (1, 2)
+    assert outcome.conversation_id == "conv-0"
+    [record] = outcome.failed_runs
+    assert (record["run_index"], record["exit_reason"]) == (2, "chat_error")
+    assert record["failed_checks"] == [{"name": "conversation", "actual": "HTTPStatusError: 503 after retries"}]
+    assert len(outcome.run_latencies_s) == 1, "a run that never started has no latency sample"
+    client.close.assert_called_once()
+
+
+def test_a_lost_run_fails_the_power_gate_and_is_not_scored() -> None:
+    captured: dict = {}
+    with patch(
+        "gooddata_eval.core.agentic.conversation.submit_trace_scoring", lambda _s, _i, **kw: captured.update(kw)
+    ):
+        exc, _, _ = _evaluate_k(
+            [_passing_reply()],
+            k=2,
+            creates=["conv-0", ValueError("response missing 'conversationId'")],
+            gate="power",
+            langfuse=MagicMock(),
+            dataset_item_id="item-1",
+        )
+
+    assert isinstance(exc, ConversationAssertionError)
+    assert "pass^2 failed: 1/2 runs passed" in str(exc)
+    assert captured["conversation_ids"] == ["conv-0"]
+    ctx = MagicMock()
+    ctx.run_metadata = {}
+    captured["write_scores"](ctx)
+    assert [c.args[1] for c in ctx.observe.call_args_list] == [0]
+
+
+def test_a_later_create_that_fails_for_another_reason_is_not_hidden() -> None:
+    """Only what a failed create raises is a lost run: any other fault there propagates."""
+    with pytest.raises(RuntimeError, match="bug"):
+        _evaluate_k([_passing_reply()], k=2, creates=["conv-0", RuntimeError("bug")])
+
+
+def test_a_later_run_that_raises_inside_its_turns_is_not_hidden() -> None:
+    """Only a failed start is a lost run: a fault inside a run must not pass as chat_error."""
+    with pytest.raises(RuntimeError, match="bug"):
+        _evaluate_k([_passing_reply(), RuntimeError("bug")], k=2)
+
+
+def test_the_first_run_failing_to_start_still_raises() -> None:
+    with pytest.raises(ChatError_, match="down"):
+        _evaluate_k([], k=2, creates=[ChatError_("down")])
+
+
+def test_legacy_k_runs_report_the_skill_check_each_failing_run_missed() -> None:
+    unrouted = _result(viz=_viz())
+    outcome, _, _ = _evaluate_k([unrouted, _failing_reply()], k=2, mode="legacy")
+
+    # Legacy grades skills only: a wrong metric with the skill active still passes.
+    assert not isinstance(outcome, ConversationAssertionError)
+    assert outcome.conversation_id == "conv-1"
+    [record] = outcome.failed_runs
+    assert record["run_index"] == 1
+    assert record["failed_checks"] == [{"name": "turn_t1", "actual": ["skill 'visualization' not active"]}]
+
+
+def test_turns_that_share_an_id_are_each_reported() -> None:
+    fixture = ConversationFixture(
+        id="c",
+        expected_skills=["visualization"],
+        turns=[_viz_turn("t1", expected=_viz()), _viz_turn("t1", expected=_viz())],
+    )
+    captured: dict = {}
+    with patch(
+        "gooddata_eval.core.agentic.conversation.submit_trace_scoring", lambda _s, _i, **kw: captured.update(kw)
+    ):
+        exc, _, _ = _evaluate_k(
+            [_failing_reply(), _failing_reply()],
+            k=1,
+            fixture=fixture,
+            langfuse=MagicMock(),
+            dataset_item_id="item-1",
+        )
+
+    assert isinstance(exc, ConversationAssertionError)
+    assert [c["name"] for c in exc.failed_runs[0]["failed_checks"]] == ["turn_t1", "turn_t1"]
+    ctx = MagicMock()
+    ctx.run_metadata = {}
+    captured["write_scores"](ctx)
+    trace_output = ctx.observe.call_args.kwargs["output"]
+    assert [t["turn_id"] for t in trace_output["failed_turns"]] == ["t1", "t1"]
+
+
+def test_only_the_first_run_uses_the_conversation_it_was_handed() -> None:
+    client = MagicMock()
+    client.create_conversation.side_effect = ["conv-1"]
+    client.send_message.side_effect = [_passing_reply(), _passing_reply()]
+    with (
+        patch("gooddata_eval.core.agentic.conversation.ChatClient", return_value=client),
+        patch("gooddata_eval.core.agentic.conversation.GoodDataSdk"),
+    ):
+        outcome = evaluate_agentic_conversation(
+            host="h",
+            token="t",
+            workspace_id="ws",
+            fixture=_k_fixture(),
+            mode="context",
+            initial_conversation_id="given",
+            k=2,
+        )
+
+    assert outcome.runs_passed == 2
+    assert [c.args[0] for c in client.send_message.call_args_list] == ["given", "conv-1"]
+    # The handed conversation is the caller's; only the one the second run created is deleted.
+    assert [c.args[0] for c in client.delete_conversation.call_args_list] == ["conv-1"]
+
+
+@pytest.mark.parametrize("k", [0, -1])
+def test_k_below_one_is_rejected(k: int) -> None:
+    with pytest.raises(ValueError, match="k must be >= 1"):
+        evaluate_agentic_conversation(host="h", token="t", workspace_id="ws", fixture=_k_fixture(), k=k)
+
+
+@pytest.mark.parametrize(
+    ("k", "suffixed", "gate", "gate_passed"),
+    [(1, False, "any", True), (2, True, "any", True), (2, True, "power", False)],
+)
+def test_every_run_is_scored_on_its_own_trace(k: int, suffixed: bool, gate: str, gate_passed: bool) -> None:
+    client = MagicMock()
+    client.create_conversation.side_effect = [f"conv-{i}" for i in range(k)]
+    client.send_message.side_effect = [_passing_reply(), _failing_reply()][:k]
+    captured: dict = {}
+    with (
+        patch("gooddata_eval.core.agentic.conversation.ChatClient", return_value=client),
+        patch("gooddata_eval.core.agentic.conversation.GoodDataSdk"),
+        patch(
+            "gooddata_eval.core.agentic.conversation.submit_trace_scoring",
+            lambda _s, _i, **kw: captured.update(kw),
+        ),
+    ):
+        try:
+            evaluate_agentic_conversation(
+                host="h",
+                token="t",
+                workspace_id="ws",
+                fixture=_k_fixture(),
+                langfuse=MagicMock(),
+                dataset_item_id="item-1",
+                mode="context",
+                k=k,
+                gate=gate,
+            )
+        except ConversationAssertionError:
+            assert not gate_passed
+
+    assert captured["conversation_ids"] == [f"conv-{i}" for i in range(k)]
+    assert captured["suffix_runs"] is suffixed
+    ctx = MagicMock()
+    ctx.run_metadata = {}
+    # A trace per conversation, and a score target per trace, so scoring run 0 twice would show.
+    traces = {f"conv-{i}": SimpleNamespace(latency=1.0, total_cost=0.0) for i in range(k)}
+    ctx.trace.side_effect = traces.__getitem__
+    ctx.observe.return_value.__enter__.side_effect = [f"target-{i}" for i in range(k)]
+    captured["write_scores"](ctx)
+    observed = ctx.observe.call_args_list
+    assert len(observed) == k
+    for i, call in enumerate(observed):
+        # Identity: the traces compare equal, so == would not catch run 0's trace reused.
+        assert (call.args[0] is traces[f"conv-{i}"], call.args[1]) == (True, i)
+    assert (ctx.run_metadata["eval_k"], ctx.run_metadata["eval_gate"]) == (k, gate)
+
+    def scores(name: str) -> dict:
+        return {c.args[0]: c.kwargs["value"] for c in ctx.score.call_args_list if c.kwargs["name"] == name}
+
+    assert scores("context_success") == {f"target-{i}": v for i, v in enumerate([1.0, 0.0][:k])}
+    # The gate scores are the item's verdict on every run, under the gate it was judged by.
+    assert scores("gate_passed") == {f"target-{i}": gate_passed for i in range(k)}
+    pass_at_k = [c.kwargs["value"] for c in ctx.score.call_args_list if c.kwargs["name"] == "pass_at_k"]
+    assert pass_at_k == [True] * k
+
+
+def test_a_client_with_a_default_context_is_refused() -> None:
+    """A turn with user_context: null must send none, and such a client would send its default."""
+    client = MagicMock()
+    client.user_context = {"dashboard": "d1"}
+    with pytest.raises(ValueError, match="no default user_context"):
+        run_agentic_conversation(host="h", token="t", workspace_id="ws", fixture=_k_fixture(), client=client)
+    client.create_conversation.assert_not_called()
+
+
+def test_k_and_gate_come_after_every_existing_parameter() -> None:
+    """Inserted earlier, a positional caller would bind max_clarification_turns or a later argument to k."""
+    names = list(inspect.signature(evaluate_agentic_conversation).parameters)
+    assert names[-2:] == ["k", "gate"]
+    assert names[4:6] == ["max_clarification_turns", "initial_conversation_id"]
