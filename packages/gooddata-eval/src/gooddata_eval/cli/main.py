@@ -15,7 +15,7 @@ from gooddata_api_client.exceptions import ApiException, ApiTypeError
 from rich.console import Console
 from rich.table import Table
 
-from gooddata_eval.cli.agentic_runner import AGENTIC_TEST_KINDS, UNGATED_AGENTIC_TEST_KINDS, run_agentic_items
+from gooddata_eval.cli.agentic_runner import AGENTIC_TEST_KINDS, run_agentic_items
 from gooddata_eval.core.catalog.http_client import CatalogMetadataClient
 from gooddata_eval.core.chat.sse_client import (
     ChatClient,
@@ -360,11 +360,9 @@ def _apply_timer_flag(enabled: bool) -> None:
 def _reject_power_gate_on_ungated_items(config: RunConfig, items: list) -> None:
     """Refuse a pass^K request the run cannot honour for every item.
 
-    Two kinds of item are never gated: everything on the non-agentic path, because
-    `run_items` has no gate and always decides on pass@K, and agentic_conversation, which
-    drives its fixture once whatever --runs says and so has no K to gate over. Running a
-    mixed dataset anyway would decide part of it under each rule and label the whole report
-    `power`. test_kind is resolved per item, so a dataset does not have to be homogeneous.
+    Items on the non-agentic path are never gated: `run_items` has no gate and always decides
+    on pass@K. Running a mixed dataset anyway would decide part of it under each rule and label
+    the whole report `power`. test_kind is resolved per item, so a dataset does not have to be homogeneous.
 
     Kinds no evaluator supports are not counted: those items are skipped rather than
     decided, so refusing on them would make --gate power fail where --gate any runs.
@@ -372,12 +370,7 @@ def _reject_power_gate_on_ungated_items(config: RunConfig, items: list) -> None:
     if normalize_gate(config.gate) != "power":
         return
     supported = supported_test_kinds()
-    ungated = [
-        i
-        for i in items
-        if i.test_kind in UNGATED_AGENTIC_TEST_KINDS
-        or (i.test_kind not in AGENTIC_TEST_KINDS and i.test_kind in supported)
-    ]
+    ungated = [i for i in items if i.test_kind not in AGENTIC_TEST_KINDS and i.test_kind in supported]
     if not ungated:
         return
     kinds = sorted({i.test_kind for i in ungated})

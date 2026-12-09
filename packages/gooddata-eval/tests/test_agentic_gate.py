@@ -262,13 +262,11 @@ def test_power_gate_is_refused_when_the_dataset_has_non_agentic_items():
         _reject_power_gate_on_ungated_items(_config("power"), [_item("visualization")])
 
 
-def test_power_gate_is_refused_for_an_agentic_kind_that_takes_no_k():
-    """agentic_conversation is in AGENTIC_TEST_KINDS but _dispatch_agentic passes it no
-    gate, so accepting it labels a report `power` that it was not decided under."""
-    with pytest.raises(ValueError, match="agentic_conversation"):
-        _reject_power_gate_on_ungated_items(
-            _config("power"), [_item("agentic_visualization", "i1"), _item("agentic_conversation", "i2")]
-        )
+def test_power_gate_is_accepted_for_conversations():
+    """_dispatch_agentic hands agentic_conversation its K and gate like every other agentic kind."""
+    _reject_power_gate_on_ungated_items(
+        _config("power"), [_item("agentic_visualization", "i1"), _item("agentic_conversation", "i2")]
+    )
 
 
 def test_an_unsupported_kind_is_skipped_rather_than_refused():
@@ -347,7 +345,7 @@ def test_the_console_says_why_a_power_gate_failure_is_a_failure():
 
 
 # --------------------------------------------------------------------------- #
-# ungated kinds — gate_passed must stay None so it keeps meaning "a gate ran"
+# the gate verdict an agentic item records
 # --------------------------------------------------------------------------- #
 def _run_one(test_kind: str, **dispatch):
     """One item through run_agentic_items with _dispatch_agentic stubbed.
@@ -368,22 +366,37 @@ def _run_one(test_kind: str, **dispatch):
     return report.items[0]
 
 
-def test_an_ungated_kind_records_no_gate_verdict():
-    """_dispatch_agentic passes agentic_conversation no gate, so a Boolean here would claim
-    a gate decided the item and make an ungated result indistinguishable from a gated one."""
+def test_a_conversation_records_the_verdict_its_gate_produced():
+    """_dispatch_agentic hands agentic_conversation the gate, so its verdict is the gate's."""
     outcome = AgenticEvalOutcome(reasoning_steps=[], conversation_id="c-1", response_id="r-1", detail={})
-    item = _run_one("agentic_conversation", return_value=outcome)
+    passed = _run_one("agentic_conversation", return_value=outcome)
+    failed = _run_one("agentic_conversation", side_effect=AssertionError("nope"))
 
-    assert item.error is None
-    assert item.gate_passed is None
-    assert (item.pass_at_k, item.passed) == (True, True)  # passed falls back to pass@K
+    assert (passed.gate_passed, passed.passed) == (True, True)
+    assert (failed.gate_passed, failed.passed) == (False, False)
 
 
-def test_an_ungated_kind_records_no_gate_verdict_on_failure_either():
-    item = _run_one("agentic_conversation", side_effect=AssertionError("nope"))
-
-    assert item.gate_passed is None
-    assert (item.pass_at_k, item.passed) == (False, False)
+def test_a_conversation_is_dispatched_with_k_and_the_gate():
+    with patch("gooddata_eval.cli.agentic_runner.evaluate_agentic_conversation") as evaluate:
+        evaluate.return_value = AgenticEvalOutcome(reasoning_steps=[], conversation_id="c", response_id="r", detail={})
+        run_agentic_items(
+            [
+                DatasetItem(
+                    id="i1",
+                    dataset_name="d",
+                    test_kind="agentic_conversation",
+                    question="q",
+                    expected_output={"fixture": {"id": "c", "expected_skills": [], "turns": []}},
+                )
+            ],
+            host="http://h",
+            token="tok",
+            workspace_id="ws",
+            k=3,
+            run_ts="2026-01-01",
+            gate="power",
+        )
+    assert (evaluate.call_args.kwargs["k"], evaluate.call_args.kwargs["gate"]) == (3, "power")
 
 
 def test_a_gated_kind_records_the_verdict_the_gate_produced():

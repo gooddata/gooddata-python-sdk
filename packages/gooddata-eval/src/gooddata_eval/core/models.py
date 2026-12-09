@@ -504,7 +504,7 @@ class AgenticEvalOutcome(BaseModel):
     # How many of the item's runs passed, and how many it actually ran. pass_at_k answers
     # only "did any run pass", so without these a 5/5 item and a 1/5 item are identical in
     # every output. ``runs_effective`` exists because the requested K is not always what
-    # ran -- agentic_conversation drives its fixture once whatever --runs says.
+    # ran -- an item whose setup failed ran none.
     runs_passed: int = 0
     runs_effective: int = 0
     # One record per run that did not pass. ``detail`` above describes only the winning run,

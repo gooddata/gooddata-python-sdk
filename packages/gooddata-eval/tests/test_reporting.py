@@ -366,9 +366,8 @@ def test_json_report_carries_runs_passed_and_unanimity():
     assert (by_id["flaky"]["runs_passed"], by_id["flaky"]["pass_power_k"]) == (4, False)
 
 
-def test_a_kind_that_runs_once_is_not_reported_as_k_runs():
-    # agentic_conversation takes no k and drives its fixture once whatever --runs says.
-    # Trusting K there reported four runs that never happened, and divided the latency by 5.
+def test_an_item_that_ran_fewer_runs_is_not_reported_as_k_runs():
+    # Trusting the requested K would report four runs that never happened, and divide the latency by 5.
     report = EvalReport(model="m")
     report.items = [_item("conv", runs=5, runs_passed=1, passed=True, effective=1)]
 

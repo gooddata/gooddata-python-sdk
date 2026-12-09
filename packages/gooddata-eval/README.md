@@ -139,7 +139,7 @@ Langfuse can then no longer compare against each other.
 | Flag | Default | Description |
 |---|---|---|
 | `--runs K` | `2` | Independent runs per item. |
-| `--gate` | `any` | Which verdict decides an item: `any` = pass@K (a run passing is enough), `power` = pass^K (every run must pass, so the verdict measures stability). Identical at `--runs 1`. Kinds that repeat K runs only — `power` is refused when the dataset also has non-agentic items or `agentic_conversation`, which are always decided on pass@K. |
+| `--gate` | `any` | Which verdict decides an item: `any` = pass@K (a run passing is enough), `power` = pass^K (every run must pass, so the verdict measures stability). Identical at `--runs 1`. Agentic kinds only — `power` is refused when the dataset also has non-agentic items, which are always decided on pass@K. |
 | `--concurrency K` | `1` | Number of items evaluated concurrently. `1` = sequential (default). Increase to load-test the agent under simultaneous requests — see *Concurrency and workspace safety* below. |
 | `--judge-model MODEL` | `gpt-4o` | Model used for LLM-as-judge scoring — `agentic_general_question`, `agentic_guardrail`, `general_question`, `guardrail`, `dashboard_summary`, `document_takeaway`, `catalog_metadata` and `agentic_knowledge`. Also settable via `GD_EVAL_JUDGE_MODEL`. Two things to weigh before changing it: the gpt-5 family rejects `temperature=0`, so verdicts stop being reproducible (the run warns when this happens); and choosing the same model the agent runs means the judge grades its own family's output. |
 | `--reasoning-effort LEVEL` | server default | `LOW`, `MEDIUM` or `HIGH`, sent as `options.reasoningEffort` on every chat message. Requires the `enableGenAiReasoningEffort` feature flag on the target organization — without it the server ignores the value. Applies to chat items only; `dashboard_summary`, `document_takeaway` and `catalog_metadata` items go through their own endpoints, which have no such option. |
@@ -265,15 +265,15 @@ run summary carries `passed_all_runs` beside `passed`; a large gap between the t
 inconsistent rather than wrong. The console shows `4/5 runs passed` in `Notes` for a non-unanimous pass and
 stays quiet for a unanimous one, and its summary line reads `3/4 passed, 1 on every run`.
 
-`runs` is what the item actually ran, which is not always the requested `--runs`: `agentic_conversation` takes
-no K and drives its fixture exactly once.
+`runs` is what the item actually ran, which is not always the requested `--runs`: an item whose setup failed
+ran none.
 
 Which of the two decides pass/fail is `--gate`: `any` (default) gates on `pass_at_k`, `power` gates on
 `pass_power_k`. The run records it as a top-level `gate`, and a failure under `power` says so —
 `Gate pass^3 failed: 2/3 runs passed — unstable, not a clean failure` — because the message body describes
 the best run, which under pass^K can be a run that passed, and the console repeats the count in `Notes` for
 the same reason. When some runs were ungraded the note says so instead of calling the remainder unstable.
-`agentic_conversation` has no K gate, so `--gate power` is refused for a dataset containing one rather than
+Non-agentic kinds have no K gate, so `--gate power` is refused for a dataset containing one rather than
 labelling a report `power` that only part of the dataset was decided under.
 
 Each item additionally carries a per-phase breakdown:
@@ -369,7 +369,8 @@ Each item also states its `mode`, its `trace_latencies_s` and its `run_latencies
 - **Multi-turn** runs span several traces, so they get both views: `traces_s` over every turn of every
   conversation (comparable with single-shot), and `runs_s`, the wall clock of each whole conversation from just
   before its first message to the end of its scoring — every turn, simulated-user reply and judge call, but not
-  conversation create/delete. `agentic_conversation` drives its fixture once and contributes one run per item.
+  conversation create/delete. `agentic_conversation` drives its whole fixture once per run, in a conversation of
+  its own, and contributes one sample per run.
   The two single-shot and multi-turn populations are never mixed.
 - **Percentiles** use linear interpolation between closest ranks (NumPy's default), so `p50` is the median and
   the report carries no separate median field. On a small sample the high percentiles sit at or near the

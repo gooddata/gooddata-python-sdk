@@ -642,7 +642,21 @@ class ChatClient:
         self._search_options = search_options
         # Run index of each conversation this client has sent to, in first-send order: every
         # agentic kind sends run 0 first, then runs 1..K-1 each on a conversation of its own.
+        # A caller whose runs can be skipped names them with name_run instead.
         self._run_index: dict[str, int] = {}
+
+    @property
+    def user_context(self) -> dict[str, Any] | None:
+        """The ``userContext`` sent on every message whose call passes none."""
+        return self._user_context
+
+    def name_run(self, conversation_id: str, run_idx: int) -> None:
+        """Join ``conversation_id`` to the item's run ``run_idx`` (0-based), whatever its first-send order.
+
+        For a caller that can skip a run: after a run 2 that never started, run 3 is still run 3,
+        under the name its scores are written to. Call it before the conversation's first send.
+        """
+        self._run_index[conversation_id] = run_idx
 
     def create_conversation(self) -> str:
         def _do() -> str:

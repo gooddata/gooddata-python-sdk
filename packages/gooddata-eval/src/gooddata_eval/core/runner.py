@@ -103,9 +103,8 @@ class ItemReport:
     # anything here; they are reported for reading.
     harness_error: dict | None = None
     shadow: dict | None = None
-    # What the item actually ran, when the kind knows better than the requested K.
-    # agentic_conversation drives its fixture exactly once whatever --runs says, so
-    # trusting K there reports four runs that never happened.
+    # What the item actually ran, when the kind knows better than the requested K: an item
+    # whose setup failed ran none, and trusting K there reports runs that never happened.
     runs_effective: int | None = None
 
     @property
@@ -141,8 +140,8 @@ class ItemReport:
     def avg_latency_s(self) -> float:
         """Latency per run actually taken -- the same divisor the Runs column reports.
 
-        Dividing by the requested K instead would under-report every kind that runs fewer
-        times than asked (agentic_conversation drives its fixture once whatever --runs says).
+        Dividing by the requested K instead would under-report every item that runs fewer
+        times than asked.
         """
         return self.latency_s / self.runs_total if self.runs_total else 0.0
 
