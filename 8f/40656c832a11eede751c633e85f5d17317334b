@@ -1,14 +1,15 @@
 packages/gooddata-eval/src/gooddata_eval/core/chat/sse_client.py
-  s_598545934d2fd0::t_41ff9e468d0579 647-652,647-649,652-653,654-656,655-657,659-662,660-663
+  s_598545934d2fd0::t_41ff9e468d0579 647-649,652-653,655-657,660-663
   s_598545934d2fd0::t_f6e5483984bf56 650-651
 packages/gooddata-eval/tests/test_sse_client.py
   s_598545934d2fd0::t_41ff9e468d0579 1006-1008,1012,1017,1029
-  s_598545934d2fd0::t_5435e9fd72dc47 1032-1037
+  s_598545934d2fd0::t_5435e9fd72dc47 1032-1035
+  s_598545934d2fd0::t_e4646dedc7e9d1 1030-1031
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.7",
-  "base_commit_sha": "8252e276ff1686e5a31d7bf130f8bad1875b6954",
+  "base_commit_sha": "8f40656c832a11eede751c633e85f5d17317334b",
   "prompts": {},
   "sessions": {
     "s_598545934d2fd0": {
