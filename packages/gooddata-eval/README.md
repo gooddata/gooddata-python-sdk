@@ -909,7 +909,7 @@ there in plain words (what a metric computes, which filters a visualization has)
 }
 ```
 
-`object_type` is one of `Visualization`, `Dashboard`, `Metric`, `Fact`, `Attribute`;
+`object_type` is one of `Visualization`, `Dashboard`, `Metric`, `Fact`, `Attribute`, `Document`;
 `output` is `title` or `description`; unknown keys are rejected. Every `expected_output`
 key is optional:
 
