@@ -79,13 +79,6 @@ AGENTIC_TEST_KINDS = frozenset(
 )
 
 
-# Agentic kinds that no gate applies to: they drive their fixture exactly once, so there is
-# no K to take pass@K or pass^K over. Named here rather than inline in _dispatch_agentic so
-# the CLI can refuse --gate power for a dataset containing one instead of labelling the whole
-# report `power` when part of it was never gated.
-UNGATED_AGENTIC_TEST_KINDS = frozenset({"agentic_conversation"})
-
-
 # Kinds cleared to run several at a time. An EXPLICIT allowlist, not a subtraction: nothing
 # in this package can prove a kind is read-only, because the mutation happens server-side in
 # whichever tools the agent decides to call. So each entry here is a reviewed judgement, and
@@ -217,8 +210,7 @@ def _dispatch_agentic(
 ) -> AgenticEvalOutcome:
     """Call the appropriate evaluate_agentic_* function for the item's test_kind.
 
-    `gate` reaches every kind except those in UNGATED_AGENTIC_TEST_KINDS, which have no K
-    to gate over; the CLI refuses --gate power for a dataset containing one.
+    `k` and `gate` reach every kind.
     `run_metadata_extra` reaches every kind unchanged.
 
     Every evaluate_agentic_* function returns an AgenticEvalOutcome (reasoning_steps,
@@ -500,6 +492,8 @@ def _dispatch_agentic(
             token=token,
             workspace_id=workspace_id,
             fixture=ConversationFixture.model_validate(fixture_data),
+            k=k,
+            gate=gate,
             agent_id=agent_id,
             user_context=item.user_context,
             **lf_kw,
@@ -519,7 +513,7 @@ def _apply_run_counts(item_report: ItemReport, source: Any) -> None:
     if runs_passed is not None:
         item_report.runs_passed = runs_passed
     effective = getattr(source, "runs_effective", None)
-    # Only when the kind knows better than K -- agentic_conversation runs once. An outcome's 0 is
+    # Only when the kind knows better than K. An outcome's 0 is
     # its unset default; a failure's 0 means no run started (e.g. a summary item whose setup failed).
     if effective or (effective == 0 and isinstance(source, BaseException)):
         item_report.runs_effective = effective
@@ -656,9 +650,6 @@ def run_agentic_items(
             test_kind=item.test_kind,
             question=item.question,
         )
-        # None, not False, for the kinds _dispatch_agentic passes no gate to: ItemReport.passed
-        # then falls back to pass_at_k and gate_passed keeps meaning "a gate ran".
-        gated = item.test_kind not in UNGATED_AGENTIC_TEST_KINDS
         # Started in this worker, where the item runs, so a concurrent item cannot write into it.
         # Every kind reaches the chat client the same way, which is why the per-trace latencies are
         # collected here once rather than handed out by each evaluator.
@@ -687,7 +678,7 @@ def run_agentic_items(
                 detail = outcome.detail
             else:
                 reasoning_steps, conversation_id, response_id, detail = outcome, None, None, {}
-            item_report.gate_passed = True if gated else None
+            item_report.gate_passed = True
             # Whichever gate decided the item, clearing it means at least one run passed.
             item_report.pass_at_k = True
             item_report.runs = k
@@ -702,7 +693,7 @@ def run_agentic_items(
             _apply_labels(item_report, outcome)
             _apply_run_latencies(item_report, outcome)
         except AssertionError as exc:
-            item_report.gate_passed = False if gated else None
+            item_report.gate_passed = False
             item_report.runs = k
             item_report.reasoning_steps = getattr(exc, "reasoning_steps", None) or []
             item_report.conversation_id = getattr(exc, "conversation_id", None)

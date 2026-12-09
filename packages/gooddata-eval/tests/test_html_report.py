@@ -198,6 +198,28 @@ def test_redact_drops_the_text_of_each_turn_record():
     assert detail["turns"] == [{"turn": 1, "agent_id": "a"}]
 
 
+def test_redact_drops_a_conversation_turn_s_clarifications_in_every_run():
+    """A clarification record holds the simulated user's reply and the judge's input and reasoning."""
+    doc = _doc("gpt-5", False)
+    item = doc["runs"]["gpt-5"]["items"]["item-1"]
+    turn = {
+        "turn_id": "t1",
+        "clarification_turns_used": 1,
+        "clarification_correct": False,
+        "clarifications": [{"kind": "question", "judge_input": "secret judge input", "reply": "secret reply"}],
+    }
+    item["detail"]["turns"] = [dict(turn)]
+    item["failed_runs"][0]["detail"]["turns"] = [dict(turn)]
+    html = build_html(doc, redact=True)
+
+    assert "secret judge input" not in html
+    assert "secret reply" not in html
+    data = _embedded(html)["runs"]["Model A"]["items"]["item-1"]
+    kept = {"turn_id": "t1", "clarification_turns_used": 1, "clarification_correct": False}
+    assert data["detail"]["turns"] == [kept]
+    assert data["failed_runs"][0]["detail"]["turns"] == [kept]
+
+
 def test_redact_reaches_inside_failed_runs():
     """Per-run records carry their own ids and their own raw reasoning.
 

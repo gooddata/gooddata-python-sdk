@@ -2005,6 +2005,19 @@ def test_run_index_follows_the_order_conversations_are_first_sent(monkeypatch: p
     assert ids == [experiment_id_for(name) for name in names]
 
 
+def test_a_named_run_keeps_its_index_after_a_run_that_never_sent(monkeypatch: pytest.MonkeyPatch) -> None:
+    requests: list[httpx.Request] = []
+    client = _scoped_client(monkeypatch, requests)
+    with item_scope(_SCOPE):
+        client.send_message("conv-named-0", "q")
+        # run 1 never started; run 2 is the second conversation sent to, and keeps its own index.
+        client.name_run("conv-named-2", 2)
+        client.send_message("conv-named-2", "q")
+
+    names = [b["langfuse_experiment_name"] for b in _baggage_of(requests)]
+    assert names == ["ds_ts_model_run0", "ds_ts_model_run2"]
+
+
 def test_labels_and_scope_share_one_baggage_header(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GOODDATA_EVAL_TRACE_LABELS", "github_run_id=42")
     requests: list[httpx.Request] = []

@@ -35,9 +35,12 @@ _REDACTED_ITEM_FIELDS = frozenset({"conversation_id", "response_id", "reasoning"
 # for how long, just not what it was handed or what came back.
 _REDACTED_DETAIL_FIELDS = frozenset({"transcript", "tool_calls"})
 
-# Same, inside each record of a `detail.turns` list (agent switcher): the raw user message,
-# the agent's answer and the judge's reasons. The turn number, agents and checks stay.
-_REDACTED_TURN_FIELDS = frozenset({"message", "answer", "reasons"})
+# Same, inside each record of a `detail.turns` list: the raw user message, the agent's answer
+# and the judge's reasons (agent switcher), and a conversation turn's `clarifications`, which
+# hold the agent's questions, the simulated user's replies and the judge's input and reasoning:
+# the exchange the transcript rule above keeps out. The turn number, agents, checks, verdicts
+# and clarification counts stay.
+_REDACTED_TURN_FIELDS = frozenset({"message", "answer", "reasons", "clarifications"})
 
 # Same again, one level down inside each `failed_runs` entry. The per-run records carry
 # their *own* ids and their own raw reasoning (`reasoning_steps`), so redacting only the
