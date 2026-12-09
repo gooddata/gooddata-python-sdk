@@ -310,7 +310,9 @@ def _run_one_item(
             report.conversation_id = getattr(chat_result, "conversation_id", None) or report.conversation_id
             report.response_id = getattr(chat_result, "response_id", None) or report.response_id
             evaluation = evaluator.evaluate(item, chat_result)
-            latency = time.perf_counter() - t0
+            # Reading a retried conversation back is the harness's time, not the run's.
+            read_s = getattr(chat_result, "failed_attempts_read_s", 0.0)
+            latency = time.perf_counter() - t0 - (read_s if isinstance(read_s, float) else 0.0)
             report.runs += 1
             report.latency_s += latency
             report.run_latencies_s.append(latency)

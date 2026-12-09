@@ -124,6 +124,14 @@ def test_run_items_reports_latency_and_per_run_callback():
     assert [s[4] for s in runs_seen] == [False, True]
 
 
+def test_run_items_takes_reading_a_retried_conversation_out_of_the_run_s_latency():
+    chat = _chat_with(_viz_obj())
+    # The run itself takes well under a second, so a 1000 s read taken out once leaves about -1000 s.
+    chat.failed_attempts_read_s = 1000.0
+    report = run_items([_item()], _FakeBackend([chat]), runs=1)
+    assert report.items[0].run_latencies_s[0] == pytest.approx(-1000.0, abs=1.0)
+
+
 def test_run_items_routes_all_supported_kinds():
     expected_kinds = {
         "visualization",

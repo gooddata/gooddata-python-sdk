@@ -36,6 +36,7 @@ from gooddata_eval.core.agentic._trace_linker import (
     utc_now,
 )
 from gooddata_eval.core.agentic.dashboard_skill import _extract_tool_result, _skill_activated
+from gooddata_eval.core.chat.failed_attempts import recover_failed_attempts
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ChatClient
 from gooddata_eval.core.config import DocumentFormat, ReasoningEffort, normalize_document_format
@@ -1384,6 +1385,10 @@ class DocumentRunResult:
     reasoning_steps: list[str] = field(default_factory=list)
     response_id: str | None = None
     tool_call_events: list[ToolCallEvent] = field(default_factory=list)
+    # The set_skills calls of attempts the chat client retried, read back from the stored
+    # conversation: kept only for a send whose answer declared no skills, since those calls
+    # are then what routed the agent.
+    failed_attempt_skill_calls: list[ToolCallEvent] = field(default_factory=list)
     reasoning_step_events: list[ReasoningStepEvent] = field(default_factory=list)
     timings: PhaseTimings = field(default_factory=PhaseTimings)
     # This run's own wall time, from just before its chat call to the end of its scoring.
@@ -1491,6 +1496,10 @@ def _execute_single_document_run(
     reasoning_steps: list[str] = []
     response_id: str | None = None
     all_tool_call_events: list[ToolCallEvent] = []
+    failed_attempt_skill_calls: list[ToolCallEvent] = []
+    # Time spent reading retried attempts back, taken out of the run's wall time: it is the
+    # harness's, not the agent's.
+    harness_read_s = 0.0
     all_reasoning_step_events: list[ReasoningStepEvent] = []
     all_parts: list[dict] = []
     timings = PhaseTimings()
@@ -1507,6 +1516,9 @@ def _execute_single_document_run(
         chat_result = client.send_message(conversation_id, current_question)
         agent_elapsed = time.monotonic() - agent_started
         timings.agent_s += agent_elapsed
+        recovered = recover_failed_attempts(client, conversation_id, chat_result)
+        harness_read_s += recovered.read_s
+        failed_attempt_skill_calls.extend(recovered.routing_calls(chat_result))
         reasoning_steps.extend(chat_result.reasoning_steps or [])
         response_id = chat_result.response_id or response_id
         turn_offset, tool_index_offset, reasoning_index_offset = shift_and_index_events(
@@ -1575,7 +1587,9 @@ def _execute_single_document_run(
         tool_result,
         graded_part,
         expected_output,
-        skill_activated=_skill_activated(all_tool_call_events, _required_skill(expected_output)),
+        skill_activated=_skill_activated(
+            [*failed_attempt_skill_calls, *all_tool_call_events], _required_skill(expected_output)
+        ),
         legacy_names=legacy_wire_names(all_parts, all_tool_call_events),
         exempt_takeaways=exempt,
     )
@@ -1607,9 +1621,10 @@ def _execute_single_document_run(
         reasoning_steps=reasoning_steps,
         response_id=response_id,
         tool_call_events=all_tool_call_events,
+        failed_attempt_skill_calls=failed_attempt_skill_calls,
         reasoning_step_events=all_reasoning_step_events,
         timings=timings,
-        run_latency_s=time.monotonic() - run_started,
+        run_latency_s=time.monotonic() - run_started - harness_read_s,
         takeaways_by_editor=None if fill is None or not fill.generated_page_ids else len(fill.filled_page_ids),
     )
 
@@ -1934,7 +1949,7 @@ def evaluate_agentic_document_skill(
             # rules the flags out and leaves a routing failure.
             required_skill = _required_skill(expected_output)
             other_skill = _BUILDER_SKILL if required_skill == _EDITOR_SKILL else _EDITOR_SKILL
-            if _skill_activated(best.tool_call_events, other_skill):
+            if _skill_activated([*best.failed_attempt_skill_calls, *best.tool_call_events], other_skill):
                 skill_note = (
                     f" It activated {other_skill} instead of {required_skill}: a routing failure, not the flags."
                 )

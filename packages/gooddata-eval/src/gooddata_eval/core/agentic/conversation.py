@@ -22,7 +22,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from gooddata_sdk import GoodDataSdk
 from pydantic import BaseModel, Field, ValidationError, model_validator
@@ -75,6 +75,7 @@ from gooddata_eval.core.agentic._trace_linker import (
 )
 from gooddata_eval.core.agentic.alert_skill import _delete_alert, render_alert_proposal
 from gooddata_eval.core.agentic.metric_skill import _delete_metric, _extract_metric_result
+from gooddata_eval.core.chat.failed_attempts import FailedAttemptCalls, recover_failed_attempts
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ChatClient, ChatError, TurnIncompleteError
 from gooddata_eval.core.config import ReasoningEffort
@@ -350,7 +351,7 @@ class TurnResult(BaseModel):
                 else ""
             )
             unconfirmed = (
-                f" (a failed attempt declared {self.skills_unconfirmed} without a result, so not counted)"
+                f" (a failed attempt declared {self.skills_unconfirmed} in a call that never ran or failed, so not counted)"
                 if self.skills_unconfirmed
                 else ""
             )
@@ -466,129 +467,6 @@ def _set_skills_declarations(tool_call_events: list[ToolCallEvent]) -> list[list
     return declarations
 
 
-def _set_skills_call(item: dict[str, Any]) -> dict[str, Any] | None:
-    """The content of ``item`` when it is a stored ``set_skills`` tool call, else None."""
-    raw = item.get("content")
-    content: dict[str, Any] = raw if isinstance(raw, dict) else {}
-    if item.get("role") != "assistant" or content.get("type") != "toolCall" or content.get("name") != "set_skills":
-        return None
-    return content
-
-
-def _tool_results(items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """The parsed result of each stored tool result in ``items``, by call id; unparseable ones as ``{}``."""
-    results: dict[str, dict[str, Any]] = {}
-    for item in items:
-        raw = item.get("content")
-        content: dict[str, Any] = raw if isinstance(raw, dict) else {}
-        call_id = content.get("callId")
-        if content.get("type") != "toolResult" or not isinstance(call_id, str):
-            continue
-        result = content.get("result")
-        try:
-            parsed = json.loads(result) if isinstance(result, str) else result
-        except ValueError:
-            parsed = None
-        results[call_id] = parsed if isinstance(parsed, dict) else {}
-    return results
-
-
-def _confirmed_set_skills(
-    items: list[dict[str, Any]],
-) -> tuple[list[ToolCallEvent], list[str]]:
-    """The ``set_skills`` calls in ``items`` that have a result, as events, and the skills of those without.
-
-    A call without a result never ran, so its skills are not active. A skill the result names as
-    unavailable was not activated either, and is left out of the event.
-    """
-    results = _tool_results(items)
-    events: list[ToolCallEvent] = []
-    unconfirmed: list[str] = []
-    for item in items:
-        call = _set_skills_call(item)
-        if call is None:
-            continue
-        raw_arguments = call.get("arguments")
-        if isinstance(raw_arguments, str):
-            try:
-                raw_arguments = json.loads(raw_arguments)
-            except ValueError:
-                raw_arguments = None
-        arguments: dict[str, Any] = raw_arguments if isinstance(raw_arguments, dict) else {}
-        names = arguments.get("skill_names")
-        if names is None:
-            names = arguments.get("skills")
-        declared = [name for name in names if isinstance(name, str)] if isinstance(names, list) else []
-        result = results.get(str(call.get("callId")))
-        if result is None:
-            unconfirmed.extend(declared)
-            continue
-        unavailable = result.get("unavailable_skills")
-        dropped = set(unavailable) if isinstance(unavailable, list) else set()
-        activated = [name for name in declared if name not in dropped]
-        events.append(
-            ToolCallEvent(functionName="set_skills", functionArguments=json.dumps({"skill_names": activated}))
-        )
-    return events, unconfirmed
-
-
-def _unanswered_set_skills(items: list[dict[str, Any]], failed_attempts: int) -> tuple[list[ToolCallEvent], list[str]]:
-    """The ``set_skills`` calls of the ``failed_attempts`` attempts of the last user message that came
-    before the last one, in the order they were stored, and the skills of the calls that have no result.
-
-    ``items`` are a conversation's stored items, in order. gen-ai stores each attempt of a message that
-    reached the agent as a response of its own: the user item and whatever the attempt did, under one
-    ``responseId``, in consecutive items. Going back from the last user item's response, each earlier
-    response whose user item has the same content is taken as an attempt of that message, up to
-    ``failed_attempts`` of them. An attempt refused before gen-ai stored it (an HTTP 503) leaves no
-    response, so an earlier message with the same text, such as a repeated confirmation, can then be
-    taken for it: its calls are already the active state, so routing is unchanged, but
-    ``skills_from_failed_attempts`` reports them. A user item stored differently for each attempt
-    (obfuscated text) ends the walk. So does any other response, and an item without a ``responseId``,
-    which cannot be told apart. Only calls with a result count (``_confirmed_set_skills``).
-    """
-    responses: list[tuple[Any, list[dict[str, Any]]]] = []
-    for item in items:
-        response_id = item.get("responseId")
-        if response_id is not None and responses and responses[-1][0] == response_id:
-            responses[-1][1].append(item)
-        else:
-            responses.append((response_id, [item]))
-    last = max(
-        (index for index, (_, group) in enumerate(responses) if any(i.get("role") == "user" for i in group)),
-        default=None,
-    )
-    if last is None or failed_attempts <= 0 or responses[last][0] is None:
-        return [], []
-    message = next(i.get("content") for i in responses[last][1] if i.get("role") == "user")
-    attempts: list[list[dict[str, Any]]] = []
-    for response_id, group in reversed(responses[:last]):
-        if len(attempts) >= failed_attempts or response_id is None:
-            break
-        user = next((i for i in group if i.get("role") == "user"), None)
-        if user is None or user.get("content") != message:
-            break
-        attempts.append(group)
-    return _confirmed_set_skills([item for group in reversed(attempts) for item in group])
-
-
-def _skills_set_by_failed_attempts(
-    client: ChatClient, conversation_id: str, failed_attempts: int
-) -> tuple[list[ToolCallEvent], list[str], str | None]:
-    """The ``set_skills`` calls that failed attempts of the last message made, read from the conversation,
-    the skills of those calls that have no result, and why the conversation could not be read, or None.
-
-    Skills such an attempt declared stay active server-side, so the attempt that succeeds need not
-    declare them again, while its result holds only its own calls.
-    """
-    try:
-        events, unconfirmed = _unanswered_set_skills(client.list_items(conversation_id), failed_attempts)
-    except Exception as exc:  # reported with the turn, so a routing failure it causes reads as the harness's
-        print(f"[CHAT] could not read conversation {conversation_id} to recover skills of failed attempts: {exc}")
-        return [], [], f"{type(exc).__name__}: {exc}"
-    return events, unconfirmed, None
-
-
 @dataclass
 class _FailedAttemptSkills:
     """What one turn read back about the skills its failed attempts set: the skills, the ones whose
@@ -599,24 +477,21 @@ class _FailedAttemptSkills:
     unconfirmed: list[str] = field(default_factory=list)
     unreadable: str | None = None
 
-    def recover(
-        self, client: ChatClient, conversation_id: str, result: ChatResult
-    ) -> tuple[list[ToolCallEvent], float]:
-        """The ``set_skills`` calls of the attempts that failed before ``result`` and the seconds spent
-        reading them, which are the harness's.
+    def take(self, result: ChatResult, recovered: FailedAttemptCalls) -> list[ToolCallEvent]:
+        """The ``set_skills`` calls of the attempts that failed before ``result``, for routing.
 
-        Read only when an attempt failed and ``result`` declared no skills of its own, since its own
-        declaration replaces theirs.
+        Empty when ``result`` declares skills of its own, with or without a result: routing reads the
+        turn's last declaration, so its own replaces theirs, and what the failed attempts did, and whether
+        they could be read, then says nothing about the routing.
         """
         if not result.failed_attempts or _set_skills_declarations(result.tool_call_events or []):
-            return [], 0.0
-        started = time.monotonic()
-        calls, unconfirmed, unreadable = _skills_set_by_failed_attempts(client, conversation_id, result.failed_attempts)
+            return []
+        self.unreadable = recovered.unreadable or self.unreadable
+        calls = recovered.routing_calls(result)
         for declaration in _set_skills_declarations(calls):
             self.declared.extend(declaration)
-        self.unconfirmed.extend(unconfirmed)
-        self.unreadable = unreadable or self.unreadable
-        return calls, time.monotonic() - started
+        self.unconfirmed.extend(recovered.unconfirmed_skills)
+        return calls
 
 
 def _final_skill_declaration(tool_call_events: list[ToolCallEvent]) -> list[str] | None:
@@ -1019,6 +894,28 @@ def _context_summary(
     return context_success, rate, before_break, lost, stalled
 
 
+def _log_failed_attempt_cleanup_skipped(
+    conversation_id: str,
+    created: _WorkspaceObjects,
+    recovered_calls: list[ToolCallEvent],
+    answer_calls: list[ToolCallEvent],
+) -> None:
+    """Name the objects the failed attempts created that the cleanup will not delete, if any.
+
+    One the answer created again, or the run already recorded, is deleted anyway, so it is not named.
+    """
+    deleted = {m for m, new in _metric_creations(answer_calls) if new} | set(_created_alert_ids(answer_calls))
+    deleted |= set(created.metrics) | set(created.alerts)
+    skipped = [m for m, new in _metric_creations(recovered_calls) if new]
+    skipped += _created_alert_ids(recovered_calls)
+    skipped = [object_id for object_id in dict.fromkeys(skipped) if object_id not in deleted]
+    if skipped:
+        print(
+            f"[CLEANUP] not deleting {skipped}, created by failed attempts in conversation {conversation_id}: the "
+            "run was handed the conversation and cannot tell its attempts from an earlier message with the same text"
+        )
+
+
 def run_agentic_conversation(
     host: str,
     token: str,
@@ -1032,6 +929,7 @@ def run_agentic_conversation(
     clarification_judge: ClarificationJudge | None = None,
     fresh_conversation_per_turn: bool = False,
     user_context: dict | None = None,
+    initial_conversation_is_new: bool = False,
 ) -> ConversationResult:
     """Run a multi-turn, multi-skill conversation evaluation (no K-runs).
 
@@ -1045,6 +943,11 @@ def run_agentic_conversation(
 
     ``user_context`` is the context attached when the conversation starts; a turn's own
     ``user_context`` replaces it from that turn on.
+
+    ``initial_conversation_is_new`` says that ``initial_conversation_id`` was created empty just before
+    the call, so everything stored in it is this run's: the cleanup then also deletes what a failed
+    attempt of the first message created. Leave it False for a conversation with earlier messages,
+    where an earlier message with the same text can be taken for that attempt.
 
     A fixture with ``expects_clarification`` needs ``context`` mode: legacy mode neither sends
     ``clarifying_answers`` nor lets the clarification checks fail the item, so it raises ``ValueError``.
@@ -1100,6 +1003,9 @@ def run_agentic_conversation(
     run_latency_s = 0.0
 
     try:
+        # Whether every response stored in the conversation is this run's, so what a failed attempt created
+        # can be deleted before the run has an answer of its own to bound the walk back.
+        history_is_own = initial_conversation_id is None or initial_conversation_is_new
         if initial_conversation_id is not None:
             conversation_id = initial_conversation_id
         else:
@@ -1216,10 +1122,17 @@ def run_agentic_conversation(
                     partial = exc.partial_result
                     if partial is not None:
                         failed_attempts += partial.failed_attempts
-                        # The next turn starts from the skills this one left active.
-                        recovered, read_s = attempt_skills.recover(client, conversation_id, partial)
-                        workspace_read_s += read_s
-                        skill_calls.extend(recovered)
+                        # The next turn starts from the skills this one left active, and the
+                        # cleanup deletes what the failed attempts created.
+                        recovered = recover_failed_attempts(client, conversation_id, partial, response_id)
+                        workspace_read_s += recovered.read_s
+                        if history_is_own or response_id is not None:
+                            created.record(recovered.calls)
+                        else:
+                            _log_failed_attempt_cleanup_skipped(
+                                conversation_id, created, recovered.calls, partial.tool_call_events or []
+                            )
+                        skill_calls.extend(attempt_skills.take(partial, recovered))
                         # Shifted and indexed exactly as a completed turn is, before anything
                         # reads the events. What the stream managed to deliver before it died
                         # is still this turn's work: left raw, its `call_ts` would restart near
@@ -1247,9 +1160,18 @@ def run_agentic_conversation(
                     break
                 final_result = chat_result
                 failed_attempts += chat_result.failed_attempts
-                recovered, read_s = attempt_skills.recover(client, conversation_id, chat_result)
-                workspace_read_s += read_s
-                skill_calls.extend(recovered)
+                recovered = recover_failed_attempts(client, conversation_id, chat_result, response_id)
+                workspace_read_s += recovered.read_s
+                # Deleted only when the walk back cannot reach a response this run did not get: before
+                # the run's first answer, an earlier message with the same text in a conversation it
+                # was handed with history is not its own.
+                if history_is_own or response_id is not None:
+                    created.record(recovered.calls)
+                else:
+                    _log_failed_attempt_cleanup_skipped(
+                        conversation_id, created, recovered.calls, chat_result.tool_call_events or []
+                    )
+                skill_calls.extend(attempt_skills.take(chat_result, recovered))
                 total_steps += chat_result.reasoning_step_count
                 turn_offset, tool_index_offset, reasoning_index_offset = shift_and_index_events(
                     chat_result,
@@ -1581,6 +1503,7 @@ def evaluate_agentic_conversation(
     mode: ConversationMode | None = None,
     clarification_judge: ClarificationJudge | None = None,
     user_context: dict | None = None,
+    initial_conversation_is_new: bool = False,
 ) -> AgenticEvalOutcome:
     """Run conversation evaluation, log to Langfuse, and raise on failure.
 
@@ -1612,6 +1535,7 @@ def evaluate_agentic_conversation(
             fixture=fixture,
             max_clarification_turns=max_clarification_turns,
             initial_conversation_id=initial_conversation_id,
+            initial_conversation_is_new=initial_conversation_is_new,
             reasoning_effort=reasoning_effort,
             agent_id=agent_id,
             mode=resolved_mode,

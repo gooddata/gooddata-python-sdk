@@ -88,6 +88,22 @@ def test_evaluator_detects_skill_activated():
     assert result.detail["skill_activated"] is True
 
 
+def test_evaluator_reads_the_skill_a_retried_attempt_activated():
+    ev = get_evaluator("visualization")
+    chat = ChatResult.model_validate(
+        {"createdVisualizations": {"objects": [_expected()], "reasoning": ""}, "toolCallEvents": []}
+    )
+    chat.failed_attempt_skill_calls = [
+        ToolCallEvent(
+            functionName="set_skills",
+            functionArguments='{"skill_names": ["visualization"]}',
+            result='{"skills_to_activate": ["visualization"]}',
+        )
+    ]
+    result = ev.evaluate(_item(_expected()), chat)
+    assert result.detail["skill_activated"] is True
+
+
 def test_evaluator_skill_not_activated_when_set_skills_absent():
     ev = get_evaluator("visualization")
     chat = ChatResult.model_validate(

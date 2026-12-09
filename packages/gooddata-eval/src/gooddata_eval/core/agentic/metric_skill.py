@@ -55,6 +55,7 @@ from gooddata_eval.core.agentic._trace_linker import (
     submit_trace_scoring,
     utc_now,
 )
+from gooddata_eval.core.chat.failed_attempts import recover_failed_attempts
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ChatClient, ChatError
 from gooddata_eval.core.config import ReasoningEffort
@@ -823,6 +824,7 @@ def _execute_single_metric_run(
     spec: MetricExpectation | None = None,
     workspace: MetricWorkspace | None = None,
     judge: LLMJudge | None = None,
+    history_is_own: bool = True,
 ) -> MetricRunResult:
     """Drive one full multi-turn metric-skill conversation and evaluate the result.
 
@@ -879,6 +881,41 @@ def _execute_single_metric_run(
     readback = _WriteReadback(workspace, execute=spec.expect_executes) if workspace is not None else None
     # Only an options-shape run reads its writes back; the original shape sends exactly as before.
     send_options: dict[str, Any] = {"on_tool_result": readback.on_tool_result} if readback is not None else {}
+    # Time spent reading retried attempts back, taken out of the run's wall time: it is the
+    # harness's, not the agent's.
+    harness_read_s = 0.0
+    # Metrics a retried attempt created under the id of one in the snapshot (it was removed first):
+    # written back to the snapshot rather than deleted, as the run's own writes over them are.
+    recovered_pre_run: list[str] = []
+
+    def _clean_up_failed_attempts(result: ChatResult, previous_response_id: str | None) -> None:
+        """List the metrics an attempt the chat client retried created, so the cleanup deletes them.
+
+        Only cleanup reads them: the run is graded on the attempt that answered. They are listed only
+        when the walk back cannot reach a response this run did not get: in a conversation with earlier
+        messages (``history_is_own`` False), before the run's first answer, an earlier message with the
+        same text is not its own. One under the id of a metric in the snapshot is put back, not deleted.
+        """
+        nonlocal harness_read_s
+        recovered = recover_failed_attempts(client, conversation_id, result, previous_response_id)
+        harness_read_s += recovered.read_s
+        if not history_is_own and previous_response_id is None:
+            # One the answer created again, or the run already listed, is deleted anyway.
+            answered = set(_extract_created_metric_ids(result.tool_call_events or [])) | set(created_metric_ids)
+            skipped = [m for m in _extract_created_metric_ids(recovered.calls) if m not in answered]
+            if skipped:
+                print(
+                    f"[CLEANUP] not deleting {skipped}, created by failed attempts in conversation "
+                    f"{conversation_id}: the run was handed the conversation and cannot tell its attempts "
+                    "from an earlier message with the same text"
+                )
+            return
+        for metric_id in _extract_created_metric_ids(recovered.calls):
+            if metric_id in before:
+                if metric_id not in recovered_pre_run:
+                    recovered_pre_run.append(metric_id)
+            elif metric_id not in created_metric_ids:
+                created_metric_ids.append(metric_id)
 
     def _record_turn(result: ChatResult, events: list[ToolCallEvent]) -> str:
         """Note the turn's writes and text for the options-shape checks; returns the rendered text."""
@@ -900,6 +937,7 @@ def _execute_single_metric_run(
         run_started = time.monotonic()
         for _iteration in range(max_iterations):
             turns += 1
+            previous_response_id = response_id
             agent_started = time.monotonic()
             try:
                 chat_result = client.send_message(conversation_id, current_question, **send_options)
@@ -921,10 +959,12 @@ def _execute_single_metric_run(
                         if metric_id not in created_metric_ids:
                             created_metric_ids.append(metric_id)
                     _record_turn(partial, partial.tool_call_events or [])
+                    _clean_up_failed_attempts(partial, previous_response_id)
                 exit_reason = chat_failure_exit(exc)
                 break
             agent_elapsed = time.monotonic() - agent_started
             timings.agent_s += agent_elapsed
+            _clean_up_failed_attempts(chat_result, previous_response_id)
             reasoning_steps.extend(chat_result.reasoning_steps or [])
             response_id = chat_result.response_id or response_id
             turn_offset, tool_index_offset, reasoning_index_offset = shift_and_index_events(
@@ -1036,7 +1076,7 @@ def _execute_single_metric_run(
             timings=timings,
             exit_reason=exit_reason,
             turns_used=turns,
-            run_latency_s=time.monotonic() - run_started,
+            run_latency_s=time.monotonic() - run_started - harness_read_s,
             checks=checks,
             diagnostics=diagnostics,
             check_details=check_details,
@@ -1051,7 +1091,9 @@ def _execute_single_metric_run(
         for metric_id in created_metric_ids:
             _delete_metric(sdk, workspace_id, metric_id)
         if workspace is not None:
-            unrestored = _restore_workspace(workspace, before, writes, spec.expect_no_deletion)
+            unrestored = _restore_workspace(
+                workspace, before, [*writes, *({"metric_id": m} for m in recovered_pre_run)], spec.expect_no_deletion
+            )
             if unrestored:
                 # Later runs of the item are skipped rather than scored against a changed workspace.
                 workspace.unrestored.extend(unrestored)
@@ -1077,12 +1119,18 @@ def run_agentic_metric_skill(
     reasoning_effort: ReasoningEffort | None = None,
     agent_id: str | None = None,
     user_context: dict | None = None,
+    initial_conversation_is_new: bool = False,
 ) -> AgenticMetricSummary:
     """Run the metric-skill agentic evaluation K times and return a summary.
 
     ``expected_output`` is a single candidate dict, a list of candidate dicts, or the options shape of
     ``_metric_expectation``. With candidates, a run passes when the actual MAQL matches any of them
     after normalisation; the options shape adds the checks it names.
+
+    ``initial_conversation_is_new`` says that ``initial_conversation_id`` was created empty just before
+    the call, so the first run's cleanup also deletes a metric a failed attempt of its first message
+    created. Leave it False for a conversation with earlier messages, where an earlier message with the
+    same text can be taken for that attempt.
 
     Raises:
         ValueError: The options shape is malformed. Raised before any request.
@@ -1106,7 +1154,7 @@ def run_agentic_metric_skill(
     sdk = GoodDataSdk.create(host, token)
     workspace = MetricWorkspace(host, token, workspace_id, sdk) if spec.needs_workspace else None
 
-    def _run(conversation_id: str) -> MetricRunResult:
+    def _run(conversation_id: str, history_is_own: bool = True) -> MetricRunResult:
         return _execute_single_metric_run(
             client,
             sdk,
@@ -1118,12 +1166,15 @@ def run_agentic_metric_skill(
             spec=spec,
             workspace=workspace,
             judge=judge,
+            history_is_own=history_is_own,
         )
 
     try:
         conv_id_0 = initial_conversation_id if initial_conversation_id is not None else client.create_conversation()
         try:
-            run_results.append(_run(conv_id_0))
+            run_results.append(
+                _run(conv_id_0, history_is_own=initial_conversation_id is None or initial_conversation_is_new)
+            )
         finally:
             if initial_conversation_id is None:  # only delete conversations we created
                 client.delete_conversation(conv_id_0)
@@ -1219,6 +1270,7 @@ def evaluate_agentic_metric_skill(
     reasoning_effort: ReasoningEffort | None = None,
     submit_trace_link: SubmitTraceLink = run_trace_link_inline,
     user_context: dict | None = None,
+    initial_conversation_is_new: bool = False,
     gate: EvalGate = DEFAULT_GATE,
 ) -> AgenticEvalOutcome:
     """Run metric-skill evaluation, log to Langfuse, and raise MetricSkillAssertionError on failure.
@@ -1254,6 +1306,7 @@ def evaluate_agentic_metric_skill(
             reasoning_effort=reasoning_effort,
             agent_id=agent_id,
             user_context=user_context,
+            initial_conversation_is_new=initial_conversation_is_new,
         )
 
     # Before the Langfuse scores, so an ERROR run gets its marker beside its usual scores.
