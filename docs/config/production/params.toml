@@ -12,9 +12,13 @@ dirpath = "dev"
 url = "/dev/"
 sitemapExclude = true
 [[versions]]
-version = "1.82"
+version = "1.83"
 dirpath = "latest"
 url = "/latest/"
+[[versions]]
+version = "1.82"
+dirpath = "1.82"
+url = "/1.82/"
 [[versions]]
 version = "1.81"
 dirpath = "1.81"
@@ -23,7 +27,3 @@ url = "/1.81/"
 version = "1.80"
 dirpath = "1.80"
 url = "/1.80/"
-[[versions]]
-version = "1.79"
-dirpath = "1.79"
-url = "/1.79/"
