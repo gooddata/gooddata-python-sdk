@@ -1,8 +1,8 @@
 # (C) 2026 GoodData Corporation
 name: Release tag checks
 description: >
-  Answers the two questions the release workflows ask about the tag that triggered them.
-  They are not the same question, and they disagree exactly on the backport cases:
+  Answers the questions the release workflows ask about the tag that triggered them.
+  The first two are not the same question, and they disagree exactly on the backport cases:
 
   is_latest    -- is this the highest version released so far? Decides the "Latest" badge
                   on the GitHub release. A patch of an older line (v1.60.1 while v1.73.0
@@ -11,11 +11,24 @@ description: >
                   documentation is rebuilt. A patch is branched from a release branch and
                   never merged back, so its tree is behind master; deploying it with --prod
                   would revert any documentation merged since that release.
+  previous_tag -- the highest stable tag below this one by version. The changelog range starts
+                  here. Version order, not tag date: for v1.69.1 it is v1.69.0, and a v1.84.0
+                  cut after a v1.69.1 patch still gets v1.83.x, not the patch.
+
+  The tag is the triggering ref, or the `tag` input when the run created the tag itself (a
+  patch release dispatched from master, see build-release.yaml); the tag must then already
+  be on the remote before the checkout.
 
   Requires the repository to be checked out with fetch-depth: 0, so that every tag and the
   default branch are present. A shallower checkout fails the ancestry check loudly rather
   than answering either question wrongly. On a non-tag ref (e.g. a manual workflow_dispatch)
-  both outputs are 'true'.
+  is_latest and is_on_master are 'true' and previous_tag is empty.
+
+inputs:
+  tag:
+    description: "Check this tag instead of the triggering ref. Empty: use github.ref_name / github.ref_type."
+    required: false
+    default: ""
 
 outputs:
   is_latest:
@@ -24,6 +37,9 @@ outputs:
   is_on_master:
     description: "'true' when the triggering tag is an ancestor of the default branch, otherwise 'false'"
     value: ${{ steps.check.outputs.is_on_master }}
+  previous_tag:
+    description: "The highest stable vX.Y.Z tag lower than the triggering tag; empty when there is none"
+    value: ${{ steps.check.outputs.previous_tag }}
 
 runs:
   using: composite
@@ -31,8 +47,8 @@ runs:
     - id: check
       shell: bash
       env:
-        TAG: ${{ github.ref_name }}
-        REF_TYPE: ${{ github.ref_type }}
+        TAG: ${{ inputs.tag || github.ref_name }}
+        REF_TYPE: ${{ inputs.tag && 'tag' || github.ref_type }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: |
         set -euo pipefail
@@ -41,6 +57,7 @@ runs:
           echo "Ref '$TAG' is not a tag; nothing to guard against."
           echo "is_latest=true" >> "$GITHUB_OUTPUT"
           echo "is_on_master=true" >> "$GITHUB_OUTPUT"
+          echo "previous_tag=" >> "$GITHUB_OUTPUT"
           exit 0
         fi
 
@@ -48,7 +65,12 @@ runs:
         # like v0.0.1-test, which sort -V could pick as the highest -- marking every real
         # release from then on as not-latest. A non-stable TAG never equals a stable
         # $highest, so it correctly comes out as not-latest without a separate check.
-        highest=$(git tag -l 'v*.*.*' | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)
+        stable=$(git tag -l 'v*.*.*' | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V)
+        highest=$(tail -n 1 <<< "$stable")
+        # The stable tag sorting immediately before TAG. Adding TAG to the list (it is already
+        # in it, unless it is not a stable tag) and taking the line before it works either way.
+        previous_tag=$({ echo "$stable"; echo "$TAG"; } | { grep -v '^$' || true; } | sort -Vu \
+          | { grep -B1 -Fx "$TAG" || true; } | { grep -v -Fx "$TAG" || true; } | tail -n 1)
         if [ -n "$highest" ] && [ "$TAG" = "$highest" ]; then is_latest=true; else is_latest=false; fi
 
         if git merge-base --is-ancestor "$TAG" "origin/$DEFAULT_BRANCH"; then
@@ -57,8 +79,9 @@ runs:
           is_on_master=false
         fi
 
-        echo "tag=$TAG highest=$highest is_latest=$is_latest is_on_master=$is_on_master"
+        echo "tag=$TAG highest=$highest previous_tag=$previous_tag is_latest=$is_latest is_on_master=$is_on_master"
         {
           echo "is_latest=$is_latest"
           echo "is_on_master=$is_on_master"
+          echo "previous_tag=$previous_tag"
         } >> "$GITHUB_OUTPUT"

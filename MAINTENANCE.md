@@ -26,6 +26,19 @@ Both downstream workflows key off the tag, so a release that stalled can be resu
 The tag has to be pushed with a personal access token. GitHub does not trigger workflows from pushes made with
 the default `GITHUB_TOKEN`, so a tag pushed by a workflow using it would silently start nothing.
 
+## Maintained release lines
+A maintained line gets patch releases for security fixes and critical bugs, and nothing else: no features and no
+dependency upgrades beyond what the fix itself needs. A patch only carries fixes that are already on `master`.
+
+The list of maintained lines is the matrix in
+[Maintained release lines CI](.github/workflows/maintained-lines-ci.yaml), which runs each line's unit tests every
+Monday on its newest `rel/LINE.*` branch. A failure there means the line's CI has rotted; fix it then, not during an
+urgent patch. To start or stop maintaining a line, add it to or remove it from that matrix and to the table below.
+
+| Line | Maintained since | End of support | Notes |
+|------|------------------|----------------|-------|
+| 1.69 | 1.69.1 (2026-12-11) | not decided yet | Ships `meteorjson[orjson]`, which its maintainers support only until 2027-05-31; the line needs a patch moving off the orjson API before then. |
+
 ## How to patch an already released version
 Use this whenever a release must contain a specific fix and *not* everything currently on `master` — whether
 that is an old line (1.60 while `master` is at 1.73) or the newest one.
@@ -34,72 +47,70 @@ Do **not** use the [Bump version & trigger release](.github/workflows/bump-versi
 last step is `git checkout master && git merge`, which would drag the old code and version numbers onto
 `master`. Its `patch` bump type means "release master as a patch", not "patch the released line".
 
-Only the tagging is automated; the rest is manual by nature.
-
 **Prerequisite:** the fix is already merged to `master`. The patch branch is never merged back, so this is what
 keeps the fix from being lost in the next release.
 
-1. **Pick the base and the new version.** List what the line already has with
-   `git branch -rl '<remote>/rel/1.60.*'`. The base is the newest of them, and the new version increments the
-   patch component **of that base** — so `rel/1.60.0` gives `1.60.1`, but if the line was already patched to
-   `rel/1.60.2` the next one is `1.60.3`. The steps below use `1.60.1`; substitute your version throughout.
+1. **Prepare it.** Dispatch [Prepare patch release](.github/workflows/prepare-patch-release.yaml) with the line
+   (`1.60`) and the commits on `master` to backport, oldest first; a PR's merge commit is fine. It takes the
+   newest `rel/1.60.*` branch as the base, so an already patched line keeps its earlier fixes, and the next patch
+   version of that base (`rel/1.60.2` gives `1.60.3`). It creates `rel/1.60.3`, cherry-picks the commits, adds
+   the `Release 1.60.3` version bump made with the uv version the line requires, and opens the pull request
+   `patch/1.60.3` → `rel/1.60.3`. If a commit does not apply cleanly, it stops: backport [by hand](#by-hand).
 
-2. **Create the release branch first**, so the fix has somewhere to be reviewed into:
-   ```bash
-   git fetch <remote>
-   # Branch from the base chosen in step 1, not blindly from X.Y.0 -- on an already-patched
-   # line that would be rel/1.60.2, and starting from 1.60.0 would drop the earlier fixes.
-   git checkout -b rel/1.60.1 <remote>/rel/1.60.0
-   git push <remote> rel/1.60.1
-   ```
+2. **Review and merge the pull request.** The [pre-merge pipeline](.github/workflows/pre-merge.yaml) runs on it
+   because it triggers on `rel/**`. If it fails for reasons unrelated to the fix, the line's CI has rotted; fix
+   that on the same pull request (see [old-line pitfalls](#old-line-pitfalls)).
 
-3. **Cherry-pick the fix through a pull request:**
-   ```bash
-   git checkout -b fix/backport-1.60 rel/1.60.1
-   git cherry-pick <sha-on-master>
-   git push <remote> fix/backport-1.60
-   ```
-   Open the PR against `rel/1.60.1`. The [pre-merge pipeline](.github/workflows/pre-merge.yaml) runs because it
-   triggers on `rel/**`. Merge once it is green.
+3. **Release it.** Dispatch [Build Python Package and Create Release](.github/workflows/build-release.yaml) with
+   `RELEASE_TYPE=patch` and `BRANCH_NAME=rel/1.60.3`. It checks that the branch carries the `1.60.3` version,
+   creates the `v1.60.3` tag, and publishes exactly like a regular release.
 
-4. **Bump the version on the release branch.** These commands mirror the *Install dependencies* through
-   *Bump version in codebase* steps of [bump-version.yaml](.github/workflows/bump-version.yaml) — if that
-   workflow gains or reorders a step, update this block with it:
-   ```bash
-   git checkout rel/1.60.1 && git pull
-   uv sync --only-group release --locked
-   uv run python ./scripts/bump_doc_dependencies.py 1.60.1
-   make release-ci VERSION=1.60.1
-   git add -A && git commit -m "Release 1.60.1"
-   git push <remote> rel/1.60.1
-   ```
-   `git add -A` rather than `commit -am`, matching the workflow, so a newly created file is not dropped. On an
-   older line `uv sync --locked` can fail if the lock file predates the current uv; re-lock if so.
+Do not push a patch tag yourself. A tag pushed with your credentials starts the workflows as they exist *at that
+tag* — the release line's own, older copies. The workflow creates the tag with `GITHUB_TOKEN`, which starts
+nothing, and runs master's copy instead. Three things then differ from a regular release, and
+[release-tag-checks](.github/actions/release-tag-checks/action.yaml) handles all of them: the GitHub release does
+not take the "Latest" badge from the newest version, its changelog covers only the patch (from the previous tag
+by version, `v1.60.2`, not from whichever tag was pushed last), and the documentation is not rebuilt.
 
-5. **Tag it.** This is the only trigger; everything after it is automatic:
-   ```bash
-   git tag v1.60.1
-   git push <remote> v1.60.1
-   ```
+If a patch release does take the "Latest" badge, untick "Set as the latest release" on its GitHub release by hand.
 
-The release is then built and published exactly like any other. Two things differ, and
-[release-tag-checks](.github/actions/release-tag-checks/action.yaml) handles both: the GitHub release does not
-take the "Latest" badge from the newest version, and the documentation is not rebuilt — the docs build checks
-out the triggering tag, so publishing from one would put an outdated site live.
+### By hand
+When *Prepare patch release* cannot cherry-pick a commit cleanly, do its steps yourself and then continue with
+step 2 above:
 
-> **A tag runs the workflows as they exist *at that tag*, not on master.** Release lines branched before the
-> release automation was added therefore run their own older copies, in which `make_latest` is hardcoded to
-> `true`. Before tagging such a line, cherry-pick `.github/workflows/build-release.yaml` and
-> `.github/actions/release-tag-checks/` onto `rel/X.Y.Z` — otherwise the patch takes the "Latest" badge, which
-> also changes what `GET /releases/latest` returns. If you only notice afterwards, untick "Set as the latest
-> release" on the GitHub release by hand. Those older copies have no tag trigger on the docs workflow, so the
-> documentation is safe either way.
+```bash
+git fetch <remote>
+git checkout -b patch/1.60.3 <remote>/rel/1.60.2        # the newest branch of the line
+git push <remote> <remote>/rel/1.60.2:refs/heads/rel/1.60.3
+git cherry-pick -x <sha-on-master>                       # -m 1 for a merge commit; resolve conflicts
+uv sync --only-group release --locked                    # with the uv version the line requires
+uv run python ./scripts/bump_doc_dependencies.py 1.60.3
+make release-ci VERSION=1.60.3
+git add -A && git commit -m "Release 1.60.3"
+git push <remote> patch/1.60.3                           # open the PR into rel/1.60.3
+```
+
+The bump goes through the pull request too: `rel/*` branches are protected and require the `status-check` check.
+
+### Old-line pitfalls
+What the first patch (1.69.1) ran into:
+
+* **The line pins an older uv.** `required-version` in its `pyproject.toml` rejects the uv on your machine, and
+  the Makefile calls plain `uv`. The workflows install the pinned version on their own; by hand, put a wrapper
+  first on `PATH`, e.g. a `uv` script containing `exec uvx -q uv@0.11 "$@"`.
+* **The line's CI has rotted.** On 1.69 the test image let the `tox` group install a newer uv over the pinned
+  one, and gooddata-eval had no `tox.ini`, so its tests resolved `gooddata-sdk~=1.69.1` from PyPI — which cannot
+  exist before the release. Both had already been fixed on `master`; backport such fixes to the line.
+  [Maintained release lines CI](.github/workflows/maintained-lines-ci.yaml) exists to catch this earlier.
+* **PyPI's index lags.** For a few minutes after publishing, the JSON API shows the new version while installers,
+  which read the simple index, still cannot resolve it.
 
 ### What the documentation will show
 The docs site keeps the four newest release branches, sorted by `major.minor`, and a section is named after the
 `major.minor` only. Consequences worth knowing before someone goes looking:
 
-* A patch never publishes its own documentation — the deploy is gated on the tag being on master. `rel/1.72.1`
+* A patch never publishes its own documentation — its tag starts no docs deploy, and the deploy is gated on the
+  tag being on master anyway. `rel/1.72.1`
   does take over the `1.72` section from `rel/1.72.0`, but only at the next deploy from master: the following
   release, or a manual dispatch of [Netlify Deploy](.github/workflows/netlify-deploy.yaml) if you need it
   sooner.
@@ -110,9 +121,9 @@ The docs site keeps the four newest release branches, sorted by `major.minor`, a
 
 ### How-to dev release
 To publish current master as a dev release version, manually run the
-[Build Python Package and Create Release](.github/workflows/build-release.yaml) workflow (optionally with a
-different `BRANCH_NAME`). A manual run bumps to the next `N.N.N.devN` version and publishes to PyPI only, with
-no GitHub release and no Slack notification. Dev and stable releases share one workflow on purpose: PyPI
+[Build Python Package and Create Release](.github/workflows/build-release.yaml) workflow with `RELEASE_TYPE=dev` (the
+default; optionally with a different `BRANCH_NAME`). A dev run bumps to the next `N.N.N.devN` version and publishes to PyPI only, with
+no GitHub release and no Slack notification. Dev, patch and stable releases share one workflow on purpose: PyPI
 shows a "Change of provenance" warning when a release is published from a different workflow file than the
 previous one.
 

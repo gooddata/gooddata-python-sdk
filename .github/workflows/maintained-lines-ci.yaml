@@ -1,0 +1,51 @@
+# (C) 2026 GoodData Corporation
+# Runs the unit tests of every maintained release line once a week, on the newest rel/LINE.*
+# branch, so that a line whose CI has rotted (a tool that moved on, a dependency that
+# disappeared) is noticed before an urgent patch depends on it -- not during one.
+#
+# The matrix below is the list of maintained lines; see "Maintained release lines" in
+# MAINTENANCE.md. Each line runs its own Makefile, Dockerfile and Python versions.
+
+name: Maintained release lines CI
+
+on:
+  schedule:
+    - cron: "0 5 * * 1" # Mondays, 05:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Unit tests (${{ matrix.line }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        line:
+          - "1.69"
+    steps:
+      - name: Resolve the newest rel/${{ matrix.line }}.* branch
+        id: branch
+        env:
+          LINE: ${{ matrix.line }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          branch=$(git ls-remote --heads "$REPO_URL" "refs/heads/rel/$LINE.*" \
+            | sed -E 's#.*refs/heads/##' | { grep -E "^rel/$LINE\.[0-9]+$" || true; } | sort -V | tail -n 1)
+          if [ -z "$branch" ]; then
+            echo "::error::No rel/$LINE.* branch exists. Remove $LINE from the matrix if the line is no longer maintained."
+            exit 1
+          fi
+          echo "Testing $branch"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+      - name: Checkout ${{ steps.branch.outputs.branch }}
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ steps.branch.outputs.branch }}
+          persist-credentials: false
+      # The line's own CI entry point, with its own default Python versions.
+      - name: Execute tests
+        run: make test-ci
