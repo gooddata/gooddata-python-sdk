@@ -27,6 +27,8 @@ default-groups = ["dev", "lint", "type", "test", "tox"]
 # deepdiff (sdk test group) caps cachebox <6, but only cachebox 6+ ships
 # CPython 3.15 wheels. Drop once deepdiff allows cachebox 6.
 override-dependencies = ["cachebox>=6"]
+# orjson has unpatched CVEs; meteorjson[orjson] (patched fork) provides the `orjson` module instead.
+exclude-dependencies = ["orjson"]
 
 [tool.uv.sources]
 gooddata-sdk = { workspace = true }
@@ -91,7 +93,7 @@ test = [
     "python-dotenv",
     "deepdiff",
     "moto",
-    "orjson",
+    "meteorjson[orjson]",
 ]
 release = [
     "tbump~=6.11.0",
