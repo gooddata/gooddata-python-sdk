@@ -1,22 +1,25 @@
+uv.lock
+  s_3e41271f1a1096::t_6410a02a014508 33,1043,1071,1131,1149,1168,1187,1214,1236,1276,1299,1343,1394,1917-1996,3141,3148
+packages/gooddata-eval/pyproject.toml
+  s_3e41271f1a1096::t_970fed96d2702f 18
 packages/gooddata-flight-server/pyproject.toml
   s_3e41271f1a1096::t_49a759887882d8 34
-packages/gooddata-pandas/pyproject.toml
-  s_3e41271f1a1096::t_49a759887882d8 50
-packages/gooddata-pipelines/pyproject.toml
-  s_3e41271f1a1096::t_49a759887882d8 33
 packages/gooddata-flexconnect/pyproject.toml
   s_3e41271f1a1096::t_49a759887882d8 34
+packages/gooddata-pandas/pyproject.toml
+  s_3e41271f1a1096::t_49a759887882d8 52
+packages/gooddata-pipelines/pyproject.toml
+  s_3e41271f1a1096::t_970fed96d2702f 29
 packages/tests-support/pyproject.toml
   s_3e41271f1a1096::t_49a759887882d8 8
 pyproject.toml
-  s_3e41271f1a1096::t_49a759887882d8 21-22,70
-uv.lock
-  s_3e41271f1a1096::t_6410a02a014508 22,740,894,912,931,950,977,999,1038,1061,1101,1149,1459-1547,2617,2624
+  s_3e41271f1a1096::t_970fed96d2702f 96
+  s_3e41271f1a1096::t_49a759887882d8 30-31
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.7",
-  "base_commit_sha": "e0c6b294f68c302da1f1f4e90a40a5c97766862a",
+  "base_commit_sha": "8da60098db4bf5d15c575b455879f08af442ca7f",
   "prompts": {},
   "sessions": {
     "s_3e41271f1a1096": {
