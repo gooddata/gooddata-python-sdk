@@ -82,16 +82,18 @@ keeps the fix from being lost in the next release.
    git push <remote> v1.60.1
    ```
 
-The release is then built and published exactly like any other. Two things differ, and
-[release-tag-checks](.github/actions/release-tag-checks/action.yaml) handles both: the GitHub release does not
-take the "Latest" badge from the newest version, and the documentation is not rebuilt — the docs build checks
-out the triggering tag, so publishing from one would put an outdated site live.
+The release is then built and published exactly like any other. Three things differ, and
+[release-tag-checks](.github/actions/release-tag-checks/action.yaml) handles all of them: the GitHub release does
+not take the "Latest" badge from the newest version, its changelog covers only the patch (from the previous tag
+by version, `v1.60.0`, not from whichever tag was pushed last), and the documentation is not rebuilt — the docs
+build checks out the triggering tag, so publishing from one would put an outdated site live.
 
 > **A tag runs the workflows as they exist *at that tag*, not on master.** Release lines branched before the
 > release automation was added therefore run their own older copies, in which `make_latest` is hardcoded to
-> `true`. Before tagging such a line, cherry-pick `.github/workflows/build-release.yaml` and
-> `.github/actions/release-tag-checks/` onto `rel/X.Y.Z` — otherwise the patch takes the "Latest" badge, which
-> also changes what `GET /releases/latest` returns. If you only notice afterwards, untick "Set as the latest
+> `true` and the changelog step fails for any tag that is not the newest. Before tagging such a line, copy
+> `.github/workflows/build-release.yaml` and `.github/actions/release-tag-checks/` from master onto `rel/X.Y.Z`
+> — otherwise the patch takes the "Latest" badge, which also changes what `GET /releases/latest` returns, and
+> no GitHub release is created (PyPI publishing does not depend on it and still succeeds). If you only notice afterwards, untick "Set as the latest
 > release" on the GitHub release by hand. Those older copies have no tag trigger on the docs workflow, so the
 > documentation is safe either way.
 

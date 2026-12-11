@@ -134,6 +134,7 @@ jobs:
       contents: read
     outputs:
       is_latest: ${{ steps.check.outputs.is_latest }}
+      previous_tag: ${{ steps.check.outputs.previous_tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -162,7 +163,12 @@ jobs:
         uses: requarks/changelog-action@7ce6be4c4d2233ae2a943694ca34f23aeafa1054 # v1.11.0
         with:
           token: "${{ secrets.GITHUB_TOKEN }}"
-          tag: ${{ github.ref_name }}
+          # An explicit range, never `tag:`. That mode takes the two newest tags by tag date
+          # and fails unless the triggering tag is the newest, so a patch of an older line
+          # (v1.69.1 after v1.83.1) failed here, and the next regular release after a patch
+          # would diff against the patch. fromTag is the NEW end of the range, toTag the old.
+          fromTag: ${{ github.ref_name }}
+          toTag: ${{ needs.tag-checks.outputs.previous_tag }}
           writeToFile: false
           includeRefIssues: false
           useGitmojis: false
