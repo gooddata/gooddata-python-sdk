@@ -3,7 +3,7 @@
 
 from pathlib import Path
 
-import orjson
+import meteorjson
 
 from gooddata_eval.core.models import DatasetItem
 
@@ -32,8 +32,8 @@ def load_local_dataset(folder: Path) -> list[DatasetItem]:
     items: list[DatasetItem] = []
     for path in json_files:
         try:
-            raw = orjson.loads(path.read_bytes())
-        except orjson.JSONDecodeError as e:
+            raw = meteorjson.loads(path.read_bytes())
+        except meteorjson.JSONDecodeError as e:
             raise ValueError(f"Invalid JSON in dataset file {path}: {e}") from e
         items.append(DatasetItem.model_validate(raw))
     return items

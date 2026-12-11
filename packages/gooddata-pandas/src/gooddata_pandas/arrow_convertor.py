@@ -4,8 +4,8 @@ from __future__ import annotations
 import logging
 from typing import Callable
 
+import meteorjson
 import numpy
-import orjson
 import pandas
 from gooddata_sdk.type_converter import AttributeConverterStore, DateConverter, DatetimeConverter
 
@@ -58,7 +58,7 @@ def read_model_labels(table: pa.Table) -> dict:
     """
     if not table.schema.metadata or b"x-gdc-model-v1" not in table.schema.metadata:
         return {}
-    return orjson.loads(table.schema.metadata[b"x-gdc-model-v1"]).get("labels", {})
+    return meteorjson.loads(table.schema.metadata[b"x-gdc-model-v1"]).get("labels", {})
 
 
 def _get_date_converter_for_label(label_id: str, model_labels: dict):
@@ -139,7 +139,7 @@ def build_metric_field_index(table: pa.Table) -> dict[int, str]:
     result: dict[int, str] = {}
     for field in table.schema:
         if field.name.startswith(_FIELD_METRIC_GROUP) and field.metadata and b"gdc" in field.metadata:
-            gdc = orjson.loads(field.metadata[b"gdc"])
+            gdc = meteorjson.loads(field.metadata[b"gdc"])
             if "index" not in gdc:
                 raise ValueError(
                     f"Metric field {field.name!r} 'gdc' metadata is missing required key 'index'. "
@@ -168,7 +168,7 @@ def _parse_schema_metadata(table: pa.Table) -> dict:
         except UnicodeDecodeError:
             continue
         if _k_str in _REQUIRED_SCHEMA_KEYS:
-            schema_meta[_k_str] = orjson.loads(_v)
+            schema_meta[_k_str] = meteorjson.loads(_v)
     missing = [k for k in _REQUIRED_SCHEMA_KEYS if k not in schema_meta]
     if missing:
         raise ValueError(
@@ -376,7 +376,7 @@ def _build_field_index(
                 f"Data field {field.name!r} is missing required 'gdc' field metadata. "
                 "The Arrow table must originate from the GoodData /binary execution endpoint."
             )
-        gdc = orjson.loads(field.metadata[b"gdc"])
+        gdc = meteorjson.loads(field.metadata[b"gdc"])
         label_values: list = list(gdc.get("label_values", []))
 
         gdc_type = gdc.get("type")
@@ -525,9 +525,9 @@ def compute_column_totals_indexes(
             {},
         )
 
-    # Pre-parse gdc metadata once to avoid O(N×M) orjson.loads calls in the header loop.
+    # Pre-parse gdc metadata once to avoid O(N×M) meteorjson.loads calls in the header loop.
     parsed_gdcs: list[dict | None] = [
-        orjson.loads(f.metadata[b"gdc"]) if f.metadata and b"gdc" in f.metadata else None for f in all_data_fields
+        meteorjson.loads(f.metadata[b"gdc"]) if f.metadata and b"gdc" in f.metadata else None for f in all_data_fields
     ]
 
     result: list[list[int]] = []
@@ -617,9 +617,10 @@ def compute_row_totals_indexes(
             f for f in table.schema if f.name.startswith(_FIELD_METRIC_GROUP) or f.name.startswith(_FIELD_GRAND_TOTAL)
         ]
 
-        # Pre-parse gdc metadata once to avoid O(N×M) orjson.loads calls in the header loop.
+        # Pre-parse gdc metadata once to avoid O(N×M) meteorjson.loads calls in the header loop.
         parsed_gdcs: list[dict | None] = [
-            orjson.loads(f.metadata[b"gdc"]) if f.metadata and b"gdc" in f.metadata else None for f in all_data_fields
+            meteorjson.loads(f.metadata[b"gdc"]) if f.metadata and b"gdc" in f.metadata else None
+            for f in all_data_fields
         ]
 
         result: list[list[int]] = []
@@ -745,7 +746,7 @@ def _compute_primary_labels_from_fields(
     for field in all_data_fields:
         if not field.metadata or b"gdc" not in field.metadata:
             continue
-        gdc = orjson.loads(field.metadata[b"gdc"])
+        gdc = meteorjson.loads(field.metadata[b"gdc"])
         if gdc["type"] != _GDC_TYPE_METRIC:
             continue
         label_values: list = gdc.get("label_values", [])
