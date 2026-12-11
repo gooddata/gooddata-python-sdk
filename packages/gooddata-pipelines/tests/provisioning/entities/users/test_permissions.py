@@ -1,7 +1,7 @@
 # (C) 2025 GoodData Corporation
 from typing import Literal
 
-import orjson
+import meteorjson
 import pytest
 from gooddata_api_client.exceptions import (  # type: ignore[import]
     NotFoundException,
@@ -426,7 +426,7 @@ def test_permission_provisioner(
     # Load existing upstream permissions
     EXISTING_UPSTREAM_PERMISSIONS_PATH = f"{TEST_DATA_SUBDIR}/existing_upstream_permissions.json"
     with open(EXISTING_UPSTREAM_PERMISSIONS_PATH) as f:
-        raw_existing_upstream_permissions = orjson.loads(f.read())
+        raw_existing_upstream_permissions = meteorjson.loads(f.read())
 
     existing_upstream_permissions = parse_expected_permissions(raw_existing_upstream_permissions)
 
@@ -444,11 +444,11 @@ def test_permission_provisioner(
 
     # Load source data
     with open(f"{TEST_DATA_SUBDIR}/{source_data_path}") as f:
-        source_data = orjson.loads(f.read())
+        source_data = meteorjson.loads(f.read())
 
     # Load and parse expected data
     with open(f"{TEST_DATA_SUBDIR}/{expected_data_path}") as f:
-        raw_expected_result = orjson.loads(f.read())
+        raw_expected_result = meteorjson.loads(f.read())
 
     expected_result = parse_expected_permissions(raw_expected_result)
 

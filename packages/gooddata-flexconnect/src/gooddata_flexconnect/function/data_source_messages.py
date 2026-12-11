@@ -3,7 +3,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
-import orjson
+import meteorjson
 import pyarrow
 
 _DATA_SOURCE_MESSAGES_KEY = b"x-gdc-data-source-messages"
@@ -78,7 +78,7 @@ def add_data_source_messages_metadata(
     """
     if original_metadata is None:
         original_metadata = {}
-    return {**original_metadata, _DATA_SOURCE_MESSAGES_KEY: orjson.dumps(data_source_messages)}
+    return {**original_metadata, _DATA_SOURCE_MESSAGES_KEY: meteorjson.dumps(data_source_messages)}
 
 
 def with_data_source_messages(

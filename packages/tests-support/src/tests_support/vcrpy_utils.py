@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 from typing import Any
 from urllib.parse import urlparse
 
-import orjson
+import meteorjson
 import vcr
 import yaml
 from vcr.record_mode import RecordMode
@@ -304,8 +304,8 @@ def _normalize_body(body: str | None) -> str:
     if not body:
         return body or ""
     try:
-        data = orjson.loads(body)
-    except (orjson.JSONDecodeError, TypeError):
+        data = meteorjson.loads(body)
+    except (meteorjson.JSONDecodeError, TypeError):
         return body
 
     def _strip(obj: Any) -> Any:
@@ -315,7 +315,7 @@ def _normalize_body(body: str | None) -> str:
             return [_strip(item) for item in obj]
         return obj
 
-    return orjson.dumps(_strip(data), option=orjson.OPT_SORT_KEYS).decode("utf-8")
+    return meteorjson.dumps(_strip(data), option=meteorjson.OPT_SORT_KEYS).decode("utf-8")
 
 
 def _body_matcher(r1: Any, r2: Any) -> None:
@@ -523,7 +523,7 @@ def _sort_known_arrays(obj: Any, parent_key: str | None = None) -> Any:
         # Only sort if we are directly under a safe key
         if parent_key in _SORT_SAFE_KEYS and isinstance(items[0], (dict, list)):
             try:
-                return sorted(items, key=lambda x: orjson.dumps(x, option=orjson.OPT_SORT_KEYS))
+                return sorted(items, key=lambda x: meteorjson.dumps(x, option=meteorjson.OPT_SORT_KEYS))
             except TypeError:
                 return items
         return items
@@ -540,13 +540,13 @@ class CustomSerializerYaml:
                 if isinstance(request_body, str) and request_body.startswith("<?xml"):
                     interaction["request"]["body"] = request_body
                 else:
-                    interaction["request"]["body"] = orjson.dumps(request_body).decode("utf-8")
+                    interaction["request"]["body"] = meteorjson.dumps(request_body).decode("utf-8")
             if response_body is not None and response_body["string"] != "":
                 try:
                     if isinstance(response_body["string"], str) and response_body["string"].startswith("<?xml"):
                         interaction["response"]["body"]["string"] = response_body["string"]
                     else:
-                        interaction["response"]["body"]["string"] = orjson.dumps(response_body["string"]).decode(
+                        interaction["response"]["body"]["string"] = meteorjson.dumps(response_body["string"]).decode(
                             "utf-8"
                         )
                 except TypeError:
@@ -560,15 +560,15 @@ class CustomSerializerYaml:
             response_body = interaction["response"]["body"]
             if request_body is not None:
                 try:
-                    interaction["request"]["body"] = orjson.loads(request_body)
-                except (orjson.JSONDecodeError, UnicodeDecodeError):
+                    interaction["request"]["body"] = meteorjson.loads(request_body)
+                except (meteorjson.JSONDecodeError, UnicodeDecodeError):
                     # The response can be in XML
                     interaction["request"]["body"] = request_body
             if response_body is not None and response_body["string"] != "":
                 try:
-                    parsed = orjson.loads(response_body["string"])
+                    parsed = meteorjson.loads(response_body["string"])
                     interaction["response"]["body"]["string"] = _sort_known_arrays(parsed)
-                except (orjson.JSONDecodeError, UnicodeDecodeError):
+                except (meteorjson.JSONDecodeError, UnicodeDecodeError):
                     # these exceptions are expected while getting file content
                     continue
 

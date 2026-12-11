@@ -4,7 +4,7 @@ import re
 import shutil
 import subprocess
 
-import orjson
+import meteorjson
 import pytest
 from gooddata_eval.cli.main import main
 from gooddata_eval.core.reporting.html_report import _aliases, build_html, load_report_files, merge_docs
@@ -76,7 +76,7 @@ def _embedded(html: str) -> dict:
 
 def test_merges_files_into_one_run_per_source(tmp_path):
     for name, passed in (("run-a", True), ("run-b", False)):
-        (tmp_path / f"{name}.json").write_bytes(orjson.dumps(_doc("gpt-5", passed)))
+        (tmp_path / f"{name}.json").write_bytes(meteorjson.dumps(_doc("gpt-5", passed)))
 
     doc = load_report_files([tmp_path / "run-a.json", tmp_path / "run-b.json"])
 
@@ -87,7 +87,7 @@ def test_merges_files_into_one_run_per_source(tmp_path):
 
 def test_legacy_single_run_file_is_accepted(tmp_path):
     legacy = _doc("gpt-5", True)["runs"]["gpt-5"]
-    (tmp_path / "old.json").write_bytes(orjson.dumps(legacy))
+    (tmp_path / "old.json").write_bytes(meteorjson.dumps(legacy))
 
     assert list(load_report_files([tmp_path / "old.json"])["runs"]) == ["gpt-5"]
 
@@ -281,7 +281,7 @@ def test_closing_script_tag_in_data_cannot_break_out():
 
 def test_cli_report_command_writes_html(tmp_path):
     src = tmp_path / "results.json"
-    src.write_bytes(orjson.dumps(_doc("gpt-5", True)))
+    src.write_bytes(meteorjson.dumps(_doc("gpt-5", True)))
     out = tmp_path / "report.html"
 
     assert main(["report", str(src), "-o", str(out), "--title", "MSXi eval"]) == 0
@@ -293,7 +293,7 @@ def test_cli_report_command_needs_no_credentials(tmp_path, monkeypatch, redact):
     monkeypatch.delenv("GOODDATA_TOKEN", raising=False)
     monkeypatch.delenv("GOODDATA_HOST", raising=False)
     src = tmp_path / "results.json"
-    src.write_bytes(orjson.dumps(_doc("gpt-5", True)))
+    src.write_bytes(meteorjson.dumps(_doc("gpt-5", True)))
     out = tmp_path / "report.html"
 
     argv = ["report", str(src), "-o", str(out)] + (["--redact"] if redact else [])

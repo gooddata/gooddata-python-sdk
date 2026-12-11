@@ -2,7 +2,7 @@
 import io
 from datetime import UTC, datetime
 
-import orjson
+import meteorjson
 from gooddata_eval.core.reporting.console import render_comparison, render_console
 from gooddata_eval.core.reporting.json_report import (
     build_json_report,
@@ -70,7 +70,7 @@ def test_build_json_report_started_at_is_null_when_the_run_was_never_timed() -> 
 def test_write_json_report_creates_file(tmp_path):
     path = tmp_path / "out.json"
     write_json_report(_report(), path)
-    loaded = orjson.loads(path.read_bytes())
+    loaded = meteorjson.loads(path.read_bytes())
     assert loaded["runs"]["gpt-5.2"]["items"]["i2"]["pass_at_k"] is False
 
 
@@ -163,7 +163,7 @@ def test_build_multi_model_report_comparison_keys():
 def test_write_multi_model_report_creates_file(tmp_path):
     path = tmp_path / "out.json"
     write_multi_model_report(_two_reports(), path)
-    loaded = orjson.loads(path.read_bytes())
+    loaded = meteorjson.loads(path.read_bytes())
     assert loaded["models"] == ["gpt-5.2", "gpt-4o"]
     assert "comparison" in loaded
 

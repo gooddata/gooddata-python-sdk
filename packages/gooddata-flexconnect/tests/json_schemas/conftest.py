@@ -2,7 +2,7 @@
 from pathlib import Path
 from typing import Any
 
-import orjson
+import meteorjson
 import pytest
 from jsonschema.validators import Draft202012Validator
 from referencing import Registry, Resource
@@ -12,7 +12,7 @@ SCHEMAS = Path("json_schemas")
 
 def retrieve_from_filesystem(uri: str):
     path = SCHEMAS / Path(uri)
-    contents = orjson.loads(path.read_text())
+    contents = meteorjson.loads(path.read_text())
     return Resource.from_contents(contents)
 
 

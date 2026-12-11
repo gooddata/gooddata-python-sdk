@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-import orjson
+import meteorjson
 
 _TEMPLATE = Path(__file__).with_name("report_template.html")
 _PLACEHOLDER = "__GD_EVAL_DATA__"
@@ -197,7 +197,7 @@ def load_report_files(paths: list[Path]) -> dict:
     docs: list[tuple[str, dict]] = []
     for p in paths:
         path = Path(p)
-        doc = orjson.loads(path.read_bytes())
+        doc = meteorjson.loads(path.read_bytes())
         if "runs" not in doc:
             # A bare single-run dict from the older build_json_report shape.
             doc = {"runs": {doc.get("model") or path.stem: doc}, "comparison": {}}
@@ -215,7 +215,7 @@ def build_html(doc: dict, redact: bool = False, title: str = "gd-eval report") -
     }
     # "</" would close the host <script> tag early; "<\/" is an equivalent JSON escape and
     # "<" cannot occur outside a JSON string, so this is safe to apply to the whole blob.
-    blob = orjson.dumps(payload).decode().replace("</", "<\\/")
+    blob = meteorjson.dumps(payload).decode().replace("</", "<\\/")
     return _TEMPLATE.read_text(encoding="utf-8").replace(_PLACEHOLDER, blob)
 
 

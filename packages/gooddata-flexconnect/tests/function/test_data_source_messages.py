@@ -1,5 +1,5 @@
 # (C) 2025 GoodData Corporation
-import orjson
+import meteorjson
 import pyarrow
 import pytest
 from gooddata_flexconnect.function.data_source_messages import (
@@ -33,7 +33,9 @@ def test_with_data_source_messages_empty_original(sample_schema, sample_data_sou
 
     assert augmented_schema.names == sample_schema.names
     assert augmented_schema.metadata is not None
-    assert orjson.loads(augmented_schema.metadata[_DATA_SOURCE_MESSAGES_KEY]) == [sample_data_source_message.to_dict()]
+    assert meteorjson.loads(augmented_schema.metadata[_DATA_SOURCE_MESSAGES_KEY]) == [
+        sample_data_source_message.to_dict()
+    ]
 
 
 def test_with_data_source_messages_non_empty_original(sample_schema, sample_data_source_message):
@@ -48,17 +50,19 @@ def test_with_data_source_messages_non_empty_original(sample_schema, sample_data
     assert augmented_schema.names == sample_schema.names
     assert augmented_schema.metadata is not None
     assert augmented_schema.metadata[b"foo"] == b"bar"
-    assert orjson.loads(augmented_schema.metadata[_DATA_SOURCE_MESSAGES_KEY]) == [sample_data_source_message.to_dict()]
+    assert meteorjson.loads(augmented_schema.metadata[_DATA_SOURCE_MESSAGES_KEY]) == [
+        sample_data_source_message.to_dict()
+    ]
 
 
 def test_add_data_source_messages_metadata_empty_original(sample_data_source_message):
     metadata = add_data_source_messages_metadata(data_source_messages=[sample_data_source_message])
-    assert orjson.loads(metadata[_DATA_SOURCE_MESSAGES_KEY]) == [sample_data_source_message.to_dict()]
+    assert meteorjson.loads(metadata[_DATA_SOURCE_MESSAGES_KEY]) == [sample_data_source_message.to_dict()]
 
 
 def test_add_data_source_messages_metadata_non_empty_original(sample_data_source_message):
     metadata = add_data_source_messages_metadata(
         data_source_messages=[sample_data_source_message], original_metadata={b"foo": b"bar"}
     )
-    assert orjson.loads(metadata[_DATA_SOURCE_MESSAGES_KEY]) == [sample_data_source_message.to_dict()]
+    assert meteorjson.loads(metadata[_DATA_SOURCE_MESSAGES_KEY]) == [sample_data_source_message.to_dict()]
     assert metadata[b"foo"] == b"bar"
