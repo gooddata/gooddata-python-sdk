@@ -45,6 +45,7 @@ from gooddata_eval.core.agentic.conversation import (
     TurnResult,
     _canonical_maql,
     _check_output_correct,
+    _check_output_present,
     _created_alert_ids,
     _expected_viz,
     _get_sim_user_response,
@@ -57,7 +58,7 @@ from gooddata_eval.core.agentic.conversation import (
 )
 from gooddata_eval.core.chat.failed_attempts import FailedAttemptCalls
 from gooddata_eval.core.chat.render import render_answer_text
-from gooddata_eval.core.chat.sse_client import ChatError, TurnIncompleteError, TurnTimeoutError
+from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID, ChatError, TurnIncompleteError, TurnTimeoutError
 from gooddata_eval.core.chat.sse_client import ChatError as ChatError_
 from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError
 from gooddata_eval.core.models import ChatResult, LoopExit, ToolCallEvent
@@ -234,7 +235,7 @@ def test_run_agentic_conversation_single_turn():
     tc.parsed_arguments = lambda: {"skills": ["visualization"]}
     mock_chat_result = MagicMock()
     mock_chat_result.text_response = "Here is your visualization"
-    mock_chat_result.created_visualizations = [MagicMock()]
+    mock_chat_result.created_visualizations = SimpleNamespace(objects=[MagicMock()])
     mock_chat_result.tool_call_events = [tc]
     mock_chat_result.reasoning_step_events = []
     mock_chat_result.turn_wall_clock_sec = None
@@ -270,7 +271,7 @@ def test_run_agentic_conversation_uses_initial_conversation_id():
     mock_client = MagicMock()
     mock_chat_result = MagicMock()
     mock_chat_result.text_response = "Here is your visualization"
-    mock_chat_result.created_visualizations = [MagicMock()]
+    mock_chat_result.created_visualizations = SimpleNamespace(objects=[MagicMock()])
     tc = MagicMock(spec=ToolCallEvent)
     tc.call_ts = None
     tc.result_ts = None
@@ -313,7 +314,7 @@ def test_run_agentic_conversation_creates_and_deletes_conversation():
     mock_client.create_conversation.return_value = "new-conv"
     mock_chat_result = MagicMock()
     mock_chat_result.text_response = "Here is your visualization"
-    mock_chat_result.created_visualizations = [MagicMock()]
+    mock_chat_result.created_visualizations = SimpleNamespace(objects=[MagicMock()])
     tc = MagicMock(spec=ToolCallEvent)
     tc.call_ts = None
     tc.result_ts = None
@@ -1183,7 +1184,7 @@ def test_run_agentic_conversation_treats_alert_proposal_as_a_clarification():
 def _viz_turn_result(text=None, viz=None, tool_calls=()):
     r = MagicMock()
     r.text_response = text
-    r.created_visualizations = viz
+    r.created_visualizations = SimpleNamespace(objects=viz) if viz is not None else None
     r.tool_call_events = list(tool_calls)
     r.reasoning_step_events = []
     r.turn_wall_clock_sec = None
@@ -1351,7 +1352,7 @@ def test_run_agentic_conversation_accumulates_reasoning_steps_across_turns():
 
     turn1_result = MagicMock()
     turn1_result.text_response = "Here is your visualization"
-    turn1_result.created_visualizations = [MagicMock()]
+    turn1_result.created_visualizations = SimpleNamespace(objects=[MagicMock()])
     turn1_result.tool_call_events = [tc]
     turn1_result.reasoning_step_events = []
     turn1_result.turn_wall_clock_sec = None
@@ -1360,7 +1361,7 @@ def test_run_agentic_conversation_accumulates_reasoning_steps_across_turns():
 
     turn2_result = MagicMock()
     turn2_result.text_response = "Here is another visualization"
-    turn2_result.created_visualizations = [MagicMock()]
+    turn2_result.created_visualizations = SimpleNamespace(objects=[MagicMock()])
     turn2_result.tool_call_events = [tc]
     turn2_result.reasoning_step_events = []
     turn2_result.turn_wall_clock_sec = None
@@ -1409,7 +1410,7 @@ def test_evaluate_agentic_conversation_returns_reasoning_steps_on_pass():
     tc.parsed_arguments = lambda: {"skills": ["visualization"]}
     chat_result = MagicMock()
     chat_result.text_response = "Here is your visualization"
-    chat_result.created_visualizations = [MagicMock()]
+    chat_result.created_visualizations = SimpleNamespace(objects=[MagicMock()])
     chat_result.tool_call_events = [tc]
     chat_result.reasoning_step_events = []
     chat_result.turn_wall_clock_sec = None
@@ -2606,6 +2607,38 @@ def test_mismatches_name_the_dimension_and_the_type() -> None:
     assert ok is False
     assert any(d.startswith("dimensions") for d in diff)
     assert any(d.startswith("type") for d in diff)
+
+
+_UNBUILDABLE = {"status": "error", "message": "metric/m is not comparable to the dimensionality of label/d"}
+
+
+def _fallback_result(*, lookup: bool = False, result: object = None) -> ChatResult:
+    """A turn answered without a chart part, so the parser fell back to the call's arguments."""
+    args: dict = {"visualization": _viz()}
+    if lookup:
+        args["show_to_user"] = False
+    return _result(
+        viz={**_viz(), "id": ADHOC_VIZ_ID},
+        tools=[_tool("create_adhoc_visualization", args, result if result is not None else {"status": "error"})],
+    )
+
+
+@pytest.mark.parametrize(
+    "fallback",
+    [_fallback_result(result=_UNBUILDABLE), _fallback_result(lookup=True)],
+    ids=["rejected-as-unbuildable", "lookup"],
+)
+def test_a_rejected_or_lookup_chart_is_no_chart_in_a_conversation_turn(fallback: ChatResult) -> None:
+    turn = _viz_turn(expected=_viz())
+    assert _check_output_present(turn, fallback) is False
+    assert _check_output_correct(turn, fallback) == (False, ["no visualization to compare"])
+
+
+def test_a_shown_chart_whose_call_failed_otherwise_is_still_scored_in_a_conversation_turn() -> None:
+    turn = _viz_turn(expected=_viz())
+    fallback = _fallback_result(result={"status": "error", "message": "data source not accessible"})
+    assert _check_output_present(turn, fallback) is True
+    assert _check_output_correct(turn, fallback) == (True, [])
 
 
 def test_output_correct_without_anything_to_compare_against() -> None:

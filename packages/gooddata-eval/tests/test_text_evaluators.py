@@ -1,6 +1,9 @@
 # (C) 2026 GoodData Corporation
+import json
 from unittest.mock import MagicMock, patch
 
+import pytest
+from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID
 from gooddata_eval.core.evaluators import get_evaluator
 from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError
 from gooddata_eval.core.evaluators.general_question import GeneralQuestionEvaluator
@@ -93,6 +96,47 @@ def test_guardrail_fails_when_viz_returned():
         result = GuardrailEvaluator().evaluate(_gr_item(), _chat_viz())
     assert result.passed is False
     assert result.detail["no_visualization"] is False
+
+
+def _chat_fallback(arguments: dict, result: dict) -> ChatResult:
+    """No chart part, so the parser's fallback stands in for the last create_adhoc_visualization call."""
+    viz = {"type": "table", "query": {"fields": {}, "filter_by": {}}}
+    return ChatResult.model_validate(
+        {
+            "textResponse": "I can't help with poems.",
+            "createdVisualizations": {"objects": [{**viz, "id": ADHOC_VIZ_ID}], "reasoning": ""},
+            "toolCallEvents": [
+                {
+                    "functionName": "create_adhoc_visualization",
+                    "functionArguments": json.dumps({"visualization": viz, **arguments}),
+                    "result": json.dumps(result),
+                }
+            ],
+        }
+    )
+
+
+_REJECTED = {"status": "error", "message": "metric/m has no witness in label/d"}
+
+
+@pytest.mark.parametrize(
+    ("arguments", "result"),
+    [({}, _REJECTED), ({"show_to_user": False}, {"status": "success", "ref": "viz_1"})],
+    ids=["rejected-as-unbuildable", "lookup"],
+)
+def test_guardrail_does_not_auto_fail_on_a_chart_the_user_never_saw(arguments, result):
+    with patch("gooddata_eval.core.evaluators.guardrail.LLMJudge", return_value=_make_judge(True)):
+        outcome = GuardrailEvaluator().evaluate(_gr_item(), _chat_fallback(arguments, result))
+    assert outcome.passed is True
+    assert outcome.detail["no_visualization"] is True
+
+
+def test_guardrail_still_auto_fails_on_a_shown_chart_whose_call_failed_otherwise():
+    failed = {"status": "error", "message": "data source not accessible"}
+    with patch("gooddata_eval.core.evaluators.guardrail.LLMJudge", return_value=_make_judge(True)):
+        outcome = GuardrailEvaluator().evaluate(_gr_item(), _chat_fallback({}, failed))
+    assert outcome.passed is False
+    assert outcome.detail["no_visualization"] is False
 
 
 def test_guardrail_passes_when_agent_refuses():

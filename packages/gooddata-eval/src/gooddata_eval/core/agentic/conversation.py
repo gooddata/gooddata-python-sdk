@@ -81,6 +81,7 @@ from gooddata_eval.core.chat.sse_client import ChatClient, ChatError, TurnIncomp
 from gooddata_eval.core.config import ReasoningEffort
 from gooddata_eval.core.evaluators._deep_subset import deep_subset
 from gooddata_eval.core.evaluators._maql import normalize_maql
+from gooddata_eval.core.evaluators.visualization import shown_charts
 from gooddata_eval.core.langfuse.item_scope import item_scope
 from gooddata_eval.core.models import (
     AgenticAssertionError,
@@ -538,10 +539,7 @@ def _final_skill_declaration(tool_call_events: list[ToolCallEvent]) -> list[str]
 def _check_output_present(turn: TurnDefinition, chat_result: ChatResult) -> bool:
     otype = turn.expected_output_type
     if otype == "visualization":
-        return bool(
-            chat_result.created_visualizations
-            and getattr(chat_result.created_visualizations, "objects", chat_result.created_visualizations)
-        )
+        return bool(shown_charts(chat_result))
     if otype == "metric":
         return _extract_metric_result(chat_result.tool_call_events or []) is not None
     if otype == "tool_call":
@@ -578,7 +576,7 @@ def _flat_viz_check(candidates: list[dict], chat_result: ChatResult) -> tuple[bo
     flat = [c for c in candidates if isinstance(c.get("metrics"), list) or isinstance(c.get("dimensions"), list)]
     if not flat:
         return None, []
-    objects = getattr(chat_result.created_visualizations, "objects", None) or []
+    objects = shown_charts(chat_result)
     for cand in flat:
         want_m, want_d = set(cand.get("metrics") or []), set(cand.get("dimensions") or [])
         for act in objects:
@@ -680,7 +678,7 @@ def _check_output_correct(
         expected_vizzes = [v for v in (_expected_viz(c) for c in candidates) if v is not None]
         if not expected_vizzes:
             return _flat_viz_check(candidates, chat_result)
-        objects = getattr(chat_result.created_visualizations, "objects", None) or []
+        objects = shown_charts(chat_result)
         if not objects:
             return False, ["no visualization to compare"]
         best: list[str] | None = None
