@@ -2,6 +2,7 @@
 / {{ .Site.BaseURL }}/latest/ 301!
 /docs/ {{ .Site.BaseURL }}/latest/ 301!
 /1.69/ {{ .Site.BaseURL }}/latest 301!
+/1.69.1/ {{ .Site.BaseURL }}/latest 301!
 /1.69.0/ {{ .Site.BaseURL }}/latest 301!
 /1.68.0/ {{ .Site.BaseURL }}/1.68 301!
 /1.67.0/ {{ .Site.BaseURL }}/1.67 301!
