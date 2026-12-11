@@ -1,0 +1,20 @@
+packages/gooddata-eval/tox.ini
+  s_d100856ffcc2c3::t_3c1b86e5d2fb7f 4-7
+  s_d100856ffcc2c3::t_0a00caaebb656d 1-3,8-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d5b82b648985dc67f9ff7061cae328ca4051bc02",
+  "prompts": {},
+  "sessions": {
+    "s_d100856ffcc2c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38823714-a273-433f-bc16-7e9fd95a56c9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Kadlec <jan.kadlec@gooddata.com>"
+    }
+  }
+}
