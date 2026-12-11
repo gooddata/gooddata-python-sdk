@@ -31,7 +31,7 @@ BREAKDOWN = tables_from_tool_result(
         [[2770402.0, 1103551.0, 33081914.0, 30512880.0]],
     )
 )
-SPENDERS = tables_from_tool_result(
+SHOPPERS = tables_from_tool_result(
     _xtab(
         [("Customer name", "attribute"), ("Net Sales", "metric")],
         [["Michael Baker"], ["Michael Parsons"], ["Rebecca Webb"]],
@@ -79,17 +79,17 @@ def test_each_kind_is_matched_to_fitting_values(text: str, kind_: str) -> None:
 
 def test_labels_dates_and_names_are_never_figures() -> None:
     text = (
-        "In the Top 10 Spenders chart for Q4 2024, Michael Baker leads at $76.9 K on October 23, ahead of the "
+        "In the Top 10 Shoppers chart for Q4 2024, Michael Baker leads at $76.9 K on October 23, ahead of the "
         "1-3M age group; daily data from 2024-10-01 covers the top 3 customers."
     )
-    result = check_figures(text, SPENDERS, filter_years=[2024], known_text=["Top 10 Spenders", "1-3M"])
+    result = check_figures(text, SHOPPERS, filter_years=[2024], known_text=["Top 10 Shoppers", "1-3M"])
     assert result.passed, result.reason()
     assert {f.raw for f in result.figures} == {"2024", "$76.9 K", "3"}
 
 
 def test_shares_differences_and_first_rows_are_allowed() -> None:
     text = "The top two spent $150.6 K, 67.8% of the three; the leader is $3.2 K ahead of the second."
-    assert check_figures(text, SPENDERS).passed
+    assert check_figures(text, SHOPPERS).passed
 
 
 def test_a_year_outside_the_filters_fails() -> None:
@@ -125,21 +125,21 @@ def test_a_percentage_column_counts_as_percent() -> None:
 
 
 def test_a_range_takes_the_unit_of_its_end() -> None:
-    assert check_figures("The top three spent $71.4–$76.9 K each.", SPENDERS).passed
-    wrong = check_figures("The top three spent $1.0–$76.9 K each.", SPENDERS)
+    assert check_figures("The top three spent $71.4–$76.9 K each.", SHOPPERS).passed
+    wrong = check_figures("The top three spent $1.0–$76.9 K each.", SHOPPERS)
     assert [f.raw for f in wrong.ungrounded] == ["$1.0"]
 
 
 def test_czech_scale_words_and_a_decimal_comma_count() -> None:
     text = "Vede Michael Baker s 76,9 tis. USD, třetí je Rebecca Webb se 71,4 tis."
-    assert check_figures(text, SPENDERS).passed
-    assert not check_figures("Vede Michael Baker s 96,9 tis. USD.", SPENDERS).passed
-    assert check_figures("Všichni tři utratili nad 70 tis. USD.", SPENDERS).passed  # "nad" = above: a bound
+    assert check_figures(text, SHOPPERS).passed
+    assert not check_figures("Vede Michael Baker s 96,9 tis. USD.", SHOPPERS).passed
+    assert check_figures("Všichni tři utratili nad 70 tis. USD.", SHOPPERS).passed  # "nad" = above: a bound
 
 
 def test_a_round_figure_is_read_as_rounded() -> None:
-    assert check_figures("Each of the three spent about $70K or more.", SPENDERS).passed
-    assert not check_figures("Each of the three spent about $90K.", SPENDERS).passed
+    assert check_figures("Each of the three spent about $70K or more.", SHOPPERS).passed
+    assert not check_figures("Each of the three spent about $90K.", SHOPPERS).passed
 
 
 def test_a_value_derived_from_rounded_figures_is_allowed() -> None:
@@ -172,7 +172,7 @@ def test_rows_that_share_a_label_add_up() -> None:
 
 
 def test_a_bound_and_a_count_of_rows_are_no_values() -> None:
-    assert check_figures("All three customers spent more than $70 K; 2 of 3 spent over $73 K.", SPENDERS).passed
+    assert check_figures("All three customers spent more than $70 K; 2 of 3 spent over $73 K.", SHOPPERS).passed
 
 
 def test_any_two_rows_compare_only_when_the_sentence_names_both() -> None:
@@ -189,13 +189,13 @@ def test_any_two_rows_compare_only_when_the_sentence_names_both() -> None:
 
 def test_a_sum_of_rows_explains_a_named_row_only_when_the_sentence_names_them_all() -> None:
     # Baker 76.9 K, Parsons 73.7 K, Webb 71.4 K
-    assert not check_figures("Michael Parsons spent $148.3 K.", SPENDERS).passed  # Baker + Webb
-    assert not check_figures("Michael Parsons spent $150.6 K.", SPENDERS).passed  # first two
-    assert check_figures("Michael Baker and Michael Parsons together spent $150.6 K.", SPENDERS).passed
-    assert check_figures("The top two customers spent $150.6 K.", SPENDERS).passed
+    assert not check_figures("Michael Parsons spent $148.3 K.", SHOPPERS).passed  # Baker + Webb
+    assert not check_figures("Michael Parsons spent $150.6 K.", SHOPPERS).passed  # first two
+    assert check_figures("Michael Baker and Michael Parsons together spent $150.6 K.", SHOPPERS).passed
+    assert check_figures("The top two customers spent $150.6 K.", SHOPPERS).passed
     # the sentence speaks of a group: a sum of rows may sit next to a name
     assert check_figures(
-        "Sales concentrate in Michael Baker: the top two customers account for 68.0% of sales.", SPENDERS
+        "Sales concentrate in Michael Baker: the top two customers account for 68.0% of sales.", SHOPPERS
     ).passed
 
 
@@ -282,22 +282,22 @@ TITLED = tables_from_tool_result(
 
 
 def test_a_value_named_with_the_wrong_row_fails() -> None:
-    assert check_figures("Michael Baker leads with $76.9 K, ahead of Michael Parsons at $73.7 K.", SPENDERS).passed
-    swapped = check_figures("Michael Parsons leads with $76.9 K.", SPENDERS)
+    assert check_figures("Michael Baker leads with $76.9 K, ahead of Michael Parsons at $73.7 K.", SHOPPERS).passed
+    swapped = check_figures("Michael Parsons leads with $76.9 K.", SHOPPERS)
     assert [f.raw for f in swapped.ungrounded] == ["$76.9 K"]
     assert "named next to it" in swapped.reason()
 
 
 def test_small_words_between_a_name_and_its_figure_keep_them_tied() -> None:
-    assert check_figures("Michael Baker leads with a total of $76.9 K.", SPENDERS).passed
+    assert check_figures("Michael Baker leads with a total of $76.9 K.", SHOPPERS).passed
     for text in (
         "Michael Parsons leads with a total of $76.9 K.",
         "Sales of Michael Parsons rose to $76.9 K.",
     ):
-        wrong = check_figures(text, SPENDERS)
+        wrong = check_figures(text, SHOPPERS)
         assert [f.raw for f in wrong.ungrounded] == ["$76.9 K"], text
     # a bare "to" between a name and a figure ends a range: the figure belongs to what follows
-    assert check_figures("Net sales fall from $76.9 K for Michael Baker to $71.4 K for Rebecca Webb.", SPENDERS).passed
+    assert check_figures("Net sales fall from $76.9 K for Michael Baker to $71.4 K for Rebecca Webb.", SHOPPERS).passed
 
 
 def test_a_one_digit_amount_is_no_wider_than_a_tenth_of_its_value() -> None:
@@ -309,7 +309,7 @@ def test_a_one_digit_amount_is_no_wider_than_a_tenth_of_its_value() -> None:
 
 
 def test_names_in_lists_before_or_glued_after_a_figure_count() -> None:
-    assert check_figures("Michael Baker and Michael Parsons spent $76.9 K and $73.7 K.", SPENDERS).passed
+    assert check_figures("Michael Baker and Michael Parsons spent $76.9 K and $73.7 K.", SHOPPERS).passed
     assert check_figures(
         "The breakdown shows 32,483 processed, 2,002 in-cart, and 1,496 canceled orders.", STATUS
     ).passed
@@ -323,7 +323,7 @@ def test_a_name_without_its_title_names_the_row() -> None:
 
 
 def test_a_derived_value_may_use_rows_the_sentence_names() -> None:
-    assert check_figures("Michael Baker leads, $5.5 K more than Rebecca Webb.", SPENDERS).passed
+    assert check_figures("Michael Baker leads, $5.5 K more than Rebecca Webb.", SHOPPERS).passed
 
 
 def test_an_invented_figure_named_with_its_row_fails_on_a_long_table() -> None:
@@ -393,7 +393,7 @@ def test_a_follow_up_is_checked_against_the_tables_read_earlier(monkeypatch: pyt
         ],
         scope=None,
     )
-    kind.grade_conversation(run, scenario="[widget] Top Spenders", expected_outputs=[{}, {}, {}])
+    kind.grade_conversation(run, scenario="[widget] Top Shoppers", expected_outputs=[{}, {}, {}])
     assert [e.detail["figures_grounded"] for e in run.evaluations] == [True, True, False]
     assert "$200.0 K" in run.evaluations[2].detail["figures_grounded_reason"]
 
@@ -427,19 +427,19 @@ def test_a_year_is_checked_against_the_filters_and_otherwise_read_as_a_count() -
 
 
 def test_a_derived_value_with_one_named_row_needs_a_comparison() -> None:
-    assert not check_figures("Michael Baker spent $3.2 K.", SPENDERS).passed
-    assert check_figures("Michael Baker leads Michael Parsons by $3.2 K.", SPENDERS).passed
-    assert check_figures("Michael Parsons trails the leader by $3.2 K.", SPENDERS).passed
+    assert not check_figures("Michael Baker spent $3.2 K.", SHOPPERS).passed
+    assert check_figures("Michael Baker leads Michael Parsons by $3.2 K.", SHOPPERS).passed
+    assert check_figures("Michael Parsons trails the leader by $3.2 K.", SHOPPERS).passed
 
 
 def test_a_count_of_rows_is_never_negative() -> None:
-    assert check_figures("2 of 3 customers spent over $70 K.", SPENDERS).passed
-    assert not check_figures("-1 of 3 customers spent over $70 K.", SPENDERS).passed
+    assert check_figures("2 of 3 customers spent over $70 K.", SHOPPERS).passed
+    assert not check_figures("-1 of 3 customers spent over $70 K.", SHOPPERS).passed
 
 
 def test_an_explicit_minus_must_match_the_sign() -> None:
-    assert check_figures("Michael Baker spent $76,900.", SPENDERS).passed
-    assert not check_figures("Michael Baker spent $-76,900.", SPENDERS).passed
+    assert check_figures("Michael Baker spent $76,900.", SHOPPERS).passed
+    assert not check_figures("Michael Baker spent $-76,900.", SHOPPERS).passed
 
 
 def test_a_workspace_lookup_grounds_no_figure() -> None:

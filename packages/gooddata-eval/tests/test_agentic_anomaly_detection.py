@@ -21,13 +21,13 @@ from gooddata_eval.core.models import ChatResult, LoopExit
 
 _MODULE = "gooddata_eval.core.agentic.anomaly_detection"
 
-_EXPECTED = {"metric": "metric/spend", "granularity": "MONTH"}
+_EXPECTED = {"metric": "metric/cost", "granularity": "MONTH"}
 
 
-def _viz_args(*, metric="metric/spend", dimension="label/process_date.month", filter_granularity="MONTH") -> dict:
+def _viz_args(*, metric="metric/cost", dimension="label/sale_date.month", filter_granularity="MONTH") -> dict:
     """Shaped like the chart observed live for an anomaly question."""
     query: dict = {
-        "fields": {"d_month": {"using": dimension}, "m_spend": {"using": metric}},
+        "fields": {"d_month": {"using": dimension}, "m_cost": {"using": metric}},
         "filter_by": {},
     }
     if filter_granularity:
@@ -36,16 +36,16 @@ def _viz_args(*, metric="metric/spend", dimension="label/process_date.month", fi
                 "to": 0,
                 "from": -23,
                 "type": "date_filter",
-                "using": "dataset/process_date",
+                "using": "dataset/sale_date",
                 "granularity": filter_granularity,
             }
         }
     return {
         "visualization": {
             "type": "line_chart",
-            "title": "Monthly Spend - anomaly detection",
+            "title": "Monthly Cost - anomaly detection",
             "query": query,
-            "metrics": ["m_spend"],
+            "metrics": ["m_cost"],
             "view_by": ["d_month"],
         }
     }
@@ -56,8 +56,8 @@ _OK_DETECT = json.dumps(
         "success": True,
         "data": {
             "attribute": [],
-            "values": {"m_spend": []},
-            "measure_ids": ["m_spend"],
+            "values": {"m_cost": []},
+            "measure_ids": ["m_cost"],
             "points": [],
             "point_count": 0,
             "truncated": False,
@@ -108,11 +108,11 @@ def test_extract_pairs_the_detection_with_the_chart_it_followed():
     calls = [
         _tc("create_adhoc_visualization", _viz_args(metric="metric/orders")),
         _tc("execute_anomaly_detection", {}, _OK_DETECT),
-        _tc("create_adhoc_visualization", _viz_args(metric="metric/spend")),
+        _tc("create_adhoc_visualization", _viz_args(metric="metric/cost")),
     ]
     viz, result = _extract_anomaly_calls(calls)
 
-    assert viz["query"]["fields"]["m_spend"]["using"] == "metric/spend"
+    assert viz["query"]["fields"]["m_cost"]["using"] == "metric/cost"
     assert result is None
 
 
@@ -128,10 +128,10 @@ def test_point_count_is_read_off_the_result():
 
 def test_granularity_comes_from_the_field_token_first():
     """Field references are read before the date filter, as the service reads them."""
-    assert _inferred_granularity(_viz(dimension="label/process_date.month")) == "MONTH"
-    assert _inferred_granularity(_viz(dimension="label/process_date.quarter")) == "QUARTER"
-    assert _inferred_granularity(_viz(dimension="label/process_date.year")) == "YEAR"
-    assert _inferred_granularity(_viz(dimension="label/process_date.hour")) == "HOUR"
+    assert _inferred_granularity(_viz(dimension="label/sale_date.month")) == "MONTH"
+    assert _inferred_granularity(_viz(dimension="label/sale_date.quarter")) == "QUARTER"
+    assert _inferred_granularity(_viz(dimension="label/sale_date.year")) == "YEAR"
+    assert _inferred_granularity(_viz(dimension="label/sale_date.hour")) == "HOUR"
 
 
 def test_a_reference_naming_two_granularities_resolves_to_its_suffix():
@@ -148,10 +148,10 @@ def test_a_reference_naming_two_granularities_resolves_to_its_suffix():
 
 
 def test_a_date_attribute_without_a_granularity_suffix_names_none():
-    """`label/process_date` matches no token: the tool has no "date" key and refuses the
+    """`label/sale_date` matches no token: the tool has no "date" key and refuses the
     call rather than guessing daily, so guessing DAY here would score a granularity the
     service never used."""
-    assert _inferred_granularity(_viz(dimension="label/process_date", filter_granularity=None)) is None
+    assert _inferred_granularity(_viz(dimension="label/sale_date", filter_granularity=None)) is None
 
 
 def test_granularity_falls_back_to_the_date_filter():
@@ -163,7 +163,7 @@ def test_granularity_falls_back_to_the_date_filter():
 def test_a_field_token_wins_over_a_disagreeing_filter():
     """The service reads fields first, so the evaluation must too -- otherwise the two
     disagree and a correct run scores wrong."""
-    viz = _viz(dimension="label/process_date.day", filter_granularity="MONTH")
+    viz = _viz(dimension="label/sale_date.day", filter_granularity="MONTH")
     assert _inferred_granularity(viz) == "DAY"
 
 
@@ -195,7 +195,7 @@ def test_detecting_on_the_wrong_measure_fails():
 def test_the_wrong_granularity_fails():
     """Daily anomalies on a question about monthly ones is the wrong series, however well
     the detection itself performed."""
-    ev = _evaluate(_viz(dimension="label/process_date.day"), {"success": True})
+    ev = _evaluate(_viz(dimension="label/sale_date.day"), {"success": True})
     assert ev.granularity_correct is False
     assert ev.metric_correct is True
 
@@ -237,13 +237,13 @@ def _run(side_effect, *, k=1, expected=None, max_iterations=4):
     client.send_message.side_effect = side_effect
     with (
         patch(f"{_MODULE}.ChatClient", return_value=client),
-        patch(f"{_MODULE}.generate_simulated_anomaly_response", return_value="use spend, monthly"),
+        patch(f"{_MODULE}.generate_simulated_anomaly_response", return_value="use cost, monthly"),
     ):
         return run_agentic_anomaly_detection(
             host="http://h",
             token="tok",
             workspace_id="ws1",
-            question="Detect anomalies in monthly spend",
+            question="Detect anomalies in monthly cost",
             expected_output=expected if expected is not None else _EXPECTED,
             k=k,
             max_iterations=max_iterations,
@@ -259,7 +259,7 @@ def test_a_single_turn_detection_passes():
 
 
 def test_a_clarifying_question_is_answered_and_the_run_continues():
-    summary = _run([_chat([], text="Which Spend metric did you mean?"), _chat(_pair())])
+    summary = _run([_chat([], text="Which Cost metric did you mean?"), _chat(_pair())])
     assert summary.pass_at_k is True
     assert summary.best.evaluation.disambiguated is True
     assert summary.best.exit_reason is LoopExit.SUCCESS
@@ -313,14 +313,14 @@ def _evaluate_item(calls):
             host="http://h",
             token="tok",
             workspace_id="ws1",
-            question="Detect anomalies in monthly spend",
+            question="Detect anomalies in monthly cost",
             expected_output=_EXPECTED,
         )
 
 
 def test_detail_reports_the_series_analysed_and_the_flag_count():
     outcome = _evaluate_item(_pair())
-    assert outcome.detail["actual_metrics"] == ["metric/spend"]
+    assert outcome.detail["actual_metrics"] == ["metric/cost"]
     assert outcome.detail["actual_granularity"] == "MONTH"
     assert outcome.detail["anomaly_point_count"] == 0
     assert outcome.detail["asserted"] == ["metric", "granularity"]
@@ -334,7 +334,7 @@ def test_detail_reports_the_series_analysed_and_the_flag_count():
 
 def test_the_wrong_series_raises_naming_what_was_analysed():
     with pytest.raises(AnomalyDetectionAssertionError) as exc_info:
-        _evaluate_item(_pair(dimension="label/process_date.day"))
+        _evaluate_item(_pair(dimension="label/sale_date.day"))
 
     error = exc_info.value
     assert "granularity_correct=False" in str(error)
@@ -367,8 +367,8 @@ def test_a_chart_built_on_an_earlier_turn_is_still_the_one_scored():
 def test_the_clarification_prompt_mentions_only_the_hints_the_fixture_supplies():
     """An absent hint must be dropped, not asserted as a literal "None" -- that would
     answer a question the agent never asked, with a wrong value."""
-    full = _build_clarification_prompt("Which one?", {"metric": "metric/spend", "granularity": "MONTH"})
-    assert "metric/spend" in full
+    full = _build_clarification_prompt("Which one?", {"metric": "metric/cost", "granularity": "MONTH"})
+    assert "metric/cost" in full
     assert "MONTH" in full
 
     bare = _build_clarification_prompt("Which one?", {})
@@ -379,8 +379,8 @@ def test_the_clarification_prompt_mentions_only_the_hints_the_fixture_supplies()
 def test_a_bare_uri_field_is_read_for_both_metric_and_granularity():
     """Tool-call arguments are raw JSON, where a field may be a plain string rather than
     the object a parsed visualization always has."""
-    viz = {"query": {"fields": {"m": "metric/spend", "d": "label/process_date.month"}}, "metrics": ["m"]}
-    assert _metric_uris(viz) == {"metric/spend"}
+    viz = {"query": {"fields": {"m": "metric/cost", "d": "label/sale_date.month"}}, "metrics": ["m"]}
+    assert _metric_uris(viz) == {"metric/cost"}
     assert _inferred_granularity(viz) == "MONTH"
 
 
@@ -458,7 +458,7 @@ def _scored(expected_output, calls=None):
                 host="http://h",
                 token="tok",
                 workspace_id="ws1",
-                question="Detect anomalies in monthly spend",
+                question="Detect anomalies in monthly cost",
                 expected_output=expected_output,
                 langfuse=MagicMock(),
                 dataset_item_id="ds-1",
@@ -474,7 +474,7 @@ def _scored(expected_output, calls=None):
 def test_only_the_checks_the_fixture_pinned_are_scored():
     """An unasserted check is True internally so it cannot fail a run. Publishing that as a
     BOOLEAN 1 would claim the evaluator verified something it never looked at."""
-    ctx = _scored({"metric": "metric/spend"})  # granularity deliberately unpinned
+    ctx = _scored({"metric": "metric/cost"})  # granularity deliberately unpinned
 
     assert ctx.scores["anomaly_metric_correct"] == 1.0
     assert "anomaly_granularity_correct" not in ctx.scores
@@ -510,13 +510,13 @@ def _two_runs(gate=None):
     kwargs = {"gate": gate} if gate is not None else {}
     with (
         patch(f"{_MODULE}.ChatClient", return_value=client),
-        patch(f"{_MODULE}.generate_simulated_anomaly_response", return_value="use spend, monthly"),
+        patch(f"{_MODULE}.generate_simulated_anomaly_response", return_value="use cost, monthly"),
     ):
         return evaluate_agentic_anomaly_detection(
             host="http://h",
             token="tok",
             workspace_id="ws1",
-            question="Any anomalies in monthly spend?",
+            question="Any anomalies in monthly cost?",
             expected_output=_EXPECTED,
             k=2,
             **kwargs,

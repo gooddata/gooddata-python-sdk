@@ -524,7 +524,7 @@ def filter_years(user_context: dict[str, Any]) -> set[int]:
 
 
 def known_text(user_context: dict[str, Any]) -> list[str]:
-    """Names on screen that may hold digits ("Top 10 Spenders", "1-3M"): never read as figures."""
+    """Names on screen that may hold digits ("Top 10 Shoppers", "1-3M"): never read as figures."""
     texts: list[str] = []
     view = user_context.get("view")
     dashboard = view.get("dashboard") if isinstance(view, dict) else None

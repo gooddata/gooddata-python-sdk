@@ -19,22 +19,22 @@ from gooddata_eval.core.models import ChatResult
 
 _MODULE = "gooddata_eval.core.agentic.forecasting"
 
-_EXPECTED = {"metric": "metric/spend", "forecast_period": 3}
+_EXPECTED = {"metric": "metric/cost", "forecast_period": 3}
 
 
-def _viz_args(*, period=3, enabled=True, metric="metric/spend", confidence=0.95, seasonal=False) -> dict:
+def _viz_args(*, period=3, enabled=True, metric="metric/cost", confidence=0.95, seasonal=False) -> dict:
     return {
         "visualization": {
             "type": "line_chart",
-            "title": "Spend forecast",
+            "title": "Cost forecast",
             "query": {
                 "fields": {
-                    "m_spend": {"using": metric},
-                    "d_month": {"using": "label/process_date.month"},
+                    "m_cost": {"using": metric},
+                    "d_month": {"using": "label/sale_date.month"},
                 },
                 "filter_by": {},
             },
-            "metrics": ["m_spend"],
+            "metrics": ["m_cost"],
             "view_by": ["d_month"],
             "config": {
                 "forecast_enabled": enabled,
@@ -95,14 +95,14 @@ def test_extract_unwraps_the_visualization_argument():
 
 def test_metric_uris_resolves_aliases_and_ignores_dimensions():
     viz, _ = _extract_forecast_calls([_tc("create_adhoc_visualization", _viz_args())])
-    assert _metric_uris(viz) == {"metric/spend"}
+    assert _metric_uris(viz) == {"metric/cost"}
 
 
 def test_metric_uris_handles_a_bare_uri_field():
     """Tool-call arguments are raw JSON, where a field may be a plain string rather than
     the object core.scoring's parsed model always has."""
-    viz = {"query": {"fields": {"m": "metric/spend"}}, "metrics": ["m"]}
-    assert _metric_uris(viz) == {"metric/spend"}
+    viz = {"query": {"fields": {"m": "metric/cost"}}, "metrics": ["m"]}
+    assert _metric_uris(viz) == {"metric/cost"}
 
 
 # ── scoring ─────────────────────────────────────────────────────────────────
@@ -181,13 +181,13 @@ def _run(side_effect, *, k=1, expected=None, max_iterations=4):
     client.send_message.side_effect = side_effect
     with (
         patch(f"{_MODULE}.ChatClient", return_value=client),
-        patch(f"{_MODULE}.generate_simulated_forecast_response", return_value="use spend, 3 months"),
+        patch(f"{_MODULE}.generate_simulated_forecast_response", return_value="use cost, 3 months"),
     ):
         return run_agentic_forecasting(
             host="http://h",
             token="tok",
             workspace_id="ws1",
-            question="Forecast spend for 3 months",
+            question="Forecast cost for 3 months",
             expected_output=expected if expected is not None else _EXPECTED,
             k=k,
             max_iterations=max_iterations,
@@ -202,9 +202,9 @@ def test_a_single_turn_forecast_passes():
 
 
 def test_a_clarifying_question_is_answered_and_the_run_continues():
-    """Observed live: the agent asks which Spend metric before building anything."""
+    """Observed live: the agent asks which Cost metric before building anything."""
     calls = [_tc("create_adhoc_visualization", _viz_args()), _tc("execute_forecast", {}, _OK_FORECAST)]
-    summary = _run([_chat([], text="Which Spend metric did you mean?"), _chat(calls)])
+    summary = _run([_chat([], text="Which Cost metric did you mean?"), _chat(calls)])
     assert summary.pass_at_k is True
     assert summary.best.evaluation.disambiguated is True
 
@@ -270,7 +270,7 @@ def _evaluate_item(calls):
             host="http://h",
             token="tok",
             workspace_id="ws1",
-            question="Forecast spend for 3 months",
+            question="Forecast cost for 3 months",
             expected_output=_EXPECTED,
         )
 
@@ -280,7 +280,7 @@ def test_detail_reports_the_config_the_agent_chose():
         [_tc("create_adhoc_visualization", _viz_args()), _tc("execute_forecast", {}, _OK_FORECAST)]
     )
     assert outcome.detail["actual_forecast_config"]["forecast_period"] == 3
-    assert outcome.detail["actual_metrics"] == ["metric/spend"]
+    assert outcome.detail["actual_metrics"] == ["metric/cost"]
     assert outcome.detail["asserted"] == ["forecast_period", "metric"]
     assert "latency_breakdown" in outcome.detail
     assert outcome.runs_passed == 1
@@ -397,7 +397,7 @@ def _scored(expected_output, calls=None):
                 host="http://h",
                 token="tok",
                 workspace_id="ws1",
-                question="Forecast spend for 3 months",
+                question="Forecast cost for 3 months",
                 expected_output=expected_output,
                 langfuse=MagicMock(),
                 dataset_item_id="ds-1",
@@ -424,7 +424,7 @@ def test_only_the_checks_the_fixture_pinned_are_scored():
 
 def test_every_pinned_check_is_scored():
     ctx = _scored(
-        {"metric": "metric/spend", "forecast_period": 3, "forecast_confidence": 0.95, "forecast_seasonal": False}
+        {"metric": "metric/cost", "forecast_period": 3, "forecast_confidence": 0.95, "forecast_seasonal": False}
     )
     for name in (
         "forecast_period_correct",
@@ -459,13 +459,13 @@ def _two_runs(gate=None):
     kwargs = {"gate": gate} if gate is not None else {}
     with (
         patch(f"{_MODULE}.ChatClient", return_value=client),
-        patch(f"{_MODULE}.generate_simulated_forecast_response", return_value="use spend, 3 months"),
+        patch(f"{_MODULE}.generate_simulated_forecast_response", return_value="use cost, 3 months"),
     ):
         return evaluate_agentic_forecasting(
             host="http://h",
             token="tok",
             workspace_id="ws1",
-            question="Forecast spend for 3 months",
+            question="Forecast cost for 3 months",
             expected_output=_EXPECTED,
             k=2,
             **kwargs,
@@ -502,14 +502,14 @@ def test_the_reply_carries_every_hint_the_fixture_pins():
     prompt = _build_clarification_prompt(
         "Which confidence level, and should I model seasonality?",
         {
-            "metric": "metric/spend",
+            "metric": "metric/cost",
             "forecast_period": 3,
             "granularity": "MONTH",
             "forecast_confidence": 0.8,
             "forecast_seasonal": True,
         },
     )
-    assert "metric/spend" in prompt
+    assert "metric/cost" in prompt
     assert "3 periods ahead" in prompt
     assert "MONTH" in prompt
     assert "confidence level is 0.8" in prompt
@@ -524,7 +524,7 @@ def test_a_pinned_false_seasonal_is_an_answer_not_an_absence():
 
 
 def test_an_unpinned_hint_is_dropped_rather_than_asserted_as_none():
-    prompt = _build_clarification_prompt("Which measure?", {"metric": "metric/spend"})
+    prompt = _build_clarification_prompt("Which measure?", {"metric": "metric/cost"})
     assert "confidence" not in prompt
     assert "seasonality" not in prompt
     assert "None" not in prompt
@@ -736,7 +736,7 @@ def test_granularity_is_scored_only_when_pinned():
     unpinned = _scored({"forecast_period": 3})
     assert "forecast_granularity_correct" not in unpinned.scores
     pinned = _scored({"forecast_period": 3, "granularity": "month"})
-    # _viz_args trends by label/process_date.month.
+    # _viz_args trends by label/sale_date.month.
     assert pinned.scores["forecast_granularity_correct"] == 1.0
     assert pinned.quality_call["strict_checks"]["forecast_granularity_correct"] is True
 
@@ -752,12 +752,12 @@ def test_a_wrong_granularity_raises_naming_the_date_the_agent_used():
             host="http://h",
             token="tok",
             workspace_id="ws1",
-            question="Forecast spend for the next 3 quarters",
+            question="Forecast cost for the next 3 quarters",
             expected_output={"forecast_period": 3, "granularity": "quarter"},
         )
     assert "granularity_correct=False" in str(err.value)
-    assert "process_date.month" in str(err.value)
-    assert err.value.detail["actual_date_attribute"] == "process_date.month"
+    assert "sale_date.month" in str(err.value)
+    assert err.value.detail["actual_date_attribute"] == "sale_date.month"
     assert err.value.detail["granularity_correct"] is False
 
 
