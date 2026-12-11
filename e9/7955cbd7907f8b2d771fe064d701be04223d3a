@@ -1,0 +1,19 @@
+packages/gooddata-eval/src/gooddata_eval/core/chat/sse_client.py
+  s_598545934d2fd0::t_f6e5483984bf56 650-651
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e97955cbd7907f8b2d771fe064d701be04223d3a",
+  "prompts": {},
+  "sessions": {
+    "s_598545934d2fd0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3049aff9-403a-4354-ab07-fabfdb472ecb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Bonilla <christopher.bonilla@gooddata.com>"
+    }
+  }
+}
