@@ -3,7 +3,7 @@ import base64
 import traceback
 from typing import Callable, Optional, Union, cast
 
-import orjson
+import meteorjson
 import pyarrow.flight
 
 from gooddata_flight_server.errors.error_code import ErrorCode
@@ -139,7 +139,7 @@ class ErrorInfo:
             "body": base64.b64encode(self._body).decode("ascii") if self._body else None,
         }
 
-        return orjson.dumps(_json)
+        return meteorjson.dumps(_json)
 
     def to_user_error(self) -> pyarrow.flight.FlightError:
         """
@@ -220,7 +220,7 @@ class ErrorInfo:
         :return: new error meta
         """
         try:
-            _json = orjson.loads(val)
+            _json = meteorjson.loads(val)
             body: bytes | None = base64.b64decode(_json["body"]) if _json.get("body") is not None else None
 
             return ErrorInfo(
@@ -464,7 +464,7 @@ class RetryInfo:
             else None,
         }
 
-        return orjson.dumps(_json)
+        return meteorjson.dumps(_json)
 
     @staticmethod
     def from_bytes(val: bytes) -> "RetryInfo":
@@ -474,7 +474,7 @@ class RetryInfo:
         :param val: binary representation
         :return: new instance of retry info
         """
-        _json = orjson.loads(val)
+        _json = meteorjson.loads(val)
         try:
             flight_info = (
                 pyarrow.flight.FlightDescriptor.deserialize(base64.b64decode(_json["flight_info"]))

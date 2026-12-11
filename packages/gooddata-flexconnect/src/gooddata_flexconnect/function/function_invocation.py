@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from typing import Union
 
-import orjson
+import meteorjson
 import pyarrow.flight
 from gooddata_flight_server import ErrorInfo
 
@@ -59,7 +59,7 @@ def extract_submit_invocation_from_descriptor(descriptor: pyarrow.flight.FlightD
     Do not allow the polling-related variants.
     """
     try:
-        payload = orjson.loads(descriptor.command)
+        payload = meteorjson.loads(descriptor.command)
     except Exception:
         raise ErrorInfo.bad_argument(
             "Incorrect FlexConnect function invocation. The invocation payload is not a valid JSON."

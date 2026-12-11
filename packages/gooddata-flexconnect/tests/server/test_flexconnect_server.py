@@ -1,6 +1,6 @@
 #  (C) 2024 GoodData Corporation
 
-import orjson
+import meteorjson
 import pyarrow.flight
 import pytest
 from gooddata_flexconnect.function.flight_methods import POLLING_HEADER_NAME
@@ -28,11 +28,11 @@ def test_basic_function():
         assert fun_info.schema.names == ["col1", "col2", "col3"]
         assert fun_info.descriptor.command is not None
         assert len(fun_info.descriptor.command)
-        cmd = orjson.loads(fun_info.descriptor.command)
+        cmd = meteorjson.loads(fun_info.descriptor.command)
         assert cmd["functionName"] == "SimpleFun1"
 
         descriptor = pyarrow.flight.FlightDescriptor.for_command(
-            orjson.dumps(
+            meteorjson.dumps(
                 {
                     "functionName": "SimpleFun1",
                     "parameters": {"test1": 1, "test2": 2, "test3": 3},
@@ -56,7 +56,7 @@ def test_function_with_on_load():
     with flexconnect_server(["tests.server.funs.fun2"]) as s:
         c = pyarrow.flight.FlightClient(s.location)
         descriptor = pyarrow.flight.FlightDescriptor.for_command(
-            orjson.dumps(
+            meteorjson.dumps(
                 {
                     "functionName": "SimpleFun2",
                     "parameters": {"test1": 1, "test2": 2, "test3": 3},
@@ -81,11 +81,11 @@ def test_basic_function_tls(tls_ca_cert):
         assert fun_info.schema.names == ["col1", "col2", "col3"]
         assert fun_info.descriptor.command is not None
         assert len(fun_info.descriptor.command)
-        cmd = orjson.loads(fun_info.descriptor.command)
+        cmd = meteorjson.loads(fun_info.descriptor.command)
         assert cmd["functionName"] == "SimpleFun1"
 
         descriptor = pyarrow.flight.FlightDescriptor.for_command(
-            orjson.dumps(
+            meteorjson.dumps(
                 {
                     "functionName": "SimpleFun1",
                     "parameters": {"test1": 1, "test2": 2, "test3": 3},
@@ -112,11 +112,11 @@ def test_cancellable_function(call_options_with_polling):
         assert fun_info.schema.names == ["col1", "col2", "col3"]
         assert fun_info.descriptor.command is not None
         assert len(fun_info.descriptor.command)
-        cmd = orjson.loads(fun_info.descriptor.command)
+        cmd = meteorjson.loads(fun_info.descriptor.command)
         assert cmd["functionName"] == "SimpleFun1"
 
         descriptor = pyarrow.flight.FlightDescriptor.for_command(
-            orjson.dumps(
+            meteorjson.dumps(
                 {
                     "functionName": "SimpleFun1",
                     "parameters": {"test1": 1, "test2": 2, "test3": 3},
@@ -140,11 +140,11 @@ def test_cancellable_function_tls(tls_ca_cert, call_options_with_polling):
         assert fun_info.schema.names == ["col1", "col2", "col3"]
         assert fun_info.descriptor.command is not None
         assert len(fun_info.descriptor.command)
-        cmd = orjson.loads(fun_info.descriptor.command)
+        cmd = meteorjson.loads(fun_info.descriptor.command)
         assert cmd["functionName"] == "SimpleFun1"
 
         descriptor = pyarrow.flight.FlightDescriptor.for_command(
-            orjson.dumps(
+            meteorjson.dumps(
                 {
                     "functionName": "SimpleFun1",
                     "parameters": {"test1": 1, "test2": 2, "test3": 3},
@@ -167,7 +167,7 @@ def test_cancellable_function_with_polling(call_options_with_polling):
     with flexconnect_server(["tests.server.funs.fun4"]) as s:
         c = pyarrow.flight.FlightClient(s.location)
         descriptor = pyarrow.flight.FlightDescriptor.for_command(
-            orjson.dumps(
+            meteorjson.dumps(
                 {
                     "functionName": "PollableFun",
                     "parameters": {"test1": 1, "test2": 2, "test3": 3},
@@ -218,7 +218,7 @@ def test_cancellable_function_with_call_deadline(call_options_with_polling):
     with flexconnect_server(["tests.server.funs.fun3"]) as s:
         c = pyarrow.flight.FlightClient(s.location)
         descriptor = pyarrow.flight.FlightDescriptor.for_command(
-            orjson.dumps(
+            meteorjson.dumps(
                 {
                     "functionName": "LongRunningFun",
                     "parameters": {"test1": 1, "test2": 2, "test3": 3},
@@ -258,7 +258,7 @@ def test_cancellable_function_with_cancellation(call_options_with_polling):
     with flexconnect_server(["tests.server.funs.fun3"]) as s:
         c = pyarrow.flight.FlightClient(s.location)
         descriptor = pyarrow.flight.FlightDescriptor.for_command(
-            orjson.dumps(
+            meteorjson.dumps(
                 {
                     "functionName": "LongRunningFun",
                     "parameters": {"test1": 1, "test2": 2, "test3": 3},

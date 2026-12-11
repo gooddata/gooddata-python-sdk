@@ -2,7 +2,7 @@
 
 from typing import Any
 
-import orjson
+import meteorjson
 import pytest
 from pydantic import ValidationError
 from requests import Response
@@ -67,7 +67,7 @@ def test_get_wdf_settings_for_workspace_valid_payload(
 
     payload = WDF_VALID_PAYLOAD
 
-    mock_response._content = orjson.dumps(payload)
+    mock_response._content = meteorjson.dumps(payload)
 
     mocker.patch.object(
         mock_gooddata_api,
@@ -102,7 +102,7 @@ def test_get_wdf_settings_for_workspace_invalid_payload(
         ]
     }
 
-    mock_response._content = orjson.dumps(payload)
+    mock_response._content = meteorjson.dumps(payload)
 
     mocker.patch.object(
         mock_gooddata_api,

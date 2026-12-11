@@ -47,7 +47,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-arrow = ["pyarrow>=23.0.1", "orjson>=3.11.0"]
+arrow = ["pyarrow>=23.0.1", "meteorjson[orjson]>=3.13.0,<4"]
 
 [project.urls]
 Documentation = "https://gooddata-pandas.readthedocs.io/en/v1.69.0"

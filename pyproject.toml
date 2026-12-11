@@ -19,6 +19,8 @@ dependencies = [
 
 [tool.uv]
 required-version = "~=0.11.0"
+# orjson has unpatched CVEs; meteorjson[orjson] (patched fork) provides the `orjson` module instead.
+exclude-dependencies = ["orjson"]
 
 [tool.uv.sources]
 gooddata-sdk = { workspace = true }
@@ -67,7 +69,7 @@ test = [
     # Package-specific dependencies (only needed by some packages)
     # but included here for convenience when working on the full workspace
     "moto>=5.1.6",
-    "orjson>=3.11.3",
+    "meteorjson[orjson]>=3.13.0,<4",
 ]
 release = [
     "tbump~=6.11.0",

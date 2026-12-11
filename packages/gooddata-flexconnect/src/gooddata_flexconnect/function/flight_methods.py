@@ -2,7 +2,7 @@
 import time
 from collections.abc import Generator
 
-import orjson
+import meteorjson
 import pyarrow.flight
 import structlog
 from gooddata_flight_server import (
@@ -64,7 +64,7 @@ class _FlexConnectServerMethods(FlightServerMethods):
             "metadata": metadata,
         }
 
-        return pyarrow.flight.FlightDescriptor.for_command(orjson.dumps(cmd))
+        return pyarrow.flight.FlightDescriptor.for_command(meteorjson.dumps(cmd))
 
     def _create_fun_info(self, fun: type[FlexConnectFunction]) -> pyarrow.flight.FlightInfo:
         # these are for type checker; the registry will only register functions
@@ -119,7 +119,7 @@ class _FlexConnectServerMethods(FlightServerMethods):
             descriptor=pyarrow.flight.FlightDescriptor.for_command(task_result.cmd),
             endpoints=[
                 pyarrow.flight.FlightEndpoint(
-                    ticket=pyarrow.flight.Ticket(ticket=orjson.dumps({"task_id": task_id})),
+                    ticket=pyarrow.flight.Ticket(ticket=meteorjson.dumps({"task_id": task_id})),
                     locations=[self._ctx.location],
                 )
             ],
@@ -273,7 +273,7 @@ class _FlexConnectServerMethods(FlightServerMethods):
 
         try:
             try:
-                ticket_payload = orjson.loads(ticket.ticket)
+                ticket_payload = meteorjson.loads(ticket.ticket)
             except Exception:
                 raise ErrorInfo.bad_argument("Incorrect ticket payload. The ticket payload is not a valid JSON.")
 

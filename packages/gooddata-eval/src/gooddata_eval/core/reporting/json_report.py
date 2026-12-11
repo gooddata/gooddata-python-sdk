@@ -3,7 +3,7 @@
 
 from pathlib import Path
 
-import orjson
+import meteorjson
 
 from gooddata_eval.core.runner import EvalReport
 
@@ -69,7 +69,7 @@ def build_multi_model_report(reports: list[EvalReport]) -> dict:
 
 
 def write_multi_model_report(reports: list[EvalReport], path: Path) -> None:
-    Path(path).write_bytes(orjson.dumps(build_multi_model_report(reports), option=orjson.OPT_INDENT_2))
+    Path(path).write_bytes(meteorjson.dumps(build_multi_model_report(reports), option=meteorjson.OPT_INDENT_2))
 
 
 # Backward-compatible aliases so existing callers keep working.
