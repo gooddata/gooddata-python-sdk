@@ -40,12 +40,14 @@ WORKDIR /data
 COPY pyproject.toml uv.lock ./
 
 # Install tox and tox-uv as system packages so they're available globally
-# We use uv pip install to install packages from the tox dependency group in pyproject.toml
-# by reading from the lock file which ensures consistent versions
+# Via `uv export` and not `uv pip install --group`: the latter re-resolves fresh from the
+# index, which pulls the newest `uv` wheel (a tox-uv dependency) over the binary COPYed
+# above and then fails required-version. The export reads uv.lock, so versions stay pinned.
 # Clean up dependency files after installation to reduce image size
 RUN set -x \
-  && uv pip install --system --group tox \
-  && rm -f pyproject.toml uv.lock \
+  && uv export --frozen --only-group tox -o /tmp/tox-requirements.txt \
+  && uv pip install --system -r /tmp/tox-requirements.txt \
+  && rm -f pyproject.toml uv.lock /tmp/tox-requirements.txt \
   && true
 
 COPY .docker/entrypoint.sh /entrypoint.sh
