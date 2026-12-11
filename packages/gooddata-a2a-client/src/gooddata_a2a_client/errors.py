@@ -118,3 +118,25 @@ class ProtocolError(GoodDataAgentError):
     """The server sent something this client cannot read."""
 
     default_message = "GoodData sent an answer this client could not read."
+
+
+class ClarificationLimit(GoodDataAgentError):
+    """The agent asked back more times in a row than `ClarificationPolicy.max_rounds` allows.
+
+    The conversation is forgotten, so the user's next question starts a new one. `answer` holds the
+    last question the agent asked.
+    """
+
+    default_message = "I could not work out what you need. Please ask again with more detail."
+
+
+class WriteRefused(GoodDataAgentError):
+    """The follow-up would carry out a change in GoodData that `WritePolicy` did not allow."""
+
+    default_message = "I can only read data here; I did not make that change in GoodData."
+
+
+class GuardrailBlocked(GoodDataAgentError):
+    """A `before_send` hook stopped the question before it was sent."""
+
+    default_message = "I can't help with that request."

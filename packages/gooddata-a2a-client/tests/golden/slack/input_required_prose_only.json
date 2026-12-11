@@ -1,0 +1,21 @@
+{
+  "text": "I can build the “Top 5 products” bar chart, but I need one quick choice for what you mean by “revenue”:\n\n- {metric/net_sales} (sales after discounts and returns)\n- {metric/total_sales} (sales total)\n\nWhich one should I use?",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "I can build the “Top 5 products” bar chart, but I need one quick choice for what you mean by “revenue”:\n\n- {metric/net_sales} (sales after discounts and returns)\n- {metric/total_sales} (sales total)\n\nWhich one should I use?"
+      }
+    }
+  ],
+  "fallback_blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "I can build the “Top 5 products” bar chart, but I need one quick choice for what you mean by “revenue”:\n\n- {metric/net_sales} (sales after discounts and returns)\n- {metric/total_sales} (sales total)\n\nWhich one should I use?"
+      }
+    }
+  ]
+}

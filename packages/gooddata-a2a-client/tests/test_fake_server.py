@@ -3,13 +3,28 @@ import json
 
 import httpx
 import pytest
-from gooddata_a2a_client.testing import DEFAULT_HOST, FakeGoodDataServer, load_stream, stream_names
+from gooddata_a2a_client import AgentConfig, GoodDataAgent
+from gooddata_a2a_client.testing import (
+    DEFAULT_HOST,
+    DirectoryEntry,
+    FakeGoodDataServer,
+    WorkspaceScenario,
+    load_stream,
+    stream_names,
+)
 from gooddata_a2a_client.testing.fake_server import CardMode
 
 pytestmark = pytest.mark.anyio
 
 RECORDED = {"chart_follow_up", "input_required_prose_only", "search_results", "forecast_chart"}
-DERIVED = {"chart_without_rows", "suggestions_and_unknown", "closed_before_terminal", "failed"}
+DERIVED = {
+    "chart_without_rows",
+    "suggestions_and_unknown",
+    "closed_before_terminal",
+    "failed",
+    "alert_proposal",
+    "alert_proposal_closed",
+}
 
 
 def rpc(method: str, request_id: str = "1") -> dict:
@@ -116,3 +131,50 @@ async def test_requests_are_recorded_with_headers_and_body() -> None:
     assert post.authorization == "Bearer t"
     assert post.a2a_version is None
     assert post.body["method"] == "message/stream"
+
+
+SCENARIOS = {
+    "sales": WorkspaceScenario(
+        streams=["chart_follow_up"],
+        title="Sales",
+        parent="tenant",
+        metrics=(DirectoryEntry("revenue", "Revenue", "Net revenue"),),
+        agents=({"id": "analyst", "name": "Analyst", "skills": ["visualization"]},),
+    ),
+    "support": WorkspaceScenario(streams=["search_results"], title="Support", delay_s=0.05),
+}
+
+
+async def test_scenario_workspaces_replay_their_own_streams_with_their_own_context_ids() -> None:
+    server = FakeGoodDataServer(scenarios=SCENARIOS, visible={"tok-b": ["support"]})
+    async with server.client() as http:
+        agent = GoodDataAgent(AgentConfig(host=server.host, token="tok", workspace="sales"), http=http)
+        sales = await agent.ask("q", workspace="sales", thread="t")
+        again = await agent.ask("q2", workspace="sales", thread="t")
+        support = await agent.ask("q", workspace="support", thread="t")
+    assert (sales.context_id, again.context_id, support.context_id) == ("ctx-sales-1", "ctx-sales-1", "ctx-support-1")
+    assert len(server.posts_to("sales")) == 2
+    assert server.max_in_flight == 1
+
+
+async def test_scenario_directory_is_filtered_per_caller_and_links_a_next_page() -> None:
+    server = FakeGoodDataServer(scenarios=SCENARIOS, visible={"tok-b": ["support"]})
+    async with server.client() as http:
+        everyone = await http.get(
+            f"{server.host}/api/v1/entities/workspaces",
+            params={"include": "parent"},
+            headers={"authorization": "Bearer tok"},
+        )
+        limited = await http.get(f"{server.host}/api/v1/entities/workspaces", headers={"authorization": "Bearer tok-b"})
+        metrics = await http.get(
+            f"{server.host}/api/v1/entities/workspaces/sales/metrics", headers={"authorization": "Bearer tok"}
+        )
+        refused = await http.get(
+            f"{server.host}/api/v1/ai/workspaces/sales/agents", headers={"authorization": "Bearer tok-b"}
+        )
+    assert [w["id"] for w in everyone.json()["data"]] == ["sales", "support"]
+    assert everyone.json()["included"][0]["id"] == "tenant"
+    assert "next" in everyone.json()["links"]
+    assert [w["id"] for w in limited.json()["data"]] == ["support"]
+    assert metrics.json()["data"][0]["attributes"] == {"title": "Revenue", "description": "Net revenue"}
+    assert refused.status_code == 403

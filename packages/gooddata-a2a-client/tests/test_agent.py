@@ -23,7 +23,7 @@ from gooddata_a2a_client import (
     TransientError,
     TurnFailed,
 )
-from gooddata_a2a_client._http import USER_AGENT
+from gooddata_a2a_client._http import USER_AGENT, new_trace, shared_trace
 from gooddata_a2a_client.config import RetryPolicy
 from gooddata_a2a_client.readers import default_registry
 from gooddata_a2a_client.testing import FakeGoodDataServer, FakeRedis
@@ -236,6 +236,44 @@ async def test_every_request_names_the_client_and_the_turn_sends_a_traceparent()
     assert {r.headers.get("user-agent") for r in server.requests} == {USER_AGENT}
     assert answer.provenance is not None
     assert server.posts[0].headers.get("traceparent", "").split("-")[1] == answer.provenance.trace_id
+
+
+def trace_parts(server: FakeGoodDataServer) -> list[tuple[str, str]]:
+    parts = [p.headers["traceparent"].split("-") for p in server.posts]
+    return [(trace, span) for _, trace, span, _ in parts]
+
+
+async def test_turns_in_a_shared_trace_join_it_with_their_own_span_ids() -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up", "search_results"])
+    async with server.client() as http:
+        agent = make(server, http)
+        with shared_trace() as trace_id:
+            first = await agent.ask("q1")
+            second = await agent.ask("q2")
+    (trace_a, span_a), (trace_b, span_b) = trace_parts(server)
+    assert trace_a == trace_b == trace_id
+    assert span_a != span_b
+    assert first.provenance is not None and second.provenance is not None
+    assert first.provenance.trace_id == second.provenance.trace_id == trace_id
+
+
+async def test_turns_outside_a_shared_trace_each_start_their_own() -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up", "search_results"])
+    async with server.client() as http:
+        agent = make(server, http)
+        await agent.ask("q1")
+        await agent.ask("q2")
+    (trace_a, _), (trace_b, _) = trace_parts(server)
+    assert trace_a != trace_b
+
+
+def test_a_trace_context_from_instrumentation_wins_and_nested_shared_traces_keep_the_outer_id() -> None:
+    trace_id, traceparent = new_trace(("a" * 32, "b" * 16))
+    assert (trace_id, traceparent) == ("a" * 32, f"00-{'a' * 32}-{'b' * 16}-01")
+    with shared_trace() as outer, shared_trace() as inner:
+        assert inner == outer
+        assert new_trace()[0] == outer
+    assert new_trace()[0] != outer
 
 
 # What GoodData's error responses and an artifact may quote: the user's question.

@@ -76,11 +76,27 @@ def test_normalize_rows_skips_bad_rows_without_shifting_formatted_values() -> No
 
 
 def test_references_are_found_once_and_unresolved_ones_show_their_id() -> None:
-    text = "{metric/net_sales} by {label/product_id}, then {metric/net_sales} and {visualization/x}"
+    text = "{metric/net_sales} by {label/product_id}, then {metric/net_sales} and {widget/x}"
     assert references(text) == [("metric", "net_sales"), ("label", "product_id")]
     assert replace_references(text, {("metric", "net_sales"): "Net Sales"}) == (
-        "Net Sales by product_id, then Net Sales and {visualization/x}"
+        "Net Sales by product_id, then Net Sales and {widget/x}"
     )
+
+
+async def test_dashboards_and_visualizations_resolve_to_their_titles() -> None:
+    # The alert skill lists dashboards as references and asks the user to pick one.
+    titles = {"dashboard/bf43": "Sales overview", "visualization/v1": "Revenue trend"}
+    server = FakeGoodDataServer(titles=titles)
+    async with server.client() as http:
+        resolver = TitleResolver(http, server.host)
+        text = "1) {dashboard/bf43}\n2) {dashboard/gone}\nSee {visualization/v1}."
+        resolved = await resolver.resolve(text, workspace=server.workspace, credential=JANE)
+    assert resolved == "1) Sales overview\n2) gone\nSee Revenue trend."
+    assert sorted(lookups(server)) == [
+        "demo/analyticalDashboards/bf43",
+        "demo/analyticalDashboards/gone",
+        "demo/visualizationObjects/v1",
+    ]
 
 
 async def test_titles_are_looked_up_once_per_object_with_the_users_token() -> None:
