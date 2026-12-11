@@ -11,7 +11,7 @@
 """
 
 
-__version__ = "1.83.0"
+__version__ = "1.83.1"
 
 # import ApiClient
 from gooddata_api_client.api_client import ApiClient
