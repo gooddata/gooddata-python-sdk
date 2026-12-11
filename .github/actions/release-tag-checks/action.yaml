@@ -15,10 +15,20 @@ description: >
                   here. Version order, not tag date: for v1.69.1 it is v1.69.0, and a v1.84.0
                   cut after a v1.69.1 patch still gets v1.83.x, not the patch.
 
+  The tag is the triggering ref, or the `tag` input when the run created the tag itself (a
+  patch release dispatched from master, see build-release.yaml); the tag must then already
+  be on the remote before the checkout.
+
   Requires the repository to be checked out with fetch-depth: 0, so that every tag and the
   default branch are present. A shallower checkout fails the ancestry check loudly rather
   than answering either question wrongly. On a non-tag ref (e.g. a manual workflow_dispatch)
   is_latest and is_on_master are 'true' and previous_tag is empty.
+
+inputs:
+  tag:
+    description: "Check this tag instead of the triggering ref. Empty: use github.ref_name / github.ref_type."
+    required: false
+    default: ""
 
 outputs:
   is_latest:
@@ -37,8 +47,8 @@ runs:
     - id: check
       shell: bash
       env:
-        TAG: ${{ github.ref_name }}
-        REF_TYPE: ${{ github.ref_type }}
+        TAG: ${{ inputs.tag || github.ref_name }}
+        REF_TYPE: ${{ inputs.tag && 'tag' || github.ref_type }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: |
         set -euo pipefail

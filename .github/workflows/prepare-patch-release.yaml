@@ -1,0 +1,146 @@
+# (C) 2026 GoodData Corporation
+# Prepares a patch release of an already released line (see MAINTENANCE.md):
+#
+# 1. picks the newest rel/LINE.* branch as the base and the next patch version,
+# 2. creates rel/X.Y.Z from that base,
+# 3. cherry-picks the given commits from master onto patch/X.Y.Z, adds the "Release X.Y.Z"
+#    version bump made with the uv version that line requires,
+# 4. opens the pull request patch/X.Y.Z -> rel/X.Y.Z.
+#
+# Nothing is published. After the pull request is merged, dispatch build-release.yaml with
+# RELEASE_TYPE=patch and BRANCH_NAME=rel/X.Y.Z to tag and publish it.
+
+name: Prepare patch release
+
+on:
+  workflow_dispatch:
+    inputs:
+      LINE:
+        type: string
+        description: 'Release line to patch, e.g. 1.69'
+        required: true
+      COMMITS:
+        type: string
+        description: 'Space-separated commits on master to backport, oldest first (a PR merge commit is fine)'
+        required: true
+
+# One preparation per line at a time: two runs would pick the same next version.
+concurrency:
+  group: prepare-patch-${{ inputs.LINE }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      # The pushes and the pull request use TOKEN_GITHUB_YENKINS_ADMIN, as bump-version.yaml
+      # does: a pull request opened with GITHUB_TOKEN would start no CI at all.
+      - name: Checkout # zizmor: ignore[artipacked]
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0 # needs master's history and every rel/* branch
+          token: ${{ secrets.TOKEN_GITHUB_YENKINS_ADMIN }}
+
+      - name: Pick the base and version, cherry-pick the commits
+        id: plan
+        env:
+          LINE: ${{ inputs.LINE }}
+          COMMITS: ${{ inputs.COMMITS }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$LINE" =~ ^[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::LINE must look like 1.69, not '$LINE'."
+            exit 1
+          fi
+
+          # The newest branch of the line, by version: on an already patched line that is
+          # rel/1.69.1, and branching from rel/1.69.0 instead would drop the earlier fixes.
+          base=$(git branch -r --list "origin/rel/$LINE.*" --format='%(refname:lstrip=3)' \
+            | { grep -E "^rel/$LINE\.[0-9]+$" || true; } | sort -V | tail -n 1)
+          if [ -z "$base" ]; then
+            echo "::error::No rel/$LINE.* branch exists."
+            exit 1
+          fi
+          version="$LINE.$(( ${base##*.} + 1 ))"
+          if git ls-remote --exit-code origin "refs/heads/rel/$version" "refs/tags/v$version" > /dev/null; then
+            echo "::error::rel/$version or v$version already exists."
+            exit 1
+          fi
+          echo "Patching $base -> $version"
+
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git switch -c "patch/$version" "origin/$base"
+
+          read -ra commits <<< "$COMMITS"
+          if [ "${#commits[@]}" -eq 0 ]; then
+            echo "::error::COMMITS is empty."
+            exit 1
+          fi
+          for c in "${commits[@]}"; do
+            sha=$(git rev-parse --verify --quiet "$c^{commit}") || { echo "::error::Unknown commit '$c'."; exit 1; }
+            # A patch only carries what master already has, so the next regular release
+            # cannot lose it.
+            if ! git merge-base --is-ancestor "$sha" origin/master; then
+              echo "::error::$c is not on master. Merge the fix to master first."
+              exit 1
+            fi
+            parents=$(git rev-list --parents -n 1 "$sha" | wc -w)
+            mainline=()
+            if [ "$parents" -gt 2 ]; then mainline=(-m 1); fi
+            # --empty=drop: a fix the line already has is skipped, not an error.
+            if ! git cherry-pick -x --empty=drop "${mainline[@]}" "$sha"; then
+              git cherry-pick --abort || true
+              echo "::error::$c does not apply cleanly to $base. Backport it by hand (MAINTENANCE.md, \"by hand\")."
+              exit 1
+            fi
+          done
+
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # After the switch above, so it installs the uv version the release line's own
+      # pyproject.toml requires (an old line rejects the uv master uses).
+      - name: Install uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          prune-cache: true
+
+      # Mirrors the bump steps of bump-version.yaml.
+      - name: Bump the version
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          uv sync --only-group release --locked
+          uv run python ./scripts/bump_doc_dependencies.py "$VERSION"
+          make release-ci VERSION="$VERSION"
+          git add -A
+          git commit -m "Release $VERSION"
+
+      - name: Push the branches and open the pull request
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN_GITHUB_YENKINS_ADMIN }}
+          BASE: ${{ steps.plan.outputs.base }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          COMMITS: ${{ inputs.COMMITS }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git push origin "refs/remotes/origin/$BASE:refs/heads/rel/$VERSION"
+          git push origin "patch/$VERSION"
+
+          body=$(cat <<EOF
+          Patch release $VERSION, based on \`$BASE\`, prepared by the *Prepare patch release* workflow.
+
+          Backported from master: $COMMITS
+
+          The last commit is the version bump. After merging, dispatch *Build Python Package and
+          Create Release* with \`RELEASE_TYPE=patch\` and \`BRANCH_NAME=rel/$VERSION\`.
+          EOF
+          )
+          gh pr create --repo "$REPO" --base "rel/$VERSION" --head "patch/$VERSION" \
+            --title "Release $VERSION" --body "$body"

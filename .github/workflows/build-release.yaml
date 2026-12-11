@@ -3,10 +3,16 @@
 #
 # * Stable release: triggered by pushing a vX.Y.Z tag (see bump-version.yaml). Builds every
 #   component, creates the GitHub release, publishes to PyPI and notifies #releases.
-# * Dev release: triggered manually (workflow_dispatch). Bumps the checked-out branch to the
-#   next N.N.N.devN version, builds and publishes to PyPI. No GitHub release, no notification.
+# * Dev release: triggered manually (workflow_dispatch, RELEASE_TYPE=dev). Bumps the
+#   checked-out branch to the next N.N.N.devN version, builds and publishes to PyPI. No GitHub
+#   release, no notification.
+# * Patch release: triggered manually (workflow_dispatch, RELEASE_TYPE=patch) for a rel/X.Y.Z
+#   branch that already carries its "Release X.Y.Z" commit (see prepare-patch-release.yaml).
+#   Creates the vX.Y.Z tag itself, then does everything a stable release does. Running it from
+#   master, rather than from the tag, means an old release line never runs its own outdated
+#   copy of this workflow.
 #
-# Both paths must stay in this one file. PyPI attestations record the workflow file that
+# All paths must stay in this one file. PyPI attestations record the workflow file that
 # published each release, and PyPI flags a "Change of provenance" whenever it differs from
 # the previous release's. With dev and stable releases in separate files, every stable
 # release that followed a dev release was flagged.
@@ -19,9 +25,16 @@ on:
       - v*.*.*
   workflow_dispatch:
     inputs:
+      RELEASE_TYPE:
+        type: choice
+        description: 'dev: N.N.N.devN from any branch. patch: the stable release of a rel/X.Y.Z branch.'
+        default: dev
+        options:
+          - dev
+          - patch
       BRANCH_NAME:
         type: string
-        description: 'Branch name to dev-release from'
+        description: 'Branch to release from (dev: any branch; patch: rel/X.Y.Z)'
         default: "master"
 
 # One release of each kind at a time. Each tag is unique, so runs never collide on the tag
@@ -30,11 +43,11 @@ on:
 # the badge in release order. For dev releases it keeps two runs from computing the same
 # devN version from PyPI. Never cancels -- a cancelled run leaves components half-published.
 #
-# Stable and dev runs use separate groups: a group holds only one pending run, and a newer
-# pending run cancels it. In a shared group, a dev release dispatched while a tag release
-# waits would cancel the tag release.
+# Stable (tag push or patch) and dev runs use separate groups: a group holds only one pending
+# run, and a newer pending run cancels it. In a shared group, a dev release dispatched while a
+# tag release waits would cancel the tag release.
 concurrency:
-  group: build-release-${{ github.event_name }}
+  group: build-release-${{ (github.event_name == 'push' || inputs.RELEASE_TYPE == 'patch') && 'stable' || 'dev' }}
   cancel-in-progress: false
 
 permissions: {}
@@ -43,34 +56,90 @@ env:
   COMPONENTS: '["gooddata-api-client","gooddata-pandas","gooddata-fdw","gooddata-sdk","gooddata-dbt","gooddata-flight-server","gooddata-flexconnect","gooddata-pipelines","gooddata-eval"]'
 
 jobs:
+  patch-tag:
+    name: Tag the patch release branch
+    if: github.event_name == 'workflow_dispatch' && inputs.RELEASE_TYPE == 'patch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # creates the vX.Y.Z tag
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      sha: ${{ steps.tag.outputs.sha }}
+    steps:
+      - name: Create vX.Y.Z at the head of rel/X.Y.Z
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH_NAME: ${{ inputs.BRANCH_NAME }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$BRANCH_NAME" =~ ^rel/([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::A patch release is made from a rel/X.Y.Z branch, not '$BRANCH_NAME'."
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          tag="v$version"
+          sha=$(gh api "repos/$REPO/git/ref/heads/$BRANCH_NAME" --jq .object.sha)
+
+          # The branch must already carry its version bump, or this would publish the base
+          # release's version a second time.
+          declared=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "repos/$REPO/contents/packages/gooddata-sdk/pyproject.toml?ref=$sha" \
+            | sed -nE 's/^version = "([^"]+)"$/\1/p' | head -n 1)
+          if [ "$declared" != "$version" ]; then
+            echo "::error::$BRANCH_NAME is at version '$declared', not $version. Merge its \"Release $version\" PR first."
+            exit 1
+          fi
+
+          # Re-runnable: an existing tag is accepted only if it already points at this commit.
+          # Resolved through commits/, which peels an annotated tag to its commit.
+          if existing=$(gh api "repos/$REPO/commits/refs/tags/$tag" --jq .sha 2>/dev/null); then
+            if [ "$existing" != "$sha" ]; then
+              echo "::error::$tag already exists at $existing, not at the head of $BRANCH_NAME ($sha)."
+              exit 1
+            fi
+            echo "$tag already points at $sha"
+          else
+            # Created with GITHUB_TOKEN on purpose: GitHub starts no workflow from it, so the
+            # tag does not also start the release line's own, older copy of this workflow or
+            # its docs deploy.
+            gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" > /dev/null
+            echo "Created $tag at $sha"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
   matrix-components:
     name: Prepare components and version
+    needs: patch-tag
+    # Runs when patch-tag is skipped (tag push, dev release) as well as when it succeeds.
+    if: ${{ !cancelled() && needs.patch-tag.result != 'failure' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
       components: ${{ steps.export.outputs.components }}
       # Tag push: the tag. Dev release: the branch head, resolved once so every build job
-      # builds the same commit even if the branch moves mid-run.
-      ref: ${{ steps.dev.outputs.sha || github.ref }}
+      # builds the same commit even if the branch moves mid-run. Patch: the tagged commit.
+      ref: ${{ steps.ref.outputs.ref }}
+      # The vX.Y.Z of a stable release (tag push or patch); unused for dev releases.
+      tag: ${{ needs.patch-tag.outputs.tag || github.ref_name }}
       # Dev release only. Computed once and shared, so all components get the same version
       # and re-running a failed build job reuses it instead of picking the next devN.
       dev_version: ${{ steps.dev.outputs.version }}
     steps:
-      - name: Export components JSON
-        id: export
-        run: echo "components=${COMPONENTS}" >> "$GITHUB_OUTPUT"
       # The script runs from this workflow's revision, not from BRANCH_NAME, so dev releases
       # also work from branches that predate it. The branch only supplies the commit to build
       # and the version to start from.
       - name: Checkout the workflow revision
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.RELEASE_TYPE == 'dev'
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - name: Compute dev version
         id: dev
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.RELEASE_TYPE == 'dev'
         env:
           BRANCH_NAME: ${{ inputs.BRANCH_NAME }}
         run: |
@@ -82,6 +151,29 @@ jobs:
           echo "Dev release $version from $sha"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Resolve the commit to build
+        id: ref
+        env:
+          DEV_SHA: ${{ steps.dev.outputs.sha }}
+          PATCH_SHA: ${{ needs.patch-tag.outputs.sha }}
+        run: echo "ref=${DEV_SHA:-${PATCH_SHA:-$GITHUB_REF}}" >> "$GITHUB_OUTPUT"
+      - name: Checkout the commit to build
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ steps.ref.outputs.ref }}
+          path: release-ref
+          persist-credentials: false
+      # An older release line may predate a component listed in COMPONENTS, so build only the
+      # components that exist at the commit being released.
+      - name: Export components JSON
+        id: export
+        run: |
+          components=$(jq -c '.[]' <<< "$COMPONENTS" | while read -r c; do
+            name=$(jq -r . <<< "$c")
+            if [ -d "release-ref/$name" ] || [ -d "release-ref/packages/$name" ]; then echo "$c"; fi
+          done | jq -cs .)
+          echo "Components: $components"
+          echo "components=$components" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build all components
@@ -102,7 +194,7 @@ jobs:
       with:
         prune-cache: true
     - name: Bump to dev version
-      if: github.event_name == 'workflow_dispatch'
+      if: github.event_name == 'workflow_dispatch' && inputs.RELEASE_TYPE == 'dev'
       env:
         DEV_VERSION: ${{ needs.matrix-components.outputs.dev_version }}
       run: |
@@ -127,8 +219,9 @@ jobs:
         if-no-files-found: error
 
   tag-checks:
-    name: Check the triggering tag
-    if: github.event_name == 'push'
+    name: Check the release tag
+    needs: matrix-components
+    if: github.event_name == 'push' || inputs.RELEASE_TYPE == 'patch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -143,12 +236,15 @@ jobs:
           persist-credentials: false
       - id: check
         uses: ./.github/actions/release-tag-checks
+        with:
+          tag: ${{ needs.matrix-components.outputs.tag }}
 
   github_release:
     name: Create GitHub release
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || inputs.RELEASE_TYPE == 'patch'
     runs-on: ubuntu-latest
     needs:
+      - matrix-components
       - build
       - tag-checks
     permissions:
@@ -167,7 +263,7 @@ jobs:
           # and fails unless the triggering tag is the newest, so a patch of an older line
           # (v1.69.1 after v1.83.1) failed here, and the next regular release after a patch
           # would diff against the patch. fromTag is the NEW end of the range, toTag the old.
-          fromTag: ${{ github.ref_name }}
+          fromTag: ${{ needs.matrix-components.outputs.tag }}
           toTag: ${{ needs.tag-checks.outputs.previous_tag }}
           writeToFile: false
           includeRefIssues: false
@@ -175,6 +271,7 @@ jobs:
       - name: Create GitHub release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
+          tag_name: ${{ needs.matrix-components.outputs.tag }}
           body: ${{ steps.changelog.outputs.changes }}
           token: "${{ secrets.GITHUB_TOKEN }}"
           draft: false
@@ -208,9 +305,11 @@ jobs:
           packages-dir: dist/${{ matrix.component }}
           verbose: true
   slack-notification:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || inputs.RELEASE_TYPE == 'patch'
     runs-on: ubuntu-latest
-    needs: publish
+    needs:
+      - matrix-components
+      - publish
     permissions: {}
     steps:
       - name: Notify to slack
@@ -220,4 +319,4 @@ jobs:
           token: ${{ secrets.SLACK_BOT_TOKEN }}
           payload: |
             channel: "#releases"
-            text: "The release of *gooddata-python-sdk@${{ github.ref_name }}*, has been successful. :tada:"
+            text: "The release of *gooddata-python-sdk@${{ needs.matrix-components.outputs.tag }}*, has been successful. :tada:"
