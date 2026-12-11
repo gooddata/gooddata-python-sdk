@@ -209,7 +209,9 @@ class TurnRunner:
         def failed(error: GoodDataAgentError) -> GoodDataAgentError:
             # The ids let a failure be found in GoodData's logs and traces, and reported precisely.
             error.add_note_to_detail(f"[trace {trace_id}, task {folder.task_id or '-'}]")
-            _logger.warning("A2A turn failed: %s error=%s %s", summary(), type(error).__name__, error.detail)
+            # The type and ids only: `detail` holds GoodData's response, which can quote the
+            # question or the answer. It stays on the error for the caller.
+            _logger.warning("A2A turn failed: %s error=%s", summary(), type(error).__name__)
             return error
 
         events = self._transport.stream(

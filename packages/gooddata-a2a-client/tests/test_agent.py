@@ -1,6 +1,9 @@
 # (C) 2026 GoodData Corporation
+import logging
+from dataclasses import dataclass
 from typing import Any
 
+import httpx
 import pytest
 from gooddata_a2a_client import (
     A2ANotEnabled,
@@ -233,3 +236,51 @@ async def test_every_request_names_the_client_and_the_turn_sends_a_traceparent()
     assert {r.headers.get("user-agent") for r in server.requests} == {USER_AGENT}
     assert answer.provenance is not None
     assert server.posts[0].headers.get("traceparent", "").split("-")[1] == answer.provenance.trace_id
+
+
+# What GoodData's error responses and an artifact may quote: the user's question.
+QUESTION = "Why did revenue fall 12% in Q3?"
+
+
+@dataclass
+class QuotingServer(FakeGoodDataServer):
+    """Refuses every question with a response body that quotes it: 503 first, which is retried, then 400."""
+
+    def _post(self, request: httpx.Request, body: Any) -> httpx.Response:
+        status = 503 if len(self.posts) == 1 else 400
+        return httpx.Response(status, json={"title": "Refused", "detail": f"Cannot answer {QUESTION!r}"})
+
+
+async def test_logs_never_quote_gooddatas_response(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.DEBUG):
+        server = QuotingServer()
+        async with server.client() as http:
+            with pytest.raises(GoodDataAgentError) as info:
+                await make(server, http).ask(QUESTION)
+        server = QuotingServer()
+        async with server.client() as http:
+            answer = await make(server, http).ask(QUESTION, safe=True)
+
+    # The response stays on the error for the caller, and out of every log line.
+    assert QUESTION in (info.value.detail or "")
+    assert answer.error is not None
+    assert "Retrying the turn" in caplog.text
+    assert "A2A turn failed: trace=" in caplog.text
+    assert f"Turn failed ({answer.error.code})" in caplog.text
+    assert "12%" not in caplog.text
+
+
+async def test_a_failing_reader_is_logged_without_its_message(caplog: pytest.LogCaptureFixture) -> None:
+    def read(parts: tuple[JsonValue, ...]) -> BaseModel:
+        raise ValueError(f"cannot read the drivers of {QUESTION!r}")
+
+    server = FakeGoodDataServer(streams=["suggestions_and_unknown"])
+    with caplog.at_level(logging.DEBUG):
+        async with server.client() as http:
+            agent = make(server, http)
+            agent.register_reader("key-driver-analysis", read)
+            answer = await agent.ask("q")
+
+    assert [u.name for u in answer.unhandled] == ["key-driver-analysis"]
+    assert "The reader for 'key-driver-analysis' failed: ValueError" in caplog.text
+    assert "12%" not in caplog.text

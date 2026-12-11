@@ -168,7 +168,9 @@ or credential is stored. `await agent.forget(user=..., thread=...)` starts a thr
 ## Errors
 
 Every error is a `GoodDataAgentError` with `user_message`, safe to show the end user, and
-`detail` for your logs. The subclasses tell you what to do:
+`detail` for diagnosis. `detail`, and so `str(error)`, can hold GoodData's response, which can
+quote the question or the answer: where conversations must stay out of your logs, log the error's
+type and `answer.provenance.trace_id` instead. The subclasses tell you what to do:
 
 | Error | Meaning |
 |---|---|
@@ -188,7 +190,8 @@ Every request carries `User-Agent: gooddata-python-sdk/<version> gooddata-a2a-cl
 so GoodData can tell this client's traffic apart. Each turn starts its own W3C trace
 (`traceparent` header); its id is in `answer.provenance.trace_id`. The client logs one line per
 turn on the `gooddata_a2a_client.turn` logger, at `INFO` when it completes and at `WARNING` when
-it fails:
+it fails. The line holds ids, timings and the error's type, never the question, the answer or
+GoodData's response:
 
 ```text
 A2A turn: trace=13aee8e6... endpoint=... protocol=1.0 context=f152c061-... task=847123a2-... state=completed events=9 first_event_ms=3131 latency_ms=20609 retries=0

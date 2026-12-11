@@ -203,7 +203,8 @@ class GoodDataAgent:
         except GoodDataAgentError as error:
             if not safe:
                 raise
-            _logger.warning("Turn failed (%s): %s", type(error).__name__, error.detail or error.user_message)
+            # The turn has logged its ids; the detail holds GoodData's response and stays on the answer's error.
+            _logger.warning("Turn failed (%s)", type(error).__name__)
             yield Final(answer=failed_answer(error))
 
     async def forget(

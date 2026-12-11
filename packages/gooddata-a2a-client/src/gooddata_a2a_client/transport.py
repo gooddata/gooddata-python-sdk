@@ -123,7 +123,8 @@ class A2ATransport:
                     raise mapped from error
                 attempt += 1
                 delay = self._retry.delay(attempt, retry_after_s=_retry_after(error), jitter=self._jitter())
-                _logger.info("Retrying the turn in %.1f s (retry %d): %s", delay, attempt, mapped.detail)
+                # Not `mapped.detail`: it holds GoodData's response, which can quote the question.
+                _logger.info("Retrying the turn in %.1f s (retry %d) after %s", delay, attempt, type(mapped).__name__)
                 if on_retry is not None:
                     on_retry(attempt, mapped)
                 await self._sleep(delay)

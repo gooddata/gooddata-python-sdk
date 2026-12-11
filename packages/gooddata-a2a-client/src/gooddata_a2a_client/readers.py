@@ -275,7 +275,8 @@ def _others(
                 value = reader(parts)
             except Exception as error:
                 # A broken reader must not lose the answer: its artifact stays visible as unhandled.
-                _logger.warning("The reader for %r failed: %s: %s", name, type(error).__name__, error)
+                # The type only: the error's message can quote the artifact, which holds the answer.
+                _logger.warning("The reader for %r failed: %s", name, type(error).__name__)
             else:
                 if value is None:
                     continue

@@ -2,7 +2,9 @@
 """Typed errors.
 
 Every error carries two texts: `user_message`, safe to show the end user as a chat reply,
-and `detail`, meant for logs. Both are scrubbed of credentials when the error is built.
+and `detail`, for diagnosis. Both are scrubbed of credentials when the error is built.
+`detail`, and so the error's own text, can hold GoodData's response, which can quote the
+question or the answer: the client never logs either, and logs the error's type and ids instead.
 """
 
 from __future__ import annotations
@@ -20,7 +22,8 @@ class GoodDataAgentError(Exception):
 
     Attributes:
         user_message: Text safe to show the end user.
-        detail: Diagnostic text for logs, or None.
+        detail: Diagnostic text, or None. It can hold GoodData's response, which can quote the
+            conversation: log it only where the conversation itself may be kept.
         answer: What arrived before the turn failed, such as a chart from a task that then ended
             `failed`; None when nothing did.
     """
@@ -33,7 +36,7 @@ class GoodDataAgentError(Exception):
 
         Args:
             user_message: Text safe to show the end user; the class default when None.
-            detail: Diagnostic text for logs, such as the HTTP status and body.
+            detail: Diagnostic text, such as the HTTP status and body.
         """
         self.user_message = redact(user_message or self.default_message)
         self.detail = redact(detail) if detail else None
