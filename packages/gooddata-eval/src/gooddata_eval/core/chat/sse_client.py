@@ -300,6 +300,7 @@ class _SseAccumulator:
     search_results: list[dict[str, Any]] = field(default_factory=list)
     unhandled_parts: list[dict[str, Any]] = field(default_factory=list)
     clarifying_questions_item_id: str | None = None
+    suggestions: dict[str, Any] | None = None
     tool_call_events: list[dict[str, Any]] = field(default_factory=list)
     call_id_to_event_index: dict[str, int] = field(default_factory=dict)
     reasoning_steps: list[dict[str, Any]] = field(default_factory=list)
@@ -321,7 +322,13 @@ def _handle_text(content: dict[str, Any], acc: _SseAccumulator) -> None:
 
 
 def _handle_multipart(content: dict[str, Any], acc: _SseAccumulator, item_id: str | None = None) -> None:
-    """Sort the item's parts; a ``clarifyingQuestions`` part keeps ``item_id``, since answers number questions per item."""
+    """Sort the item's parts; a ``clarifyingQuestions`` part keeps ``item_id``, since answers number questions per item.
+
+    gen-ai puts ``suggestions`` only on the terminal user-visible multipart of a turn, so each multipart replaces
+    them: a later one without suggestions leaves none, rather than an earlier one's.
+    """
+    suggestions = content.get("suggestions")
+    acc.suggestions = suggestions if isinstance(suggestions, dict) else None
     for part in content.get("parts", []):
         ptype = part.get("type")
         if ptype == "text":
@@ -399,6 +406,7 @@ def _build_chat_result(acc: _SseAccumulator) -> ChatResult:
         "searchResults": acc.search_results,
         "unhandledParts": acc.unhandled_parts,
         "clarifyingQuestionsItemId": acc.clarifying_questions_item_id,
+        "suggestions": acc.suggestions,
         "toolCallEvents": acc.tool_call_events,
         "reasoningStepCount": len(acc.reasoning_steps),
         "reasoningSteps": [step["summary"] for step in acc.reasoning_steps],

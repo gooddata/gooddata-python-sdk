@@ -1282,6 +1282,28 @@ check passes when the response and the patch name the same non-blank id and it i
 last one. The item's `user_context` must send exactly that unsaved dashboard, or the item is rejected
 before any request, since gen-ai keeps any other id it is sent.
 
+On an edit, a reply without a patch whose text asks nothing is read with its follow-up question
+(`suggestions.followUpQuestion`, the yes-chip under the reply), narrowly. The editor often shows a chart and
+asks to place it only there: a yes-or-no ask to place the shown chart ("Would you like me to place this chart
+on the dashboard?", "Should I replace Order Breakdown with it?") is told yes, and an ask for the place
+("Which tab should I place it on?") gets the item's `clarification_reply`, as a question in the text does: the reply
+is sent once, and only while a turn is left. A second question, a question on an item without a
+`clarification_reply`, or a question on the last turn stops the run with a note that quotes it, so a missing
+reply reads apart from the turn budget running out. Any other follow-up question (the
+next step of the analysis, "Would you like to refine the dashboard?") leaves the run stopping as without one,
+and the follow-up question is read only beside the one chart the reply shows, in a text that just describes it:
+a text with a word of placing, moving, editing or saving, of the chart being somewhere ("sits", "now on"),
+"done", a negation, a refusal or an error is read on its own. A text that asks something
+keeps its own reading, and a creation run does not read the follow-up question.
+
+A send the chat client retried may have drafted (or patched) in the attempt whose reply was lost. When a
+later reply shows the dashboard part (a patch part on an edit) and no kept turn made a successful call, the
+successful `draft_dashboard` (`patch_dashboard`) call of the retried attempts that matches the part is graded,
+read back with its stored result, and the run's notes and detail (`graded_failed_attempt_call`) say so. With
+more than one matching call, none is graded. gen-ai sends the part without the ref it
+was rendered from, so a draft is matched by its title (and a part with a saved dashboard id is no draft), and a
+patch by its operation count.
+
 A `sizes` entry names its widget one way: `visualization` (a chart), `text` (a note, case and
 spacing ignored), `switcher` (its charts, in order), `container` (its id) or `container_path`,
 optionally on a `tab`. Every placement of the widget is checked. A widget that states no size
