@@ -1,0 +1,19 @@
+Dockerfile
+  s_d100856ffcc2c3::t_121c223d438332 43-45,48-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "344a1892cf8b3123478a3ced7010c872532b836f",
+  "prompts": {},
+  "sessions": {
+    "s_d100856ffcc2c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38823714-a273-433f-bc16-7e9fd95a56c9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Kadlec <jan.kadlec@gooddata.com>"
+    }
+  }
+}
