@@ -238,7 +238,8 @@ class FederatedAgent:
                         raise
                     failure = error
         if failure is not None:
-            _logger.warning("Federated question failed (%s): %s", type(failure).__name__, failure.detail)
+            # The type only: the detail holds GoodData's response, which can quote the question.
+            _logger.warning("Federated question failed (%s)", type(failure).__name__)
             yield FederatedFinal(
                 answer=FederatedAnswer(
                     merged_text=failure.user_message,

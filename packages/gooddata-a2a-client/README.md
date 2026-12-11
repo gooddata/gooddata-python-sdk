@@ -220,8 +220,9 @@ await turns.aclose(timeout_s=10)
   `ProgressThrottle` is the same logic for code that is not a stream.
 - `Heartbeat` calls `send()` every interval while the block runs; a failing `send()` is logged,
   never raised into the turn.
-- `BackgroundTurns` keeps a reference to every task, logs a failure with the error's detail (task
-  and trace ids included), and on `aclose()` waits, then cancels what is still running.
+- `BackgroundTurns` keeps a reference to every task, logs a failure by its type (the turn has
+  logged its trace and task ids; any other exception keeps its traceback), hands the error to
+  `on_error`, and on `aclose()` waits, then cancels what is still running.
 
 ## Conversations
 

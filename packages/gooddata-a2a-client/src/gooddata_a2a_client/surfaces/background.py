@@ -16,6 +16,7 @@ from typing import Any, TypeVar
 
 from gooddata_a2a_client._awaitable import settle
 from gooddata_a2a_client._redact import get_logger
+from gooddata_a2a_client.errors import GoodDataAgentError
 
 _logger = get_logger(__name__)
 T = TypeVar("T")
@@ -83,7 +84,10 @@ class BackgroundTurns:
             if on_done is not None:
                 await settle(on_done(result))
         except Exception as error:
-            _logger.warning("Background turn %s failed: %s", name, error, exc_info=True)
+            # This package's errors are logged by type: their text holds GoodData's response, which
+            # can quote the conversation. Anything else is a bug in the turn, and needs its traceback.
+            ours = isinstance(error, GoodDataAgentError)
+            _logger.warning("Background turn %s failed: %s", name, type(error).__name__, exc_info=not ours)
             if on_error is not None:
                 try:
                     await settle(on_error(error))

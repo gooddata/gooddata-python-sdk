@@ -157,24 +157,39 @@ async def test_background_turn_hands_its_result_to_on_done() -> None:
     assert turns.pending == 0
 
 
-async def test_background_failure_is_logged_with_the_trace_and_reaches_on_error(
+async def test_background_failure_is_logged_by_type_and_reaches_on_error(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     turns = BackgroundTurns()
     errors: list[BaseException] = []
 
     async def turn() -> str:
-        error = GoodDataAgentError("GoodData could not answer.")
-        error.add_note_to_detail("task=t-1 trace=0af7651916cd43dd8448eb211c80319c")
-        raise error
+        # The turn has logged its trace already; the detail quotes GoodData's response.
+        raise GoodDataAgentError("GoodData could not answer.", detail="HTTP 400 {'q': 'Why did revenue fall 12%?'}")
 
     async def apologise(error: BaseException) -> None:
         errors.append(error)
 
-    with caplog.at_level(logging.WARNING, logger="gooddata_a2a_client"):
+    with caplog.at_level(logging.DEBUG, logger="gooddata_a2a_client"):
         await turns.start(turn(), on_error=apologise)
-    assert "trace=0af7651916cd43dd8448eb211c80319c" in caplog.text
+    assert "failed: GoodDataAgentError" in caplog.text
+    assert "12%" not in caplog.text
     assert isinstance(errors[0], GoodDataAgentError)
+    assert "12%" in (errors[0].detail or "")
+
+
+async def test_a_background_turn_that_breaks_otherwise_keeps_its_traceback(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    turns = BackgroundTurns()
+
+    async def turn() -> str:
+        raise KeyError("missing")
+
+    with caplog.at_level(logging.WARNING, logger="gooddata_a2a_client"):
+        await turns.start(turn())
+    (record,) = [r for r in caplog.records if "Background turn" in r.getMessage()]
+    assert record.exc_info is not None
 
 
 async def test_aclose_drains_quick_turns_then_cancels_slow_ones() -> None:
