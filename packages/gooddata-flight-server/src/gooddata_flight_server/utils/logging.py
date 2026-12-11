@@ -7,7 +7,7 @@ import os
 from logging.config import fileConfig
 from typing import Any, Union
 
-import orjson
+import meteorjson
 import structlog
 from opentelemetry import trace
 from structlog.typing import EventDict, WrappedLogger
@@ -35,9 +35,9 @@ class _ORJsonRenderer:
 
     def __call__(self, logger: Any, name: str, event_dict: Any) -> Union[str, bytes]:
         if self._output_bytes:
-            return orjson.dumps(event_dict, default=_ORJsonRenderer.default)
+            return meteorjson.dumps(event_dict, default=_ORJsonRenderer.default)
 
-        return orjson.dumps(event_dict, default=_ORJsonRenderer.default).decode("UTF-8")
+        return meteorjson.dumps(event_dict, default=_ORJsonRenderer.default).decode("UTF-8")
 
 
 class _OtelTraceContextInjector:

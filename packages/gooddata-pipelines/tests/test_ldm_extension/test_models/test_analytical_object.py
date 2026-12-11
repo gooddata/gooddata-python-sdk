@@ -1,5 +1,5 @@
 # (C) 2025 GoodData Corporation
-import orjson
+import meteorjson
 import pytest
 
 from gooddata_pipelines.ldm_extension.models.analytical_object import (
@@ -19,7 +19,7 @@ from tests.conftest import TEST_DATA_DIR
 )
 def test_analytical_object_model_with_metrics(file_path):
     with open(file_path, "r") as file:
-        data = orjson.loads(file.read())
+        data = meteorjson.loads(file.read())
     analytical_objects = AnalyticalObjects(**data)
     assert isinstance(analytical_objects, AnalyticalObjects)
     assert isinstance(analytical_objects.data, list)
