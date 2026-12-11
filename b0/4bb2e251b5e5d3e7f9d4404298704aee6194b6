@@ -1,0 +1,21 @@
+.github/actions/release-tag-checks/action.yaml
+  s_d100856ffcc2c3::t_cec6721fabf6e5 1-64
+.github/workflows/build-release.yaml
+  s_d100856ffcc2c3::t_cec6721fabf6e5 2-12,20-40,47,49-50,53-58,63-84,96-99,101-110,113-114,116,119-120,122,128-145,148,150-152,157,162,170,176-178,195,200,205,208,211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b04bb2e251b5e5d3e7f9d4404298704aee6194b6",
+  "prompts": {},
+  "sessions": {
+    "s_d100856ffcc2c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38823714-a273-433f-bc16-7e9fd95a56c9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Kadlec <jan.kadlec@gooddata.com>"
+    }
+  }
+}
