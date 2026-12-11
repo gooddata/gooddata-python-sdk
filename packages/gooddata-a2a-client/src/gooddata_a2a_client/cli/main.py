@@ -115,7 +115,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--verbose", "-v", action="store_true", help="log each turn (trace and task ids, timings) to stderr"
     )
     identity = argparse.ArgumentParser(add_help=False)
-    identity.add_argument("--as", dest="user", metavar="USER", help="the end user: an email or GoodData user id")
+    identity.add_argument("--as", dest="user", metavar="EMAIL", help="the end user's email address")
 
     parser = argparse.ArgumentParser(
         prog="gd-a2a",

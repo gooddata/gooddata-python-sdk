@@ -118,7 +118,7 @@ async def doctor(
 
     Args:
         config: The configuration to check.
-        user: Who to check as, for per-user JWTs: an email or user id.
+        user: Who to check as, for per-user JWTs: the user's email address.
         workspace: The workspace; `config.workspace` when None.
         auth: The auth provider; `config.auth_provider()` when None.
         http: The HTTP client; one is created and closed when None.

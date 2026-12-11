@@ -283,6 +283,14 @@ async def test_unknown_email_raises_user_not_found_without_the_address() -> None
     assert error.value.user_message
 
 
+async def test_a_user_id_is_refused_before_any_lookup() -> None:
+    api = UsersApi({"jane@acme.com": "jane"})
+    with pytest.raises(UserNotFound) as error:
+        await EmailUserResolver(LOOKUP_TOKEN).resolve("jane", context(api))
+    assert "not an email address" in (error.value.detail or "")
+    assert api.requests == []
+
+
 async def test_email_with_a_quote_is_escaped_in_the_filter() -> None:
     api = UsersApi({"o'brien@acme.com": "obrien"})
     assert await EmailUserResolver(LOOKUP_TOKEN).resolve("o'brien@acme.com", context(api)) == "obrien"
