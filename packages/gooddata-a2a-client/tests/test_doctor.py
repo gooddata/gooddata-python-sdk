@@ -1,6 +1,7 @@
 # (C) 2026 GoodData Corporation
 import base64
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 import httpx
@@ -104,7 +105,7 @@ async def test_key_step(rsa_keypair: KeyPair, jwks: dict[str, str] | None, statu
 
 
 async def test_a_signer_callback_is_checked_for_registration_only() -> None:
-    def signer(claims: dict[str, Any], headers: dict[str, Any]) -> str:
+    def signer(claims: Mapping[str, Any], headers: Mapping[str, Any]) -> str:
         return "e30.e30.sig"
 
     server = FakeGoodDataServer(streams=["search_results"], jwks={"k1": "AQAB"})

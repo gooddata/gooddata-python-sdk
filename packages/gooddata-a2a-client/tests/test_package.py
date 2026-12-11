@@ -1,5 +1,6 @@
 # (C) 2026 GoodData Corporation
 import hashlib
+import os
 import re
 import subprocess
 import sys
@@ -21,12 +22,32 @@ def test_ships_py_typed() -> None:
     assert resources.files("gooddata_a2a_client").joinpath("py.typed").is_file()
 
 
+# Modules the runtime path must never import: the admin helpers' SDK, the optional store and
+# telemetry backends, and every framework an adapter extra wraps.
+BLOCKED = (
+    "gooddata_sdk",
+    "gooddata_api_client",
+    "redis",
+    "opentelemetry",
+    "langchain_core",
+    "langgraph",
+    "google.adk",
+    "agents",
+    "mcp",
+    "mcp_types",
+    "starlette",
+    "sqlalchemy",
+    "anthropic",
+    "openai",
+)
+
+
 def test_the_runtime_path_works_without_the_extras_and_starts_no_loop() -> None:
     # A fresh interpreter, so modules imported by other tests do not count. A `None` entry in
     # `sys.modules` makes importing that module fail, as if the extra were not installed.
     code = (
         "import sys, asyncio\n"
-        "for extra in ('gooddata_sdk', 'gooddata_api_client', 'redis', 'opentelemetry'):\n"
+        f"for extra in {BLOCKED!r}:\n"
         "    sys.modules[extra] = None\n"
         "import gooddata_a2a_client\n"
         "from gooddata_a2a_client import AgentConfig, GoodDataAgent\n"
@@ -35,7 +56,10 @@ def test_the_runtime_path_works_without_the_extras_and_starts_no_loop() -> None:
         "import gooddata_a2a_client.federation, gooddata_a2a_client.observability\n"
         "import gooddata_a2a_client.policies, gooddata_a2a_client.render, gooddata_a2a_client.surfaces\n"
         "import gooddata_a2a_client.discovery, gooddata_a2a_client.series\n"
+        "import gooddata_a2a_client.adapters\n"
         "GoodDataAgent(AgentConfig(host='https://example.com', token='t', workspace='w'))\n"
+        "loaded = [m for m in sys.modules if m.startswith('gooddata_a2a_client.adapters.')]\n"
+        "assert loaded == ['gooddata_a2a_client.adapters._core'], loaded\n"
         "assert main(['--version']) == 0\n"
         "try:\n"
         "    asyncio.get_running_loop()\n"
@@ -59,7 +83,7 @@ def test_cli_without_arguments_prints_help(capsys: pytest.CaptureFixture[str]) -
 
 def test_the_v01_import_paths_still_work() -> None:
     assert all(callable(item) for item in (Discovery, ResolvedAgent, endpoint_url, to_markdown))
-    assert NO_TEXT
+    assert NO_TEXT.startswith("GoodData")
 
 
 # SHA-256 of lower-cased names that must never appear in what this package publishes. Hashed so
@@ -85,3 +109,15 @@ def test_no_denied_name_appears_in_the_published_files() -> None:
         if any(hashlib.sha256(word.encode()).hexdigest() in DENIED for word in words):
             found.append(str(path.relative_to(root)))
     assert not found
+
+
+def test_importing_the_client_raises_no_warning_even_as_an_error() -> None:
+    environ = {k: v for k, v in os.environ.items() if k != "OTEL_INSTRUMENTATION_A2A_SDK_ENABLED"}
+    result = subprocess.run(
+        [sys.executable, "-W", "error", "-c", "import gooddata_a2a_client"],
+        capture_output=True,
+        text=True,
+        env=environ,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr[-2000:]

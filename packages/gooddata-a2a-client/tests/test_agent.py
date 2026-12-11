@@ -1,6 +1,7 @@
 # (C) 2026 GoodData Corporation
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -22,6 +23,7 @@ from gooddata_a2a_client import (
     StreamClosed,
     TransientError,
     TurnFailed,
+    WritePolicy,
 )
 from gooddata_a2a_client._http import USER_AGENT, new_trace, shared_trace
 from gooddata_a2a_client.config import RetryPolicy
@@ -220,6 +222,19 @@ async def test_card_from_env_and_closing() -> None:
     assert owned._http.is_closed
 
 
+def test_the_factories_pass_a_write_policy_to_the_agent(tmp_path: Path) -> None:
+    environ = {"GOODDATA_HOST": "https://gd.example.com", "GOODDATA_TOKEN": "tok"}
+    with pytest.raises(ConfigError, match="guarded write policy"):
+        GoodDataAgent.from_env(environ).openai_tool()
+    GoodDataAgent.from_env(environ, write=WritePolicy(read_only=True)).openai_tool()
+    profiles = tmp_path / "profiles.yaml"
+    profiles.write_text("default_profile: dev\nprofiles:\n  dev:\n    host: https://gd.example.com\n    token: tok\n")
+    agent = GoodDataAgent.create_from_profile(
+        "dev", profiles_path=profiles, environ={}, write=WritePolicy(read_only=True)
+    )
+    agent.anthropic_tool()
+
+
 async def test_a_custom_store_and_auth_are_used() -> None:
     server = FakeGoodDataServer(streams=["chart_follow_up"])
     store = InMemoryStore()
@@ -274,6 +289,26 @@ def test_a_trace_context_from_instrumentation_wins_and_nested_shared_traces_keep
         assert inner == outer
         assert new_trace()[0] == outer
     assert new_trace()[0] != outer
+
+
+async def test_a_conversation_is_put_back_only_into_an_empty_key_and_only_while_fresh() -> None:
+    server = FakeGoodDataServer(streams=["chart_follow_up", "chart_follow_up"])
+    async with server.client() as http:
+        agent = make(server, http)
+        key = await agent._thread_key("t", user="jane", workspace=None, agent=None)
+        assert await agent._saved(key) is None
+        first = await agent.ask("Top 5", thread="t", user="jane")
+        saved = await agent._saved(key)
+        assert saved is not None
+        assert saved.context_id == first.context_id
+        assert await agent._restore(key, saved) is False
+        await agent.forget("t", user="jane")
+        assert await agent._restore(key, saved.model_copy(update={"updated_at": 1.0})) is False
+        assert await agent._restore(key, saved) is True
+        await agent.ask("And the bottom 3?", thread="t", user="jane")
+        # Another user on the same thread has a key of their own.
+        assert await agent._thread_key("t", user="joe", workspace=None, agent=None) != key
+    assert context_ids(server) == [None, first.context_id]
 
 
 # What GoodData's error responses and an artifact may quote: the user's question.

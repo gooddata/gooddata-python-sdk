@@ -250,6 +250,11 @@ class Answer(_Frozen):
         """Whether the agent waits for the user to answer a question."""
         return self.state == "input-required"
 
+    @property
+    def trace_id(self) -> str | None:
+        """The W3C trace id the turn was sent with, to quote to GoodData; None without provenance."""
+        return self.provenance.trace_id if self.provenance else None
+
     def extra(self, name: str) -> BaseModel | None:
         """Return what the reader registered for `name` made of the answer, if anything."""
         return next((e.value for e in self.extras if e.name == name), None)

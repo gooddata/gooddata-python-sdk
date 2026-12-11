@@ -6,9 +6,11 @@ from gooddata_a2a_client import (
     AuthRejected,
     ConfigError,
     GoodDataAgentError,
+    IdentityArgumentRejected,
     IdentityMissing,
     ProtocolError,
     StreamClosed,
+    ToolArgumentError,
     TransientError,
     TurnFailed,
     TurnTimeout,
@@ -26,9 +28,11 @@ PEM = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END P
         A2ANotEnabled,
         AuthRejected,
         ConfigError,
+        IdentityArgumentRejected,
         IdentityMissing,
         ProtocolError,
         StreamClosed,
+        ToolArgumentError,
         TransientError,
         TurnFailed,
         TurnTimeout,
@@ -46,6 +50,12 @@ def test_auth_errors_share_a_base_class() -> None:
     for error_class in (IdentityMissing, UserNotFound, AuthRejected):
         assert issubclass(error_class, AuthError)
         assert issubclass(error_class, GoodDataAgentError)
+
+
+def test_a_rejected_identity_argument_is_not_an_auth_failure() -> None:
+    # The credential was fine; the model tried to choose the user, so a retry with new credentials is wrong.
+    assert issubclass(IdentityArgumentRejected, GoodDataAgentError)
+    assert not issubclass(IdentityArgumentRejected, AuthError)
 
 
 def test_detail_is_scrubbed_of_credentials() -> None:

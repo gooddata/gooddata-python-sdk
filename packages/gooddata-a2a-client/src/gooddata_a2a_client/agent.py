@@ -3,10 +3,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import time
+import weakref
 from collections.abc import AsyncGenerator, Mapping
-from contextlib import aclosing
+from contextlib import AsyncExitStack, aclosing
 from pathlib import Path
 from types import TracebackType
 from typing import Any
@@ -15,6 +17,7 @@ import httpx
 
 from gooddata_a2a_client._redact import get_logger
 from gooddata_a2a_client._relay import relay
+from gooddata_a2a_client._tool_methods import ToolMethods
 from gooddata_a2a_client.answer import Answer, ErrorInfo, WriteIntent
 from gooddata_a2a_client.config import AgentConfig
 from gooddata_a2a_client.discovery import Discovery, ResolvedAgent, endpoint_url
@@ -37,7 +40,7 @@ _logger = get_logger(__name__)
 _CONNECT_TIMEOUT_S = 30.0
 
 
-class GoodDataAgent:
+class GoodDataAgent(ToolMethods):
     """Ask GoodData's AI agent questions on behalf of your users, over A2A.
 
     One instance serves every user: the credential is made per call from the `user` you pass, and
@@ -96,6 +99,7 @@ class GoodDataAgent:
         self._clarification = clarification
         self._hooks = hooks
         self._write = write
+        self._thread_locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
         self._discovery = Discovery(self._http)
         self._entities = EntityClient(self._http, config.host, self._auth)
         self._runner = TurnRunner(
@@ -114,10 +118,15 @@ class GoodDataAgent:
         auth: AuthProvider | None = None,
         store: ConversationStore | None = None,
         http: httpx.AsyncClient | None = None,
+        write: WritePolicy | None = None,
         **overrides: Any,
     ) -> GoodDataAgent:
-        """Create the agent from `GOODDATA_*` environment variables; see `AgentConfig.from_env()`."""
-        return cls(AgentConfig.from_env(environ, **overrides), auth=auth, store=store, http=http)
+        """Create the agent from `GOODDATA_*` environment variables; see `AgentConfig.from_env()`.
+
+        `auth`, `store`, `http` and `write` go to the agent, as in `GoodDataAgent()`; `write` is
+        what the tool builders check. Every other keyword overrides an `AgentConfig` field.
+        """
+        return cls(AgentConfig.from_env(environ, **overrides), auth=auth, store=store, http=http, write=write)
 
     @classmethod
     def create_from_profile(
@@ -128,11 +137,20 @@ class GoodDataAgent:
         auth: AuthProvider | None = None,
         store: ConversationStore | None = None,
         http: httpx.AsyncClient | None = None,
+        write: WritePolicy | None = None,
         **overrides: Any,
     ) -> GoodDataAgent:
-        """Create the agent from a GoodData SDK profile; see `AgentConfig.create_from_profile()`."""
+        """Create the agent from a GoodData SDK profile; see `AgentConfig.create_from_profile()`.
+
+        `auth`, `store`, `http` and `write` go to the agent, as in `GoodDataAgent()`; every other
+        keyword overrides an `AgentConfig` field.
+        """
         return cls(
-            AgentConfig.create_from_profile(profile, profiles_path, **overrides), auth=auth, store=store, http=http
+            AgentConfig.create_from_profile(profile, profiles_path, **overrides),
+            auth=auth,
+            store=store,
+            http=http,
+            write=write,
         )
 
     async def ask(
@@ -249,50 +267,55 @@ class GoodDataAgent:
                     if thread
                     else None
                 )
-                state = await self._store.get(key) if key else None
-                context_id = state.context_id if state else None
-                rounds = state.input_rounds if state else 0
-                pending = state.pending_write if state else None
-                while True:
-                    if pending is not None and not await self._check_write(question, pending):
-                        # The proposal stays behind in the old conversation, out of reach.
-                        context_id = None
-                        rounds = 0
-                    final: Answer | None = None
-                    try:
-                        async for event in self._runner.run(
-                            resolved,
-                            question=question,
-                            credential=credential,
-                            workspace=workspace_id,
-                            context_id=context_id,
-                            agent_id=agent_id,
-                            auth=self._auth.describe(),
-                            keep_raw=keep_raw,
-                            span=span,
-                        ):
-                            if isinstance(event, Final):
-                                final = event.answer
-                            else:
-                                yield event
-                    except GoodDataAgentError as error:
-                        if key and error.answer is not None:
-                            # A proposal that arrived before the failure still waits on that conversation.
-                            proposed = detect_write_intent(error.answer) if self._write is not None else None
-                            await self._remember(key, error.answer, resolved, rounds=0, pending_write=proposed)
-                        raise
-                    if final is None:
-                        raise AssertionError("A turn always ends with a Final event.")
-                    rounds = rounds + 1 if final.needs_input else 0
-                    context_id = final.context_id or context_id
-                    pending = detect_write_intent(final) if self._write is not None else None
+                # One turn at a time per conversation in this process: a follow-up sent while
+                # the turn before it runs would miss that turn's proposal and its write check.
+                async with AsyncExitStack() as held:
                     if key:
-                        await self._remember(key, final, resolved, rounds=rounds, pending_write=pending)
-                    # Never answer a proposal for the user: the reply could carry the change out.
-                    reply = await self._clarify(final, rounds, key, auto_answer=pending is None)
-                    if reply is None:
-                        break
-                    question = reply
+                        await held.enter_async_context(self._thread_lock(key))
+                    state = await self._store.get(key) if key else None
+                    context_id = state.context_id if state else None
+                    rounds = state.input_rounds if state else 0
+                    pending = state.pending_write if state else None
+                    while True:
+                        if pending is not None and not await self._check_write(question, pending):
+                            # The proposal stays behind in the old conversation, out of reach.
+                            context_id = None
+                            rounds = 0
+                        final: Answer | None = None
+                        try:
+                            async for event in self._runner.run(
+                                resolved,
+                                question=question,
+                                credential=credential,
+                                workspace=workspace_id,
+                                context_id=context_id,
+                                agent_id=agent_id,
+                                auth=self._auth.describe(),
+                                keep_raw=keep_raw,
+                                span=span,
+                            ):
+                                if isinstance(event, Final):
+                                    final = event.answer
+                                else:
+                                    yield event
+                        except GoodDataAgentError as error:
+                            if key and error.answer is not None:
+                                # A proposal that arrived before the failure still waits on that conversation.
+                                proposed = detect_write_intent(error.answer) if self._write is not None else None
+                                await self._remember(key, error.answer, resolved, rounds=0, pending_write=proposed)
+                            raise
+                        if final is None:
+                            raise AssertionError("A turn always ends with a Final event.")
+                        rounds = rounds + 1 if final.needs_input else 0
+                        context_id = final.context_id or context_id
+                        pending = detect_write_intent(final) if self._write is not None else None
+                        if key:
+                            await self._remember(key, final, resolved, rounds=rounds, pending_write=pending)
+                        # Never answer a proposal for the user: the reply could carry the change out.
+                        reply = await self._clarify(final, rounds, key, auto_answer=pending is None)
+                        if reply is None:
+                            break
+                        question = reply
                 if self._hooks is not None:
                     final = await self._hooks.receive(final, context)
                 yield Final(answer=final)
@@ -310,6 +333,14 @@ class GoodDataAgent:
                 failed = await self._hooks.receive(failed, context)
             yield Final(answer=failed)
 
+    def _thread_lock(self, key: str) -> asyncio.Lock:
+        """Return the lock of one conversation; it lives only while a turn holds or awaits it."""
+        lock = self._thread_locks.get(key)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._thread_locks[key] = lock
+        return lock
+
     async def forget(
         self, thread: str, *, user: str | None = None, workspace: str | None = None, agent: str | None = None
     ) -> None:
@@ -321,12 +352,39 @@ class GoodDataAgent:
             workspace: The workspace; `config.workspace` when None.
             agent: The agent id; `config.agent` when None.
         """
-        credential = await self._credential(user)
+        await self._store.delete(await self._thread_key(thread, user=user, workspace=workspace, agent=agent))
+
+    async def _saved(self, key: str) -> ConversationState | None:
+        """Return the conversation the store keeps under `key` (from `_thread_key()`), or None."""
+        return await self._store.get(key)
+
+    def _fresh(self, state: ConversationState) -> bool:
+        """Whether `state` was saved within this agent's conversation TTL."""
+        return state.updated_at + self._ttl_s > time.time()
+
+    async def _restore(self, key: str, state: ConversationState) -> bool:
+        """Put back a conversation kept outside the store, such as in a LangGraph checkpoint.
+
+        Only into an empty key, and only a state saved within the conversation TTL. Best-effort:
+        the store has no conditional write, so a turn that saves under the same key between the
+        read and the write is overwritten.
+
+        Returns:
+            Whether the state was put back.
+        """
+        if not self._fresh(state) or await self._store.get(key) is not None:
+            return False
+        await self._store.set(key, state, self._ttl_s)
+        return True
+
+    async def _thread_key(self, thread: str, *, user: str | None, workspace: str | None, agent: str | None) -> str:
         agent_id = agent if agent is not None else self.config.agent
-        key = make_key(
-            thread=thread, workspace=self._workspace(workspace), agent=agent_id, user_id=_user_key(credential, user)
+        return make_key(
+            thread=thread,
+            workspace=self._workspace(workspace),
+            agent=agent_id,
+            user_id=await self.conversation_user(user),
         )
-        await self._store.delete(key)
 
     async def card(
         self, *, user: str | None = None, workspace: str | None = None, agent: str | None = None
@@ -355,6 +413,11 @@ class GoodDataAgent:
     def instrumentation(self) -> Instrumentation:
         """Where this agent reports spans and measurements."""
         return self._instrumentation
+
+    @property
+    def write_policy(self) -> WritePolicy | None:
+        """What checks a follow-up to a change the agent proposed; None lets any follow-up through."""
+        return self._write
 
     async def conversation_user(self, user: str | None) -> str | None:
         """Return the user part of `user`'s conversation keys.

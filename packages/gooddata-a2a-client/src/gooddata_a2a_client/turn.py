@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from typing import Protocol
 
 from gooddata_a2a_client._http import new_trace
@@ -152,7 +152,7 @@ class TurnRunner:
         auth: str = "",
         keep_raw: bool = False,
         span: Span | None = None,
-    ) -> AsyncIterator[TurnEvent]:
+    ) -> AsyncGenerator[TurnEvent]:
         """Run one turn and yield its events, `Final` last.
 
         Args:

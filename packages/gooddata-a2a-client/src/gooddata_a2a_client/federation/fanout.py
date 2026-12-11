@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncGenerator, Callable, Sequence
 from dataclasses import dataclass
 
 from gooddata_a2a_client.agent import GoodDataAgent, failed_answer
@@ -71,7 +71,7 @@ class FanOut:
         user: str | None = None,
         thread: str | None = None,
         keep_raw: bool = False,
-    ) -> AsyncIterator[WorkspaceEvent | WorkspaceAnswer]:
+    ) -> AsyncGenerator[WorkspaceEvent | WorkspaceAnswer]:
         """Ask every workspace and yield their events, and each one's result when it finishes.
 
         Leaving the loop early cancels the turns still running.

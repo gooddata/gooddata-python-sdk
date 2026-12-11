@@ -1,6 +1,6 @@
 # (C) 2026 GoodData Corporation
 import asyncio
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from gooddata_a2a_client import AgentConfig, GoodDataAgent, InMemoryStore
@@ -82,8 +82,9 @@ def test_federated_answer_round_trips_as_json_and_exposes_answers_by_workspace()
     assert FederatedAnswer.model_validate_json(answer.model_dump_json()) == answer
     assert dict(answer.answers_by_workspace) == {"sales": Answer(text="a")}
     assert (answer.text, answer.needs_input) == ("x", False)
+    read_only: Any = answer.answers_by_workspace  # what a caller might try, despite the Mapping type
     with pytest.raises(TypeError):
-        answer.answers_by_workspace["x"] = Answer()
+        read_only["x"] = Answer()
 
 
 async def test_call_llm_takes_plain_and_coroutine_functions() -> None:
@@ -94,8 +95,12 @@ async def test_call_llm_takes_plain_and_coroutine_functions() -> None:
 
     assert await call_llm(lambda p: f"sync {p.purpose}", prompt) == "sync route"
     assert await call_llm(coroutine, prompt) == "async route"
+
+    def not_text(p: LlmPrompt) -> Any:  # a user's LLM function that breaks its contract
+        return 42
+
     with pytest.raises(TypeError):
-        await call_llm(lambda p: 42, prompt)
+        await call_llm(not_text, prompt)
 
 
 def test_extract_json_finds_the_value_in_noisy_text() -> None:
@@ -236,7 +241,9 @@ async def test_leaving_the_fanout_early_cancels_its_turns() -> None:
 # --- synthesis ------------------------------------------------------------------------------------
 
 
-def results_of(*items: tuple[str, str, str]) -> list[WorkspaceAnswer]:
+def results_of(
+    *items: tuple[str, Literal["answered", "needs_input", "failed", "skipped"], str],
+) -> list[WorkspaceAnswer]:
     out = []
     for ws, status, text in items:
         if status == "failed":

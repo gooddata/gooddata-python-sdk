@@ -8,9 +8,11 @@ from typing import Any
 import pytest
 from a2a.types import AgentCard
 from gooddata_a2a_client import (
+    Answer,
     ArtifactUpdate,
     Credential,
     Final,
+    GoodDataAgentError,
     Progress,
     StateChange,
     StreamClosed,
@@ -224,19 +226,24 @@ async def test_each_turn_has_its_own_trace_named_in_provenance_and_the_log(caplo
     with caplog.at_level(logging.INFO, logger="gooddata_a2a_client.turn"):
         first = await run(transport, context_id="ctx-1")
         second = await run(transport)
-    provenance = first[-1].answer.provenance
+    first_final, second_final = first[-1], second[-1]
+    assert isinstance(first_final, Final) and isinstance(second_final, Final)
+    provenance = first_final.answer.provenance
     assert provenance is not None
     trace_id = provenance.trace_id
     assert trace_id is not None
     assert re.fullmatch(r"[0-9a-f]{32}", trace_id)
+    assert first_final.answer.trace_id == trace_id
+    assert Answer(text="no turn").trace_id is None
     version, sent_trace, span, flags = (transport.traceparents[0] or "").split("-")
     assert (version, sent_trace, flags) == ("00", trace_id, "01")
     assert re.fullmatch(r"[0-9a-f]{16}", span)
-    assert second[-1].answer.provenance.trace_id != trace_id
+    assert second_final.answer.provenance is not None
+    assert second_final.answer.provenance.trace_id != trace_id
     (line, _) = [r.getMessage() for r in caplog.records if r.getMessage().startswith("A2A turn:")]
     assert f"trace={trace_id}" in line
     assert "state=completed" in line
-    assert f"task={first[-1].answer.task_id}" in line
+    assert f"task={first_final.answer.task_id}" in line
     assert "tok" not in line
 
 
@@ -249,7 +256,7 @@ async def test_each_turn_has_its_own_trace_named_in_provenance_and_the_log(caplo
     ],
 )
 async def test_a_failed_turn_names_its_trace_and_task(
-    caplog: pytest.LogCaptureFixture, transport: Scripted, error: type[Exception]
+    caplog: pytest.LogCaptureFixture, transport: Scripted, error: type[GoodDataAgentError]
 ) -> None:
     with caplog.at_level(logging.WARNING, logger="gooddata_a2a_client.turn"), pytest.raises(error) as info:
         await run(transport)

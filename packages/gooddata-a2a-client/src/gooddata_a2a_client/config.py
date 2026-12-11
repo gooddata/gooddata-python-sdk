@@ -6,7 +6,7 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import urlsplit
 
 import yaml
@@ -144,6 +144,23 @@ class AgentConfig(BaseModel):
     protocol: ProtocolVersion = "auto"
     deadlines: Deadlines = Deadlines()
     retry: RetryPolicy = RetryPolicy()
+
+    if TYPE_CHECKING:
+        # What type checkers read: Pydantic turns a plain string into `SecretStr` and a mapping into
+        # `Deadlines` or `RetryPolicy`, so `AgentConfig(token="...")` is correct code. Never runs.
+        def __init__(
+            self,
+            *,
+            host: str,
+            token: str | SecretStr | None = None,
+            workspace: str | None = None,
+            agent: str | None = None,
+            jwt_kid: str | None = None,
+            jwt_private_key: str | SecretStr | None = None,
+            protocol: ProtocolVersion = "auto",
+            deadlines: Deadlines | Mapping[str, Any] = Deadlines(),
+            retry: RetryPolicy | Mapping[str, Any] = RetryPolicy(),
+        ) -> None: ...
 
     @field_validator("host")
     @classmethod

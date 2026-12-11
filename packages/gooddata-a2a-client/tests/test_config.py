@@ -1,8 +1,11 @@
 # (C) 2026 GoodData Corporation
+import ast
 from pathlib import Path
+from typing import Any
 
 import pytest
 from gooddata_a2a_client import AgentConfig, ConfigError, PerUserJwt, StaticToken
+from gooddata_a2a_client import config as config_module
 from gooddata_a2a_client.config import normalize_host
 
 from tests.conftest import KeyPair
@@ -190,6 +193,19 @@ def test_auth_provider_is_per_user_with_kid_and_key(rsa_keypair: KeyPair) -> Non
         {"jwt_kid": "k1", "jwt_private_key": "pem"},
     ],
 )
-def test_auth_provider_rejects_incomplete_credentials(fields: dict[str, str]) -> None:
+def test_auth_provider_rejects_incomplete_credentials(fields: dict[str, Any]) -> None:
     with pytest.raises(ConfigError):
         AgentConfig(host="h.example.com", **fields).auth_provider()
+
+
+def test_the_signature_type_checkers_read_lists_every_field_in_order() -> None:
+    tree = ast.parse(Path(config_module.__file__).read_text(encoding="utf-8"))
+    model = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "AgentConfig")
+    init = next(
+        f
+        for block in model.body
+        if isinstance(block, ast.If)
+        for f in block.body
+        if isinstance(f, ast.FunctionDef) and f.name == "__init__"
+    )
+    assert [a.arg for a in init.args.kwonlyargs] == list(AgentConfig.model_fields)

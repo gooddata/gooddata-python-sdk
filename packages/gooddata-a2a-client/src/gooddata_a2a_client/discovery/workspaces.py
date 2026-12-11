@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+import weakref
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import quote
@@ -112,6 +113,7 @@ class WorkspaceDirectory:
         ttl_s: float = 600.0,
         top_n: int = 8,
         with_agents: bool = False,
+        max_users: int = 1000,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         """Create the directory.
@@ -119,17 +121,21 @@ class WorkspaceDirectory:
         Args:
             agent: The agent whose host, HTTP pool and credentials read the directory.
             ttl_s: How long a user's directory is reused.
-            top_n: How many datasets and metrics each profile keeps.
+            top_n: How many datasets and metrics each profile keeps; with 0 no dataset or metric
+                is read, so a listing costs one request per page of workspaces.
             with_agents: Also list the agents the user can use in each workspace.
+            max_users: How many users' directories are cached; the least recently used goes first.
             clock: Monotonic clock in seconds; injectable for tests.
         """
         self._agent = agent
         self._ttl_s = ttl_s
         self._top_n = top_n
         self._with_agents = with_agents
+        self._max_users = max_users
         self._clock = clock
         self._cache: dict[str | None, tuple[tuple[WorkspaceProfile, ...], float]] = {}
-        self._locks: dict[str | None, asyncio.Lock] = {}
+        # A user's lock lives only while a listing holds or awaits it.
+        self._locks: weakref.WeakValueDictionary[str | None, asyncio.Lock] = weakref.WeakValueDictionary()
 
     async def list(self, *, user: str | None = None, refresh: bool = False) -> tuple[WorkspaceProfile, ...]:
         """Return the workspaces `user` can open, in GoodData's order.
@@ -149,9 +155,13 @@ class WorkspaceDirectory:
         async with lock:
             cached = self._cache.get(key)
             if cached is not None and not refresh and cached[1] > self._clock():
+                self._cache[key] = self._cache.pop(key)  # most recently used last
                 return cached[0]
             profiles = await self._read(user)
+            self._cache.pop(key, None)
             self._cache[key] = (profiles, self._clock() + self._ttl_s)
+            while len(self._cache) > self._max_users:
+                del self._cache[next(iter(self._cache))]
             return profiles
 
     async def get(self, workspace_id: str, *, user: str | None = None, refresh: bool = False) -> WorkspaceProfile:
@@ -204,8 +214,8 @@ class WorkspaceDirectory:
         attributes = item.get("attributes") if isinstance(item.get("attributes"), dict) else {}
         title = _text(attributes, "name") or workspace_id
         description = _text(attributes, "description")
-        datasets = await self._objects(workspace_id, "dataset", credential)
-        metrics = await self._objects(workspace_id, "metric", credential)
+        datasets = await self._objects(workspace_id, "dataset", credential) if self._top_n else ()
+        metrics = await self._objects(workspace_id, "metric", credential) if self._top_n else ()
         agents = await self._listed_agents(workspace_id, credential) if self._with_agents else ()
         return WorkspaceProfile(
             id=workspace_id,

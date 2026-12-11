@@ -27,7 +27,7 @@ MEDIA_TYPE = "application/vnd.gooddata.api+json"
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--delete", action="store_true", help="delete the example agent instead")
     args = parser.parse_args()
     host, token = os.environ.get("GOODDATA_HOST"), os.environ.get("GOODDATA_TOKEN")

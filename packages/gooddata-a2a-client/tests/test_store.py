@@ -29,7 +29,8 @@ def test_conversation_key_separates_every_part_and_hides_them() -> None:
     assert key.startswith("gd-a2a:conv:v1:")
     assert key == conversation_key(**base)
     for part, other in (("thread", "t2"), ("workspace", "ws2"), ("agent", None), ("user_id", None)):
-        assert conversation_key(**{**base, part: other}) != key
+        changed: dict[str, Any] = {**base, part: other}
+        assert conversation_key(**changed) != key
     assert "jane" not in key
     assert "slack" not in key
 
@@ -85,7 +86,8 @@ async def test_redis_store_ignores_unreadable_state() -> None:
 
 
 async def test_redis_store_needs_exactly_one_of_url_and_client() -> None:
-    for kwargs in ({}, {"url": "redis://localhost", "client": FakeRedis()}):
+    wrong: list[dict[str, Any]] = [{}, {"url": "redis://localhost", "client": FakeRedis()}]
+    for kwargs in wrong:
         with pytest.raises(ConfigError):
             RedisStore(**kwargs)
     store = RedisStore("redis://localhost:6379/0")
@@ -122,7 +124,8 @@ def test_federation_key_separates_set_user_and_thread_and_hides_them() -> None:
     assert key.startswith("gd-a2a:fed:v1:")
     assert key == federation_key(**base)
     for part, other in (("set_id", "s2"), ("user_key", None), ("thread", "t2")):
-        assert federation_key(**{**base, part: other}) != key
+        changed: dict[str, Any] = {**base, part: other}
+        assert federation_key(**changed) != key
     assert "jane" not in key
     assert key != conversation_key(thread="slack:C1:1", workspace="s1", agent=None, user_id="jane.doe")
 
