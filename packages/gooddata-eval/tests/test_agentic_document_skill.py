@@ -271,6 +271,8 @@ class _ScriptedChatClient:
         self._stored_items = stored_items or []
         self.items_read: list[str] = []
         self.sent: list[str] = []
+        # The user_context each send passed itself; None means the client's own.
+        self.contexts: list[dict | None] = []
         self.created: list[str] = []
         self.deleted: list[str] = []
         self.closed = False
@@ -280,8 +282,20 @@ class _ScriptedChatClient:
         self.created.append(conversation_id)
         return conversation_id
 
-    def send_message(self, conversation_id: str, question: str) -> ChatResult:
+    def send_message(self, conversation_id: str, question: str, user_context: dict | None = None) -> ChatResult:
         self.sent.append(question)
+        self.contexts.append(user_context)
+        return self._turns.pop(0) if self._turns else _chat_result()
+
+    def send_clarifying_answers(
+        self,
+        conversation_id: str,
+        questions_item_id: str,
+        answers: list[dict[str, Any]],
+        user_context: dict | None = None,
+    ) -> ChatResult:
+        self.sent.append(f"<answers {questions_item_id}: {json.dumps(answers)}>")
+        self.contexts.append(user_context)
         return self._turns.pop(0) if self._turns else _chat_result()
 
     def list_items(self, conversation_id: str) -> list[dict[str, Any]]:
@@ -3121,3 +3135,610 @@ def test_the_report_skill_module_still_exports_the_old_names() -> None:
 def test_the_package_still_exports_the_old_names() -> None:
     assert agentic.evaluate_agentic_report_skill is agentic.evaluate_agentic_document_skill
     assert agentic.ReportSkillAssertionError is agentic.DocumentSkillAssertionError
+
+
+# ── page-level rework checks ─────────────────────────────────────────────────
+# A reworked page comes back under a new id: the draft call lists the pages in order, each keeping or
+# replacing an open page, and its result lists the page ids in the same order.
+
+
+def _titled(page: dict, title: str) -> dict:
+    page["layout"]["children"][0]["markdown"] = title
+    return page
+
+
+def _styled(page: dict, **style: Any) -> dict:
+    return {**page, "style": style}
+
+
+def _with_instruction(page: dict, text: str) -> dict:
+    for node in page["layout"]["children"][1]["children"]:
+        if node.get("type") == "takeaway":
+            node["generation"]["instructions"] = text
+    return page
+
+
+def _open_pages() -> list[dict]:
+    return [
+        _v2_cover_page(),
+        _styled(_v2_content_page("page2", _REVENUE_TREND), background_color="#FDF2E9", background_image="bg.jpg"),
+        _v2_content_page("page3", _RETURNS_BY_CATEGORY),
+    ]
+
+
+def _rebuilt_draft(page2_style: dict | None = None, title: str = "Revenue") -> tuple[dict, dict, dict]:
+    """The open pages with page2 rebuilt as page9: part, draft arguments and draft result."""
+    rebuilt = _titled(_v2_content_page("page9", _REVENUE_TREND, takeaway=""), title)
+    if page2_style is not None:
+        rebuilt = _styled(rebuilt, **page2_style)
+    pages = [_v2_cover_page(), rebuilt, _v2_content_page("page3", _RETURNS_BY_CATEGORY)]
+    arguments = {"base": "open", "pages": [{"keep": "page1"}, {"replaces": "page2"}, {"keep": "page3"}]}
+    result = {**_draft_result(page_count=3), "page_ids": ["page1", "page9", "page3"]}
+    return _rework_part(pages), arguments, result
+
+
+def _score(
+    part: dict, expected: dict, arguments: dict | None, result: dict, open_pages: list[dict] | None = None
+) -> DocumentEvaluation:
+    return evaluate_document_response(
+        result,
+        part,
+        expected,
+        skill_activated=True,
+        draft_arguments=arguments,
+        open_document=_v2_document(open_pages if open_pages is not None else _open_pages()),
+    )
+
+
+def _rework(**keys: Any) -> dict:
+    return {"rework": {"base_document_id": _OPEN_DOCUMENT, **keys}}
+
+
+def test_a_rebuilt_page_is_read_through_the_page_it_replaces() -> None:
+    part, arguments, result = _rebuilt_draft(
+        page2_style={"background_color": "#fdf2e9", "background_image": "bg.jpg"}, title="Revenue 2025"
+    )
+    expected = _rework(
+        keeps_pages=["page1", "page3"],
+        rebuilt_pages={"page2": [_REVENUE_TREND]},
+        page_titles={"page2": "Revenue 2025"},
+        page_background={"page2": {"background_color": "#FDF2E9", "background_image": "bg.jpg"}},
+    )
+    evaluation = _score(part, expected, arguments, result)
+    assert evaluation.failures == []
+    assert {k: v for k, v in evaluation.strict_checks.items() if k in evaluation.page_checks} == {
+        "document_pages_rebuilt": True,
+        "document_page_titles_correct": True,
+        "document_page_background_correct": True,
+    }
+
+
+def test_without_the_draft_arguments_no_page_counts_as_the_replacement() -> None:
+    part, _arguments, result = _rebuilt_draft()
+    evaluation = _score(part, _rework(rebuilt_pages={"page2": [_REVENUE_TREND]}), None, result)
+    assert evaluation.page_checks == {"document_pages_rebuilt": False}
+    assert "no page of the draft replaces page 'page2'" in evaluation.failures
+
+
+def test_a_page_reworked_in_place_keeps_its_id() -> None:
+    pages = [
+        _v2_cover_page(),
+        _v2_content_page("page2", _REVENUE_TREND, takeaway=""),
+        _v2_content_page("page3", _RETURNS_BY_CATEGORY),
+    ]
+    arguments = {"base": "open", "pages": [{"keep": "page1"}, {"keep": "page2", "template": "auto"}, {"keep": "page3"}]}
+    result = {
+        **_draft_result(page_count=3),
+        "templates_used": ["kept", "default.pageTemplate.viz1TakeawayRight", "kept"],
+    }
+    evaluation = _score(_rework_part(pages), _rework(rebuilt_pages={"page2": [_REVENUE_TREND]}), arguments, result)
+    assert evaluation.page_checks == {"document_pages_rebuilt": True}
+
+
+def test_a_page_left_as_it_was_is_not_rebuilt() -> None:
+    pages = [
+        _v2_cover_page(),
+        _v2_content_page("page2", _REVENUE_TREND),
+        _v2_content_page("page3", _RETURNS_BY_CATEGORY),
+    ]
+    arguments = {"base": "open", "pages": [{"keep": "page1"}, {"keep": "page2"}, {"keep": "page3"}]}
+    for result in (
+        {**_draft_result(page_count=3), "templates_used": ["kept", "kept", "kept"]},
+        _draft_result(page_count=3),
+    ):
+        evaluation = _score(_rework_part(pages), _rework(rebuilt_pages={"page2": [_REVENUE_TREND]}), arguments, result)
+        assert evaluation.page_checks == {"document_pages_rebuilt": False}
+        assert "page 'page2' is not rebuilt: no draft page replaces it and its template is kept" in evaluation.failures
+
+
+def test_page_checks_of_a_draft_that_is_not_v2_fail_and_say_why() -> None:
+    expected = {"page_templates": {_REVENUE_TREND: "ws_one_chart_takeaway"}}
+    evaluation = _evaluate(_document_part(), expected=expected)
+    assert evaluation.page_checks == {"document_page_templates_correct": False}
+    assert "page checks are scored on aac-v2 documents only, but the draft is version None" in evaluation.failures
+    assert evaluation.strict_pass is False
+
+
+def test_a_page_hidden_instead_of_removed_is_still_there() -> None:
+    hidden = {**_v2_content_page("page3", _RETURNS_BY_CATEGORY), "visible": False}
+    part = _rework_part([_v2_cover_page(), _v2_content_page("page2", _REVENUE_TREND), hidden])
+    evaluation = _score(part, _rework(removes_pages=["page3"]), None, _draft_result(page_count=2))
+    assert evaluation.page_checks == {"document_pages_removed": False}
+    assert "page 'page3' was asked to go, but the draft still has it (hidden)" in evaluation.failures
+
+
+def test_a_draft_whose_pages_do_not_line_up_with_its_result_maps_no_page() -> None:
+    part, arguments, result = _rebuilt_draft()
+    result["page_ids"] = ["page1", "page9"]
+    evaluation = _score(part, _rework(page_titles={"page2": "Revenue"}), arguments, result)
+    assert evaluation.page_checks == {"document_page_titles_correct": False}
+
+
+def test_a_rebuilt_page_that_lost_a_chart_fails() -> None:
+    part, arguments, result = _rebuilt_draft()
+    evaluation = _score(part, _rework(rebuilt_pages={"page2": [_REVENUE_TREND, "orders"]}), arguments, result)
+    assert evaluation.page_checks == {"document_pages_rebuilt": False}
+    assert "chart 'orders' is not on the page that replaces 'page2'" in evaluation.failures
+
+
+@pytest.mark.parametrize(
+    ("style", "expected", "passes"),
+    [
+        ({"background_color": "#fdf2e9"}, {"background_color": "#FDF2E9"}, True),
+        ({"background_color": "#fdf2e9"}, {"background_image": None}, True),
+        ({"background_color": "#fdf2e9", "background_image": "bg.jpg"}, {"background_image": None}, False),
+        ({"background_color": "{theme.palette.complementary.c0}"}, {"background_color": "#fdf2e9"}, False),
+    ],
+)
+def test_a_page_background_compares_each_stated_key(style: dict, expected: dict, passes: bool) -> None:
+    part, arguments, result = _rebuilt_draft(page2_style=style)
+    evaluation = _score(part, _rework(page_background={"page2": expected}), arguments, result)
+    assert evaluation.page_checks == {"document_page_background_correct": passes}
+
+
+def test_a_removed_page_must_be_gone_and_not_reworked() -> None:
+    part, arguments, result = _rebuilt_draft()
+    assert _score(part, _rework(removes_pages=["page2"]), arguments, result).page_checks == {
+        "document_pages_removed": False
+    }
+    kept_only = _rework_part([_v2_cover_page(), _v2_content_page("page3", _RETURNS_BY_CATEGORY)])
+    removed = {"base": "open", "pages": [{"keep": "page1"}, {"keep": "page3"}], "remove": ["page2"]}
+    evaluation = _score(kept_only, _rework(removes_pages=["page2"]), removed, _draft_result(page_count=2))
+    assert evaluation.page_checks == {"document_pages_removed": True}
+
+
+def test_the_page_order_reads_page_ids_and_chart_tokens() -> None:
+    part, arguments, result = _rebuilt_draft()
+    in_order = _rework(page_order=["page1", f"chart:{_REVENUE_TREND}", "page3"])
+    assert _score(part, in_order, arguments, result).page_checks == {"document_page_order_correct": True}
+    reversed_order = _rework(page_order=["page3", "page2"])
+    evaluation = _score(part, reversed_order, arguments, result)
+    assert evaluation.page_checks == {"document_page_order_correct": False}
+    unknown = _score(part, _rework(page_order=["page1", "chart:orders"]), arguments, result)
+    assert "no single visible page of the draft is 'chart:orders'" in unknown.failures
+
+
+def test_a_page_kind_is_read_on_the_resolved_page() -> None:
+    part, arguments, result = _rebuilt_draft()
+    assert _score(part, _rework(page_kinds={"page1": "cover", "page2": "content"}), arguments, result).page_checks == {
+        "document_page_kinds_correct": True
+    }
+    assert _score(part, _rework(page_kinds={"page2": "cover"}), arguments, result).page_checks == {
+        "document_page_kinds_correct": False
+    }
+
+
+def _with_document_instruction(document_or_part: dict, text: str) -> dict:
+    document = document_or_part.get("document", document_or_part)
+    document["content"]["defaults"] = {"takeaway": {"generation": {"instructions": text}}}
+    return document_or_part
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "state", "passes"),
+    [
+        ("For executives.", "For executives.", "kept", True),
+        ("For executives.", "For the sales team.", "kept", False),
+        ("For executives.", "For the sales team.", "changed", True),
+        ("For executives.", "For executives.", "changed", False),
+        ("For executives.", None, "changed", False),
+    ],
+)
+def test_the_document_instruction_is_kept_or_changed(before: str, after: str | None, state: str, passes: bool) -> None:
+    part, arguments, result = _rebuilt_draft()
+    if after is not None:
+        _with_document_instruction(part, after)
+    open_document = _with_document_instruction(_v2_document(_open_pages()), before)
+    evaluation = evaluate_document_response(
+        result,
+        part,
+        _rework(takeaway_instructions={"document": state}),
+        skill_activated=True,
+        draft_arguments=arguments,
+        open_document=open_document,
+    )
+    assert evaluation.page_checks == {"document_takeaway_instructions_correct": passes}
+
+
+def test_a_page_instruction_is_compared_with_the_open_page_it_replaces() -> None:
+    open_pages = _open_pages()
+    open_pages[1] = _with_instruction(_v2_content_page("page2", _REVENUE_TREND, takeaway=""), "Focus on growth.")
+    part, arguments, result = _rebuilt_draft()
+    _with_instruction(part["document"]["content"]["pages"][1], "Focus on growth.")
+    kept = _rework(takeaway_instructions={"pages": {"page2": "kept"}})
+    assert _score(part, kept, arguments, result, open_pages).page_checks == {
+        "document_takeaway_instructions_correct": True
+    }
+    changed = _rework(takeaway_instructions={"pages": {"page2": "changed"}})
+    assert _score(part, changed, arguments, result, open_pages).page_checks == {
+        "document_takeaway_instructions_correct": False
+    }
+
+
+def test_page_templates_read_the_draft_result_by_page() -> None:
+    part, arguments, result = _rebuilt_draft()
+    result["templates_used"] = ["kept", "ws_one_chart_takeaway", "kept"]
+    assert _score(
+        part, {**_rework(), "page_templates": {_REVENUE_TREND: "ws_one_chart_takeaway"}}, arguments, result
+    ).page_checks == {"document_page_templates_correct": True}
+    result["templates_used"] = ["kept", "default.pageTemplate.viz1", "kept"]
+    evaluation = _score(
+        part, {**_rework(), "page_templates": {_REVENUE_TREND: "ws_one_chart_takeaway"}}, arguments, result
+    )
+    assert evaluation.page_checks == {"document_page_templates_correct": False}
+
+
+def test_an_edit_keeps_the_opening_page_of_a_document_without_a_cover() -> None:
+    no_cover = [_v2_content_page("page2", _REVENUE_TREND), _v2_content_page("page3", _RETURNS_BY_CATEGORY)]
+    part = _rework_part([_v2_content_page("page2", _REVENUE_TREND), _v2_content_page("page3", _RETURNS_BY_CATEGORY)])
+    edit = _score(part, _rework(keeps_pages=["page2", "page3"]), None, _draft_result(page_count=2), no_cover)
+    assert edit.pages_consistent
+    with_cover = _score(part, _rework(keeps_pages=["page2", "page3"]), None, _draft_result(page_count=2))
+    assert not with_cover.pages_consistent
+    new_draft = _score(_v2_document_part(no_cover), {}, None, _draft_result(page_count=2), no_cover)
+    assert not new_draft.pages_consistent
+
+
+def test_expected_skill_overrides_the_skill_the_rework_rule_picks() -> None:
+    assert document_skill._required_skill(_rework()) == "document_editor"
+    assert document_skill._required_skill({**_rework(), "expected_skill": "document_builder"}) == "document_builder"
+    assert document_skill._required_skill({}) == "document_builder"
+
+
+@pytest.mark.parametrize(
+    ("expected", "error"),
+    [
+        (_rework(removes_pages=[]), "rework.removes_pages must list at least 1"),
+        (_rework(page_order=["page1"]), "rework.page_order must list at least 2"),
+        (_rework(page_titles={"page2": " "}), "rework.page_titles\\['page2'\\] must be the title"),
+        (_rework(page_background={"page2": {}}), "must map style keys to values"),
+        (_rework(page_kinds={"page2": "slide"}), "must be one of"),
+        (_rework(takeaway_instructions={"document": "same"}), "must be 'kept' or 'changed'"),
+        (_rework(takeaway_instructions={"other": "kept"}), "states 'document' and/or 'pages'"),
+        ({"expected_skill": "report_builder"}, "expected_skill must be"),
+        ({"setup_turns": []}, "setup_turns must list at least one turn"),
+        ({"setup_turns": [{"message": "x", "extra": 1}]}, "states only 'message' and 'user_context'"),
+        ({"page_templates": {"c": ""}}, "page_templates must map chart ids"),
+        ({"page_templates": {"c": "*"}}, "needs a template id or prefix before"),
+        (_rework(takeaway_instructions={"pages": {"chart:c": "kept"}}), "keys are open page ids"),
+    ],
+)
+def test_an_unusable_page_key_is_rejected(expected: dict, error: str) -> None:
+    with pytest.raises(ValueError, match=error):
+        document_skill._validate_expectation(expected)
+
+
+def test_hidden_pages_must_name_the_open_documents_hidden_pages(monkeypatch: pytest.MonkeyPatch) -> None:
+    hidden = {**_v2_content_page("page3", _RETURNS_BY_CATEGORY), "visible": False}
+    user_context = _open_document_with([_v2_cover_page(), _v2_content_page("page2", _REVENUE_TREND), hidden])
+    with pytest.raises(ValueError, match="is not the open document's hidden pages"):
+        document_skill._validate_rework_target(_rework(hidden_pages=["page2"]), user_context)
+    new_page = _rework(keeps_pages=["page1", "page2"], hidden_pages=["page3"], new_page_charts=["orders"])
+    document_skill._validate_rework_target(new_page, user_context)
+
+
+def test_setup_turns_are_sent_first_with_their_own_context(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _ScriptedChatClient([_chat_result(), _drafting_turn()])
+    _install_client(monkeypatch, client)
+    picked = {
+        "view": {"document": {"id": _OPEN_DOCUMENT}},
+        "referencedObjects": [{"objects": [{"type": "PAGE", "id": "page2"}]}],
+    }
+    expected = {"setup_turns": [{"message": "Shorten this page's title.", "user_context": picked}]}
+    run_agentic_document_skill("https://h", "tok", "ws", "Create a document", expected)
+    assert client.sent == ["Shorten this page's title.", "Create a document"]
+    assert client.contexts == [picked, None]
+
+
+def test_a_merged_page_is_found_by_one_of_its_charts() -> None:
+    merged = _titled(_v2_content_page("page9", _REVENUE_TREND, _RETURNS_BY_CATEGORY), "Revenue and returns")
+    part = _rework_part([_v2_cover_page(), merged])
+    arguments = {"base": "open", "pages": [{"keep": "page1"}, {"replaces": "page2"}], "remove": ["page3"]}
+    result = {**_draft_result(page_count=2), "page_ids": ["page1", "page9"]}
+    together = _rework(rebuilt_pages={f"chart:{_REVENUE_TREND}": [_REVENUE_TREND, _RETURNS_BY_CATEGORY]})
+    assert _score(part, together, arguments, result).page_checks == {"document_pages_rebuilt": True}
+    apart_part = _rework_part(
+        [_v2_cover_page(), _v2_content_page("page2", _REVENUE_TREND), _v2_content_page("page3", _RETURNS_BY_CATEGORY)]
+    )
+    evaluation = _score(apart_part, together, None, _draft_result(page_count=3))
+    assert evaluation.page_checks == {"document_pages_rebuilt": False}
+    assert f"chart {_RETURNS_BY_CATEGORY!r} is not on the page with {_REVENUE_TREND!r}" in evaluation.failures
+
+
+def test_a_template_ending_in_a_star_matches_by_prefix() -> None:
+    part, arguments, result = _rebuilt_draft()
+    result["templates_used"] = ["kept", "default.pageTemplate.viz1TakeawayRight", "kept"]
+    defaults = {**_rework(), "page_templates": {_REVENUE_TREND: "default.*"}}
+    assert _score(part, defaults, arguments, result).page_checks == {"document_page_templates_correct": True}
+    workspace = {**_rework(), "page_templates": {_REVENUE_TREND: "ws_*"}}
+    assert _score(part, workspace, arguments, result).page_checks == {"document_page_templates_correct": False}
+
+
+def test_reply_states_must_include_and_or_must_not_include() -> None:
+    for bad, error in [
+        ({"reply": {}}, "reply states 'must_include' and/or 'must_not_include'"),
+        ({"reply": {"must_include": []}}, "reply.must_include must list at least one statement"),
+        ({"reply": {"must_say": ["x"]}}, "reply states"),
+    ]:
+        with pytest.raises(ValueError, match=error):
+            document_skill._validate_expectation(bad)
+
+
+class _ScriptedJudge:
+    model = "scripted"
+
+    def __init__(self, passed: bool) -> None:
+        self.passed = passed
+        self.calls: list[dict] = []
+
+    def score(self, *, input: str, expected_output: str, actual_output: str) -> tuple[bool, str]:
+        self.calls.append({"input": input, "expected_output": expected_output, "actual_output": actual_output})
+        return self.passed, "reason"
+
+
+@pytest.mark.parametrize("passed", [True, False])
+def test_the_reply_judge_reads_the_last_reply_with_required_and_forbidden_lines(passed: bool) -> None:
+    evaluation = _evaluate(_v2_document_part())
+    judge = _ScriptedJudge(passed)
+    reply = {"must_include": ["says the background changed"], "must_not_include": ["claims it kept the background"]}
+    document_skill._judge_reply(evaluation, judge, "Turn it into a section page", reply, "Done: page 2 is a section.")
+    assert judge.calls == [
+        {
+            "input": "Turn it into a section page",
+            "expected_output": "REQUIRED: says the background changed\nFORBIDDEN: claims it kept the background",
+            "actual_output": "Done: page 2 is a section.",
+        }
+    ]
+    assert evaluation.strict_checks["document_reply_judged"] is passed
+    assert evaluation.strict_pass is passed
+
+
+def test_an_empty_reply_fails_without_a_judge_call() -> None:
+    evaluation = _evaluate(_v2_document_part())
+    judge = _ScriptedJudge(True)
+    document_skill._judge_reply(evaluation, judge, "q", {"must_include": ["x"]}, "  ")
+    assert judge.calls == []
+    assert evaluation.page_checks == {"document_reply_judged": False}
+
+
+def test_a_reply_item_drives_the_reply_judge(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _ScriptedChatClient([_drafting_turn()])
+    _install_client(monkeypatch, client)
+    judge = _ScriptedJudge(False)
+    monkeypatch.setattr(document_skill, "LLMJudge", lambda _steps: judge)
+    summary = run_agentic_document_skill(
+        "https://h", "tok", "ws", "Create a document", {"reply": {"must_include": ["x"]}}
+    )
+    assert len(judge.calls) == 1
+    assert summary.run_results[0].evaluation.page_checks == {"document_reply_judged": False}
+
+
+def _questionnaire_turn() -> ChatResult:
+    result = _chat_result(
+        parts=[
+            {"type": "text", "text": "Which period?"},
+            {
+                "type": "clarifyingQuestions",
+                "questions": [
+                    {
+                        "text": "Which time range should the document cover?",
+                        "control": {
+                            "type": "singleChoice",
+                            "options": [{"text": "The last month"}, {"text": "The last year"}],
+                        },
+                    }
+                ],
+            },
+        ],
+        text="Which period?",
+    )
+    result.clarifying_questions_item_id = "q-item-1"
+    return result
+
+
+def test_a_pick_answers_the_questionnaire_instead_of_a_text_reply(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _ScriptedChatClient([_questionnaire_turn(), _drafting_turn()])
+    _install_client(monkeypatch, client)
+    expected = {
+        "expects_clarification": True,
+        "asked_first_required": True,
+        "clarifying_answers": [{"option": "The last year"}],
+    }
+    summary = run_agentic_document_skill("https://h", "tok", "ws", "Create a document about net sales", expected)
+    assert client.sent[0] == "Create a document about net sales"
+    assert client.sent[1].startswith("<answers q-item-1:")
+    assert "The last year" in client.sent[1]
+    assert summary.run_results[0].evaluation.drafted
+
+
+def test_a_pick_no_option_matches_fails_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _ScriptedChatClient([_questionnaire_turn(), _drafting_turn()])
+    _install_client(monkeypatch, client)
+    expected = {
+        "expects_clarification": True,
+        "asked_first_required": True,
+        "clarifying_answers": [{"option": "The last quarter"}],
+    }
+    summary = run_agentic_document_skill("https://h", "tok", "ws", "Create a document about net sales", expected)
+    evaluation = summary.run_results[0].evaluation
+    assert evaluation.strict_checks["document_clarifying_answers_matched"] is False
+    assert "no questionnaire offered the picked option 'The last quarter'" in evaluation.failures
+    assert evaluation.strict_pass is False
+
+
+def test_a_matched_pick_publishes_a_passing_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    _install_client(monkeypatch, _ScriptedChatClient([_questionnaire_turn(), _drafting_turn()]))
+    expected = {
+        "expects_clarification": True,
+        "asked_first_required": True,
+        "clarifying_answers": [{"option": "The last year"}],
+    }
+    summary = run_agentic_document_skill("https://h", "tok", "ws", "Create a document about net sales", expected)
+    assert summary.run_results[0].evaluation.strict_checks["document_clarifying_answers_matched"] is True
+
+
+def test_a_setup_turn_without_a_draft_explains_a_failed_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked = _chat_result(text="Which page do you mean?")
+    _install_client(monkeypatch, _ScriptedChatClient([asked, _drafting_turn()]))
+    expected = {"setup_turns": ["Shorten this page's title."], "page_templates": {_RETURNS_BY_CATEGORY: "ws_x"}}
+    summary = run_agentic_document_skill("https://h", "tok", "ws", "Create a document", expected)
+    failures = summary.run_results[0].evaluation.failures
+    assert "setup turn 1 made no draft: 'Which page do you mean?'" in failures
+
+
+def test_a_setup_turn_that_drafted_adds_no_note(monkeypatch: pytest.MonkeyPatch) -> None:
+    _install_client(monkeypatch, _ScriptedChatClient([_drafting_turn(), _drafting_turn()]))
+    expected = {"setup_turns": ["Move page 4 to position 2."], "page_templates": {_RETURNS_BY_CATEGORY: "ws_x"}}
+    summary = run_agentic_document_skill("https://h", "tok", "ws", "Create a document", expected)
+    assert not any(f.startswith("setup turn") for f in summary.run_results[0].evaluation.failures)
+
+
+def test_a_reply_judge_error_keeps_a_failed_narrative_verdict() -> None:
+    evaluation = _evaluate(_v2_document_part(), expected={"narrative": _NARRATIVE})
+    evaluation.narrative_judged = False
+    document_skill._judge_reply(
+        evaluation, _FakeJudge(error=JudgeResponseError("empty body")), "q", {"must_include": ["x"]}, "Done."
+    )
+    assert evaluation.strict_checks["document_narrative_judged"] is False
+    assert evaluation.ungraded is False
+    assert evaluation.strict_pass is False
+
+
+def test_an_image_name_compares_exactly_and_a_color_ignores_case() -> None:
+    assert document_skill._same_style_value("background_color", "#FDF2E9", "#fdf2e9")
+    assert not document_skill._same_style_value("background_image", "BG.jpg", "bg.jpg")
+
+
+def test_a_hidden_open_page_shown_again_is_not_a_new_page() -> None:
+    shown = _v2_content_page("page3", _RETURNS_BY_CATEGORY, "orders")
+    part = _rework_part([_v2_cover_page(), _v2_content_page("page2", _REVENUE_TREND), shown])
+    expected = _rework(keeps_pages=["page1", "page2"], hidden_pages=["page3"], new_page_charts=["orders"])
+    evaluation = _score(part, expected, None, _draft_result(page_count=3))
+    assert evaluation.strict_checks["document_new_page_charts_placed"] is False
+
+
+def test_a_page_rebuilt_in_place_is_not_a_new_page() -> None:
+    rebuilt = _v2_content_page("page3", _RETURNS_BY_CATEGORY, "orders")
+    part = _rework_part([_v2_cover_page(), _v2_content_page("page2", _REVENUE_TREND), rebuilt])
+    expected = _rework(
+        keeps_pages=["page1", "page2"], rebuilt_pages={"page3": [_RETURNS_BY_CATEGORY]}, new_page_charts=["orders"]
+    )
+    evaluation = _score(part, expected, None, _draft_result(page_count=3))
+    assert evaluation.strict_checks["document_new_page_charts_placed"] is False
+
+
+def test_the_reply_judge_never_reads_the_draft_as_the_reply() -> None:
+    drafted = _chat_result(parts=[{"type": "document", "document": {"title": "Net sales, background kept"}}], text="")
+    assert "background kept" not in document_skill._chat_reply(drafted)
+
+
+def test_setup_turns_count_as_agent_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = iter(float(i) for i in range(1000))
+    monkeypatch.setattr(document_skill.time, "monotonic", lambda: next(clock))
+    _install_client(monkeypatch, _ScriptedChatClient([_chat_result(), _drafting_turn()]))
+    with_setup = run_agentic_document_skill("https://h", "tok", "ws", "q", {"setup_turns": ["Shorten the title."]})
+    clock = iter(float(i) for i in range(1000))
+    _install_client(monkeypatch, _ScriptedChatClient([_drafting_turn()]))
+    without = run_agentic_document_skill("https://h", "tok", "ws", "q", {})
+    assert with_setup.run_results[0].timings.agent_s > without.run_results[0].timings.agent_s
+
+
+def test_a_reply_judge_error_keeps_the_narrative_judge_error() -> None:
+    evaluation = _evaluate(_v2_document_part())
+    evaluation.judge_error = "narrative broke"
+    document_skill._judge_reply(
+        evaluation, _FakeJudge(error=JudgeResponseError("empty body")), "q", {"must_include": ["x"]}, "Done."
+    )
+    assert evaluation.judge_error is not None
+    assert evaluation.judge_error.startswith("narrative broke; reply judge: ")
+
+
+def test_clarifying_answers_need_asked_first_required() -> None:
+    with pytest.raises(ValueError, match="clarifying_answers needs asked_first_required: true"):
+        document_skill._validate_expectation({"expects_clarification": True, "clarifying_answers": [{"option": "x"}]})
+
+
+def test_removes_pages_names_open_page_ids_only() -> None:
+    context = _open_document_with([_v2_cover_page(), _v2_content_page("page2", _REVENUE_TREND)])
+    for bad in (["page_2"], [f"chart:{_REVENUE_TREND}"]):
+        with pytest.raises(ValueError, match="are not page ids of the open document"):
+            document_skill._validate_rework_target(_rework(removes_pages=bad), context)
+    document_skill._validate_rework_target(_rework(removes_pages=["page2"]), context)
+
+
+def test_takeaway_instructions_need_the_open_v2_definition() -> None:
+    no_definition = {"view": {"document": {"id": _OPEN_DOCUMENT}}}
+    with pytest.raises(ValueError, match="needs the open document's aac-v2 definition"):
+        document_skill._validate_rework_target(_rework(takeaway_instructions={"document": "kept"}), no_definition)
+
+
+def test_page_background_keys_are_the_style_keys_of_a_page() -> None:
+    with pytest.raises(ValueError, match="has unknown key"):
+        document_skill._validate_expectation(_rework(page_background={"page2": {"bg_img": None}}))
+    document_skill._validate_expectation(_rework(page_background={"page2": {"background_image": None}}))
+
+
+def test_a_section_page_title_is_read_from_its_section_title() -> None:
+    section = {
+        "id": "page2",
+        "kind": "section",
+        "layout": {"type": "column", "children": [{"type": "title", "id": "sectionTitle", "markdown": "Revenue"}]},
+    }
+    assert document_skill._page_title(section) == "Revenue"
+
+
+def test_a_chart_kept_on_its_page_and_copied_to_a_new_one_is_no_merge() -> None:
+    copied = _v2_content_page("page9", _REVENUE_TREND, _RETURNS_BY_CATEGORY)
+    pages = [
+        _v2_cover_page(),
+        copied,
+        _v2_content_page("page2", _REVENUE_TREND),
+        _v2_content_page("page3", _RETURNS_BY_CATEGORY),
+    ]
+    result = {**_draft_result(page_count=4), "page_ids": ["page1", "page9", "page2", "page3"]}
+    merged = _rework(rebuilt_pages={f"chart:{_REVENUE_TREND}": [_REVENUE_TREND, _RETURNS_BY_CATEGORY]})
+    evaluation = _score(_rework_part(pages), merged, None, result)
+    assert evaluation.page_checks == {"document_pages_rebuilt": False}
+    ordered = _rework(page_order=[f"chart:{_REVENUE_TREND}", "page3"])
+    assert _score(_rework_part(pages), ordered, None, result).page_checks == {"document_page_order_correct": False}
+
+
+def test_clarifying_answers_need_expects_clarification() -> None:
+    with pytest.raises(ValueError, match="clarifying_answers needs expects_clarification: true"):
+        document_skill._validate_expectation({"clarifying_answers": [{"option": "x"}]})
+
+
+def test_a_page_spec_that_drops_widgets_still_lines_up_with_the_result() -> None:
+    part, arguments, result = _rebuilt_draft()
+    arguments["pages"][1]["drop"] = ["widget1"]
+    evaluation = _score(part, _rework(page_titles={"page2": "Revenue"}), arguments, result)
+    assert evaluation.page_checks == {"document_page_titles_correct": True}
+
+
+def test_a_reply_with_only_forbidden_statements_says_none_is_required() -> None:
+    evaluation = _evaluate(_v2_document_part())
+    judge = _ScriptedJudge(True)
+    document_skill._judge_reply(
+        evaluation, judge, "q", {"must_not_include": ["claims it kept the background"]}, "Done."
+    )
+    assert judge.calls[0]["expected_output"] == "REQUIRED: none\nFORBIDDEN: claims it kept the background"

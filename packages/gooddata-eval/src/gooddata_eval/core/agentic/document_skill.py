@@ -13,6 +13,7 @@ from typing import Any
 import httpx
 from gooddata_sdk.catalog.workspace.aac import aac_document_to_declarative
 
+from gooddata_eval.core.agentic._clarification import ClarifyingPick, build_clarifying_answers
 from gooddata_eval.core.agentic._conversation_context import classify_reply
 from gooddata_eval.core.agentic._editor_takeaways import editor_takeaway_input
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
@@ -84,9 +85,56 @@ _EXPECTATION_KEYS = frozenset(
         "clarification_reply",
         "rework",
         "chart_periods",
+        "expected_skill",
+        "setup_turns",
+        "page_templates",
+        "reply",
+        "clarifying_answers",
     }
 )
-_REWORK_KEYS = frozenset({"base_document_id", "keeps_pages", "page_charts", "new_page_charts", "title", "filters"})
+_REWORK_KEYS = frozenset(
+    {
+        "base_document_id",
+        "keeps_pages",
+        "page_charts",
+        "new_page_charts",
+        "title",
+        "filters",
+        "removes_pages",
+        "page_order",
+        "rebuilt_pages",
+        "page_titles",
+        "page_background",
+        "page_kinds",
+        "hidden_pages",
+        "takeaway_instructions",
+    }
+)
+# A page token names a page of the draft: an open-document page id (the page itself when kept, the page
+# that replaces it when reworked) or ``chart:<visualization id>`` (the first visible page showing the chart).
+_CHART_TOKEN = "chart:"
+# What the draft result's ``templates_used`` names for a page it left as it was.
+_KEPT_TEMPLATE = "kept"
+_INSTRUCTION_STATES = frozenset({"kept", "changed"})
+_PAGE_KINDS = frozenset({"cover", "section", "content"})
+_TITLE_WIDGET_IDS = frozenset({"pageTitle", "coverTitle", "sectionTitle"})
+# The background keys of a page's style, as gen-ai's document content names them.
+_BACKGROUND_KEYS = frozenset(
+    {
+        "background_color",
+        "background_opacity",
+        "background_image",
+        "background_image_opacity",
+        "background_fit",
+        "background_horizontal_align",
+        "background_vertical_align",
+        "background_offset",
+        "background_offset_top",
+        "background_offset_right",
+        "background_offset_bottom",
+        "background_offset_left",
+    }
+)
 # A date filter's range keys, compared even when a rework item leaves them out: an all-time filter
 # spells itself by leaving `from` and `to` out, so a drafted range must not pass it, and an offset
 # means nothing without its granularity, so a range stated without one must not pass any granularity.
@@ -124,6 +172,14 @@ _V2_TAKEAWAY_WIDGET = "takeaway"
 # to write from the data.
 _EDITOR_PAGES_KEY = "takeaway_editor_page_ids"
 
+_REPLY_EVALUATION_STEPS = [
+    "The actual output is the chat reply the copilot wrote in the turn the document was graded on.",
+    "The EXPECTED OUTPUT has one line per statement: REQUIRED lines the reply must say, FORBIDDEN lines it must "
+    "not say. 'REQUIRED: none' means nothing is required; a FORBIDDEN line is never a requirement.",
+    "Check that the reply says each REQUIRED statement; the same meaning in other words counts.",
+    "Fail the output if the reply says any FORBIDDEN statement, in any wording or language.",
+    "Judge only what the reply says, not whether it is true of the document.",
+]
 _NARRATIVE_EVALUATION_STEPS = [
     "The actual output is a document rendered as text: its title, period, and per page the heading, "
     "the chart ids it shows and the written summaries.",
@@ -243,6 +299,102 @@ def _page_visualizations(page: Any) -> set[str]:
     return {
         visualization for node in _nodes(page.get("layout")) if (visualization := _visualization_id(node)) is not None
     }
+
+
+def _page_title(page: Any) -> str | None:
+    """The text of the page's title widget, None when it has none."""
+    if not isinstance(page, dict):
+        return None
+    for node in _nodes(page.get("layout")):
+        if node.get("type") == "title" and node.get("id") in _TITLE_WIDGET_IDS:
+            text = node.get("markdown")
+            return text.strip() if isinstance(text, str) and text.strip() else None
+    return None
+
+
+def _instruction(generation: Any) -> str | None:
+    text = generation.get("instructions") if isinstance(generation, dict) else None
+    return text if isinstance(text, str) and text.strip() else None
+
+
+def _page_instruction(page: Any) -> str | None:
+    """The page's own takeaway instruction: its takeaway widget's ``generation.instructions``."""
+    if not isinstance(page, dict):
+        return None
+    for node in _nodes(page.get("layout")):
+        if node.get("type") == _V2_TAKEAWAY_WIDGET and (text := _instruction(node.get("generation"))) is not None:
+            return text
+    return None
+
+
+def _document_instruction(document: Any) -> str | None:
+    """The document's takeaway instruction: ``content.defaults.takeaway.generation.instructions``."""
+    content = document.get("content") if isinstance(document, dict) else None
+    defaults = content.get("defaults") if isinstance(content, dict) else None
+    takeaway = defaults.get("takeaway") if isinstance(defaults, dict) else None
+    return _instruction(takeaway.get("generation") if isinstance(takeaway, dict) else None)
+
+
+def _replacements(draft_arguments: dict | None, tool_result: dict | None) -> dict[str, str]:
+    """Open-document page id -> id of the draft page that replaces it.
+
+    The draft call lists its pages in order, each keeping or replacing a page of the open document, and
+    its result lists the page ids in the same order. Empty when the two do not line up, so a check that
+    reads it fails on a missing page instead of matching the wrong one.
+    """
+    pages = (draft_arguments or {}).get("pages")
+    page_ids = (tool_result or {}).get("page_ids")
+    if not isinstance(pages, list) or not isinstance(page_ids, list):
+        return {}
+    # A page's own ``drop`` names widgets it leaves out, not the page: removed pages are in ``remove``.
+    listed = [page for page in pages if isinstance(page, dict)]
+    if len(listed) != len(page_ids):
+        return {}
+    return {
+        spec["replaces"]: new_id
+        for spec, new_id in zip(listed, page_ids, strict=True)
+        if isinstance(spec.get("replaces"), str) and spec["replaces"] and isinstance(new_id, str)
+    }
+
+
+def _resolve_page(token: str, pages: list[Any], replaced: dict[str, str]) -> dict | None:
+    """The visible draft page a page token names, None when there is none."""
+    if token.startswith(_CHART_TOKEN):
+        # The one visible page showing the chart: a chart on two pages names neither, so a copy cannot pass.
+        chart = token[len(_CHART_TOKEN) :]
+        holders = [page for page in pages if isinstance(page, dict) and chart in _page_visualizations(page)]
+        return holders[0] if len(holders) == 1 else None
+    page_id = replaced.get(token, token)
+    return next((page for page in pages if isinstance(page, dict) and page.get("id") == page_id), None)
+
+
+def _templates_by_page(tool_result: dict | None) -> dict[str, str]:
+    """Draft page id -> the template its result names: ``templates_used`` lines up with ``page_ids``."""
+    page_ids = (tool_result or {}).get("page_ids")
+    used = (tool_result or {}).get("templates_used")
+    if not isinstance(page_ids, list) or not isinstance(used, list) or len(page_ids) != len(used):
+        return {}
+    return {page_id: name for page_id, name in zip(page_ids, used, strict=True) if isinstance(name, str)}
+
+
+def _same_style_value(key: str, actual: Any, expected: Any) -> bool:
+    """Colors compare case-insensitively, anything else (an image name too) exactly."""
+    if key.endswith("color") and isinstance(actual, str) and isinstance(expected, str):
+        return actual.strip().lower() == expected.strip().lower()
+    return actual == expected
+
+
+def _draft_arguments(tool_call_events: list[ToolCallEvent]) -> dict | None:
+    """Arguments of the last successful draft call: the one whose result the run is graded on."""
+    for tc in reversed(tool_call_events):
+        if tc.function_name != _DRAFT_TOOL or not tc.result:
+            continue
+        result_data = tc.parsed_result()
+        payload = result_data.get("data", result_data) if isinstance(result_data, dict) else None
+        if isinstance(payload, dict) and payload.get("status") == "success":
+            arguments = tc.parsed_arguments()
+            return arguments if isinstance(arguments, dict) else None
+    return None
 
 
 def _visualizations_of(document: dict) -> set[str]:
@@ -394,7 +546,14 @@ def _rework(expected_output: dict) -> dict | None:
 
 
 def _required_skill(expected_output: dict) -> str:
-    """The skill the run must have activated: the editor edits the open document, the builder drafts a new one."""
+    """The skill the run must have activated: the editor edits the open document, the builder drafts a new one.
+
+    ``expected_skill`` states it instead, for a case the rule does not fit: the builder fills an open
+    document that has no pages.
+    """
+    stated = expected_output.get("expected_skill")
+    if isinstance(stated, str):
+        return stated
     return _EDITOR_SKILL if _rework(expected_output) is not None else _BUILDER_SKILL
 
 
@@ -453,6 +612,7 @@ def _validate_rework(rework: Any) -> None:
         title = rework["title"]
         if not isinstance(title, str) or not title.strip():
             raise ValueError(f"rework.title must be the title the edit leaves, got {title!r}")
+    _validate_page_keys(rework)
     if "filters" in rework:
         filters = rework["filters"]
         if not isinstance(filters, dict):
@@ -476,6 +636,87 @@ def _validate_rework(rework: Any) -> None:
             problem = _state_problem(entry.get("state"), entry["type"])
             if problem is not None:
                 raise ValueError(f"rework.filters[{filter_id!r}].state is {entry['state']!r}, {problem}")
+
+
+def _page_ids(value: Any, key: str, *, at_least: int = 1) -> list[str]:
+    if not isinstance(value, list) or len(value) < at_least:
+        raise ValueError(f"{key} must list at least {at_least} page id(s), got {value!r}")
+    if not all(isinstance(item, str) and item.strip() for item in value):
+        raise ValueError(f"every {key} entry must be a page id or a page token, got {value!r}")
+    return value
+
+
+def _token_map(value: Any, key: str) -> dict:
+    if not isinstance(value, dict) or not value:
+        raise ValueError(f"{key} must map page tokens to what is expected, got {value!r}")
+    if not all(isinstance(token, str) and token.strip() for token in value):
+        raise ValueError(f"every {key} key must be a page id or 'chart:<visualization id>', got {list(value)!r}")
+    return value
+
+
+def _validate_page_keys(rework: dict) -> None:
+    """Reject a page-level rework key the run could not score meaningfully."""
+    if "removes_pages" in rework:
+        _page_ids(rework["removes_pages"], "rework.removes_pages")
+    if "hidden_pages" in rework:
+        _page_ids(rework["hidden_pages"], "rework.hidden_pages")
+    if "page_order" in rework:
+        _page_ids(rework["page_order"], "rework.page_order", at_least=2)
+    if "rebuilt_pages" in rework:
+        for token, charts in _token_map(rework["rebuilt_pages"], "rework.rebuilt_pages").items():
+            _page_ids(charts, f"rework.rebuilt_pages[{token!r}]")
+    if "page_titles" in rework:
+        for token, title in _token_map(rework["page_titles"], "rework.page_titles").items():
+            if not isinstance(title, str) or not title.strip():
+                raise ValueError(f"rework.page_titles[{token!r}] must be the title the page shows, got {title!r}")
+    if "page_background" in rework:
+        for token, style in _token_map(rework["page_background"], "rework.page_background").items():
+            if not isinstance(style, dict) or not style:
+                raise ValueError(f"rework.page_background[{token!r}] must map style keys to values, got {style!r}")
+            unknown = sorted(str(key) for key in style if key not in _BACKGROUND_KEYS)
+            if unknown:
+                raise ValueError(
+                    f"rework.page_background[{token!r}] has unknown key(s) {unknown}; known: {sorted(_BACKGROUND_KEYS)}"
+                )
+            if not all(isinstance(value, str | int | float) or value is None for value in style.values()):
+                raise ValueError(f"rework.page_background[{token!r}] values must be scalars or null, got {style!r}")
+    if "page_kinds" in rework:
+        for token, kind in _token_map(rework["page_kinds"], "rework.page_kinds").items():
+            if kind not in _PAGE_KINDS:
+                raise ValueError(f"rework.page_kinds[{token!r}] must be one of {sorted(_PAGE_KINDS)}, got {kind!r}")
+    if "takeaway_instructions" in rework:
+        spec = rework["takeaway_instructions"]
+        if not isinstance(spec, dict) or not spec or not set(spec) <= {"document", "pages"}:
+            raise ValueError(f"rework.takeaway_instructions states 'document' and/or 'pages', got {spec!r}")
+        if "document" in spec and spec["document"] not in _INSTRUCTION_STATES:
+            raise ValueError(
+                f"rework.takeaway_instructions.document must be 'kept' or 'changed', got {spec['document']!r}"
+            )
+        for token, state in _token_map(spec.get("pages", {"_": "kept"}), "rework.takeaway_instructions.pages").items():
+            if token.startswith(_CHART_TOKEN):
+                raise ValueError(
+                    f"rework.takeaway_instructions.pages keys are open page ids, got {token!r}: "
+                    "the instruction before the edit is read from the open page with that id"
+                )
+            if state not in _INSTRUCTION_STATES:
+                raise ValueError(
+                    f"rework.takeaway_instructions.pages[{token!r}] must be 'kept' or 'changed', got {state!r}"
+                )
+
+
+def _validate_setup_turns(turns: Any) -> None:
+    if not isinstance(turns, list) or not turns:
+        raise ValueError(f"setup_turns must list at least one turn, got {turns!r}")
+    for turn in turns:
+        message = turn.get("message") if isinstance(turn, dict) else turn
+        if not isinstance(message, str) or not message.strip():
+            raise ValueError(f"every setup turn is a message or {{message, user_context}}, got {turn!r}")
+        if isinstance(turn, dict):
+            if not set(turn) <= {"message", "user_context"}:
+                raise ValueError(f"a setup turn states only 'message' and 'user_context', got {sorted(turn)}")
+            if "user_context" in turn and not isinstance(turn["user_context"], dict):
+                raise ValueError(f"a setup turn's user_context must be an object, got {turn['user_context']!r}")
+            _validate_user_context(turn.get("user_context"))
 
 
 def _validate_expectation(expected_output: Any) -> None:
@@ -559,6 +800,42 @@ def _validate_expectation(expected_output: Any) -> None:
             raise ValueError("clarification_reply needs expects_clarification: true")
     if "rework" in expected_output:
         _validate_rework(expected_output["rework"])
+    if "expected_skill" in expected_output and expected_output["expected_skill"] not in (_BUILDER_SKILL, _EDITOR_SKILL):
+        raise ValueError(
+            f"expected_skill must be {_BUILDER_SKILL!r} or {_EDITOR_SKILL!r}, got {expected_output['expected_skill']!r}"
+        )
+    if "setup_turns" in expected_output:
+        _validate_setup_turns(expected_output["setup_turns"])
+    if "clarifying_answers" in expected_output:
+        picks = expected_output["clarifying_answers"]
+        if not isinstance(picks, list) or not picks:
+            raise ValueError(f"clarifying_answers must list at least one pick, got {picks!r}")
+        for pick in picks:
+            ClarifyingPick.model_validate(pick)
+        if expected_output.get("expects_clarification") is not True:
+            raise ValueError("clarifying_answers needs expects_clarification: true")
+        if expected_output.get("asked_first_required") is not True:
+            raise ValueError(
+                "clarifying_answers needs asked_first_required: true, so a run whose picks never went out fails"
+            )
+    if "reply" in expected_output:
+        reply = expected_output["reply"]
+        if not isinstance(reply, dict) or not reply or not set(reply) <= {"must_include", "must_not_include"}:
+            raise ValueError(f"reply states 'must_include' and/or 'must_not_include', got {reply!r}")
+        for key, statements in reply.items():
+            if not isinstance(statements, list) or not statements:
+                raise ValueError(f"reply.{key} must list at least one statement, got {statements!r}")
+            if not all(isinstance(text, str) and text.strip() for text in statements):
+                raise ValueError(f"every reply.{key} entry must be a statement, got {statements!r}")
+    if "page_templates" in expected_output:
+        templates = expected_output["page_templates"]
+        if not isinstance(templates, dict) or not templates:
+            raise ValueError(f"page_templates must map chart ids to template ids, got {templates!r}")
+        if not all(isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip() for k, v in templates.items()):
+            raise ValueError(f"page_templates must map chart ids to template ids, got {templates!r}")
+        bare = [chart for chart, template in templates.items() if not template.rstrip("*").strip()]
+        if bare:
+            raise ValueError(f"page_templates[{bare[0]!r}] needs a template id or prefix before '*', got {templates!r}")
 
 
 def _validate_user_context(user_context: dict | None) -> None:
@@ -597,31 +874,49 @@ def _validate_rework_target(expected_output: dict, user_context: dict | None) ->
         raise ValueError(f"rework needs the open document's id in user_context.view.document.id, got {open_id!r}")
     if open_id != rework["base_document_id"]:
         raise ValueError(f"rework.base_document_id {rework['base_document_id']!r} is not the open document {open_id!r}")
+    definition = document.get("definition")
+    open_pages = [
+        page for page in (_pages(definition) if isinstance(definition, dict) else []) if isinstance(page, dict)
+    ]
+    hidden = [page.get("id") for page in open_pages if page.get("visible") is False]
+    if "removes_pages" in rework:
+        # A misspelt id or a chart token is in no draft, so it would always read as removed.
+        open_ids = {page.get("id") for page in open_pages}
+        unknown = [token for token in rework["removes_pages"] if token not in open_ids]
+        if unknown:
+            raise ValueError(f"rework.removes_pages {unknown!r} are not page ids of the open document")
+    if "takeaway_instructions" in rework and not (isinstance(definition, dict) and _is_v2(definition)):
+        # Without the open aac-v2 definition there is no instruction before the edit to compare with.
+        raise ValueError("rework.takeaway_instructions needs the open document's aac-v2 definition in user_context")
+    if "hidden_pages" in rework and sorted(rework["hidden_pages"]) != sorted(hidden):
+        raise ValueError(
+            f"rework.hidden_pages {rework['hidden_pages']!r} is not the open document's hidden pages {hidden!r}"
+        )
     if "new_page_charts" in rework:
-        # A new page is one outside keeps_pages, so an open page left off the list would count as new,
-        # and a chart pushed onto it would pass. A hidden open page cannot be listed, since a kept page
-        # must stay visible, so an item over a document with one cannot state new_page_charts.
-        definition = document.get("definition")
-        open_pages = _pages(definition) if isinstance(definition, dict) else []
+        # A new page is one outside the open document's pages the item names, so an open page left off
+        # every list would count as new, and a chart pushed onto it would pass. A hidden open page is
+        # named in hidden_pages: showing it again must not count as a new page.
         if not open_pages:
             raise ValueError(
                 "rework.new_page_charts needs the open document's pages in user_context.view.document.definition"
             )
-        hidden = [page.get("id") for page in open_pages if isinstance(page, dict) and page.get("visible") is False]
-        if hidden:
+        if hidden and "hidden_pages" not in rework:
             raise ValueError(
-                f"rework.new_page_charts cannot be scored over an open document with hidden pages {hidden!r}: "
-                "showing one again would count as a new page"
+                f"rework.new_page_charts over an open document with hidden pages {hidden!r} needs rework.hidden_pages: "
+                "showing one again would otherwise count as a new page"
             )
-        unlisted = [
-            page.get("id")
-            for page in open_pages
-            if isinstance(page, dict) and page.get("id") not in rework["keeps_pages"]
-        ]
+        named = {
+            *rework.get("keeps_pages", []),
+            *rework.get("hidden_pages", []),
+            *rework.get("removes_pages", []),
+            *rework.get("rebuilt_pages", {}),
+        }
+        unlisted = [page.get("id") for page in open_pages if page.get("id") not in named]
         if unlisted:
             raise ValueError(
-                f"rework.new_page_charts needs keeps_pages to list every page of the open document; "
-                f"missing {unlisted!r}"
+                f"rework.new_page_charts needs keeps_pages to list every page of the open document; missing "
+                f"{unlisted!r} (a hidden page goes in hidden_pages, a reworked or removed one in rebuilt_pages or "
+                "removes_pages)"
             )
 
 
@@ -700,9 +995,16 @@ class DocumentEvaluation:
     # Set when the judge returned something unreadable. The run then has no narrative verdict:
     # it is neither published as a 0 nor allowed to pass on the remaining checks.
     judge_error: str | None = None
+    # Whether the narrative judge is the one that failed: a reply judge error alone keeps the narrative verdict.
+    narrative_unjudged: bool = False
     # Set when the only takeaways left without text are those the takeaway endpoint failed transiently
     # to write. The summaries and the narrative then have no verdict, as above.
     fill_error: str | None = None
+    # The page-level checks the item states (removed pages, order, rebuilt pages, titles, backgrounds,
+    # kinds, takeaway instructions, templates), by score name: only the ones stated are present.
+    page_checks: dict[str, bool] = field(default_factory=dict)
+    # Set once the run sent ``clarifying_answers``: whether every pick matched an offered option.
+    clarifying_answers_matched: bool | None = None
     failures: list[str] = field(default_factory=list)
 
     @property
@@ -738,7 +1040,7 @@ class DocumentEvaluation:
             checks["document_charts_matched"] = self.charts_matched
         if self.applies.narrative and self.fill_error is None:
             checks["document_summaries_present"] = self.summaries_present
-            if self.judge_error is None:
+            if not self.narrative_unjudged:
                 checks["document_narrative_judged"] = self.narrative_judged
         if self.applies.asked_first:
             checks["document_asked_first"] = self.asked_first
@@ -758,6 +1060,9 @@ class DocumentEvaluation:
             checks["document_filters_kept"] = self.filters_kept
         if self.applies.chart_periods:
             checks["document_chart_periods_correct"] = self.chart_periods_correct
+        checks.update(self.page_checks)
+        if self.clarifying_answers_matched is not None:
+            checks["document_clarifying_answers_matched"] = self.clarifying_answers_matched
         return checks
 
 
@@ -786,6 +1091,8 @@ def evaluate_document_response(
     skill_activated: bool,
     legacy_names: list[str] | None = None,
     exempt_takeaways: frozenset[tuple[str, str]] = frozenset(),
+    draft_arguments: dict | None = None,
+    open_document: dict | None = None,
 ) -> DocumentEvaluation:
     """Score one document response against its expectation.
 
@@ -796,11 +1103,21 @@ def evaluate_document_response(
     ``exempt_takeaways`` are ``(page id, takeaway id)`` pairs that may stay empty, from
     ``_saved_empty_takeaways``.
 
+    ``draft_arguments`` are the graded draft call's arguments, which tell a reworked page's new id
+    apart; ``open_document`` is the definition of the document open in the editor, which the
+    page-level checks compare the draft with.
+
     Pure: no network and no conversation state, so the whole assertion surface is unit-testable
     without an agent.
     """
     evaluation = _score_response(
-        tool_result, document_part, expected_output, skill_activated=skill_activated, exempt_takeaways=exempt_takeaways
+        tool_result,
+        document_part,
+        expected_output,
+        skill_activated=skill_activated,
+        exempt_takeaways=exempt_takeaways,
+        draft_arguments=draft_arguments,
+        open_document=open_document,
     )
     if legacy_names:
         evaluation.wire_names_current = False
@@ -947,7 +1264,14 @@ def _score_rework(
 
     new_page_charts_placed = False
     if "new_page_charts" in rework:
-        misses = _new_page_misses(rework["new_page_charts"], rework["keeps_pages"], pages)
+        # Every page of the open document is old: kept, hidden (shown again), removed or rebuilt in place.
+        old_pages = [
+            *rework["keeps_pages"],
+            *rework.get("hidden_pages", []),
+            *rework.get("removes_pages", []),
+            *rework.get("rebuilt_pages", {}),
+        ]
+        misses = _new_page_misses(rework["new_page_charts"], old_pages, pages)
         failures.extend(misses)
         new_page_charts_placed = not misses
 
@@ -992,6 +1316,8 @@ def _score_response(
     *,
     skill_activated: bool,
     exempt_takeaways: frozenset[tuple[str, str]] = frozenset(),
+    draft_arguments: dict | None = None,
+    open_document: dict | None = None,
 ) -> DocumentEvaluation:
     rework = _rework(expected_output)
     applies = _Applies(
@@ -1050,11 +1376,16 @@ def _score_response(
         pages_consistent = False
     else:
         kinds = [_page_kind(page) for page in pages if isinstance(page, dict)]
-        if not kinds or kinds[0] != _COVER_PAGE:
+        # The cover rule is the copilot's for a document it composes. An edit keeps the user's own
+        # opening page, so it applies only when the open document opens with a cover too.
+        open_kinds = [_page_kind(page) for page in _visible_pages(open_document or {}) if isinstance(page, dict)]
+        cover_required = rework is None or not open_kinds or open_kinds[0] == _COVER_PAGE
+        opens_right = bool(kinds) and (kinds[0] == _COVER_PAGE or not cover_required)
+        if not opens_right:
             failures.append(f"the document opens with a {kinds[0] if kinds else None!r} page, not a cover")
         if _CONTENT_PAGE not in kinds:
             failures.append("the document has no content page")
-        pages_consistent = bool(kinds) and kinds[0] == _COVER_PAGE and _CONTENT_PAGE in kinds
+        pages_consistent = opens_right and _CONTENT_PAGE in kinds
 
     not_saved = True
     saved_document_id = document_part.get("saved_document_id")
@@ -1084,6 +1415,16 @@ def _score_response(
         reworks_open, pages_kept, page_charts_kept, new_page_charts_placed, title_correct, filters_kept = _score_rework(
             rework, document, document_part, pages, failures
         )
+    if _is_v2(document):
+        page_checks = _score_pages(
+            expected_output, document, pages, tool_result, draft_arguments, open_document, failures
+        )
+    else:
+        page_checks = dict.fromkeys(_stated_page_scores(expected_output), False)
+        if page_checks:
+            failures.append(
+                f"page checks are scored on aac-v2 documents only, but the draft is version {document.get('version')!r}"
+            )
 
     period_correct = False
     if applies.period:
@@ -1149,8 +1490,178 @@ def _score_response(
         title_correct=title_correct,
         filters_kept=filters_kept,
         chart_periods_correct=chart_periods_correct,
+        page_checks=page_checks,
         failures=failures,
     )
+
+
+# Rework key (``page_templates`` sits beside ``rework``) -> the score it publishes.
+_PAGE_SCORES = {
+    "removes_pages": "document_pages_removed",
+    "rebuilt_pages": "document_pages_rebuilt",
+    "page_order": "document_page_order_correct",
+    "page_titles": "document_page_titles_correct",
+    "page_background": "document_page_background_correct",
+    "page_kinds": "document_page_kinds_correct",
+    "takeaway_instructions": "document_takeaway_instructions_correct",
+}
+
+
+def _stated_page_scores(expected_output: dict) -> list[str]:
+    """The page-level scores the item states, in the order ``_score_pages`` publishes them."""
+    rework = _rework(expected_output) or {}
+    names = [score for key, score in _PAGE_SCORES.items() if key in rework]
+    if "page_templates" in expected_output:
+        names.append("document_page_templates_correct")
+    return names
+
+
+def _score_pages(
+    expected_output: dict,
+    document: dict,
+    pages: list[Any],
+    tool_result: dict | None,
+    draft_arguments: dict | None,
+    open_document: dict | None,
+    failures: list[str],
+) -> dict[str, bool]:
+    """The page-level checks the item states, by score name; their failures go to ``failures``."""
+    rework = _rework(expected_output) or {}
+    replaced = _replacements(draft_arguments, tool_result)
+    checks: dict[str, bool] = {}
+
+    def check(name: str, misses: list[str]) -> None:
+        failures.extend(misses)
+        checks[name] = not misses
+
+    def page_of(token: str, misses: list[str]) -> dict | None:
+        page = _resolve_page(token, pages, replaced)
+        if page is None:
+            misses.append(
+                f"no single visible page of the draft is {token!r}"
+                if token.startswith(_CHART_TOKEN)
+                else f"no visible page of the draft is {token!r}"
+            )
+        return page
+
+    if "removes_pages" in rework:
+        # Every page, hidden ones included: a page hidden instead of removed is still in the document.
+        visible = {page.get("id") for page in pages if isinstance(page, dict)}
+        stored = {page.get("id") for page in _pages(document) if isinstance(page, dict)}
+        check(
+            "document_pages_removed",
+            [
+                f"page {page_id!r} was asked to go, but the draft still has it"
+                + (" (reworked)" if page_id in replaced else " (hidden)" if page_id not in visible else "")
+                for page_id in rework["removes_pages"]
+                if page_id in stored or page_id in replaced
+            ],
+        )
+    if "rebuilt_pages" in rework:
+        # Keyed by an open page id: the page that replaces it, or the page itself when reworked in place
+        # (kept under its own id with a new template), holds the charts. Keyed by a chart token:
+        # the page showing that chart holds the others too, as a merge leaves them.
+        templates = _templates_by_page(tool_result)
+        misses: list[str] = []
+        for token, charts in rework["rebuilt_pages"].items():
+            by_chart = token.startswith(_CHART_TOKEN)
+            page = _resolve_page(token, pages, replaced)
+            if page is None:
+                misses.append(
+                    f"no single visible page of the draft is {token!r}"
+                    if by_chart
+                    else f"no page of the draft replaces page {token!r}"
+                )
+                continue
+            if not by_chart and token not in replaced and templates.get(token, _KEPT_TEMPLATE) == _KEPT_TEMPLATE:
+                misses.append(f"page {token!r} is not rebuilt: no draft page replaces it and its template is kept")
+                continue
+            where = f"the page with {token[len(_CHART_TOKEN) :]!r}" if by_chart else f"the page that replaces {token!r}"
+            misses.extend(
+                f"chart {chart!r} is not on {where}" for chart in charts if chart not in _page_visualizations(page)
+            )
+            if by_chart:
+                # As a merge leaves them: each listed chart on this page only, not also on a page kept as it was.
+                misses.extend(
+                    f"chart {chart!r} is on more than one visible page"
+                    for chart in charts
+                    if sum(chart in _page_visualizations(p) for p in pages if isinstance(p, dict)) > 1
+                )
+        check("document_pages_rebuilt", misses)
+    if "page_order" in rework:
+        misses = []
+        positions = [page.get("id") for page in pages if isinstance(page, dict)]
+        found = [page_of(token, misses) for token in rework["page_order"]]
+        if not misses:
+            indexes = [positions.index(page["id"]) for page in found if page is not None]
+            if indexes != sorted(indexes) or len(set(indexes)) != len(indexes):
+                misses.append(f"the pages {rework['page_order']!r} are not in this order in the draft")
+        check("document_page_order_correct", misses)
+    if "page_titles" in rework:
+        misses = []
+        for token, title in rework["page_titles"].items():
+            page = page_of(token, misses)
+            if page is not None and _page_title(page) != title.strip():
+                misses.append(f"page {token!r} is titled {_page_title(page)!r}, expected {title.strip()!r}")
+        check("document_page_titles_correct", misses)
+    if "page_background" in rework:
+        misses = []
+        for token, style in rework["page_background"].items():
+            page = page_of(token, misses)
+            if page is None:
+                continue
+            style_of_page = page.get("style")
+            actual: dict = style_of_page if isinstance(style_of_page, dict) else {}
+            for key, expected in style.items():
+                value = actual.get(key)
+                if (expected is None and value is not None) or (
+                    expected is not None and not _same_style_value(key, value, expected)
+                ):
+                    misses.append(f"page {token!r} has {key} {value!r}, expected {expected!r}")
+        check("document_page_background_correct", misses)
+    if "page_kinds" in rework:
+        misses = []
+        for token, kind in rework["page_kinds"].items():
+            page = page_of(token, misses)
+            if page is not None and _page_kind(page) != kind:
+                misses.append(f"page {token!r} is a {_page_kind(page)!r} page, expected {kind!r}")
+        check("document_page_kinds_correct", misses)
+    if "takeaway_instructions" in rework:
+        spec = rework["takeaway_instructions"]
+        misses = []
+        if "document" in spec:
+            before, after = _document_instruction(open_document), _document_instruction(document)
+            misses.extend(_instruction_misses("the document", spec["document"], before, after))
+        open_pages = {page.get("id"): page for page in _pages(open_document or {}) if isinstance(page, dict)}
+        for token, state in (spec.get("pages") or {}).items():
+            page = page_of(token, misses)
+            if page is not None:
+                before = _page_instruction(open_pages.get(token))
+                misses.extend(_instruction_misses(f"page {token!r}", state, before, _page_instruction(page)))
+        check("document_takeaway_instructions_correct", misses)
+    if "page_templates" in expected_output:
+        templates = _templates_by_page(tool_result)
+        misses = []
+        for chart, template in expected_output["page_templates"].items():
+            page = page_of(_CHART_TOKEN + chart, misses)
+            used = templates.get(page.get("id")) if page is not None else None
+            # A trailing "*" accepts any template whose name starts with the rest (every GoodData default).
+            matches = (used or "").startswith(template[:-1]) if template.endswith("*") else used == template
+            if page is not None and not matches:
+                misses.append(
+                    f"the page with chart {chart!r} uses template {templates.get(page.get('id'))!r}, expected {template!r}"
+                )
+        check("document_page_templates_correct", misses)
+    return checks
+
+
+def _instruction_misses(what: str, state: str, before: str | None, after: str | None) -> list[str]:
+    """Why ``what``'s takeaway instruction is not ``state`` (``kept`` or ``changed``) after the edit."""
+    if state == "kept" and after != before:
+        return [f"{what} takeaway instruction must be kept as {before!r}, but the draft has {after!r}"]
+    if state == "changed" and (after is None or after == before):
+        return [f"{what} takeaway instruction must change from {before!r}, but the draft has {after!r}"]
+    return []
 
 
 @dataclass
@@ -1346,6 +1857,37 @@ def _listed_pages_mismatch(listed: list[str], generated: set[str]) -> list[str]:
     return failures
 
 
+def _chat_reply(chat_result: ChatResult) -> str:
+    """What the chat panel shows as the reply: the draft itself (the ``document`` part) is not part of it."""
+    text = (chat_result.text_response or "").strip()
+    if text:
+        return text
+    parts = [part for part in chat_result.unhandled_parts if part.get("type") != _PART_TYPE]
+    return render_answer_text(chat_result.model_copy(update={"unhandled_parts": parts}))
+
+
+def _judge_reply(evaluation: DocumentEvaluation, judge: LLMJudge, question: str, reply: dict, text: str) -> float:
+    """Grade the last chat reply against ``reply`` into ``evaluation.page_checks``; return the judge's seconds."""
+    if not text.strip():
+        evaluation.page_checks["document_reply_judged"] = False
+        evaluation.failures.append("the copilot wrote no reply to judge")
+        return 0.0
+    required = [f"REQUIRED: {s}" for s in reply.get("must_include") or []] or ["REQUIRED: none"]
+    expected = "\n".join([*required, *(f"FORBIDDEN: {s}" for s in reply.get("must_not_include") or [])])
+    started = time.monotonic()
+    verdict = score_run(judge, input=question, expected_output=expected, actual_output=text)
+    elapsed = time.monotonic() - started
+    if verdict.error is not None:
+        # The narrative judge runs first; keep its error too.
+        error = f"reply judge: {verdict.error}"
+        evaluation.judge_error = f"{evaluation.judge_error}; {error}" if evaluation.judge_error else error
+        return elapsed
+    evaluation.page_checks["document_reply_judged"] = verdict.passed
+    if not verdict.passed:
+        evaluation.failures.append(f"the judge failed the reply: {verdict.reasoning}")
+    return elapsed
+
+
 def _judge_narrative(
     evaluation: DocumentEvaluation, judge: LLMJudge, document_part: dict | None, question: str, narrative: str
 ) -> float:
@@ -1362,6 +1904,7 @@ def _judge_narrative(
     log_timer(f"[timer] document_skill {judge.model} judge complete after {elapsed:.2f}s")
     if verdict.error is not None:
         evaluation.judge_error = verdict.error
+        evaluation.narrative_unjudged = True
         return elapsed
     evaluation.narrative_judged = verdict.passed
     evaluation.judge_reasoning = verdict.reasoning
@@ -1396,6 +1939,8 @@ class DocumentRunResult:
     # How many takeaways the editor's takeaway request wrote; None when no takeaway was requested:
     # the copilot left none to the editor, or the fixture states no narrative.
     takeaways_by_editor: int | None = None
+    # What the copilot wrote in the chat in the last turn of the run, which the reply judge reads.
+    reply_text: str = ""
 
     @property
     def diagnostics(self) -> dict[str, bool]:
@@ -1473,6 +2018,7 @@ def _execute_single_document_run(
     takeaways: TakeawayClient | None = None,
     user_context: dict | None = None,
     agent_id: str | None = None,
+    reply_judge: LLMJudge | None = None,
 ) -> DocumentRunResult:
     """Drive one conversation until the copilot drafts a document, then evaluate it.
 
@@ -1508,12 +2054,34 @@ def _execute_single_document_run(
     reasoning_index_offset = 0
     asked_before_draft = False
     replied = False
+    reply_text = ""
+    # The questionnaire answers to send instead of the next text reply, as the chat panel does on a pick.
+    pending_answers: tuple[str, list[dict]] | None = None
+    picks = [ClarifyingPick.model_validate(pick) for pick in expected_output.get("clarifying_answers") or []]
+    # None until the answers go out; then the picks no offered option matched.
+    unmatched_picks: list[str] | None = None
+    setup_notes: list[str] = []
 
     run_started = time.monotonic()
+    # Earlier turns of the same chat, sent as they are and not graded: the draft the run is scored
+    # on is the one the question's turns make. A turn's own user_context replaces the item's for it.
+    for number, setup in enumerate(expected_output.get("setup_turns") or [], start=1):
+        message = setup["message"] if isinstance(setup, dict) else setup
+        context = setup.get("user_context") if isinstance(setup, dict) else None
+        turns += 1
+        setup_started = time.monotonic()
+        setup_result = client.send_message(conversation_id, message, user_context=context)
+        timings.agent_s += time.monotonic() - setup_started
+        if _extract_tool_result(setup_result.tool_call_events or [], _DRAFT_TOOL) is None:
+            setup_notes.append(f"setup turn {number} made no draft: {_chat_reply(setup_result)[:200]!r}")
     for iteration in range(max_iterations):
         turns += 1
         agent_started = time.monotonic()
-        chat_result = client.send_message(conversation_id, current_question)
+        if pending_answers is not None:
+            chat_result = client.send_clarifying_answers(conversation_id, *pending_answers)
+            pending_answers = None
+        else:
+            chat_result = client.send_message(conversation_id, current_question)
         agent_elapsed = time.monotonic() - agent_started
         timings.agent_s += agent_elapsed
         recovered = recover_failed_attempts(client, conversation_id, chat_result)
@@ -1532,6 +2100,7 @@ def _execute_single_document_run(
         all_parts.extend(chat_result.unhandled_parts)
         steps += chat_result.reasoning_step_count
 
+        reply_text = _chat_reply(chat_result)
         candidate = _extract_tool_result(chat_result.tool_call_events or [], _DRAFT_TOOL)
         if candidate is not None:
             log_timer(
@@ -1557,7 +2126,12 @@ def _execute_single_document_run(
             f"[timer] document_skill {conversation_id} GoodData turn {turns} complete after "
             f"{agent_elapsed:.2f}s; answering with the expected charts and period"
         )
-        current_question = build_simulated_reply(expected_output, asked=asked and not replied)
+        if picks and asked and not replied and chat_result.clarifying_questions_item_id:
+            built = build_clarifying_answers(chat_result, picks)
+            pending_answers = (chat_result.clarifying_questions_item_id, built.answers)
+            unmatched_picks = [pick.label for pick in picks if pick.label not in built.matched_picks]
+        else:
+            current_question = build_simulated_reply(expected_output, asked=asked and not replied)
         replied = replied or asked
 
     graded_part = document_part
@@ -1592,7 +2166,12 @@ def _execute_single_document_run(
         ),
         legacy_names=legacy_wire_names(all_parts, all_tool_call_events),
         exempt_takeaways=exempt,
+        draft_arguments=_draft_arguments(all_tool_call_events),
+        open_document=_saved_definition(user_context),
     )
+    if unmatched_picks is not None:
+        evaluation.clarifying_answers_matched = not unmatched_picks
+        evaluation.failures.extend(f"no questionnaire offered the picked option {pick!r}" for pick in unmatched_picks)
     if _asked_first_required(expected_output):
         evaluation.applies = replace(evaluation.applies, asked_first=True)
         evaluation.asked_first = asked_before_draft
@@ -1608,6 +2187,11 @@ def _execute_single_document_run(
             evaluation.failures.append(f"{fill.error}: the takeaway stays empty")
     if judge is not None and _has_narrative(expected_output) and evaluation.fill_error is None:
         timings.judge_s += _judge_narrative(evaluation, judge, graded_part, question, expected_output["narrative"])
+    if reply_judge is not None and "reply" in expected_output:
+        timings.judge_s += _judge_reply(evaluation, reply_judge, question, expected_output["reply"], reply_text)
+    if not evaluation.strict_pass:
+        # A setup turn the copilot did not act on explains a failure the graded turn shows.
+        evaluation.failures.extend(setup_notes)
 
     return DocumentRunResult(
         conversation_id=conversation_id,
@@ -1626,6 +2210,7 @@ def _execute_single_document_run(
         timings=timings,
         run_latency_s=time.monotonic() - run_started - harness_read_s,
         takeaways_by_editor=None if fill is None or not fill.generated_page_ids else len(fill.filled_page_ids),
+        reply_text=reply_text,
     )
 
 
@@ -1669,6 +2254,7 @@ def run_agentic_document_skill(
     document_format = normalize_document_format(document_format)
     if judge is None and _has_narrative(expected_output):
         judge = LLMJudge(_NARRATIVE_EVALUATION_STEPS)
+    reply_judge = LLMJudge(_REPLY_EVALUATION_STEPS) if "reply" in expected_output else None
     run_results: list[DocumentRunResult] = []
     client = ChatClient(
         host=host,
@@ -1696,6 +2282,7 @@ def run_agentic_document_skill(
                     takeaways,
                     user_context,
                     agent_id,
+                    reply_judge,
                 )
             )
         finally:
@@ -1716,6 +2303,7 @@ def run_agentic_document_skill(
                         takeaways,
                         user_context,
                         agent_id,
+                        reply_judge,
                     )
                 )
             finally:

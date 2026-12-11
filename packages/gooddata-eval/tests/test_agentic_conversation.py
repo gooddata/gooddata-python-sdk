@@ -4036,3 +4036,133 @@ def test_candidate_objects_need_type_id_references(objects: list[str]) -> None:
             expects_clarification=True,
             clarifying_option_objects=objects,
         )
+
+
+# ── what a turn must not use ─────────────────────────────────────────────────
+
+
+def _named_tc(name: str):
+    tc = MagicMock(spec=ToolCallEvent)
+    tc.call_ts = None
+    tc.result_ts = None
+    tc.index = None
+    tc.function_name = name
+    tc.result = "{}"
+    tc.parsed_result = lambda: {"data": {}}
+    return tc
+
+
+def _run_turns(turns: list[TurnDefinition], replies: list[Any]) -> ConversationResult:
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    mock_client.send_message.side_effect = replies
+    with (
+        patch("gooddata_eval.core.agentic.conversation.ChatClient", return_value=mock_client),
+        patch("gooddata_eval.core.agentic.conversation.GoodDataSdk"),
+    ):
+        return run_agentic_conversation(
+            host="http://host/api/v1/actions/workspaces/ws1/ai",
+            token="tok",
+            workspace_id="ws1",
+            fixture=ConversationFixture(id="forbidden", expected_skills=[], turns=turns),
+            max_clarification_turns=0,
+        )
+
+
+def test_a_turn_with_neither_an_expected_skill_nor_a_forbidden_one_is_rejected() -> None:
+    with pytest.raises(ValueError, match="needs expected_skill, or forbidden_skills / forbidden_tools"):
+        TurnDefinition(turn_id="t1", message="Hi", expected_output_type="text")
+
+
+def test_a_turn_that_declares_a_forbidden_skill_fails() -> None:
+    turn = TurnDefinition(
+        turn_id="t1",
+        message="Create a dashboard",
+        expected_skill="dashboard_builder",
+        expected_output_type="text",
+        forbidden_skills=["document_builder"],
+        forbidden_tools=["draft_document"],
+    )
+    used = _run_turns(
+        [turn],
+        [_metric_turn_result([_skills_tc("dashboard_builder", "document_builder"), _named_tc("draft_document")])],
+    )
+    result = used.turn_results[0]
+    assert result.forbidden_used == ["document_builder", "draft_document"]
+    assert not result.skill_success
+    assert "used what the turn must not: document_builder, draft_document" in result.failure_reasons()
+    assert result.detail()["forbidden_used"] == ["document_builder", "draft_document"]
+
+    clean = _run_turns([turn], [_metric_turn_result([_skills_tc("dashboard_builder")])]).turn_results[0]
+    assert clean.forbidden_used == []
+    assert clean.skill_success
+    assert "forbidden_used" not in clean.detail()
+
+
+def test_a_skill_carried_over_from_an_earlier_turn_is_not_counted_as_used() -> None:
+    first = TurnDefinition(
+        turn_id="t1", message="Create a document", expected_skill="document_builder", expected_output_type="text"
+    )
+    second = TurnDefinition(
+        turn_id="t2",
+        message="What were net sales?",
+        expected_output_type="text",
+        forbidden_tools=["draft_document"],
+        forbidden_skills=["document_builder"],
+    )
+    result = _run_turns(
+        [first, second],
+        [_metric_turn_result([_skills_tc("document_builder"), _named_tc("draft_document")]), _metric_turn_result([])],
+    )
+    assert result.turn_results[1].active_skills == ["document_builder"]
+    assert result.turn_results[1].forbidden_used == []
+    assert result.turn_results[1].skill_success
+
+
+def _run_retried_turn(turn: TurnDefinition, retried: Any, stored: list[dict[str, Any]]) -> ConversationResult:
+    mock_client = MagicMock()
+    mock_client.create_conversation.return_value = "conv-1"
+    mock_client.send_message.return_value = retried
+    mock_client.list_items.return_value = stored
+    with (
+        patch("gooddata_eval.core.agentic.conversation.ChatClient", return_value=mock_client),
+        patch("gooddata_eval.core.agentic.conversation.GoodDataSdk"),
+    ):
+        return run_agentic_conversation(
+            host="http://host/api/v1/actions/workspaces/ws1/ai",
+            token="tok",
+            workspace_id="ws1",
+            fixture=ConversationFixture(id="forbidden", expected_skills=[], turns=[turn]),
+            max_clarification_turns=0,
+        )
+
+
+def test_a_forbidden_skill_a_failed_attempt_declared_counts_when_the_retry_declares_others() -> None:
+    turn = TurnDefinition(turn_id="t1", message="Create m", expected_output_type="text", forbidden_skills=["metric"])
+    retried = _retried_result([_skills_tc("visualization")], failed_attempts=1)
+    result = _run_retried_turn(turn, retried, _FAILED_ATTEMPT_ITEMS)
+    assert result.turn_results[0].forbidden_used == ["metric"]
+
+
+def test_a_forbidden_tool_a_failed_attempt_called_counts() -> None:
+    turn = TurnDefinition(
+        turn_id="t1", message="Create m", expected_output_type="text", forbidden_tools=["draft_document"]
+    )
+    stored = [
+        user_item("Create m", "r1"),
+        tool_call_item("draft_document", "r1", "c-d"),
+        tool_result_item("r1", "c-d", status="success"),
+        user_item("Create m", "r2"),
+    ]
+    result = _run_retried_turn(turn, _retried_result([], failed_attempts=1), stored)
+    assert result.turn_results[0].forbidden_used == ["draft_document"]
+
+
+def test_a_text_turn_needs_a_written_reply() -> None:
+    turn = TurnDefinition(
+        turn_id="t1", message="Write a cover letter", expected_output_type="text", forbidden_tools=["draft_document"]
+    )
+    silent = _metric_turn_result([])
+    silent.text_response = "  "
+    assert not _run_turns([turn], [silent]).turn_results[0].output_present
+    assert _run_turns([turn], [_metric_turn_result([])]).turn_results[0].output_present
