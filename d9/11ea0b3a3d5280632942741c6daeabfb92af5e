@@ -1,0 +1,24 @@
+packages/gooddata-eval/tests/test_agentic_document_skill.py
+  s_8b544ed7b15981::t_942bda1b88d085 3211-3212,3257,3274,3296,3313,3316,3324,3327,3360,3383,3388,3472,3474,3735
+  s_8b544ed7b15981::t_21e80de5d3220c 3318,3369-3371,3373-3375,3562-3566,3577-3581,3591-3595,3676-3723
+  s_8b544ed7b15981::t_763b12d9878023 3724-3725
+packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
+  s_8b544ed7b15981::t_4dd31e11fc0607 120-137,363,365-366,676-680,817-820,1540-1544,1583-1589
+  s_8b544ed7b15981::t_942bda1b88d085 882-890,1502-1506,1515,1571,1599,1606,1621,1628,1641,1654
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d911ea0b3a3d5280632942741c6daeabfb92af5e",
+  "prompts": {},
+  "sessions": {
+    "s_8b544ed7b15981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b640fc3d-e3e0-4896-8d94-d49ee64bd491",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "duongthimy <my.duong@gooddata.com>"
+    }
+  }
+}
