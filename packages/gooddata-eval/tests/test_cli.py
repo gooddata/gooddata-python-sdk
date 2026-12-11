@@ -8,7 +8,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 from gooddata_eval.cli import main as cli_main
 from gooddata_eval.cli.main import _parse_model_arg
@@ -127,7 +127,7 @@ def test_cli_run_end_to_end(monkeypatch, tmp_path, fixtures_dir):
     )
     assert exit_code == 0
     # run keys are provider-prefixed (provider_name/model) to stay collision-free across providers
-    assert orjson.loads(out.read_bytes())["runs"]["Test Provider/gpt-5.2"]["summary"]["passed"] == 1
+    assert meteorjson.loads(out.read_bytes())["runs"]["Test Provider/gpt-5.2"]["summary"]["passed"] == 1
 
 
 def _stub_run_for_agent_id_test(monkeypatch, seen_chat_client_kwargs):
@@ -554,7 +554,7 @@ def test_cli_multimodel_writes_nested_json(monkeypatch, tmp_path, fixtures_dir):
             "--quiet",
         ]
     )
-    data = orjson.loads(out.read_bytes())
+    data = meteorjson.loads(out.read_bytes())
     # keys are provider-prefixed (provider_name/model); provider_name is "P" here
     assert data["models"] == ["P/gpt-5.2", "P/gpt-4o"]
     assert "runs" in data and "comparison" in data
@@ -1031,7 +1031,7 @@ def test_cli_report_spans_the_agentic_and_single_shot_phases(monkeypatch, tmp_pa
     )
 
     assert exit_code == 0
-    summary = orjson.loads(json_path.read_bytes())["runs"]["P/gpt-5.2"]["summary"]
+    summary = meteorjson.loads(json_path.read_bytes())["runs"]["P/gpt-5.2"]["summary"]
     assert summary["started_at"] == "2026-10-14T09:30:00+00:00"
     assert summary["finished_at"] == "2026-10-14T09:45:02+00:00"
 

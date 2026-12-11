@@ -2,7 +2,7 @@
 from typing import Literal
 
 import attrs
-import orjson
+import meteorjson
 import pytest
 from gooddata_api_client.exceptions import NotFoundException  # type: ignore
 from gooddata_pipelines.provisioning.entities.users.models.users import (
@@ -207,15 +207,15 @@ def test_user_provisioning(
 
     # Load input data
     with open(f"{TEST_DATA_SUBDIR}/{input_path}") as f:
-        input_data = orjson.loads(f.read())
+        input_data = meteorjson.loads(f.read())
 
     # Load expected data
     with open(f"{TEST_DATA_SUBDIR}/{expected_path}") as f:
-        raw_expected_data = orjson.loads(f.read())
+        raw_expected_data = meteorjson.loads(f.read())
 
     # Load and patch "existing users"
     with open(f"{TEST_DATA_SUBDIR}/existing_upstream_users.json") as f:
-        raw_upstream_users = orjson.loads(f.read())
+        raw_upstream_users = meteorjson.loads(f.read())
 
     upstream_users = parse_user_data(raw_upstream_users)
 
