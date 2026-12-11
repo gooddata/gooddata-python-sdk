@@ -95,6 +95,7 @@ server = FakeGoodDataServer(streams=["chart_follow_up", "failed"])
 ## When something fails
 
 1. Run `gd-a2a doctor` (with `--as <user>` for per-user identity). It names the failing step.
-2. Every error has `user_message`, safe to show, and `detail`, for your logs.
+2. Every error has `user_message`, safe to show, and `detail`, for diagnosis. `detail` can quote
+   the question or the answer, so keep it out of logs where conversations must not be stored.
 3. Note the trace id: `answer.trace_id`, or the `[trace ...]` note in the error message.
    GoodData support finds the turn by it.

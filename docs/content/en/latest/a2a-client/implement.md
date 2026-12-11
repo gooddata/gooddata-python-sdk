@@ -121,8 +121,11 @@ try:
     answer = await agent.ask(question, user=user, thread=thread)
 except GoodDataAgentError as error:
     show(error.user_message)          # safe for the end user
-    log.warning(error.detail)         # for your logs
+    log.warning("GoodData turn failed: %s", type(error).__name__)
 ```
+
+`error.detail` helps with diagnosis, but it can quote GoodData's response and so the question or
+the answer. Where conversations must stay out of your logs, log the error's type, as above.
 
 Or pass `safe=True` to get an answer with `state="failed"` instead of an exception.
 `TurnTimeout`, `StreamClosed` and `TransientError` mean try again later; the other errors need a fix.
