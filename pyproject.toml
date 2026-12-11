@@ -6,6 +6,7 @@ description = "GoodData Python SDK Workspace"
 requires-python = ">=3.11"
 dependencies = [
     "gooddata-sdk",
+    "gooddata-a2a-client",
     "gooddata-pandas",
     "gooddata-dbt",
     "gooddata-fdw",
@@ -32,6 +33,7 @@ exclude-dependencies = ["orjson"]
 
 [tool.uv.sources]
 gooddata-sdk = { workspace = true }
+gooddata-a2a-client = { workspace = true }
 gooddata-pandas = { workspace = true }
 gooddata-dbt = { workspace = true }
 gooddata-fdw = { workspace = true }
@@ -48,6 +50,7 @@ gooddata-api-client = { path = "gooddata-api-client", editable = true }
 # match and, lacking a pyproject.toml, break every uv command in the repo. A new package
 # needs three entries -- here, [project].dependencies above, and [tool.uv.sources].
 members = [
+    "packages/gooddata-a2a-client",
     "packages/gooddata-dbt",
     "packages/gooddata-eval",
     "packages/gooddata-fdw",
@@ -327,6 +330,16 @@ search = 'version = "{current_version}"'
 [[tool.tbump.file]]
 # gooddata-sdk dependency in gooddata-eval
 src = "packages/gooddata-eval/pyproject.toml"
+search = "gooddata-sdk~={current_version}"
+
+[[tool.tbump.file]]
+# gooddata-a2a-client version
+src = "packages/gooddata-a2a-client/pyproject.toml"
+search = 'version = "{current_version}"'
+
+[[tool.tbump.file]]
+# gooddata-sdk dependency (admin extra) in gooddata-a2a-client
+src = "packages/gooddata-a2a-client/pyproject.toml"
 search = "gooddata-sdk~={current_version}"
 
 # You can specify a list of commands to
