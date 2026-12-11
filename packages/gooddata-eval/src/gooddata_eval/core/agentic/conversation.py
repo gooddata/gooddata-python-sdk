@@ -153,12 +153,18 @@ class TurnDefinition(BaseModel):
     ``skipped_questions_not_reasked`` forbids a later questionnaire asking one again, and
     ``expects_confirmation_after_answers`` requires the agent to stop after each ``clarifyingAnswers``
     message rather than act on it in the same reply: a skip is not an approval.
+
+    ``forbidden_skills`` are skills the turn's own ``set_skills`` calls must not declare, and
+    ``forbidden_tools`` tools the turn must not call: a request that belongs to another skill must not
+    reach this one. ``expected_skill`` may then be left out, for a turn no skill should answer, and
+    ``expected_output_type: text`` asks only for a written reply, a question back included: such a turn
+    grades where the request went (skills, tools), not whether the agent asked first.
     """
 
     turn_id: str
     message: str
-    expected_skill: str
-    expected_output_type: Literal["visualization", "tool_call", "metric"] = "visualization"
+    expected_skill: str | None = None
+    expected_output_type: Literal["visualization", "tool_call", "metric", "text"] = "visualization"
     expected_tool_name: str | None = None
     expected_output: dict | None = None
     expected_output_alternatives: list[dict] = Field(default_factory=list)
@@ -176,6 +182,15 @@ class TurnDefinition(BaseModel):
     states_skipped_assumption: bool = False
     skipped_questions_not_reasked: bool = False
     expects_confirmation_after_answers: bool = False
+    forbidden_skills: list[str] = Field(default_factory=list)
+    forbidden_tools: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _states_a_check(self) -> TurnDefinition:
+        # A turn with no skill to expect is graded on what it must not use; without that it checks nothing.
+        if self.expected_skill is None and not (self.forbidden_skills or self.forbidden_tools):
+            raise ValueError(f"turn {self.turn_id!r} needs expected_skill, or forbidden_skills / forbidden_tools")
+        return self
 
     @property
     def reads_questionnaire(self) -> bool:
@@ -285,7 +300,7 @@ class TurnResult(BaseModel):
     """
 
     turn_id: str
-    expected_skill: str
+    expected_skill: str | None
     skill_routing: bool
     output_present: bool
     no_error: bool
@@ -314,10 +329,12 @@ class TurnResult(BaseModel):
     skills_from_failed_attempts: list[str] = Field(default_factory=list)
     skills_unconfirmed: list[str] = Field(default_factory=list)
     skills_unreadable: str | None = None
+    # The forbidden skills this turn declared and forbidden tools it called.
+    forbidden_used: list[str] = Field(default_factory=list)
 
     @property
     def skill_success(self) -> bool:
-        return self.skill_routing and self.output_present and self.no_error
+        return self.skill_routing and self.output_present and self.no_error and not self.forbidden_used
 
     @property
     def lost_context(self) -> bool:
@@ -356,6 +373,8 @@ class TurnResult(BaseModel):
                 else ""
             )
             reasons.append(f"skill {self.expected_skill!r} not active{unread}{unconfirmed}")
+        if self.forbidden_used:
+            reasons.append(f"used what the turn must not: {', '.join(self.forbidden_used)}")
         if self.output_correct is False:
             reasons.extend(self.mismatches or ["output does not match the expected output"])
         if self.clarification_correct is False:
@@ -394,6 +413,9 @@ class TurnResult(BaseModel):
         out = self.model_dump(include=self._DETAIL_FIELDS)
         out["context_success"] = self.context_success
         out["failure_reasons"] = self.failure_reasons()
+        # Only when the turn used something it must not, so an item without the check reports what it always did.
+        if self.forbidden_used:
+            out["forbidden_used"] = list(self.forbidden_used)
         # Only when the fixture states the check, so an item without one reports what it always did.
         if self.clarification_correct is not None:
             out["clarification_correct"] = self.clarification_correct
@@ -527,6 +549,8 @@ def _check_output_present(turn: TurnDefinition, chat_result: ChatResult) -> bool
         if not expected_tool:
             return bool(chat_result.tool_call_events)
         return any(tc.function_name == expected_tool for tc in (chat_result.tool_call_events or []))
+    if otype == "text":
+        return bool((chat_result.text_response or "").strip())
     return False
 
 
@@ -1091,6 +1115,9 @@ def run_agentic_conversation(
             # all_tool_calls plus the set_skills calls of failed attempts, in order, for routing only:
             # the output checks read what the attempts that answered did.
             skill_calls: list[ToolCallEvent] = []
+            # Every call the failed attempts of this turn stored, for forbidden_skills / forbidden_tools:
+            # what ran counts, even when the retry declared other skills.
+            failed_attempt_calls: list[ToolCallEvent] = []
 
             # Defaults to BUDGET_EXHAUSTED: every other exit assigns explicitly, so a loop
             # that simply runs out of range() is labelled correctly with no trailing else.
@@ -1128,6 +1155,7 @@ def run_agentic_conversation(
                         workspace_read_s += recovered.read_s
                         if history_is_own or response_id is not None:
                             created.record(recovered.calls)
+                            failed_attempt_calls.extend(recovered.calls)
                         else:
                             _log_failed_attempt_cleanup_skipped(
                                 conversation_id, created, recovered.calls, partial.tool_call_events or []
@@ -1167,6 +1195,7 @@ def run_agentic_conversation(
                 # was handed with history is not its own.
                 if history_is_own or response_id is not None:
                     created.record(recovered.calls)
+                    failed_attempt_calls.extend(recovered.calls)
                 else:
                     _log_failed_attempt_cleanup_skipped(
                         conversation_id, created, recovered.calls, chat_result.tool_call_events or []
@@ -1304,7 +1333,16 @@ def run_agentic_conversation(
             declared = declarations[-1] if declarations else None
             if declared is not None:
                 active_skills = set(declared)
-            skill_routing = turn.expected_skill in active_skills
+            skill_routing = turn.expected_skill is None or turn.expected_skill in active_skills
+            turn_declared = {
+                skill
+                for declaration in [*declarations, *_set_skills_declarations(failed_attempt_calls)]
+                for skill in declaration
+            }
+            turn_tools = {tc.function_name for tc in [*all_tool_calls, *failed_attempt_calls]}
+            forbidden_used = sorted(turn_declared & set(turn.forbidden_skills)) + sorted(
+                turn_tools & set(turn.forbidden_tools)
+            )
             output_present = _check_output_present(resolved_turn, final_result) if final_result else False
             output_correct: bool | None = None
             mismatches: list[str] = []
@@ -1418,6 +1456,7 @@ def run_agentic_conversation(
                     failed_attempts=failed_attempts,
                     skills_from_failed_attempts=attempt_skills.declared,
                     skills_unconfirmed=attempt_skills.unconfirmed,
+                    forbidden_used=forbidden_used,
                     skills_unreadable=attempt_skills.unreadable,
                 )
             )
