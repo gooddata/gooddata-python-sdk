@@ -1,7 +1,7 @@
 # (C) 2026 GoodData Corporation
 [project]
 name = "gooddata-eval"
-version = "1.83.0"
+version = "1.83.1"
 description = "Evaluate the GoodData AI agent against your own questions and models."
 readme = "README.md"
 license = "MIT"
@@ -12,7 +12,7 @@ keywords = ["gooddata", "ai", "evaluation", "llm", "analytics", "cli"]
 requires-python = ">=3.11"
 dependencies = [
     "gooddata-code-convertors>=11.71.0,<11.72",
-    "gooddata-sdk~=1.83.0",
+    "gooddata-sdk~=1.83.1",
     "httpx>=0.27,<1.0",
     "jsonpatch>=1.33,<2.0",
     "meteorjson[orjson]>=3.13.0,<4",
