@@ -385,6 +385,9 @@ class ChatResult(BaseModel):
     # The itemId of the assistant item holding a clarifyingQuestions part: a clarifyingAnswers
     # message names it as questionsItemId.
     clarifying_questions_item_id: str | None = Field(default=None, alias="clarifyingQuestionsItemId")
+    # The ``suggestions`` of the turn's terminal multipart: ``followUpQuestion`` (the yes-chip under the
+    # reply) and ``actions``. gen-ai sends them on the same item as the parts; None when it sent none.
+    suggestions: dict[str, Any] | None = None
     tool_call_events: list[ToolCallEvent] = Field(default_factory=list, alias="toolCallEvents")
     reasoning_step_count: int = Field(default=0, alias="reasoningStepCount")
     reasoning_steps: list[str] = Field(default_factory=list, alias="reasoningSteps")
@@ -410,6 +413,12 @@ class ChatResult(BaseModel):
     # The endpoint's whole JSON response, for single-shot endpoints whose answer carries
     # more than its text (the takeaway endpoint's `noData`). None for chat responses.
     raw_response: dict[str, Any] | None = None
+
+    @property
+    def follow_up_question(self) -> str | None:
+        """The suggestions' ``followUpQuestion``, stripped; None when there is none or it is not text."""
+        value = (self.suggestions or {}).get("followUpQuestion")
+        return (value.strip() or None) if isinstance(value, str) else None
 
 
 def shift_and_index_events(
