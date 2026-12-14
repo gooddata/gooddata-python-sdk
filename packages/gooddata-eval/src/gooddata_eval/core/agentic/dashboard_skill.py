@@ -7,11 +7,12 @@ import math
 import re
 import time
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 import jsonpatch
+from pydantic import ValidationError
 
 from gooddata_eval.core.agentic._clarification import all_questions
 from gooddata_eval.core.agentic._conversation_context import (
@@ -53,18 +54,25 @@ from gooddata_eval.core.chat.failed_attempts import recover_failed_attempts
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID, ChatClient, ChatError
 from gooddata_eval.core.config import ReasoningEffort
+from gooddata_eval.core.granularity import canonical_date_uri
 from gooddata_eval.core.langfuse.item_scope import item_scope
 from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    CreatedVisualization,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
     build_latency_breakdown,
     shift_and_index_events,
 )
-from gooddata_eval.core.scoring import AAC_VISUALIZATION_TYPES, same_viz_type
+from gooddata_eval.core.scoring import (
+    AAC_VISUALIZATION_TYPES,
+    get_dimension_uri_set,
+    get_metric_uri_set,
+    same_viz_type,
+)
 from gooddata_eval.core.timing import PhaseTimings, log_timer, run_latency_s, sum_timings
 
 _DEFAULT_K = 1
@@ -311,15 +319,17 @@ def _apply_patch(base: dict, operations: list[dict]) -> tuple[dict | None, str |
         return None, f"the patch does not apply to the dashboard it shipped with: {exc}"
 
 
-def _check_visualizations(widgets: list[dict], new_ids: set[str], expected: list[dict]) -> tuple[list[str], list[str]]:
+def _check_visualizations(widgets: list[dict], new_ids: _Charts, expected: list[dict]) -> tuple[list[str], list[str]]:
     """Match every expected chart against the dashboard; extra widgets are allowed.
 
     Returns ``(failures, title_notes)``.
 
     An entry with an ``id`` is matched on that id. ``id: null`` marks a chart the agent had to
-    author, whose real id is generated at run time, so there the title *is* the match -- taken
-    among the authored charts only, since matching against every chart would let an existing
-    one of the same title satisfy it.
+    author, whose real id is generated at run time, so it is matched among the authored charts
+    only, since matching against every chart would let an existing one satisfy it: on what it
+    shows when the entry carries a ``match`` (``_content_matches``), on its title otherwise. A
+    ``match`` with ``source: any`` is found among every chart, existing ones too. A ``title``
+    beside a ``match`` is then compared like the title of an ``id`` entry.
 
     Title mismatches come back separately from the failures rather than mixed into them, so
     the caller can gate on them or merely record them without the two decisions drifting: on
@@ -330,9 +340,17 @@ def _check_visualizations(widgets: list[dict], new_ids: set[str], expected: list
 
     ``columns`` is checked whenever the expectation carries it. A newly placed widget defaults
     to half width, so a resize case is only meaningful against the number.
+
+    Each ``id: null`` entry needs a widget of its own, so two entries for one chart placed twice
+    need it placed twice, and each ``match`` entry also a chart of its own: one combo chart of net
+    sales and orders does not answer two entries that ask for a chart of each (``_shared_charts``).
     """
     failures: list[str] = []
     title_mismatches: list[str] = []
+    # The widgets each id: null entry found, by position, and the charts each match entry found, by
+    # visualization id, to give every entry one of its own.
+    widgets_by_entry: list[tuple[dict, set[str]]] = []
+    found_by_entry: list[tuple[dict, set[str]]] = []
     for exp in expected:
         exp_id = exp.get("id")
         exp_title = str(exp.get("title") or "")
@@ -351,25 +369,273 @@ def _check_visualizations(widgets: list[dict], new_ids: set[str], expected: list
                 title_mismatches.append(f"chart {exp_id!r} is titled {titles}, expected {exp_title!r}")
             candidates = titled or matches
         else:
-            candidates = [
-                w
-                for w in widgets
-                if w.get("visualization") in new_ids and _norm(str(w.get("title") or "")) == _norm(exp_title)
-            ]
-            if not candidates:
+            matches = [w for w in widgets if _is_authored_match(w, new_ids, exp)]
+            if not matches:
+                any_source = "match" in exp and exp.get("source") == "any"
                 failures.append(
-                    f"missing authored chart title={exp_title!r}"
-                    + ("" if new_ids else " (the response listed no authored charts)")
+                    f"missing {'chart' if any_source else 'authored chart'} {_authored_label(exp)}"
+                    + ("" if new_ids or any_source else " (the response listed no authored charts)")
                 )
                 continue
+            widgets_by_entry.append(
+                (exp, {f"#{i} {w.get('title')!r}" for i, w in enumerate(widgets) if any(w is m for m in matches)})
+            )
+            if "match" in exp:
+                found_by_entry.append((exp, {str(w.get("visualization")) for w in matches}))
+            candidates = matches
+            if "match" in exp and exp_title:
+                titled = [w for w in matches if _norm(str(w.get("title") or "")) == _norm(exp_title)]
+                if not titled:
+                    titles = ", ".join(repr(w.get("title")) for w in matches)
+                    title_mismatches.append(
+                        f"authored chart {_authored_label(exp)} is titled {titles}, expected {exp_title!r}"
+                    )
+                candidates = titled or matches
 
         if exp_columns is not None and not any(w.get("columns") == exp_columns for w in candidates):
             widths = ", ".join(repr(w.get("columns")) for w in candidates)
-            failures.append(f"chart {exp_title!r} is {widths} column(s) wide, expected {exp_columns}")
+            failures.append(
+                f"chart {exp_title or _chart_label(exp)!r} is {widths} column(s) wide, expected {exp_columns}"
+            )
+    failures.extend(_shared_charts(widgets_by_entry, "widget"))
+    failures.extend(_shared_charts(found_by_entry, "chart"))
     return failures, title_mismatches
 
 
-def _check_forbidden(widgets: list[dict], forbidden: list[dict]) -> list[str]:
+def _shared_charts(found_by_entry: list[tuple[dict, set[str]]], what: str) -> list[str]:
+    """The entries left without a widget, or a chart, of their own once every entry that can gets one.
+
+    A maximum matching of entries to what they found (augmenting paths; a dashboard has a handful of
+    each), so as few entries are reported as any assignment leaves without one. Which of
+    the entries competing for a chart is named follows their order in the expectation.
+    """
+    owner: dict[str, int] = {}
+
+    def assign(index: int, seen: set[str]) -> bool:
+        for viz_id in sorted(found_by_entry[index][1]):
+            if viz_id in seen:
+                continue
+            seen.add(viz_id)
+            if viz_id not in owner or assign(owner[viz_id], seen):
+                owner[viz_id] = index
+                return True
+        return False
+
+    left = [exp for index, (exp, _) in enumerate(found_by_entry) if not assign(index, set())]
+    return [
+        f"chart {_chart_label(exp)!r} is only found in a {what} another expected chart already takes "
+        f"({', '.join(sorted(found))}); each needs a {what} of its own"
+        for exp, found in found_by_entry
+        if any(exp is unassigned for unassigned in left)
+    ]
+
+
+_MATCH_KEYS = frozenset({"metrics", "dimensions", "exact"})
+
+
+def _chart_content(body: dict | None) -> tuple[set[str], set[str]] | None:
+    """The metrics and the dimensions an AAC chart body shows, as uris; None when the body cannot be read.
+
+    The sets the visualization checks compare (``get_metric_uri_set``, ``get_dimension_uri_set``),
+    so a date granularity reads the same whichever spelling the agent used. A body those cannot
+    read -- an existing chart with an arithmetic measure (``using`` a list) or an inline MAQL one,
+    say -- is read off its ``query.fields`` instead: a field with an ``aggregation``, a metric or a
+    fact is a metric, anything else a dimension. A measure with no uri of its own adds nothing.
+    """
+    if not isinstance(body, dict) or not isinstance(body.get("query"), dict):
+        return None
+    try:
+        viz = CreatedVisualization.model_validate(body)
+    except ValidationError:
+        return _field_content(body["query"].get("fields"))
+    return get_metric_uri_set(viz), get_dimension_uri_set(viz)
+
+
+def _field_content(fields: object) -> tuple[set[str], set[str]] | None:
+    """The metric and dimension uris a chart's ``query.fields`` names, without reading its buckets."""
+    if not isinstance(fields, dict):
+        return None
+    metrics: set[str] = set()
+    dimensions: set[str] = set()
+    for field_value in fields.values():
+        uri = field_value.get("using") if isinstance(field_value, dict) else field_value
+        if not isinstance(uri, str) or "/" not in uri:
+            continue
+        if uri.startswith(("metric/", "fact/")) or (isinstance(field_value, dict) and field_value.get("aggregation")):
+            metrics.add(uri)
+        elif uri.startswith(("label/", "attribute/")):
+            dimensions.add(canonical_date_uri(uri))
+    return (metrics, dimensions) if metrics or dimensions else None
+
+
+def _alternatives(requirement: str | list[str]) -> set[str]:
+    """The uris one ``match`` requirement accepts: one uri, or a list of uris any one of which will do."""
+    options = [requirement] if isinstance(requirement, str) else requirement
+    return {canonical_date_uri(option) for option in options}
+
+
+def _content_matches(body: dict | None, match: dict) -> bool:
+    """Whether a chart body shows what a ``match`` asks for.
+
+    ``match`` names ``metrics`` and ``dimensions`` (every bucket that is not a measure: view by,
+    segment by, rows, columns). Each requirement is a uri (``metric/net_sales``,
+    ``label/products.category``, ``label/date.quarter``) or a list of uris any one of which will
+    do, for a question two metrics answer equally well. Every requirement must be shown; more is
+    allowed unless ``exact`` is true, which allows nothing the requirements do not name, in
+    either list. A body that cannot be read matches nothing.
+    """
+    content = _chart_content(body)
+    if content is None:
+        return False
+    for actual, key in zip(content, ("metrics", "dimensions"), strict=True):
+        wanted = [_alternatives(requirement) for requirement in match.get(key) or []]
+        if any(not (options & actual) for options in wanted):
+            return False
+        if match.get("exact") and actual - set().union(*wanted):
+            return False
+    return True
+
+
+@dataclass(frozen=True)
+class _Charts:
+    """The charts a response's references describe: the ones authored in the conversation, and every body.
+
+    ``in`` and truthiness read the authored ones, which is what an ``id: null`` entry is matched among.
+    """
+
+    authored: Mapping[str, dict]
+    bodies: Mapping[str, dict]
+
+    def __contains__(self, viz_id: object) -> bool:
+        return viz_id in self.authored
+
+    def __bool__(self) -> bool:
+        return bool(self.authored)
+
+
+def _filter_narrows(entry: object) -> bool:
+    """Whether one AAC query filter keeps only some rows; see ``_narrows_rows``.
+
+    A date filter only sets the period, but the convertor nests in its ``with`` the attribute filters
+    on that date dataset's labels ("Year is 2023"), which do narrow.
+    """
+    if not isinstance(entry, dict):
+        return False
+    kind = entry.get("type")
+    if kind == "date_filter":
+        nested = entry.get("with")
+        return isinstance(nested, dict) and any(_filter_narrows(inner) for inner in nested.values())
+    if kind == "attribute_filter":
+        return any((entry.get("state") or {}).values())
+    if kind == "text_filter":
+        return bool(entry.get("values") or entry.get("value"))
+    if kind == "metric_value_filter":
+        return "condition" in entry or bool(entry.get("conditions"))
+    return kind == "ranking_filter"
+
+
+def _narrows_rows(body: dict | None) -> bool:
+    """Whether a chart body keeps only some rows, by a filter on the chart or on one of its measures.
+
+    An attribute filter that selects values, a text filter with a value to compare, a ranking filter
+    (top or bottom N) and a metric value filter with a condition (``_filter_narrows``). An "All" shape
+    (an attribute filter with no ``state``, a text filter with no values or an empty value, a metric
+    value filter with no condition) keeps every row and does not count, nor does a date filter, unless
+    it carries one that narrows in its ``with``.
+    """
+
+    def narrows(filter_by: object) -> bool:
+        return isinstance(filter_by, dict) and any(_filter_narrows(entry) for entry in filter_by.values())
+
+    query = body.get("query") if isinstance(body, dict) else None
+    if not isinstance(query, dict):
+        return False
+    fields = query.get("fields")
+    measures = fields.values() if isinstance(fields, dict) else ()
+    return narrows(query.get("filter_by")) or any(
+        isinstance(field, dict) and narrows(field.get("filter_by")) for field in measures
+    )
+
+
+def _is_authored_match(widget: dict, new_ids: _Charts, expected: dict, *, take_filtered: bool = False) -> bool:
+    """Whether a widget shows the chart an ``id: null`` entry describes.
+
+    By ``match``, else by title, among the authored charts; a ``match`` with ``source: any`` reads
+    every chart the references carry a body for, existing ones too, for a question an existing
+    chart answers as well as a new one. ``match`` does not compare filters, so an existing chart
+    that keeps only some values ("Net Sales in Electronics by Region", "Top 5 regions") is not taken for
+    the whole of what it shows, unless ``take_filtered`` -- which ``must_not_contain`` sets, where
+    matching too much fails a run and matching too little passes one. An authored chart's filters
+    are the agent's answer to the question, so they never stop it from matching.
+    """
+    viz_id = widget.get("visualization")
+    if not isinstance(viz_id, str):
+        return False
+    if "match" in expected and expected.get("source") == "any":
+        body = new_ids.bodies.get(viz_id)
+        if viz_id not in new_ids and not take_filtered and _narrows_rows(body):
+            return False
+        return _content_matches(body, expected["match"])
+    if viz_id not in new_ids:
+        return False
+    if "match" in expected:
+        return _content_matches(new_ids.authored[viz_id], expected["match"])
+    return _norm(str(widget.get("title") or "")) == _norm(str(expected.get("title") or ""))
+
+
+def _authored_label(expected: dict) -> str:
+    """How a failure names an ``id: null`` entry."""
+    if "match" in expected:
+        source = " (existing or authored)" if expected.get("source") == "any" else ""
+        return f"matching {expected['match']!r}{source}"
+    return f"title={str(expected.get('title') or '')!r}"
+
+
+def _chart_label(expected: dict) -> str:
+    """How a failure names an expected chart: its id, its title, or what it must show."""
+    if expected.get("id") is not None:
+        return str(expected["id"])
+    if expected.get("title"):
+        return str(expected["title"])
+    return f"matching {expected.get('match')!r}"
+
+
+def _validate_match(where: str, entry: dict) -> None:
+    """Reject a ``match`` that would match every chart or that names something no chart can show."""
+    match = entry.get("match")
+    if entry.get("id") is not None:
+        raise ValueError(
+            f"{where}: match is for an authored chart (id null); an id already names the chart, got {entry!r}"
+        )
+    if not isinstance(match, dict) or not (match.get("metrics") or match.get("dimensions")):
+        raise ValueError(f"{where}: match must name metrics and/or dimensions, got {entry!r}")
+    unknown = sorted(match.keys() - _MATCH_KEYS)
+    if unknown:
+        raise ValueError(f"{where}: match cannot state {unknown}; it takes {sorted(_MATCH_KEYS)}, got {entry!r}")
+    if "exact" in match and not isinstance(match["exact"], bool):
+        raise ValueError(f"{where}: match.exact must be true or false, got {entry!r}")
+    if "source" in entry and entry["source"] not in ("authored", "any"):
+        raise ValueError(f"{where}: source must be 'authored' or 'any', got {entry!r}")
+    for key in ("metrics", "dimensions"):
+        requirements = match.get(key, [])
+        if not isinstance(requirements, list) or not all(_is_requirement(r) for r in requirements):
+            raise ValueError(
+                f"{where}: match.{key} must list uris, or lists of uris any one of which will do, got {entry!r}"
+            )
+
+
+def _is_requirement(requirement: object) -> bool:
+    """A uri, or a non-empty list of uris."""
+    if isinstance(requirement, str):
+        return "/" in requirement
+    return (
+        isinstance(requirement, list)
+        and bool(requirement)
+        and all(isinstance(option, str) and "/" in option for option in requirement)
+    )
+
+
+def _check_forbidden(widgets: list[dict], forbidden: list[dict], new_ids: _Charts) -> list[str]:
     """Report charts the expectation says must NOT be on the dashboard.
 
     The counterpart to ``_check_visualizations``, which allows extras. Extras are the right
@@ -384,13 +650,22 @@ def _check_forbidden(widgets: list[dict], forbidden: list[dict]) -> list[str]:
     case on a chart that merely shares a name with the forbidden one.
 
     An entry with only a ``title`` matches on the title, which is what catches a substitution
-    whose id is not known in advance.
+    whose id is not known in advance. An entry with a ``match`` is read as a ``visualizations``
+    entry reads it (``_is_authored_match``), with the ``source`` the validator makes it name:
+    ``any`` looks among every chart the references carry a body for, existing ones already on the
+    dashboard before the turn too; ``authored`` among the charts the conversation authored, for an
+    edit that takes off "the chart we just made" while an existing chart that shows the same stays.
     """
     failures: list[str] = []
     for entry in forbidden:
         exp_id = entry.get("id")
         exp_title = str(entry.get("title") or "")
-        if exp_id is not None:
+        if "match" in entry:
+            shown = [w for w in widgets if _is_authored_match(w, new_ids, entry, take_filtered=True)]
+            if shown:
+                ids = ", ".join(repr(w.get("visualization")) for w in shown)
+                failures.append(f"a chart {_authored_label(entry)} is on the dashboard ({ids}) and must not be")
+        elif exp_id is not None:
             if any(w.get("visualization") == exp_id for w in widgets):
                 failures.append(f"chart id={exp_id!r} title={exp_title!r} is on the dashboard and must not be")
         else:
@@ -776,8 +1051,8 @@ def _expected_selection(expected_filter: dict) -> tuple[str, list] | None:
     )
 
 
-def _matching_widgets(widgets: list[dict], new_ids: set[str], expected: dict) -> list[dict]:
-    """The widgets an expected chart entry names: by ``id``, or by title among the authored charts.
+def _matching_widgets(widgets: list[dict], new_ids: _Charts, expected: dict) -> list[dict]:
+    """The widgets an expected chart entry names: by ``id``, or among the authored charts (``_is_authored_match``).
 
     Every widget the id appears under counts, whatever its title -- the checks that use this
     look at what a chart is bound to, and a rename is ``charts_matched``'s business.
@@ -785,12 +1060,14 @@ def _matching_widgets(widgets: list[dict], new_ids: set[str], expected: dict) ->
     exp_id = expected.get("id")
     if exp_id is not None:
         return [w for w in widgets if w.get("visualization") == exp_id]
-    title = _norm(str(expected.get("title") or ""))
-    return [w for w in widgets if w.get("visualization") in new_ids and _norm(str(w.get("title") or "")) == title]
+    return [w for w in widgets if _is_authored_match(w, new_ids, expected)]
 
 
 def _chart_entry(chart: str | dict) -> dict:
-    """A chart as ``tabs`` and ``layout`` name it -- an id, or ``{"title": ...}`` -- as a ``_matching_widgets`` entry."""
+    """A chart as ``tabs`` and ``layout`` name it, as a ``_matching_widgets`` entry.
+
+    An id, ``{"title": ...}`` or ``{"match": ...}``.
+    """
     return {"id": chart} if isinstance(chart, str) else {"id": None, **chart}
 
 
@@ -803,7 +1080,7 @@ def _has_date_bindings(expected_output: dict) -> bool:
     return any(isinstance(v, dict) and "date_dataset" in v for v in expected_output.get("visualizations") or [])
 
 
-def _check_date_bindings(widgets: list[dict], new_ids: set[str], expected: list[dict]) -> list[str]:
+def _check_date_bindings(widgets: list[dict], new_ids: _Charts, expected: list[dict]) -> list[str]:
     """Every widget of a chart that states a ``date_dataset`` must be bound to exactly that one.
 
     ``null`` means the widget must carry no date at all: the chart reaches no date dataset, and
@@ -815,7 +1092,7 @@ def _check_date_bindings(widgets: list[dict], new_ids: set[str], expected: list[
         if not isinstance(exp, dict) or "date_dataset" not in exp:
             continue
         wanted = exp["date_dataset"]
-        label = exp.get("title") if exp.get("id") is None else exp.get("id")
+        label = _chart_label(exp)
         candidates = _matching_widgets(widgets, new_ids, exp)
         if not candidates:
             # Not left to charts_matched alone: a check that could not look must not read as passed.
@@ -844,6 +1121,15 @@ def _bodies_by_id(*references: dict) -> dict[str, dict]:
     return bodies
 
 
+def _authored_by_id(references: dict) -> dict[str, dict]:
+    """The charts a response authored (``references.new_visualizations``), body by chart id."""
+    return {
+        body["id"]: body
+        for body in references.get("new_visualizations") or []
+        if isinstance(body, dict) and isinstance(body.get("id"), str) and body["id"]
+    }
+
+
 def _shown_visualization_ids(chat_result: ChatResult) -> set[str]:
     """Ids of the charts one turn showed the user as visualization parts.
 
@@ -855,7 +1141,7 @@ def _shown_visualization_ids(chat_result: ChatResult) -> set[str]:
     return {viz.id for viz in (created.objects if created else []) if viz.id and viz.id != ADHOC_VIZ_ID}
 
 
-def _placed_existing_visualizations(base: dict, document: dict, new_ids: set[str]) -> list[str]:
+def _placed_existing_visualizations(base: dict, document: dict, new_ids: _Charts) -> list[str]:
     """Existing charts the patch puts on the dashboard, in document order.
 
     A chart counts when the document shows it more often than the base did, so a second copy of a
@@ -897,7 +1183,7 @@ def _check_previewed(placed: list[str], shown_ids: frozenset[str], bodies: dict[
 
 
 def _check_chart_types(
-    widgets: list[dict], new_ids: set[str], expected: list[dict], bodies: dict[str, dict]
+    widgets: list[dict], new_ids: _Charts, expected: list[dict], bodies: dict[str, dict]
 ) -> tuple[list[str], list[str]]:
     """Every widget of a chart that states a ``chart_type`` must show a chart of exactly that type.
 
@@ -916,7 +1202,7 @@ def _check_chart_types(
         if not isinstance(exp, dict) or "chart_type" not in exp:
             continue
         wanted = exp["chart_type"]
-        label = exp.get("title") if exp.get("id") is None else exp.get("id")
+        label = _chart_label(exp)
         candidates = _matching_widgets(widgets, new_ids, exp)
         if not candidates:
             failures.append(f"cannot check the type of chart {label!r}: it is not on the dashboard")
@@ -946,11 +1232,12 @@ def _tabs_of(dashboard: dict) -> list[dict]:
     return [{"sections": dashboard.get("sections") or [], "filters": dashboard.get("filters") or {}}]
 
 
-def _check_tabs(dashboard: dict, new_ids: set[str], expected: list[dict]) -> list[str]:
+def _check_tabs(dashboard: dict, new_ids: _Charts, expected: list[dict]) -> list[str]:
     """The dashboard must have exactly the expected tabs, in order (GDAI-2426).
 
     A tab entry may name a ``title``, compared like every other title, and ``visualizations``
-    that must sit on that tab -- each an id, or ``{"title": ...}`` for an authored chart. An
+    that must sit on that tab -- each an id, ``{"title": ...}`` for an authored chart, or
+    ``{"match": ...}`` (with an optional ``source``) for a chart by what it shows. An
     empty entry asserts only that the tab exists, which is how a case says "one tab, any name".
     """
     tabs = _tabs_of(dashboard)
@@ -1126,7 +1413,7 @@ def _named_tab(dashboard: dict, tab_id: str | None) -> tuple[dict | None, str]:
     return tab, f"tab {tab_id!r}" if tab is not None else f"the dashboard has no tab {tab_id!r}"
 
 
-def _check_layout(dashboard: dict, new_ids: set[str], expected: list[dict]) -> list[str]:
+def _check_layout(dashboard: dict, new_ids: _Charts, expected: list[dict]) -> list[str]:
     """Each named layout must hold exactly the expected sections, in order, each with exactly its widgets in order.
 
     Exact on purpose. A move that leaves the widget where it was, places a second copy, or puts
@@ -1209,7 +1496,7 @@ def _container_at(sections: list[dict], path: list[dict], where: str) -> tuple[d
     return container, where
 
 
-def _holds(widget: dict, new_ids: set[str], expected: str | dict) -> bool:
+def _holds(widget: dict, new_ids: _Charts, expected: str | dict) -> bool:
     """Whether ``widget`` is the child a layout section's ``widgets`` entry names.
 
     The widget is read as the kind ``_widget_entry`` names it, so a widget carrying the keys of
@@ -1737,6 +2024,36 @@ def _date_range_text(date_range: dict | None) -> str:
     raise ValueError(f"unsupported date_range for the simulated user: {date_range!r}")
 
 
+def _described_chart(entry: dict) -> str:
+    """A ``match`` entry as the user would ask for it: by its title when it states one, else by what it shows.
+
+    Never "a new chart": a ``match`` with ``source: any`` is as well answered by an existing chart.
+    """
+    if entry.get("title"):
+        return f"a chart showing {entry['title']}"
+    match = entry.get("match") or {}
+
+    def words(requirements: list) -> str:
+        names = []
+        for requirement in requirements:
+            first = requirement if isinstance(requirement, str) else requirement[0]
+            names.append(first.split("/", 1)[-1].replace("_", " ").replace(".", " "))
+        return " and ".join(names)
+
+    metrics = words(match.get("metrics") or [])
+    dimensions = words(match.get("dimensions") or [])
+    return f"a chart of {metrics or 'the data'}" + (f" by {dimensions}" if dimensions else "")
+
+
+def _tab_chart_name(chart: str | dict, titles_by_id: Mapping[object, str]) -> str:
+    """A chart a tab entry names, as the reply says it: a quoted title, or what a ``match`` shows."""
+    if isinstance(chart, str):
+        return f'"{titles_by_id.get(chart, chart)}"'
+    if "match" in chart:
+        return _described_chart(chart)
+    return f'"{chart.get("title", "")}"'
+
+
 def build_simulated_reply(expected_output: dict) -> str:
     """Build the reply the simulated user sends when the agent asks back instead of drafting.
 
@@ -1752,12 +2069,14 @@ def build_simulated_reply(expected_output: dict) -> str:
     """
     visualizations = expected_output.get("visualizations") or []
     existing = [str(v.get("title", "")) for v in visualizations if v.get("id") is not None]
-    authored = [str(v.get("title", "")) for v in visualizations if v.get("id") is None]
+    authored = [str(v.get("title", "")) for v in visualizations if v.get("id") is None and "match" not in v]
+    described = [_described_chart(v) for v in visualizations if v.get("id") is None and "match" in v]
 
     segments: list[str] = []
     if existing:
         segments.append(", ".join(existing))
     segments.extend(f'a new chart titled "{title}"' for title in authored)
+    segments.extend(described)
     # Only titled tabs are said: an untitled entry asserts a tab count, and asking for "one tab"
     # out loud would be the reply leading the agent rather than the question. Each tab names its
     # charts, since `_check_tabs` requires every chart on its own tab and the agent cannot guess.
@@ -1766,12 +2085,9 @@ def build_simulated_reply(expected_output: dict) -> str:
     for tab in expected_output.get("tabs") or []:
         if not tab.get("title"):
             continue
-        charts = [
-            titles_by_id.get(c, c) if isinstance(c, str) else str(c.get("title", ""))
-            for c in tab.get("visualizations") or []
-        ]
+        charts = [_tab_chart_name(c, titles_by_id) for c in tab.get("visualizations") or []]
         on_tab = f'the "{tab["title"]}" tab'
-        quoted = " and ".join(f'"{c}"' for c in charts)
+        quoted = " and ".join(charts)
         placements.append(f"{quoted} on {on_tab}" if charts else on_tab)
     tabs = f"Use these tabs: {'; '.join(placements)}. " if placements else ""
     date = (
@@ -2027,8 +2343,21 @@ def _validate_expectation(expected_output: dict) -> None:
     for entry in forbidden:
         if not isinstance(entry, dict):
             raise ValueError(f"a must_not_contain entry must be an object, got {entry!r}")
-        if entry.get("id") is None and not str(entry.get("title") or "").strip():
-            raise ValueError(f"a must_not_contain entry needs an id or a title, got {entry!r}")
+        if "match" in entry:
+            _validate_match("must_not_contain", entry)
+            if entry.get("title"):
+                raise ValueError(
+                    "a must_not_contain entry finds its chart by its match, and a title beside it would be "
+                    f"compared with nothing; leave the title out, got {entry!r}"
+                )
+            if "source" not in entry:
+                raise ValueError(
+                    "a must_not_contain entry with a match needs a source: 'any' to keep the chart off whichever "
+                    "chart shows it, existing ones on the dashboard before the turn too, or 'authored' to keep "
+                    f"off only a chart the conversation authored, got {entry!r}"
+                )
+        elif entry.get("id") is None and not str(entry.get("title") or "").strip():
+            raise ValueError(f"a must_not_contain entry needs an id or a title, or a match, got {entry!r}")
         if entry.get("id") is not None and not _is_chart_id(entry["id"]):
             raise ValueError(
                 f"a must_not_contain id must be a non-empty string; another value matches no chart, got {entry!r}"
@@ -2142,6 +2471,10 @@ def _validate_layout_expectations(expected_output: dict) -> None:
             fixture checks: a typo would otherwise assert nothing and read green.
     """
     for chart in expected_output.get("visualizations") or []:
+        if isinstance(chart, dict) and "match" in chart:
+            _validate_match("visualizations", chart)
+        elif isinstance(chart, dict) and "source" in chart:
+            raise ValueError(f"source says where a match may find its chart; this entry has no match, got {chart!r}")
         if isinstance(chart, dict) and "date_dataset" in chart and not _is_dataset_or_null(chart["date_dataset"]):
             raise ValueError(f"date_dataset must name a date dataset or be null, got {chart!r}")
         if (
@@ -2158,9 +2491,16 @@ def _validate_layout_expectations(expected_output: dict) -> None:
         for tab in tabs:
             charts = tab.get("visualizations") or []
             if not isinstance(charts, list) or not all(
-                (isinstance(c, str) and c) or (isinstance(c, dict) and c.get("title")) for c in charts
+                (isinstance(c, str) and c)
+                # A title with other keys is still a title entry, unless it carries a match, which
+                # _is_chart_entry validates and which then finds the chart instead of the title.
+                or (isinstance(c, dict) and c.get("title") and not c.keys() & {"match", "source"})
+                or _is_chart_entry(c)
+                for c in charts
             ):
-                raise ValueError(f"a tab's visualizations must be chart ids or {{'title': ...}}, got {tab!r}")
+                raise ValueError(
+                    f"a tab's visualizations must be chart ids, {{'title': ...}} or {{'match': ...}}, got {tab!r}"
+                )
 
     if "tab_filters" in expected_output:
         tab_filters = expected_output["tab_filters"]
@@ -2226,14 +2566,16 @@ def _validate_layout_expectations(expected_output: dict) -> None:
                         _is_widget_entry(w) for w in section["widgets"]
                     ):
                         raise ValueError(
-                            "a layout section's widgets must be chart ids, {'title': ...}, {'text': ...}, "
+                            "a layout section's widgets must be chart ids, {'title': ...}, {'match': ...}, "
+                            "{'text': ...}, "
                             f"{{'switcher': [charts]}} or {{'container': id}}, got {section!r}"
                         )
                     continue
                 charts = section["visualizations"]
                 if not isinstance(charts, list) or not all(_is_chart_entry(c) for c in charts):
                     raise ValueError(
-                        f"a layout section's visualizations must be chart ids or {{'title': ...}}, got {section!r}"
+                        "a layout section's visualizations must be chart ids, {'title': ...} or {'match': ...}, "
+                        f"got {section!r}"
                     )
 
     if "filter_bar" in expected_output:
@@ -2481,13 +2823,23 @@ def _container_path(entry: dict) -> tuple[tuple[int, int], ...]:
 
 
 def _is_chart_entry(entry: object) -> bool:
-    """A chart as a layout section names it: an id, or ``{"title": ...}`` for one the agent authored."""
-    return (isinstance(entry, str) and bool(entry)) or (
-        isinstance(entry, dict)
-        and entry.keys() == {"title"}
-        and isinstance(entry["title"], str)
-        and bool(entry["title"])
-    )
+    """A chart as a layout section names it.
+
+    An id, or ``{"title": ...}`` or ``{"match": ...}`` for one the agent authored.
+    """
+    if isinstance(entry, str):
+        return bool(entry)
+    if not isinstance(entry, dict):
+        return False
+    if entry.keys() == {"title"}:
+        return isinstance(entry["title"], str) and bool(entry["title"])
+    if entry.keys() in ({"match"}, {"match", "source"}):
+        try:
+            _validate_match("layout", entry)
+        except ValueError:
+            return False
+        return True
+    return False
 
 
 def _is_widget_entry(entry: object) -> bool:
@@ -2850,12 +3202,17 @@ def evaluate_dashboard_response(
     producing_tool_called: bool = False,
     shown_visualization_ids: frozenset[str] = frozenset(),
     earlier_answers: tuple[str, ...] = (),
+    earlier_authored: Mapping[str, dict] | None = None,
 ) -> DashboardEvaluation:
     """Score one dashboard response against its expectation.
 
     Creation reads the drafted dashboard straight off the ``dashboard`` part. Editing reads
     two parts -- the saved dashboard as it stood, and the patch against it -- and scores the
     document that results from applying one to the other, never the base.
+
+    ``earlier_authored`` are the charts earlier turns of the conversation authored, body by id:
+    a response carries only the bodies of the charts it authored itself, and an ``id: null``
+    entry must still find a chart an earlier turn put on the dashboard.
 
     Pure: no network, no conversation state, so the whole assertion surface is unit-testable
     without an agent.
@@ -3001,20 +3358,23 @@ def evaluate_dashboard_response(
         if patch_error is not None:
             patch_failures.append(patch_error)
             document = None
-        new_ids = {v.get("id") for v in patch_references.get("new_visualizations") or [] if v.get("id")}
+        # A chart an earlier turn authored is in neither part: gen-ai keeps only the ids it can verify in
+        # the workspace in a base's references, and an unsaved chart is not there yet. It is known, not lost.
+        authored = {**(earlier_authored or {}), **_authored_by_id(patch_references)}
         known_ids = (
             {v.get("id") for v in base_references.get("visualizations") or [] if v.get("id")}
             | {v.get("id") for v in patch_references.get("visualizations") or [] if v.get("id")}
-            | new_ids
+            | authored.keys()
         )
-        bodies = _bodies_by_id(base_references, patch_references)
+        bodies = {**(earlier_authored or {}), **_bodies_by_id(base_references, patch_references)}
     else:
         if actual_saved_id is not None:
             saved_failures.append(f"a new draft must not be saved yet, but it reports id {actual_saved_id!r}")
         document = base
-        new_ids = {v.get("id") for v in base_references.get("new_visualizations") or [] if v.get("id")}
-        known_ids = {v.get("id") for v in base_references.get("visualizations") or [] if v.get("id")} | new_ids
-        bodies = _bodies_by_id(base_references)
+        authored = {**(earlier_authored or {}), **_authored_by_id(base_references)}
+        known_ids = {v.get("id") for v in base_references.get("visualizations") or [] if v.get("id")} | authored.keys()
+        bodies = {**(earlier_authored or {}), **_bodies_by_id(base_references)}
+    new_ids = _Charts(authored, bodies)
 
     if document is None:
         return DashboardEvaluation(
@@ -3045,7 +3405,7 @@ def evaluate_dashboard_response(
         title_notes: list[str] = []
     else:
         title_notes = title_mismatches
-    forbidden_failures = _check_forbidden(widgets, forbidden)
+    forbidden_failures = _check_forbidden(widgets, forbidden, new_ids)
     if forbidden_failures and "search_scope" in expected_output:
         scope = _search_options(expected_output)
         already_placed = {w.get("visualization") for w in _widgets_of(base)} if is_edit else set()

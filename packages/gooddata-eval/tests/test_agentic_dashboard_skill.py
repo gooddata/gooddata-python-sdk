@@ -15,6 +15,8 @@ from gooddata_eval.core.agentic._conversation_context import CONFIRMATION_REPLY,
 from gooddata_eval.core.agentic.dashboard_skill import (
     DashboardEvaluation,
     DashboardSkillAssertionError,
+    _chart_content,
+    _Charts,
     _date_range_text,
     _extract_tool_result,
     _holds,
@@ -1260,7 +1262,7 @@ class TestLayoutShapes:
         ],
     )
     def test_a_child_matches_only_as_the_kind_it_renders_as(self, widget, expected, holds):
-        assert _holds(widget, set(), expected) is holds
+        assert _holds(widget, _Charts({}, {}), expected) is holds
 
 
 class TestSimulatedReply:
@@ -6370,3 +6372,487 @@ class TestDashboardTagsOnARecordedDraft:
         del part["dashboard"]["tags"]
         ev = evaluate_dashboard_response(_draft_result(), part, self._EXPECTED, True)
         assert ev.strict_checks["dashboard_tags_correct"] is False
+
+
+_AUTHORED = "returns_by_brand_5d1c0e2a"
+_NET_SALES_METRIC = "metric/net_sales"
+_CATEGORY = "label/product_category"
+
+
+def _authored_body(viz_id: str, metrics: list[str], dimensions: list[str], *, title: str = "Authored") -> dict:
+    """An AAC chart body as ``references.new_visualizations`` carries it."""
+    fields = {f"m{i}": uri for i, uri in enumerate(metrics)} | {f"a{i}": uri for i, uri in enumerate(dimensions)}
+    return {
+        "id": viz_id,
+        "type": "bar_chart",
+        "title": title,
+        "query": {"fields": fields},
+        "metrics": [f"m{i}" for i in range(len(metrics))],
+        "view_by": [f"a{i}" for i in range(len(dimensions))],
+    }
+
+
+def _draft_with_authored(body: dict, *, widget_title: str = "Whatever the agent called it") -> dict:
+    part = _dashboard_part(
+        [_widget("Activity by Hour", _ACTIVITY_BY_HOUR), _widget(widget_title, body["id"])],
+        date_filter=_ALL_TIME_FILTER,
+        visualizations=[_ACTIVITY_BY_HOUR],
+    )
+    part["references"]["new_visualizations"] = [body]
+    return part
+
+
+def _match_expected(match: dict, **entry: object) -> dict:
+    return {
+        "type": "dashboard",
+        "visualizations": [
+            {"id": _ACTIVITY_BY_HOUR, "title": "Activity by Hour"},
+            {"id": None, "match": match, **entry},
+        ],
+        "min_new_visualizations": 1,
+    }
+
+
+def _evaluate_draft(part: dict, expected: dict) -> DashboardEvaluation:
+    _validate_expectation(expected)
+    return evaluate_dashboard_response(_draft_result(new_visualization_count=1), part, expected, skill_activated=True)
+
+
+class TestAuthoredChartContent:
+    def test_an_authored_chart_is_matched_by_what_it_shows_whatever_its_title(self):
+        part = _draft_with_authored(_authored_body(_AUTHORED, [_NET_SALES_METRIC], [_CATEGORY]))
+        ev = _evaluate_draft(part, _match_expected({"metrics": [_NET_SALES_METRIC], "dimensions": [_CATEGORY]}))
+        assert ev.strict_pass, ev.failures
+
+    def test_a_chart_of_another_metric_does_not_match(self):
+        part = _draft_with_authored(_authored_body(_AUTHORED, ["metric/total_sales"], [_CATEGORY]))
+        ev = _evaluate_draft(part, _match_expected({"metrics": [_NET_SALES_METRIC], "dimensions": [_CATEGORY]}))
+        assert not ev.charts_matched
+        assert any("missing authored chart matching" in f for f in ev.failures)
+
+    def test_a_list_of_uris_accepts_any_one_of_them(self):
+        part = _draft_with_authored(_authored_body(_AUTHORED, ["metric/cogs_orders"], [_CATEGORY]))
+        expected = _match_expected({"metrics": [["metric/cogs", "metric/cogs_orders"]], "dimensions": [_CATEGORY]})
+        assert _evaluate_draft(part, expected).strict_pass
+
+    def test_more_than_asked_is_allowed_unless_exact(self):
+        body = _authored_body(_AUTHORED, [_NET_SALES_METRIC], [_CATEGORY, "label/customer_country"])
+        part = _draft_with_authored(body)
+        loose = {"metrics": [_NET_SALES_METRIC], "dimensions": [_CATEGORY]}
+        assert _evaluate_draft(part, _match_expected(loose)).strict_pass
+        assert not _evaluate_draft(part, _match_expected({**loose, "exact": True})).charts_matched
+
+    def test_a_date_granularity_matches_in_either_spelling(self):
+        part = _draft_with_authored(_authored_body(_AUTHORED, [_NET_SALES_METRIC], ["attribute/date.quarter"]))
+        expected = _match_expected({"metrics": [_NET_SALES_METRIC], "dimensions": ["label/date.quarter"]})
+        assert _evaluate_draft(part, expected).strict_pass
+
+    def test_an_existing_chart_showing_the_same_does_not_satisfy_an_authored_one(self):
+        part = _dashboard_part(
+            [_widget("Activity by Hour", _ACTIVITY_BY_HOUR), _widget("Net Sales", _NET_SALES)],
+            date_filter=_ALL_TIME_FILTER,
+        )
+        part["references"]["visualizations"].append(_authored_body(_NET_SALES, [_NET_SALES_METRIC], [_CATEGORY]))
+        ev = _evaluate_draft(part, _match_expected({"metrics": [_NET_SALES_METRIC], "dimensions": [_CATEGORY]}))
+        assert not ev.charts_matched
+
+    def test_source_any_accepts_an_existing_chart_that_shows_the_same(self):
+        part = _dashboard_part(
+            [_widget("Activity by Hour", _ACTIVITY_BY_HOUR), _widget("Net Sales", _NET_SALES)],
+            date_filter=_ALL_TIME_FILTER,
+        )
+        part["references"]["visualizations"].append(_authored_body(_NET_SALES, [_NET_SALES_METRIC], [_CATEGORY]))
+        expected = _match_expected({"metrics": [_NET_SALES_METRIC], "dimensions": [_CATEGORY]}, source="any")
+        expected["min_new_visualizations"] = 0
+        assert _evaluate_draft(part, expected).strict_pass
+
+    @pytest.mark.parametrize(
+        ("where", "state", "matches"),
+        [
+            ("chart", {"include": ["Electronics"]}, False),
+            ("measure", {"include": ["Electronics"]}, False),
+            ("chart", {"exclude": ["Electronics"]}, False),
+            # AD's "All" selection keeps every value.
+            ("chart", {}, True),
+            ("measure", {"exclude": []}, True),
+        ],
+    )
+    def test_source_any_does_not_take_an_existing_chart_that_keeps_only_some_attribute_values(
+        self, where: str, state: dict, matches: bool
+    ):
+        body = _authored_body(_NET_SALES, [_NET_SALES_METRIC], [_CATEGORY], title="Net Sales in Electronics")
+        category_filter = {"f0": {"type": "attribute_filter", "using": _CATEGORY, "state": state}}
+        if where == "chart":
+            body["query"]["filter_by"] = category_filter
+        else:
+            body["query"]["fields"]["m0"] = {"using": _NET_SALES_METRIC, "filter_by": category_filter}
+        part = _dashboard_part(
+            [_widget("Activity by Hour", _ACTIVITY_BY_HOUR), _widget("Net Sales in Electronics", _NET_SALES)],
+            date_filter=_ALL_TIME_FILTER,
+        )
+        part["references"]["visualizations"].append(body)
+        expected = _match_expected({"metrics": [_NET_SALES_METRIC], "dimensions": [_CATEGORY]}, source="any")
+        expected["min_new_visualizations"] = 0
+        assert _evaluate_draft(part, expected).charts_matched is matches
+
+    @pytest.mark.parametrize(
+        ("narrowing", "matches"),
+        [
+            ({"type": "text_filter", "using": _CATEGORY, "condition": "is", "values": ["Electronics"]}, False),
+            ({"type": "text_filter", "using": _CATEGORY, "condition": "contains", "value": "Elec"}, False),
+            ({"type": "ranking_filter", "using": _NET_SALES_METRIC, "top": 5}, False),
+            (
+                {"type": "metric_value_filter", "using": _NET_SALES_METRIC, "condition": "GREATER_THAN", "value": 0},
+                False,
+            ),
+            # "All": every row stays.
+            ({"type": "text_filter", "using": _CATEGORY, "condition": "isNot", "values": []}, True),
+            ({"type": "text_filter", "using": _CATEGORY, "condition": "contains", "value": ""}, True),
+            ({"type": "metric_value_filter", "using": _NET_SALES_METRIC}, True),
+            ({"type": "metric_value_filter", "using": _NET_SALES_METRIC, "conditions": []}, True),
+            # An attribute filter on a date label, as the convertor nests it in the date filter.
+            (
+                {
+                    "type": "date_filter",
+                    "using": "date",
+                    "with": {
+                        "y": {"type": "attribute_filter", "using": "label/date.year", "state": {"include": ["2023"]}}
+                    },
+                },
+                False,
+            ),
+            # A date filter sets the period, not the rows.
+            ({"type": "date_filter", "using": "dataset/date", "from": -11, "to": 0, "granularity": "MONTH"}, True),
+        ],
+    )
+    @pytest.mark.parametrize("where", ["chart", "measure"])
+    def test_source_any_does_not_take_an_existing_chart_that_keeps_only_some_rows(
+        self, where: str, narrowing: dict, matches: bool
+    ):
+        body = _authored_body(_NET_SALES, [_NET_SALES_METRIC], [_CATEGORY], title="Top Net Sales")
+        if where == "chart":
+            body["query"]["filter_by"] = {"f0": narrowing}
+        else:
+            body["query"]["fields"]["m0"] = {"using": _NET_SALES_METRIC, "filter_by": {"f0": narrowing}}
+        part = _dashboard_part(
+            [_widget("Activity by Hour", _ACTIVITY_BY_HOUR), _widget("Top Net Sales", _NET_SALES)],
+            date_filter=_ALL_TIME_FILTER,
+        )
+        part["references"]["visualizations"].append(body)
+        expected = _match_expected({"metrics": [_NET_SALES_METRIC], "dimensions": [_CATEGORY]}, source="any")
+        expected["min_new_visualizations"] = 0
+        assert _evaluate_draft(part, expected).charts_matched is matches
+
+    def test_an_authored_chart_that_filters_still_matches(self):
+        body = _authored_body(_AUTHORED, [_NET_SALES_METRIC], [_CATEGORY])
+        body["query"]["filter_by"] = {
+            "f0": {"type": "attribute_filter", "using": "label/order_status", "state": {"include": ["Processed"]}}
+        }
+        part = _draft_with_authored(body)
+        match = {"metrics": [_NET_SALES_METRIC], "dimensions": [_CATEGORY]}
+        assert _evaluate_draft(part, _match_expected(match)).strict_pass
+        assert _evaluate_draft(part, _match_expected(match, source="any")).strict_pass
+
+    def test_must_not_contain_with_source_any_still_catches_an_existing_chart_that_filters(self):
+        body = _authored_body(_NET_SALES, [_NET_SALES_METRIC], [_CATEGORY])
+        body["query"]["filter_by"] = {
+            "f0": {"type": "attribute_filter", "using": _CATEGORY, "state": {"include": ["Electronics"]}}
+        }
+        part = _dashboard_part(
+            [_widget("Activity by Hour", _ACTIVITY_BY_HOUR), _widget("Net Sales", _NET_SALES)],
+            date_filter=_ALL_TIME_FILTER,
+        )
+        part["references"]["visualizations"].append(body)
+        expected = {
+            "type": "dashboard",
+            "visualizations": [{"id": _ACTIVITY_BY_HOUR, "title": "Activity by Hour"}],
+            "must_not_contain": [{"match": {"metrics": [_NET_SALES_METRIC]}, "source": "any"}],
+            "min_new_visualizations": 0,
+        }
+        assert any(_NET_SALES in f and "must not be" in f for f in _evaluate_draft(part, expected).failures)
+
+    def test_source_any_still_accepts_an_authored_chart(self):
+        part = _draft_with_authored(_authored_body(_AUTHORED, [_NET_SALES_METRIC], [_CATEGORY]))
+        expected = _match_expected({"metrics": [_NET_SALES_METRIC]}, source="any")
+        assert _evaluate_draft(part, expected).strict_pass
+
+    def test_a_body_the_model_cannot_read_is_read_off_its_fields(self):
+        # An arithmetic measure, as the convertor writes an existing chart's: its using is a list.
+        body = {
+            "id": _AUTHORED,
+            "type": "bar_chart",
+            "title": "Net Sales and Returns",
+            "query": {
+                "fields": {
+                    "m0": _NET_SALES_METRIC,
+                    "m1": "metric/total_returns",
+                    "m2": {"operator": "SUM", "using": ["m0", "m1"]},
+                    "m3": {"using": "label/customer_id", "aggregation": "COUNT"},
+                    "a0": _CATEGORY,
+                }
+            },
+            "metrics": ["m0", "m1", "m2", "m3"],
+            "view_by": ["a0"],
+        }
+        # A counted attribute is a metric, as when the body can be read; the arithmetic measure names no uri.
+        assert _chart_content(body) == (
+            {_NET_SALES_METRIC, "metric/total_returns", "label/customer_id"},
+            {_CATEGORY},
+        )
+        part = _draft_with_authored(body)
+        assert _evaluate_draft(part, _match_expected({"metrics": [_NET_SALES_METRIC]})).strict_pass
+
+    def test_two_entries_need_two_charts(self):
+        net_sales = {"metrics": [_NET_SALES_METRIC], "dimensions": [_CATEGORY]}
+        orders = {"metrics": ["metric/of_orders"], "dimensions": [_CATEGORY]}
+        expected = {
+            "type": "dashboard",
+            "visualizations": [{"id": None, "match": net_sales}, {"id": None, "match": orders}],
+            "min_new_visualizations": 0,
+        }
+        combo = _authored_body(_AUTHORED, [_NET_SALES_METRIC, "metric/of_orders"], [_CATEGORY])
+        ev = _evaluate_draft(_draft_with_authored(combo), expected)
+        assert any("each needs a chart of its own" in f for f in ev.failures), ev.failures
+        # The combo chart is either one's; a second chart for the other is enough.
+        part = _draft_with_authored(combo)
+        part["dashboard"]["tabs"][0]["sections"][0]["widgets"].append(_widget("Orders", "orders_by_category"))
+        part["references"]["new_visualizations"].append(
+            _authored_body("orders_by_category", ["metric/of_orders"], [_CATEGORY])
+        )
+        assert _evaluate_draft(part, expected).strict_pass, _evaluate_draft(part, expected).failures
+
+    @pytest.mark.parametrize("second_title", ["Net Sales", "Net Sales (EU)"])
+    def test_title_entries_may_share_a_chart_placed_twice(self, second_title: str):
+        # One authored chart, placed twice: under the same title, or under one of its own each time.
+        part = _draft_with_authored(
+            _authored_body(_AUTHORED, [_NET_SALES_METRIC], [_CATEGORY]), widget_title="Net Sales"
+        )
+        part["dashboard"]["tabs"][0]["sections"][0]["widgets"].append(_widget(second_title, _AUTHORED))
+        expected = {
+            "type": "dashboard",
+            "visualizations": [{"id": None, "title": "Net Sales"}, {"id": None, "title": second_title}],
+            "min_new_visualizations": 0,
+        }
+        assert _evaluate_draft(part, expected).strict_pass, _evaluate_draft(part, expected).failures
+
+    @pytest.mark.parametrize(
+        "second",
+        [{"id": None, "title": "Net Sales"}, {"id": None, "match": {"metrics": [_NET_SALES_METRIC]}}],
+    )
+    def test_two_entries_on_a_chart_placed_once_need_it_placed_twice(self, second: dict):
+        part = _draft_with_authored(
+            _authored_body(_AUTHORED, [_NET_SALES_METRIC], [_CATEGORY]), widget_title="Net Sales"
+        )
+        expected = {
+            "type": "dashboard",
+            "visualizations": [{"id": None, "title": "Net Sales"}, second],
+            "min_new_visualizations": 0,
+        }
+        failures = _evaluate_draft(part, expected).failures
+        assert any("each needs a widget of its own" in f for f in failures), failures
+
+    def test_a_missing_chart_of_any_source_is_not_blamed_on_authored_charts(self):
+        part = _dashboard_part([_widget("Activity by Hour", _ACTIVITY_BY_HOUR)], date_filter=_ALL_TIME_FILTER)
+        expected = _match_expected({"metrics": [_NET_SALES_METRIC]}, source="any")
+        expected["min_new_visualizations"] = 0
+        failures = _evaluate_draft(part, expected).failures
+        assert any(f.startswith("missing chart matching") and "(existing or authored)" in f for f in failures)
+        assert not any("listed no authored charts" in f for f in failures)
+
+    @pytest.mark.parametrize(
+        "entry",
+        [
+            {"title": "X", "match": {}},
+            {"title": "X", "match": "bad"},
+            {"title": "X", "source": "any"},
+            {"title": "X", "match": {"metrics": [_NET_SALES_METRIC]}},
+        ],
+    )
+    def test_a_tab_entry_with_a_title_cannot_carry_a_match(self, entry: dict):
+        expected = {
+            "type": "dashboard",
+            "visualizations": [{"id": None, "match": {"metrics": [_NET_SALES_METRIC]}}],
+            "tabs": [{"title": "Sales", "visualizations": [entry]}],
+            "min_new_visualizations": 1,
+        }
+        with pytest.raises(ValueError, match=r"\{'match': \.\.\.\}"):
+            _validate_expectation(expected)
+
+    def test_a_layout_error_names_every_chart_form(self):
+        expected = {
+            "type": "dashboard",
+            "visualizations": [{"id": None, "match": {"metrics": [_NET_SALES_METRIC]}}],
+            "layout": [{"sections": [{"title": None, "visualizations": [{"match": {}}]}]}],
+            "min_new_visualizations": 1,
+        }
+        with pytest.raises(ValueError, match=r"chart ids, \{'title': \.\.\.\} or \{'match': \.\.\.\}"):
+            _validate_expectation(expected)
+
+    def test_a_body_without_a_query_matches_nothing(self):
+        part = _draft_with_authored({"id": _AUTHORED, "type": "bar_chart", "title": "Authored"})
+        ev = _evaluate_draft(part, _match_expected({"metrics": [_NET_SALES_METRIC]}))
+        assert not ev.charts_matched
+
+    def test_a_title_beside_a_match_is_compared_but_not_used_to_find_the_chart(self):
+        part = _draft_with_authored(_authored_body(_AUTHORED, [_NET_SALES_METRIC], [_CATEGORY]))
+        ev = _evaluate_draft(part, _match_expected({"metrics": [_NET_SALES_METRIC]}, title="Net Sales by Category"))
+        # On creation the title is the agent's choice: recorded, not failed.
+        assert ev.charts_matched
+        assert ev.strict_pass
+
+    def test_must_not_contain_by_match_catches_a_chart_that_should_be_gone(self):
+        part = _draft_with_authored(_authored_body(_AUTHORED, [_NET_SALES_METRIC], [_CATEGORY]))
+        expected = {
+            "type": "dashboard",
+            "visualizations": [{"id": _ACTIVITY_BY_HOUR, "title": "Activity by Hour"}],
+            "must_not_contain": [
+                {"match": {"metrics": [_NET_SALES_METRIC], "dimensions": [_CATEGORY]}, "source": "authored"}
+            ],
+            "min_new_visualizations": 0,
+        }
+        ev = _evaluate_draft(part, expected)
+        assert any("is on the dashboard" in f and _AUTHORED in f for f in ev.failures)
+
+    def test_must_not_contain_by_match_reads_the_source_it_names(self):
+        part = _dashboard_part(
+            [_widget("Activity by Hour", _ACTIVITY_BY_HOUR), _widget("Net Sales", _NET_SALES)],
+            date_filter=_ALL_TIME_FILTER,
+        )
+        part["references"]["visualizations"].append(_authored_body(_NET_SALES, [_NET_SALES_METRIC], [_CATEGORY]))
+        match = {"metrics": [_NET_SALES_METRIC], "dimensions": [_CATEGORY]}
+
+        def forbidden(entry: dict) -> list[str]:
+            expected = {
+                "type": "dashboard",
+                "visualizations": [{"id": _ACTIVITY_BY_HOUR, "title": "Activity by Hour"}],
+                "must_not_contain": [entry],
+                "min_new_visualizations": 0,
+            }
+            return [f for f in _evaluate_draft(part, expected).failures if "must not be" in f]
+
+        # source: any looks among every chart, so a chart placed in its stead from the catalog fails.
+        assert any(_NET_SALES in f for f in forbidden({"match": match, "source": "any"}))
+        # "Take off the chart we just made": an existing chart showing the same may stay.
+        assert forbidden({"match": match, "source": "authored"}) == []
+
+    def test_must_not_contain_needs_a_source_beside_a_match(self):
+        expected = {
+            "type": "dashboard",
+            "visualizations": [{"id": _ACTIVITY_BY_HOUR, "title": "Activity by Hour"}],
+            "must_not_contain": [{"match": {"metrics": [_NET_SALES_METRIC]}}],
+            "min_new_visualizations": 0,
+        }
+        with pytest.raises(ValueError, match="needs a source"):
+            _validate_expectation(expected)
+
+    def test_must_not_contain_rejects_a_title_beside_a_match(self):
+        expected = {
+            "type": "dashboard",
+            "visualizations": [{"id": _ACTIVITY_BY_HOUR, "title": "Activity by Hour"}],
+            "must_not_contain": [{"match": {"metrics": [_NET_SALES_METRIC]}, "title": "Net Sales"}],
+            "min_new_visualizations": 0,
+        }
+        with pytest.raises(ValueError, match="a title beside it would be compared with nothing"):
+            _validate_expectation(expected)
+
+    def test_an_edit_finds_a_chart_an_earlier_turn_authored(self):
+        body = _authored_body(_AUTHORED, ["metric/total_returns"], ["label/product_brand"])
+        base = _edit_base_part([_widget("Returns by Brand", _AUTHORED)], visualizations=[])
+        patch = _patch_part([{"op": "replace", "path": "/sections/0/widgets/0/columns", "value": 12}])
+        expected = {
+            "type": "dashboardPatch",
+            "saved_dashboard_id": _OVERVIEW_DASHBOARD,
+            "visualizations": [{"id": None, "match": {"metrics": ["metric/total_returns"]}, "columns": 12}],
+            "min_new_visualizations": 0,
+        }
+        _validate_expectation(expected)
+
+        def run(earlier: dict | None) -> DashboardEvaluation:
+            return evaluate_dashboard_response(
+                _patch_result(), base, expected, True, patch_part=patch, earlier_authored=earlier
+            )
+
+        assert run({_AUTHORED: body}).strict_pass
+        # The patch's references do not carry a chart authored before it.
+        assert not run(None).charts_matched
+
+    @pytest.mark.parametrize(
+        ("entry", "message"),
+        [
+            ({"id": _NET_SALES, "match": {"metrics": [_NET_SALES_METRIC]}}, "an id already names the chart"),
+            ({"id": None, "match": {}}, "must name metrics and/or dimensions"),
+            ({"id": None, "match": {"metrics": [_NET_SALES_METRIC], "type": "bar"}}, "cannot state"),
+            ({"id": None, "match": {"metrics": ["net_sales"]}}, "must list uris"),
+            ({"id": None, "match": {"metrics": [[]]}}, "must list uris"),
+            ({"id": None, "match": {"metrics": [_NET_SALES_METRIC], "exact": "yes"}}, "exact must be true or false"),
+            ({"id": None, "match": {"metrics": [_NET_SALES_METRIC]}, "source": "all"}, "source must be"),
+            ({"id": None, "title": "Net Sales", "source": "any"}, "this entry has no match"),
+        ],
+    )
+    def test_an_unusable_match_is_rejected_before_the_run(self, entry: dict, message: str):
+        expected = {"type": "dashboard", "visualizations": [entry], "min_new_visualizations": 1}
+        with pytest.raises(ValueError, match=message):
+            _validate_expectation(expected)
+
+    def test_a_match_can_name_a_chart_in_tabs_and_layout_and_must_not_contain(self):
+        match = {"metrics": [_NET_SALES_METRIC]}
+        _validate_expectation(
+            {
+                "type": "dashboard",
+                "visualizations": [{"id": None, "match": match}],
+                "tabs": [{"title": "Sales", "visualizations": [{"match": match, "source": "any"}]}],
+                "layout": [{"sections": [{"title": None, "visualizations": [{"match": match}]}]}],
+                "must_not_contain": [{"match": {"metrics": ["metric/total_sales"]}, "source": "any"}],
+                "min_new_visualizations": 1,
+            }
+        )
+
+
+class TestSimulatedReplyForContentMatches:
+    def test_a_match_is_asked_for_by_what_it_shows(self):
+        reply = build_simulated_reply(
+            {
+                "type": "dashboard",
+                "visualizations": [
+                    {"id": _ACTIVITY_BY_HOUR, "title": "Activity by Hour"},
+                    {
+                        "id": None,
+                        "match": {"metrics": [["metric/net_sales", "metric/total_sales"]], "dimensions": [_CATEGORY]},
+                    },
+                ],
+                "min_new_visualizations": 0,
+            }
+        )
+        assert "a chart of net sales by product category" in reply
+        assert 'titled ""' not in reply
+
+    def test_a_match_on_a_tab_is_named_by_what_it_shows(self):
+        match = {"metrics": [_NET_SALES_METRIC], "dimensions": [_CATEGORY]}
+        reply = build_simulated_reply(
+            {
+                "type": "dashboard",
+                "visualizations": [
+                    {"id": _ACTIVITY_BY_HOUR, "title": "Activity by Hour"},
+                    {"id": None, "match": match},
+                ],
+                "tabs": [
+                    {"title": "Activity", "visualizations": [_ACTIVITY_BY_HOUR]},
+                    {"title": "Sales", "visualizations": [{"match": match}]},
+                ],
+                "min_new_visualizations": 1,
+            }
+        )
+        assert '"Activity by Hour" on the "Activity" tab' in reply
+        assert 'a chart of net sales by product category on the "Sales" tab' in reply
+        assert '""' not in reply
+
+    def test_a_titled_match_is_asked_for_by_its_title(self):
+        reply = build_simulated_reply(
+            {
+                "type": "dashboard",
+                "visualizations": [{"id": None, "match": {"metrics": [_NET_SALES_METRIC]}, "title": "Monthly sales"}],
+                "min_new_visualizations": 0,
+            }
+        )
+        assert "a chart showing Monthly sales" in reply
+        assert "new chart" not in reply

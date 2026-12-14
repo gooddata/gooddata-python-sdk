@@ -1304,6 +1304,31 @@ more than one matching call, none is graded. gen-ai sends the part without the r
 was rendered from, so a draft is matched by its title (and a part with a saved dashboard id is no draft), and a
 patch by its operation count.
 
+A chart the agent authors has no id to expect. An `{"id": null}` entry names it by its `title`, or,
+for a question whose title is the agent's choice, by what it shows with `match`: `metrics` and
+`dimensions` (every bucket that is not a measure), each a uri or a list of uris any one of which will
+do. Every requirement must be shown and more is allowed, unless `exact` is true. A date granularity
+reads the same in either spelling (`label/date.month`, `attribute/date.month`). A `title` beside a
+`match` is compared like the title of an `id` entry.
+
+```json
+{"id": null, "match": {"metrics": [["metric/net_sales", "metric/total_sales"]], "dimensions": ["label/product_brand"]}, "source": "any"}
+```
+
+`match` reads the charts authored in the run, or in an `agentic_conversation`, in any earlier turn
+of it (gen-ai sends only verifiable ids back, so a chart an earlier turn authored counts as
+authored). `source: any` also takes an existing chart the response carries a body for, for a question
+an existing chart answers as well as a new one; an existing chart that keeps only some rows (an
+attribute filter with values, a text, ranking or metric value filter with a condition, on the chart
+or on a measure, or an attribute filter nested in a date filter's `with`) is not taken for the whole
+of what it shows. The "All" shapes of these filters and a plain date filter keep every row.
+`match` works in `visualizations`, a tab's `visualizations`, `layout` and `must_not_contain`. In
+`must_not_contain` the entry must name its `source`: `any` keeps the chart off whichever chart shows
+it, a filtered existing one included and one already on the dashboard before the turn too;
+`authored` only the charts the conversation authored, for "remove the chart we just made". Every
+`id: null` entry needs a widget of its own, and every `match` entry also a chart of its own, so one
+combo chart does not answer two entries asking for a chart each.
+
 A `sizes` entry names its widget one way: `visualization` (a chart), `text` (a note, case and
 spacing ignored), `switcher` (its charts, in order), `container` (its id) or `container_path`,
 optionally on a `tab`. Every placement of the widget is checked. A widget that states no size
@@ -1474,6 +1499,25 @@ from that turn on until another turn changes it, as the attached context does in
 | no `user_context` key | the current one, unchanged |
 | `"user_context": {...}` | this one, from this turn on |
 | `"user_context": null` | none, from this turn on |
+
+A turn with `expected_output_type: "dashboard"` is graded as one `agentic_dashboard_skill` run: its
+`expected_output` is a dashboard expectation (`type: dashboard` for a new draft, `dashboardPatch`
+for an edit), with no alternatives and no `clarification_reply` (a conversation answers questions
+with `set_answers`). A turn that must build no dashboard is a `text` turn with `forbidden_tools`.
+Every dashboard turn leaves the dashboard it produced open: the draft, or the patch applied to the
+dashboard it was sent. `relays_open_dashboard: true` sends that dashboard as the turn's context, as
+the UI does with the dashboard open: its own id, its widgets and the document as `definition`,
+without result ids. It applies to that turn only and cannot be combined with `user_context`. A
+later turn names the open dashboard as `"saved_dashboard_id": "$ref:<turn_id>.dashboard_id"`. A
+patch addressed to another dashboard opens nothing, so a later turn whose expectation names that
+turn's dashboard does not run.
+
+A reply to an edit turn that shows a chart and asks to place it is told yes, as in the dashboard
+skill's own loop, and so is an offer to place one once any reply of the conversation showed a chart:
+the editor often previews a chart in one turn and places it in the next. The reading does not tell
+which chart an offer is about, so an offer to place a chart the user never saw is told yes too.
+`preview_before_placing` counts a chart shown in any earlier turn. `answer_must_not_match_any_turn`
+reads every reply of the turn.
 
 ## Supported test kinds
 
