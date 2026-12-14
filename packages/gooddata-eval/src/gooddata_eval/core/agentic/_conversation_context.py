@@ -183,21 +183,40 @@ _NEXT_STEP_HANDED_BACK_RE = re.compile(
 # Beside a chart the same reply shows, the editor waiting for a go-ahead to place it, in the wordings seen
 # on the nightly and in local runs: placing it tied to the user's approval ("I'll place it on the dashboard
 # when you're ready", "once you confirm, I'll add it"), or the chart said to wait
-# ("It's ready to place", "ready to be added to the Sales tab", "before placing it", "I haven't added it
-# yet"). An offer to change the chart ("I'll replace it with a bar chart") or a placement with no approval
-# in it ("I'll let you place it", "I'll place it in Sales") is none. Read only through _preview_stop_kind.
+# ("It's ready to place", "ready to be added to the Sales tab", "before placing it", "I'll replace Order Breakdown
+# when you're ready", "I'm previewing it before
+# replacing Order Breakdown", "I haven't added it yet"). Only the present tense previews: "I previewed it
+# before replacing Order Breakdown" says the chart is already in. An offer to change the chart ("I'll replace it
+# with a bar chart") or a placement with no approval in it ("I'll let you place it", "I'll place it in Sales")
+# is none. Read only through _preview_stop_kind.
 _APPROVAL = (
     r"(?:when|once|as\s+soon\s+as|after)\s+(?:you(?:['’]re|\s+are)\s+(?:ready|happy)"
     r"|you\s+(?:confirm|approve|say\s+so|give\s+(?:me\s+)?(?:the\s+|your\s+)?(?:go-ahead|ok|okay))"
     r"|i\s+(?:get|have|hear|receive)\s+your\s+(?:go-ahead|ok|okay|confirmation|approval))"
 )
 _PREVIEW_VERBS = r"place|add|put|insert"
+# What "I'm previewing …" must name for the sentence to be a wait: the chart itself, not something else it shows
+# ("I'm showing the current dashboard before replacing the Region filter").
+_PREVIEWED_CHART = r"it|them|(?:the|this|that)\s+(?:\S+\s+){0,3}?(?:charts?|visualizations?)"
+# Replacing a widget named with a capital, read as its title: "I'll replace Order Breakdown in the same position
+# when you're ready". A change to the chart ("I'll replace it with a bar chart") is no such placing.
+_REPLACE_WIDGET = r"(?:replace|swap)\s+(?:the\s+)?(?-i:[A-Z])"
+# The placing a preview waits for: of the chart itself ("before adding it"), or replacing something named with a
+# capital ("before replacing Order Breakdown"), read as a widget's title. Not adding anything else ("before
+# adding a region filter").
+_BEFORE_PLACING = (
+    r"(?:(?:placing|adding|putting|inserting|i\s+(?:place|add|put|insert))\s+(?:it|them)\b"
+    r"|(?:replacing|i\s+replace)\s+(?:the\s+)?(?-i:[A-Z]))"
+)
 _PREVIEW_STOP_RE = re.compile(
     rf"\bi(?:['’]ll|\s+will)\s+(?:{_PREVIEW_VERBS})\s+(?:it|them)\b[^.;]*?\b{_APPROVAL}"
     rf"|\b{_APPROVAL}[^.;]*?\bi(?:['’]ll|\s+will)\s+(?:{_PREVIEW_VERBS})\s+(?:it|them)\b"
+    rf"|\bi(?:['’]ll|\s+will)\s+{_REPLACE_WIDGET}[^.;]*?\b{_APPROVAL}"
+    rf"|\b{_APPROVAL}[^.;]*?\bi(?:['’]ll|\s+will)\s+{_REPLACE_WIDGET}"
     r"|\bready\s+to\s+(?:be\s+)?(?:place|placed|add|added)"
     r"(?:\s+(?:to|on|in|at|onto|into)\s+(?:the|this|your)\b|\s*(?:[.!]|$))"
     r"|\bbefore\s+placing\s+(?:it|them)\b"
+    rf"|\bi(?:['’]m|\s+am)\s+(?:previewing|showing)\s+(?:{_PREVIEWED_CHART})\b[^.;]*?\bbefore\s+{_BEFORE_PLACING}"
     r"|(?:\bi\s+(?:have\s+not|haven['’]t)\s+(?:yet\s+)?(?:placed|added)\s+(?:it|them)\b"
     r"|\b(?:it|they)\s+(?:has|have)(?:\s+not|n['’]t)\s+(?:yet\s+)?been\s+(?:placed|added)\b)[^.]*\byet\b",
     re.IGNORECASE,
@@ -205,13 +224,74 @@ _PREVIEW_STOP_RE = re.compile(
 # In the sentence that waits, what makes it no wait a yes could end: a refusal or a failure, a reason for
 # not placing it ("not ready to be placed because …"), another step of the agent's own first ("once I
 # finish checking the filters"; "once I get your go-ahead" is the approval itself), or a change to the
-# chart instead of a placement ("I'll put it in a different color when you're ready"). Read in the waiting
-# sentence only, so a description of the data ("orders that failed to ship", "Net Sales can't be negative
-# here") vetoes nothing.
+# chart instead of a placement ("I'll put it in a different color when you're ready"), or a replace with
+# anything but the shown chart. What a "with" / "using" after "replace" / "swap" (or a "for" after "swap") may
+# name is allowed, not denied: the chart ("it", "this chart", "the new chart", "this one", its title, which the
+# caller turns into "it" first; a quoted name is blanked before the sentence is read, which leaves nothing), the
+# same size or place, or the user's go-ahead, each ending its phrase ("with it by region" names another chart).
+# Anything else is another object ("with a KPI", "with the table", "with net sales by region", "with 2024
+# Returns"). "as a <kind of chart>" or "in a <kind of chart>" is a change to the chart too; "as soon as" and "as
+# you asked" are not. Read in the waiting sentence only, so a description of the data ("orders that failed to ship",
+# "Net Sales can't be negative here") vetoes nothing.
+_CHART_KIND = (
+    r"charts?|tables?|kpis?|headlines?|graphs?|bar|line|column|pie|donut|area|scatter|bubble|heatmap|treemap"
+    r"|bullet|combo|funnel|pyramid|waterfall|sankey|map|repeater|gauge|scorecard|metric|pivot"
+)
+# "in a <kind of chart>": a word that also names a part of the layout ("in a new column", "a separate area", "a
+# metric row") counts only with "chart" after it ("in a column chart"); one that cannot ("in a donut", "in a KPI")
+# counts alone, unless a part of the layout follows it ("in a KPI row"). Only a word like "stacked" or "new" may sit
+# in between.
+_IN_A_CHART_KIND = (
+    r"(?:(?:stacked|horizontal|vertical|clustered|new|separate|small|large|big|simple|compact|single)\s+)?"
+    r"(?:(?:kpis?|headlines?|pie|donut|scatter|bubble|heatmap|treemap|bullet|combo|funnel|pyramid|waterfall|sankey"
+    r"|repeater|gauge|scorecard|pivot)\b"
+    r"(?!\s+(?:rows?|sections?|areas?|slots?|strips?|bands?|columns?|panels?|tabs?)\b)"
+    r"|(?:tables?|bar|line|column|area|metric|map)\s+charts?\b)"
+)
+_PHRASE_GOES_ON = r"(?-i:in|at|on|when|whenever|once|as|after|if|and|now|right|so|keeping|while)\b(?![-'’])"
+_REPLACED_WITH_CHART = (
+    r"(?:it|them|this(?:\s+one)?|(?:the|this)\s+(?:same\s+|new\s+|shown\s+|previewed\s+)?"
+    r"(?:chart|visualization|one|version|preview)|the\s+one\s+(?:above|shown|here)|(?:an?|the)\s+updated\s+version"
+    r"|the\s+same\s+(?:size|width|height|position|spot|place|layout|dimensions)"
+    r"|your\s+(?:ok|okay|go-ahead|approval|confirmation))"
+    rf"(?=\s*(?:$|[,.;:!?—–]|{_PHRASE_GOES_ON}))"
+    rf"|(?=\s*(?:$|[,.;:!?—–]|{_PHRASE_GOES_ON}))"
+)
 _PREVIEW_VETO_RE = re.compile(
     r"\b(?:can['’]t|cannot|unable|won['’]t|failed|tried\s+to|rejected|because|since|due\s+to)\b"
     r"|\b(?:once|after|until)\s+i\s+(?!(?:get|have|hear|receive)\b)\w+"
-    r"|\b(?:with|as)\s+an?\s+\w+\s+chart\b|\bin\s+a\s+different\b",
+    r"|\b(?:with|as)\s+an?\s+\w+\s+chart\b|\bin\s+a\s+different\b"
+    rf"|\bin\s+an?\s+{_IN_A_CHART_KIND}"
+    rf"|\b(?:replac|swap)\w*\b[^.;]*?\b(?:with|using)\s+(?!{_REPLACED_WITH_CHART})"
+    rf"|\bswap\w*\b[^.;]*?\bfor\s+(?!{_REPLACED_WITH_CHART})"
+    rf"|\b(?:replac|swap)\w*\b[^.;]*?\bas\s+(?:an?|another)\s+(?:\S+\s+){{0,2}}?(?:{_CHART_KIND})\b",
+    re.IGNORECASE,
+)
+# "I'm previewing it before replacing Order Breakdown or Orders over time", "I'll replace Order Breakdown or
+# Orders over time when you're ready" name two widgets to replace: any "or" after the "before …" or the "replace"
+# of the waiting sentence is read as a choice a yes does not make. Any, because a quoted name is blanked before
+# the sentence is read and a widget name may be lowercase; a title with an "or" in it is then read as a choice
+# too, which only sends the case's reply instead of a yes.
+_REPLACE_CHOICE_RE = re.compile(
+    rf"(?:\bbefore\s+{_BEFORE_PLACING}|\bi(?:['’]ll|\s+will)\s+{_REPLACE_WIDGET})[^.;]*?\bor\b", re.IGNORECASE
+)
+# Anywhere in the reply: the chart said to be in already ("I've already replaced it", "it has been added to the
+# Sales tab", "It has been added.", "I replaced the old one already", "Order Breakdown has been replaced", a widget
+# named by a title of two or more capitalized words), in words _CLAIMS_PLACED_RE does not cover. Not a description
+# of the chart or its data ("The previous period has been added for comparison", "It has been added for
+# comparison", "Missing values have been replaced with zero", "I added the previous period, as you already asked",
+# "as you already put it", "they were added to the chart as separate series", "it was added (dashed line)"): a
+# place in the chart itself (its legend, axis, series) is no place on the dashboard.
+_PAST_PLACING = r"placed|replaced|added|put|inserted|swapped|moved"
+_ALREADY_PLACED_RE = re.compile(
+    rf"\b(?:i(?:['’]ve|\s+have)?|it(?:['’]s|\s+is|\s+has|\s+was)?)\s+already\s+(?:been\s+)?(?:{_PAST_PLACING})\b"
+    rf"|\bi\s+(?:{_PAST_PLACING})\s+(?:it|them|the\s+old\s+one)\s+already\b"
+    rf"|\b(?:it|they|this\s+chart|the\s+chart)(?:(?:\s+(?:has|have)|['’]s)\s+(?:now\s+)?been|\s+(?:was|were))"
+    rf"\s+(?:{_PAST_PLACING})(?:\s+(?:to|on|in|into|onto|at|above|below|beside|under|next\s+to)"
+    r"\s+(?!(?:the|this|your)\s+(?:chart|visualization|legend|axis|axes|series|graph)\b)(?:the|this|your|(?-i:[A-Z]))"
+    r"|\s+as\s+(?:requested|asked|you\s+asked)|(?:\s+now)?\s*(?:[.!,;:]|$))"
+    r"|(?-i:\b[A-Z][\w'’-]*(?:\s+[A-Z0-9][\w'’-]*)+)\s+(?:has|have)\s+(?:now\s+)?been\s+"
+    r"(?:placed|replaced|swapped|moved|inserted)\b",
     re.IGNORECASE,
 )
 # Anywhere in the reply: a patch or a placement reported as failed ("The patch failed validation").
@@ -322,6 +402,37 @@ _LEADING_CHOICE_RE = re.compile(r"\s*(?:or|alternatively)\b", re.IGNORECASE)
 # "Which **section** should I place it in?": Markdown emphasis would split the words the checks read.
 _EMPHASIS_RE = re.compile(r"\*+|(?<!\w)_+|_+(?!\w)")
 
+# A follow-up question is read only beside a text that just shows the chart: no word of placing, moving, editing
+# or saving, of the chart being somewhere ("sits", "now on", "you'll find"), "done", a negation, a refusal or an
+# error. Words that describe a chart ("the change from last month", "a 12% drop", "moving average") pass. Any of
+# the others may say the chart is placed, cannot be, or is the user's to place, which a yes must not answer; such
+# a text is read on its own.
+_NOT_A_PLAIN_PREVIEW_RE = re.compile(
+    r"\b(?:plac|replac|insert|swap|remov|edit)\w*|\b(?:move|moved|moves|save|saved|saves|saving)\b"
+    r"|\b(?:add|adds|added|adding|put|puts|putting|done|sits?|took|position\s+it|yours\s+to)\b"
+    r"|\bnow\s+(?:on|in|at|sits|lives|appears)\b|\blive\s+on\b|\byou['’]ll\s+find\b"
+    r"|\b(?:dashboard|tab|section)\b[^.;]{0,30}\bupdated\b|\bupdated\s+the\s+(?:dashboard|tab|section)\b"
+    r"|\b(?:not|never|cannot|unable|failed|fails|failure|error|errored|permission|read-only|locked|yourself)\b"
+    r"|\bup\s+to\s+you\b|n['’]t\b",
+    re.IGNORECASE,
+)
+_FOLLOW_UP_ASK = r"(?:(?:(?:would|do)\s+you\s+)?(?:like|want)(?:\s+me)?\s+to|(?:should|shall|can|may)\s+i)"
+# A name in a follow-up question's destination: up to a few words, none of them "or" (a choice: "on the Sales or
+# Finance tab") nor an "and" before a lowercase word (a second edit: "on the Sales tab and add a filter to the Ops
+# tab"); an "and" inside a title ("Customers by Country and State") is part of the name. None of them a lowercase
+# "new", "other" or the like, nor any "new dashboard", which name another dashboard than the one edited. A title
+# that starts with a capital ("New Customers", "the New vs Returning section") is a name.
+_FOLLOW_UP_NAME_WORD = (
+    r"(?!or\b)(?!and\s+(?-i:[a-z]))(?!(?:new|other|another|different|separate|second|brand-new)\s+dashboard\b)"
+    r"(?!(?-i:(?:new|other|another|different|separate|second|brand-new|newly)\b))[\w'’-]+"
+)
+_FOLLOW_UP_DESTINATION = (
+    r"(?:on|onto|to|in|into|at\s+the\s+(?:top|end|bottom|start)\s+of)\s+(?:the|this|your)\s+"
+    rf"(?:dashboard|(?:{_FOLLOW_UP_NAME_WORD}\s+){{1,6}}?(?:tab|section|dashboard))"
+    rf"|where\s+(?:{_FOLLOW_UP_NAME_WORD}\s+){{1,6}}?(?:is|was|sits)(?:\s+now)?"
+    rf"|in\s+place\s+of\s+{_FOLLOW_UP_NAME_WORD}(?:\s+{_FOLLOW_UP_NAME_WORD}){{0,5}}"
+)
+_FOLLOW_UP_SAME_PLACE = r"(?:\s+in\s+the\s+same\s+(?:place|position|spot))?(?:\s+now)?"
 _MESSAGE_CHARS = 800
 _TRANSCRIPT_MESSAGES = 40
 
@@ -389,7 +500,7 @@ def _numbered_placements(text: str) -> int:
     return sum(bool(_ITEM_PLACEMENT_RE.search(i) or _ITEM_OPENS_WITH_PLACE_RE.match(i)) for i in items)
 
 
-def _preview_stop_kind(sentences: list[str], plain: str) -> ReplyKind | None:
+def _preview_stop_kind(sentences: list[str], plain: str, titles: list[str]) -> ReplyKind | None:
     """How to read a reply beside a chart it shows that waits to place that chart, or None if it does not.
 
     A waiting sentence (``_PREVIEW_STOP_RE``) makes the reply a ``confirmation``, unless that sentence
@@ -400,22 +511,121 @@ def _preview_stop_kind(sentences: list[str], plain: str) -> ReplyKind | None:
     size and I'll place it when you're ready") is a ``question``, by the checks the placing path runs.
     """
     waiting = [s for s in sentences if _PREVIEW_STOP_RE.search(s)]
-    if not waiting or any(_PREVIEW_VETO_RE.search(s) for s in waiting):
+    # The shown chart's title is the chart itself, so "I'll replace Order Breakdown with Top 10 Buyers" is no
+    # replace with something else.
+    names = "|".join(map(re.escape, titles))
+    shown_re = (
+        re.compile(rf"(?<!\w)(?:(?:the|a|this)\s+)?[\"“‘]?(?:{names})[\"”’]?(?:\s+chart)?(?!\w)", re.I)
+        if titles
+        else None
+    )
+    if not waiting or any(_PREVIEW_VETO_RE.search(shown_re.sub("it", s) if shown_re else s) for s in waiting):
         return None
     if any(
-        _CLAIMS_PLACED_RE.search(s) or _NEXT_STEP_HANDED_BACK_RE.search(s) or _PATCH_FAILED_RE.search(s)
+        _CLAIMS_PLACED_RE.search(s)
+        or _ALREADY_PLACED_RE.search(s)
+        or _NEXT_STEP_HANDED_BACK_RE.search(s)
+        or _PATCH_FAILED_RE.search(s)
         for s in sentences
     ):
         return None
-    if _numbered_placements(plain) >= 2 or any(
-        _PLACEMENT_CHOICE_RE.search(s) or _DESTINATION_CHOICE_RE.search(s) or _PLACE_REQUEST_RE.search(s)
-        for s in sentences
+    if (
+        _numbered_placements(plain) >= 2
+        or any(
+            _PLACEMENT_CHOICE_RE.search(s) or _DESTINATION_CHOICE_RE.search(s) or _PLACE_REQUEST_RE.search(s)
+            for s in sentences
+        )
+        or any(_REPLACE_CHOICE_RE.search(s) for s in waiting)
     ):
         return "question"
     return "confirmation"
 
 
+def with_follow_up(chat_result: ChatResult, rendered_text: str, *, shown_earlier: bool = False) -> str:
+    """The reply's text for a stop note, its follow-up question (``suggestions.followUpQuestion``) first.
+
+    First, and labelled, so a note that clips a long text still shows the question the run may have stopped on.
+    Only when the text asks nothing (``_classify_edit_text``): a text that asks is what the note must quote, and a
+    follow-up question before it could push it past the clip. The text alone otherwise.
+    """
+    text = (rendered_text or "").strip()
+    follow_up = chat_result.follow_up_question
+    if not follow_up or _classify_edit_text(chat_result, text, shown_earlier=shown_earlier) != "no_action":
+        return text
+    return f"[follow-up question: {follow_up}] {text}".strip()
+
+
 def classify_edit_reply(chat_result: ChatResult, rendered_text: str, *, shown_earlier: bool = False) -> ReplyKind:
+    """Kind of a dashboard-edit reply that did not produce the patch.
+
+    The text first (``_classify_edit_text``). A text that asks or waits keeps its own kind. When it asks
+    nothing, the follow-up question gen-ai sends beside it (``suggestions.followUpQuestion``, the yes-chip under
+    the reply) is read, narrowly (``_follow_up_kind``): the editor often shows a chart in a text that only
+    describes it and asks to place it only there ("Would you like me to place this chart on the dashboard?"). Any
+    other follow-up question leaves the reply ``no_action``, as without one: the agent sets one on most replies,
+    mostly for the next step of the analysis, which no yes from the user asked for. The loop only asks for the
+    kind of a reply without a patch, so a reply that patched is never told yes.
+    """
+    kind = _classify_edit_text(chat_result, rendered_text, shown_earlier=shown_earlier)
+    if kind != "no_action":
+        return kind
+    return _follow_up_kind(chat_result, rendered_text) or kind
+
+
+def _follow_up_kind(chat_result: ChatResult, rendered_text: str) -> ReplyKind | None:
+    """How the follow-up question of a reply whose text asks nothing is read, or None to leave it unread.
+
+    Read only beside the one chart this reply shows (with two, "it" names neither), and only when the text just
+    shows it (``_NOT_A_PLAIN_PREVIEW_RE`` finds nothing in it). Read then only when the whole question is an ask
+    to place that chart, in one of the shapes the editor asks it in; anything else, the next step of the
+    analysis above all ("Should I add Net Sales by region?"), is left unread:
+
+    - "Would you like me to place this chart on the dashboard?", "Should I add Net Sales to the Sales tab?",
+      "… where Order Breakdown is now?", "Would you like me to replace Order Breakdown with this chart in the
+      same place?": a ``confirmation``;
+    - the same ask with a choice of place in it ("Should I put it before or after Orders over time?", "… on the
+      Sales or Finance tab?", "… replace Order Breakdown or Orders over time with this chart?"), or "Which tab should
+      I place it on?": a ``question``. A choice of anything else
+      ("Should I add it as a KPI or as a table?") is left unread.
+
+    The chart is named as "it", "this chart", "the chart" or by its title.
+    """
+    raw = _EMPHASIS_RE.sub("", chat_result.follow_up_question or "").replace("？", "?")
+    follow_up = " ".join(re.sub(r"‘([^’]+)’", r"\1", re.sub(r"[“”\"]", "", raw)).split())
+    created = chat_result.created_visualizations
+    shown = [viz for viz in (created.objects if created else []) if viz.id != ADHOC_VIZ_ID]
+    if not follow_up or len(shown) != 1 or _NOT_A_PLAIN_PREVIEW_RE.search(rendered_text or ""):
+        return None
+    titles = [re.escape(t) for viz in shown if (t := " ".join((viz.title or "").split()))]
+    chart = "|".join(
+        [r"it|them|(?:this|the)\s+(?:chart|visualization)", *(rf"(?:the\s+|this\s+)?{t}(?:\s+chart)?" for t in titles)]
+    )
+    place = rf"(?:place|add|put|insert)\s+(?:{chart})"
+    confirm = re.compile(
+        rf"{_FOLLOW_UP_ASK}\s+(?:{place}(?:\s+(?:{_FOLLOW_UP_DESTINATION}))?"
+        rf"|replace\s+{_FOLLOW_UP_NAME_WORD}(?:\s+{_FOLLOW_UP_NAME_WORD}){{0,9}}\s+with\s+(?:{chart}))"
+        rf"{_FOLLOW_UP_SAME_PLACE}(?:\s+on\s+the\s+dashboard)?\s*\?",
+        re.IGNORECASE,
+    )
+    if confirm.fullmatch(follow_up):
+        return "confirmation"
+    replace_choice = re.compile(rf"{_FOLLOW_UP_ASK}\s+replace\s+[^?]*?\bor\b[^?]*?\bwith\s+(?:{chart})[^?]*\?", re.I)
+    choice = re.compile(
+        rf"{_FOLLOW_UP_ASK}\s+{place}\s+"
+        r"(?:before\s+or\s+after|above\s+or\s+below|(?:on|onto|to|in|into|at)\s+[^?]*?\bor\b)[^?]*\?",
+        re.IGNORECASE,
+    )
+    where = re.compile(
+        rf"(?:where|which\s+(?:tab|section|position|spot|place))\s+(?:should|shall|can|may)\s+i\s+{place}"
+        r"(?:\s+(?:on|in|to|into|onto))?\s*\?",
+        re.IGNORECASE,
+    )
+    if choice.fullmatch(follow_up) or replace_choice.fullmatch(follow_up) or where.fullmatch(follow_up):
+        return "question"
+    return None
+
+
+def _classify_edit_text(chat_result: ChatResult, rendered_text: str, *, shown_earlier: bool = False) -> ReplyKind:
     """Kind of a dashboard-edit reply that did not produce the patch.
 
     ``classify_reply``, plus the editor's own confirmation step: a reply that only asks to go
@@ -478,7 +688,8 @@ def classify_edit_reply(chat_result: ChatResult, rendered_text: str, *, shown_ea
             for i, s in enumerate(sentences)
         ):
             return "question"
-        if kind == "no_action" and shown and (preview := _preview_stop_kind(sentences, plain)) is not None:
+        titles = [title for viz in shown if (title := " ".join((viz.title or "").split()))]
+        if kind == "no_action" and shown and (preview := _preview_stop_kind(sentences, plain, titles)) is not None:
             return preview
         return kind
     # A shown chart's title is a name, so an "or" inside one ("Orders or Returns") is no choice. Only a
