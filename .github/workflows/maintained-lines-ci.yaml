@@ -1,0 +1,102 @@
+# (C) 2026 GoodData Corporation
+# Runs the unit tests of every maintained release line once a week, on the newest rel/LINE.*
+# branch, so that a line whose CI has rotted (a tool that moved on, a dependency that
+# disappeared) is noticed before an urgent patch depends on it -- not during one.
+#
+# The matrix below is the list of maintained lines; see "Maintained release lines" in
+# MAINTENANCE.md. Each line runs its own Makefile, Dockerfile and Python versions.
+
+name: Maintained release lines CI
+
+on:
+  schedule:
+    - cron: "0 5 * * 1" # Mondays, 05:00 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  unit-tests:
+    name: Unit tests (${{ matrix.line }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        line:
+          - "1.69"
+    steps:
+      - name: Resolve the newest rel/${{ matrix.line }}.* branch
+        id: branch
+        env:
+          LINE: ${{ matrix.line }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          branch=$(git ls-remote --heads "$REPO_URL" "refs/heads/rel/$LINE.*" \
+            | sed -E 's#.*refs/heads/##' | { grep -E "^rel/$LINE\.[0-9]+$" || true; } | sort -V | tail -n 1)
+          if [ -z "$branch" ]; then
+            echo "::error::No rel/$LINE.* branch exists. Remove $LINE from the matrix if the line is no longer maintained."
+            exit 1
+          fi
+          echo "Testing $branch"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+      - name: Checkout ${{ steps.branch.outputs.branch }}
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ steps.branch.outputs.branch }}
+          persist-credentials: false
+      # The line's own CI entry point, with its own default Python versions.
+      - name: Execute tests
+        run: make test-ci
+
+  # A patch release runs master's build-release.yaml against the line's tree, so master's build
+  # has to keep working on every maintained line. This job runs the same build commands
+  # (keep it in step with the `build` job of build-release.yaml) without publishing anything.
+  build:
+    name: Build with master's release steps (${{ matrix.line }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        line:
+          - "1.69"
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Checkout the newest rel/${{ matrix.line }}.* branch
+        env:
+          LINE: ${{ matrix.line }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+refs/heads/rel/$LINE.*:refs/remotes/origin/rel/$LINE.*"
+          branch=$(git branch -r --list "origin/rel/$LINE.*" --format='%(refname:lstrip=2)' \
+            | { grep -E "^origin/rel/$LINE\.[0-9]+$" || true; } | sort -V | tail -n 1)
+          if [ -z "$branch" ]; then
+            echo "::error::No rel/$LINE.* branch exists."
+            exit 1
+          fi
+          echo "Building $branch"
+          git checkout --detach "$branch"
+      # Reads the line's required-version, as the release does.
+      - name: Install uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          prune-cache: true
+      - name: Build every component the release would publish
+        run: |
+          set -euo pipefail
+          components=$(git show origin/master:.github/workflows/build-release.yaml \
+            | sed -nE "s/^  COMPONENTS: '(.*)'$/\1/p" | jq -r '.[]')
+          for component in $components; do
+            if [ -d "$component" ]; then dir="$component"
+            elif [ -d "packages/$component" ]; then dir="packages/$component"
+            else echo "$component does not exist on this line, skipped"; continue
+            fi
+            (cd "$dir" && uv build --out-dir dist)
+          done
