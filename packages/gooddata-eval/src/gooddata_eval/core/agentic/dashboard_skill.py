@@ -19,6 +19,7 @@ from gooddata_eval.core.agentic._conversation_context import (
     classify_edit_reply,
     classify_reply,
     clip,
+    with_follow_up,
 )
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._failure_message import failed_checks_from
@@ -186,6 +187,52 @@ def _extract_dashboard_part(chat_result: ChatResult, part_type: str) -> dict | N
         if isinstance(part, dict) and part.get("type") == part_type:
             return part
     return None
+
+
+def _recovered_producing_result(
+    recovered_calls: list[ToolCallEvent], chat_result: ChatResult, tool_name: str, *, is_edit: bool
+) -> tuple[dict, ToolCallEvent] | None:
+    """The ``tool_name`` result of a retried attempt that this reply shows, with its call; None otherwise.
+
+    A turn whose stream ended before its reply can still have drafted: the call ran and gen-ai stored it
+    with its result, and the retry's reply then names that draft without a new call ("The dashboard draft
+    is ready", with the draft as its dashboard part). The kept turns hold no call, so the draft is graded
+    from the stored one, read back by the shared failed-attempt recovery.
+
+    Only a call with a stored success result counts, and only when this reply carries the part it produced,
+    resolved. gen-ai sends the part without the ref it was rendered from, so the call is matched to the part by
+    what both carry: a draft by its title (the ``title`` argument, the document's ``title``) in a ``dashboard``
+    part with no saved dashboard id, which a dashboard relayed from the client has; a patch by its operation
+    count (the result's ``operation_count``, the length of the part's ``operations``). When more than one call
+    matches, the reply cannot say which it shows, so none is graded. A kept turn's own call is always taken first.
+    """
+    part = _extract_dashboard_part(chat_result, _PATCH_TYPE if is_edit else "dashboard")
+    if part is None:
+        return None
+    if is_edit:
+        patch = part.get("patch")
+        operations = patch.get("operations") if isinstance(patch, dict) else None
+        if not isinstance(operations, list):
+            return None
+    else:
+        document = part.get("dashboard")
+        title = document.get("title") if isinstance(document, dict) else None
+        if not isinstance(title, str) or not title.strip() or part.get("saved_dashboard_id"):
+            return None
+    matching: list[tuple[dict, ToolCallEvent]] = []
+    for call in recovered_calls:
+        result = _extract_tool_result([call], tool_name)
+        if result is None:
+            continue
+        if is_edit:
+            matches = result.get("operation_count") == len(operations)
+        else:
+            arguments = call.parsed_arguments()
+            called_title = arguments.get("title") if isinstance(arguments, dict) else None
+            matches = isinstance(called_title, str) and _norm(called_title) == _norm(title)
+        if matches:
+            matching.append((result, call))
+    return matching[0] if len(matching) == 1 else None
 
 
 def _sections_of(dashboard: dict) -> list[dict]:
@@ -2766,6 +2813,10 @@ class DashboardRunResult:
     # conversation: kept only for a send whose answer declared no skills, since those calls
     # are then what routed the agent.
     failed_attempt_skill_calls: list[ToolCallEvent] = field(default_factory=list)
+    # The draft_dashboard or patch_dashboard call graded in place of one of the kept turns: a call of an
+    # attempt the chat client retried, read back with its stored result, whose dashboard or patch a later
+    # reply showed (see ``_recovered_producing_result``). None when the graded call is a kept turn's own.
+    graded_failed_attempt_call: ToolCallEvent | None = None
     reasoning_step_events: list[ReasoningStepEvent] = field(default_factory=list)
     timings: PhaseTimings = field(default_factory=PhaseTimings)
     # This run's own wall time, from just before its chat call to the end of its scoring.
@@ -2852,7 +2903,7 @@ def evaluate_dashboard_response(
                 *(
                     [
                         "the case expects no dashboard, but the agent called a dashboard-producing "
-                        "tool (the call did not succeed)"
+                        "tool (the call did not succeed, or its reply was lost)"
                     ]
                     if producing_tool_called and not drafted
                     else []
@@ -3177,6 +3228,10 @@ def _execute_single_dashboard_run(
     response_id: str | None = None
     all_tool_call_events: list[ToolCallEvent] = []
     failed_attempt_skill_calls: list[ToolCallEvent] = []
+    # Every call of the retried attempts read back with a stored result, from every turn so far: a reply
+    # can show a draft made by an earlier turn's lost attempt.
+    recovered_calls: list[ToolCallEvent] = []
+    graded_failed_attempt_call: ToolCallEvent | None = None
     # Time spent reading retried attempts back, taken out of the run's wall time: it is the
     # harness's, not the agent's.
     harness_read_s = 0.0
@@ -3208,6 +3263,8 @@ def _execute_single_dashboard_run(
             print(f"[CHAT] send_message failed for conversation {conversation_id}: {exc}")
             partial = exc.partial_result
             if partial is not None:
+                # The last answer bounds the walk back, so it is read before this partial result replaces it.
+                answered = response_id
                 # Shifted and indexed exactly as a completed turn is, before anything reads
                 # the events: left raw, a late turn's call_ts restarts near zero and
                 # timeline_detail reports it as overlapping the first one.
@@ -3222,16 +3279,19 @@ def _execute_single_dashboard_run(
                 all_tool_call_events.extend(partial.tool_call_events or [])
                 all_reasoning_step_events.extend(partial.reasoning_step_events or [])
                 steps += partial.reasoning_step_count
-                recovered = recover_failed_attempts(client, conversation_id, partial)
+                recovered = recover_failed_attempts(client, conversation_id, partial, after_response_id=answered)
                 harness_read_s += recovered.read_s
                 failed_attempt_skill_calls.extend(recovered.routing_calls(partial))
             exit_reason = chat_failure_exit(exc)
             break
         agent_elapsed = time.monotonic() - agent_started
         timings.agent_s += agent_elapsed
-        recovered = recover_failed_attempts(client, conversation_id, chat_result)
+        # Bounded by the last answer: an earlier turn with the same text ("Yes, go ahead.") is no attempt of
+        # this one, and its calls are graded here, not only routed.
+        recovered = recover_failed_attempts(client, conversation_id, chat_result, after_response_id=response_id)
         harness_read_s += recovered.read_s
         failed_attempt_skill_calls.extend(recovered.routing_calls(chat_result))
+        recovered_calls.extend(recovered.calls)
         reasoning_steps.extend(chat_result.reasoning_steps or [])
         response_id = chat_result.response_id or response_id
         turn_offset, tool_index_offset, reasoning_index_offset = shift_and_index_events(
@@ -3257,6 +3317,15 @@ def _execute_single_dashboard_run(
             answer_text, answer_prose = response_text, prose
 
         candidate = _extract_tool_result(chat_result.tool_call_events or [], tool)
+        if candidate is None and (
+            found := _recovered_producing_result(recovered_calls, chat_result, tool, is_edit=is_edit)
+        ):
+            # Graded, and the loop stops: the reply already holds what the case grades.
+            candidate, graded_failed_attempt_call = found
+            print(
+                f"[CHAT] dashboard_skill {conversation_id}: grading the {tool} call of a retried attempt, "
+                f"which turn {turns}'s reply shows"
+            )
         if candidate is not None:
             log_timer(
                 f"[timer] dashboard_skill {conversation_id} GoodData turn {turns} complete after "
@@ -3309,13 +3378,15 @@ def _execute_single_dashboard_run(
             # and the iteration cap still bounds it.
             # Checked before the iteration cap: these stops are the harness having nothing to
             # send, not the budget running out, and each still says what went unanswered.
+            # The notes quote the follow-up question too: on an edit it may be where the agent asked.
+            asked_text = with_follow_up(chat_result, response_text, shown_earlier=bool(shown_visualization_ids))
             if reply_kind == "no_action":
-                edit_note = _unacted_edit_note(response_text)
+                edit_note = _unacted_edit_note(asked_text)
                 exit_reason = LoopExit.STOPPED_EARLY
                 break
             if reply_kind == "question" and (clarification_reply is None or reply_sent):
                 edit_note = _unanswered_edit_note(
-                    _asked_question(chat_result, response_text),
+                    _asked_question(chat_result, asked_text),
                     replied=reply_sent,
                     has_reply=clarification_reply is not None,
                 )
@@ -3325,7 +3396,12 @@ def _execute_single_dashboard_run(
             if is_edit and reply_kind == "question":
                 # A question here still had its reply to send; a confirmation needs no note.
                 edit_note = _unanswered_edit_note(
-                    _asked_question(chat_result, response_text), replied=False, has_reply=True
+                    _asked_question(
+                        chat_result,
+                        with_follow_up(chat_result, response_text, shown_earlier=bool(shown_visualization_ids)),
+                    ),
+                    replied=False,
+                    has_reply=True,
                 )
             break
         if is_edit and reply_kind == "confirmation":
@@ -3356,10 +3432,18 @@ def _execute_single_dashboard_run(
         # not the one this case selected: a refusal is a creation shape, so `tool` is
         # `draft_dashboard`, and an agent that routed to the editor and had a
         # `patch_dashboard` call rejected would otherwise leave this false and pass.
-        producing_tool_called=any(tc.function_name in (_DRAFT_TOOL, _PATCH_TOOL) for tc in all_tool_call_events),
+        # The calls of retried attempts count too: an agent that drafted before its reply was lost tried to build.
+        producing_tool_called=any(
+            tc.function_name in (_DRAFT_TOOL, _PATCH_TOOL) for tc in [*all_tool_call_events, *recovered_calls]
+        ),
     )
     if edit_note is not None:
         evaluation.notes.append(edit_note)
+    if graded_failed_attempt_call is not None:
+        evaluation.notes.append(
+            f"graded the {tool} call of an attempt the chat client retried (its reply was lost), "
+            "read back from the conversation: a later reply showed what it produced"
+        )
 
     return DashboardRunResult(
         conversation_id=conversation_id,
@@ -3373,6 +3457,7 @@ def _execute_single_dashboard_run(
         response_id=response_id,
         tool_call_events=all_tool_call_events,
         failed_attempt_skill_calls=failed_attempt_skill_calls,
+        graded_failed_attempt_call=graded_failed_attempt_call,
         reasoning_step_events=all_reasoning_step_events,
         timings=timings,
         run_latency_s=time.monotonic() - run_started - harness_read_s,
@@ -3395,6 +3480,15 @@ def _run_detail(run: DashboardRunResult) -> dict[str, Any]:
         # Why the loop stopped -- see LoopExit.
         "exit_reason": run.exit_reason.value,
         "latency_breakdown": build_latency_breakdown(run.tool_call_events, run.reasoning_step_events),
+        # The draft or patch call graded from a retried attempt, which the kept turns' calls above do not list.
+        "graded_failed_attempt_call": (
+            {
+                "name": run.graded_failed_attempt_call.function_name,
+                "arguments": run.graded_failed_attempt_call.parsed_arguments(),
+            }
+            if run.graded_failed_attempt_call is not None
+            else None
+        ),
     }
 
 
