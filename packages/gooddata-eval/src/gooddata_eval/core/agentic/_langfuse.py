@@ -550,6 +550,39 @@ def _export_joined_root(
     return ScoreTarget(experiment_trace_id=trace_id, experiment_span_id=span_id)
 
 
+def export_aborted_roots(
+    langfuse: Any,
+    dataset_item_id: str,
+    run_metadata: dict[str, Any],
+    window: tuple[datetime, datetime],
+    conversation_ids: list[str],
+) -> None:
+    """Export the root of each conversation that joined before its item raised, and release its join.
+
+    An item that raises never reaches its scoring task, which is what exports joined roots
+    otherwise. Without this, gen-ai's turns sit under a root that never arrives and the join
+    stays recorded for the rest of the process. Unscored: the item has no verdict to publish.
+    """
+    for conversation_id in conversation_ids:
+        joined = joined_run(conversation_id)
+        if joined is None:
+            continue
+        try:
+            with observe(
+                langfuse,
+                None,
+                dataset_item_id,
+                joined.run_name,
+                dict(run_metadata),
+                window=window,
+                conversation_id=conversation_id,
+            ):
+                pass
+        finally:
+            # observe releases the join only when it gets as far as exporting it.
+            release_joined(conversation_id)
+
+
 # Scores held by an open ``collect_scores`` block on this thread, sent together when it ends.
 _PENDING_SCORES: contextvars.ContextVar[list[dict[str, Any]] | None] = contextvars.ContextVar(
     "gd_eval_pending_scores", default=None
