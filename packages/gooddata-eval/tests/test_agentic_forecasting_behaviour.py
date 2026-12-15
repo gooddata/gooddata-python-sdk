@@ -19,6 +19,7 @@ from gooddata_eval.core.agentic.forecasting import (
     evaluate_agentic_forecasting,
     run_agentic_forecasting,
 )
+from gooddata_eval.core.chat.sse_client import ChatError
 from gooddata_eval.core.evaluators._llm_judge import JudgeVerdict
 from gooddata_eval.core.models import ChatResult, ToolCallEvent
 
@@ -667,8 +668,8 @@ def test_check_answer_reads_the_answer_of_the_forecast_turn():
 
 
 def test_an_answer_of_an_earlier_turn_does_not_ground_a_forecast_whose_chat_failed():
-    error = RuntimeError("stream broke")
-    error.partial_result = _chat([_create(_viz()), _execute()], text="", ended=False)  # ty: ignore[unresolved-attribute]
+    error = ChatError("stream broke")
+    error.partial_result = _chat([_create(_viz()), _execute()], text="", ended=False)
     client = MagicMock()
     client.create_conversation.return_value = "conv-1"
     client.send_message.side_effect = [_chat([], text="Total Sales was 5,541,967.50 before. Which one?"), error]

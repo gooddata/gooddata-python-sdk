@@ -32,6 +32,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+import httpx
+
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._failure_message import failed_checks_from
 from gooddata_eval.core.agentic._gate import (
@@ -60,7 +62,7 @@ from gooddata_eval.core.agentic._trace_linker import (
     utc_now,
 )
 from gooddata_eval.core.chat.render import render_answer_text
-from gooddata_eval.core.chat.sse_client import ChatClient
+from gooddata_eval.core.chat.sse_client import ChatClient, ChatError
 from gooddata_eval.core.config import ReasoningEffort
 from gooddata_eval.core.langfuse.item_scope import item_scope
 from gooddata_eval.core.models import (
@@ -423,7 +425,10 @@ def run_agentic_anomaly_detection(
         for iteration in range(max_iterations):
             try:
                 chat_result = client.send_message(conv_id, current_question)
-            except Exception as exc:  # noqa: BLE001 -- end this run, not the whole item
+            except (ChatError, httpx.HTTPError) as exc:
+                # Chat faults only: ChatError is what ChatClient raises on purpose, httpx.HTTPError the
+                # transport faults it re-raises mid-stream. A bug in this package must surface, not
+                # come back as a failed run labelled CHAT_ERROR, the same as a GoodData fault.
                 _log.warning("Anomaly send_message failed for conversation %s: %s", conv_id, exc)
                 partial = getattr(exc, "partial_result", None)
                 if partial is not None:

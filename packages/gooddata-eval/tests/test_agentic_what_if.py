@@ -4,6 +4,7 @@ import json
 from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
 from gooddata_eval.core.agentic.what_if import (
     WhatIfAssertionError,
@@ -16,7 +17,7 @@ from gooddata_eval.core.agentic.what_if import (
     evaluate_agentic_what_if,
     run_agentic_what_if,
 )
-from gooddata_eval.core.chat.sse_client import TurnIncompleteError, TurnTimeoutError
+from gooddata_eval.core.chat.sse_client import ChatError, TurnIncompleteError, TurnTimeoutError
 from gooddata_eval.core.models import ChatResult, LoopExit
 
 _MODULE = "gooddata_eval.core.agentic.what_if"
@@ -304,10 +305,23 @@ def test_an_empty_response_ends_the_run_immediately():
 
 
 def test_a_chat_error_on_a_later_run_does_not_discard_the_earlier_one():
-    summary = _run([_chat(_pair()), RuntimeError("boom")], k=2)
+    summary = _run([_chat(_pair()), ChatError("boom")], k=2)
     assert len(summary.run_results) == 2
     assert summary.pass_at_k is True
     assert summary.run_results[1].exit_reason is LoopExit.CHAT_ERROR
+
+
+def test_a_transport_fault_mid_stream_ends_the_run_as_a_chat_error():
+    """ChatClient re-raises httpx transport faults untouched mid-stream; they are GoodData's to answer for."""
+    summary = _run([_chat(_pair()), httpx.RemoteProtocolError("peer closed connection")], k=2)
+    assert len(summary.run_results) == 2
+    assert summary.run_results[1].exit_reason is LoopExit.CHAT_ERROR
+
+
+def test_a_bug_in_the_harness_is_raised_not_labelled_a_chat_error():
+    """A TypeError is ours: reported as CHAT_ERROR it read as a GoodData fault and hid the bug."""
+    with pytest.raises(TypeError, match="harness bug"):
+        _run([TypeError("harness bug")])
 
 
 def test_k_must_be_at_least_one():
@@ -1013,7 +1027,7 @@ def test_a_part_for_the_same_scenarios_on_another_chart_or_baseline_does_not_cou
 def test_a_failed_turn_does_not_keep_an_earlier_turns_part():
     """Turn 1 builds the spec and shows its part; turn 2 fails before any answer."""
     first = _chat([_tc("create_what_if_scenario", _create_args())], text="Shall I run it?")
-    summary = _run([first, RuntimeError("boom")])
+    summary = _run([first, ChatError("boom")])
     assert summary.best.evaluation.triggered is True
     assert summary.best.evaluation.part_present is False
 

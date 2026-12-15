@@ -4,6 +4,7 @@ import json
 from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
 from gooddata_eval.core.agentic.anomaly_detection import (
     AnomalyDetectionAssertionError,
@@ -16,7 +17,7 @@ from gooddata_eval.core.agentic.anomaly_detection import (
     evaluate_agentic_anomaly_detection,
     run_agentic_anomaly_detection,
 )
-from gooddata_eval.core.chat.sse_client import TurnIncompleteError, TurnTimeoutError
+from gooddata_eval.core.chat.sse_client import ChatError, TurnIncompleteError, TurnTimeoutError
 from gooddata_eval.core.models import ChatResult, LoopExit
 
 _MODULE = "gooddata_eval.core.agentic.anomaly_detection"
@@ -290,10 +291,23 @@ def test_an_empty_response_ends_the_run_immediately():
 
 
 def test_a_chat_error_on_a_later_run_does_not_discard_the_earlier_one():
-    summary = _run([_chat(_pair()), RuntimeError("boom")], k=2)
+    summary = _run([_chat(_pair()), ChatError("boom")], k=2)
     assert len(summary.run_results) == 2
     assert summary.pass_at_k is True
     assert summary.run_results[1].exit_reason is LoopExit.CHAT_ERROR
+
+
+def test_a_transport_fault_mid_stream_ends_the_run_as_a_chat_error():
+    """ChatClient re-raises httpx transport faults untouched mid-stream; they are GoodData's to answer for."""
+    summary = _run([_chat(_pair()), httpx.RemoteProtocolError("peer closed connection")], k=2)
+    assert len(summary.run_results) == 2
+    assert summary.run_results[1].exit_reason is LoopExit.CHAT_ERROR
+
+
+def test_a_bug_in_the_harness_is_raised_not_labelled_a_chat_error():
+    """A TypeError is ours: reported as CHAT_ERROR it read as a GoodData fault and hid the bug."""
+    with pytest.raises(TypeError, match="harness bug"):
+        _run([TypeError("harness bug")])
 
 
 def test_k_must_be_at_least_one():
@@ -386,7 +400,7 @@ def test_a_bare_uri_field_is_read_for_both_metric_and_granularity():
 
 def test_a_chat_error_keeps_what_its_partial_result_carried():
     """A stream that broke after the detection ran still has a result worth scoring."""
-    error = RuntimeError("stream died")
+    error = ChatError("stream died")
     error.partial_result = _chat(_pair())
     summary = _run([error])
 

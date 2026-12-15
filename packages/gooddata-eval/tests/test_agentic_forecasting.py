@@ -4,6 +4,7 @@ import copy
 from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
 from gooddata_eval.core.agentic.forecasting import (
     ForecastingAssertionError,
@@ -15,6 +16,7 @@ from gooddata_eval.core.agentic.forecasting import (
     evaluate_agentic_forecasting,
     run_agentic_forecasting,
 )
+from gooddata_eval.core.chat.sse_client import ChatError
 from gooddata_eval.core.models import ChatResult
 
 _MODULE = "gooddata_eval.core.agentic.forecasting"
@@ -235,7 +237,7 @@ def test_an_empty_response_ends_the_run_immediately():
 
 
 def test_a_chat_error_ends_the_run_and_keeps_what_the_partial_carried():
-    error = RuntimeError("stream died")
+    error = ChatError("stream died")
     error.partial_result = _chat(
         [_tc("create_adhoc_visualization", _viz_args()), _tc("execute_forecast", {}, _OK_FORECAST)]
     )
@@ -248,9 +250,23 @@ def test_a_chat_error_ends_the_run_and_keeps_what_the_partial_carried():
 
 def test_a_chat_error_on_a_later_run_does_not_discard_the_earlier_one():
     calls = [_tc("create_adhoc_visualization", _viz_args()), _tc("execute_forecast", {}, _OK_FORECAST)]
-    summary = _run([_chat(calls), RuntimeError("boom")], k=2)
+    summary = _run([_chat(calls), ChatError("boom")], k=2)
     assert len(summary.run_results) == 2
     assert summary.pass_at_k is True
+
+
+def test_a_transport_fault_mid_stream_ends_the_run_without_discarding_the_others():
+    """ChatClient re-raises httpx transport faults untouched mid-stream; they end one run, not the item."""
+    calls = [_tc("create_adhoc_visualization", _viz_args()), _tc("execute_forecast", {}, _OK_FORECAST)]
+    summary = _run([_chat(calls), httpx.RemoteProtocolError("peer closed connection")], k=2)
+    assert len(summary.run_results) == 2
+    assert summary.run_results[1].evaluation.turn_completed is False
+
+
+def test_a_bug_in_the_harness_is_raised_not_swallowed_as_a_failed_run():
+    """A TypeError is ours: ending the run on it read as a GoodData fault and hid the bug."""
+    with pytest.raises(TypeError, match="harness bug"):
+        _run([TypeError("harness bug")])
 
 
 def test_k_must_be_at_least_one():
