@@ -20,6 +20,8 @@ import json
 import os
 import re
 import time
+import uuid
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import ClassVar, Literal
@@ -47,6 +49,7 @@ from gooddata_eval.core.agentic._conversation_context import (
     ClarificationJudge,
     TranscriptEntry,
     asks_in_text,
+    classify_edit_reply,
     classify_reply,
     clip,
     has_structured_question,
@@ -74,6 +77,26 @@ from gooddata_eval.core.agentic._trace_linker import (
     utc_now,
 )
 from gooddata_eval.core.agentic.alert_skill import _delete_alert, render_alert_proposal
+from gooddata_eval.core.agentic.dashboard_skill import (
+    _DRAFT_TOOL,
+    _PATCH_TOOL,
+    _PATCH_TYPE,
+    _UNSAVED_STAND_IN,
+    _apply_patch,
+    _authored_by_id,
+    _expects_dashboard,
+    _extract_dashboard_part,
+    _extract_tool_result,
+    _is_edit,
+    _producing_tool,
+    _recovered_producing_result,
+    _required_skill,
+    _sections_of,
+    _shown_visualization_ids,
+    _validate_expectation,
+    _validate_unsaved_context,
+    evaluate_dashboard_response,
+)
 from gooddata_eval.core.agentic.metric_skill import _delete_metric, _extract_metric_result
 from gooddata_eval.core.chat.failed_attempts import FailedAttemptCalls, recover_failed_attempts
 from gooddata_eval.core.chat.render import render_answer_text
@@ -159,12 +182,22 @@ class TurnDefinition(BaseModel):
     reach this one. ``expected_skill`` may then be left out, for a turn no skill should answer, and
     ``expected_output_type: text`` asks only for a written reply, a question back included: such a turn
     grades where the request went (skills, tools), not whether the agent asked first.
+
+    ``expected_output_type: dashboard`` grades the turn as the dashboard skill grades one run:
+    ``expected_output`` is a dashboard expectation (``type: dashboard`` for a new draft,
+    ``dashboardPatch`` for an edit), scored by ``evaluate_dashboard_response``. Every such turn
+    leaves the dashboard it produced open: the draft, or the patch applied to the dashboard it
+    was written against. ``relays_open_dashboard`` sends that dashboard as this turn's context,
+    the way the UI does once the user opens the draft: its own id, its widgets and the
+    document itself, without result ids. It applies to this turn only and cannot be combined
+    with ``user_context``. A later turn reads the open dashboard's id as
+    ``$ref:<turn_id>.dashboard_id``, which an edit expectation needs as its ``saved_dashboard_id``.
     """
 
     turn_id: str
     message: str
     expected_skill: str | None = None
-    expected_output_type: Literal["visualization", "tool_call", "metric", "text"] = "visualization"
+    expected_output_type: Literal["visualization", "tool_call", "metric", "text", "dashboard"] = "visualization"
     expected_tool_name: str | None = None
     expected_output: dict | None = None
     expected_output_alternatives: list[dict] = Field(default_factory=list)
@@ -184,6 +217,48 @@ class TurnDefinition(BaseModel):
     expects_confirmation_after_answers: bool = False
     forbidden_skills: list[str] = Field(default_factory=list)
     forbidden_tools: list[str] = Field(default_factory=list)
+    relays_open_dashboard: bool = False
+
+    @model_validator(mode="after")
+    def _dashboard_turn_is_scoreable(self) -> TurnDefinition:
+        if self.relays_open_dashboard and "user_context" in self.model_fields_set:
+            raise ValueError(
+                f"turn {self.turn_id!r} sets both relays_open_dashboard and user_context; the first is the context"
+            )
+        if self.expected_output_type != "dashboard":
+            return self
+        if not self.expected_output:
+            raise ValueError(f"turn {self.turn_id!r} grades a dashboard and needs its expected_output")
+        if self.expected_output_alternatives:
+            raise ValueError(f"turn {self.turn_id!r}: a dashboard turn takes one expected_output, no alternatives")
+        if not _expects_dashboard(self.expected_output):
+            raise ValueError(
+                f"turn {self.turn_id!r}: a turn that must build no dashboard is graded with expected_output_type "
+                "text and forbidden_tools, not a dashboard expectation"
+            )
+        required = _required_skill(self.expected_output)
+        if self.expected_skill != required:
+            raise ValueError(
+                f"turn {self.turn_id!r}: a {str(self.expected_output.get('type'))} expectation is graded on "
+                f"routing to {required}, so the turn states expected_skill {required!r}, got {self.expected_skill!r}"
+            )
+        if "clarification_reply" in self.expected_output:
+            raise ValueError(
+                f"turn {self.turn_id!r}: clarification_reply is the dashboard skill's own loop; "
+                "a conversation turn answers questions with set_answers"
+            )
+        if "search_scope" in self.expected_output:
+            raise ValueError(
+                f"turn {self.turn_id!r}: search_scope is sent by the dashboard skill's own run only; a "
+                "conversation turn does not send it, so its must_not_contain would not test the scope"
+            )
+        if self.relays_open_dashboard and "unsaved_dashboard_id" in self.expected_output:
+            raise ValueError(
+                f"turn {self.turn_id!r}: unsaved_dashboard_id needs the unsaved stand-in as its context, but "
+                "relays_open_dashboard sends the open dashboard's own id, which gen-ai keeps"
+            )
+        _validate_expectation(self.expected_output)
+        return self
 
     @model_validator(mode="after")
     def _states_a_check(self) -> TurnDefinition:
@@ -261,6 +336,19 @@ class ConversationFixture(BaseModel):
                 "metadata or input (the context of the first turn), or on a turn"
             )
         return data
+
+    @model_validator(mode="after")
+    def _relayed_dashboard_is_opened_first(self) -> ConversationFixture:
+        # Only a dashboard turn opens one, so a relay before any would have nothing to send.
+        opened = False
+        for turn in self.turns:
+            if turn.relays_open_dashboard and not opened:
+                raise ValueError(
+                    f"turn {turn.turn_id!r} relays the open dashboard, but no earlier turn has "
+                    "expected_output_type dashboard to open one"
+                )
+            opened = opened or turn.expected_output_type == "dashboard"
+        return self
 
 
 ReplyRecordKind = Literal["confirmation", "question", "no_action", "turn_incomplete"]
@@ -464,7 +552,8 @@ def _resolve_refs(
                 f"field '{field}' not found in turn '{turn_id}' output. "
                 f"Available fields: {list(turn_outputs[turn_id])}"
             )
-        return str(turn_outputs[turn_id][field])
+        # Substituted inside a JSON string, so a captured title with a quote stays valid JSON.
+        return json.dumps(str(turn_outputs[turn_id][field]))[1:-1]
 
     resolved_raw = _REF_PATTERN.sub(_replace, raw)
     return json.loads(resolved_raw)
@@ -535,8 +624,184 @@ def _final_skill_declaration(tool_call_events: list[ToolCallEvent]) -> list[str]
     return declarations[-1] if declarations else None
 
 
-def _check_output_present(turn: TurnDefinition, chat_result: ChatResult) -> bool:
+@dataclass
+class _DashboardOutput:
+    """What one reply produced for a dashboard turn: the producing tool's result and the parts it sent."""
+
+    tool_result: dict
+    dashboard_part: dict | None
+    patch_part: dict | None
+
+
+@dataclass
+class OpenDashboard:
+    """The dashboard a dashboard turn left open: its id and the document as the user sees it."""
+
+    dashboard_id: str
+    document: dict
+
+
+def _dashboard_output(
+    expected_output: dict, chat_result: ChatResult, tool_calls: list[ToolCallEvent] | None = None
+) -> _DashboardOutput | None:
+    """The reply's dashboard output, or None when the tool the expectation names never succeeded.
+
+    ``tool_calls`` defaults to the reply's own; the parts are always read off the reply, which is
+    the one that produced them (the turn loop stops on it).
+    """
+    tool_result = _extract_tool_result(
+        tool_calls if tool_calls is not None else (chat_result.tool_call_events or []),
+        _producing_tool(expected_output),
+    )
+    if tool_result is None:
+        return None
+    return _DashboardOutput(
+        tool_result=tool_result,
+        dashboard_part=_extract_dashboard_part(chat_result, "dashboard"),
+        patch_part=_extract_dashboard_part(chat_result, _PATCH_TYPE) if _is_edit(expected_output) else None,
+    )
+
+
+def _opened_dashboard(
+    expected_output: dict, output: _DashboardOutput, open_id: str | None = None
+) -> OpenDashboard | None:
+    """The dashboard the user has in front of them after this output, or None when it shows none.
+
+    A draft is the document of its ``dashboard`` part. An edit is the patch applied to the
+    dashboard it shipped with, as the UI applies it on its own; a patch that does not apply
+    leaves nothing new open. ``open_id`` is the dashboard the turn was sent as open: a patch
+    addressed to another one changes nothing the user has open, so a later turn is not sent,
+    or graded against, a dashboard the user never had in front of them.
+    """
+    if output.dashboard_part is None:
+        return None
+    base = output.dashboard_part.get("dashboard")
+    if not isinstance(base, dict):
+        return None
+    if not _is_edit(expected_output):
+        dashboard_id = base.get("id")
+        if not isinstance(dashboard_id, str) or not dashboard_id:
+            return None
+        return OpenDashboard(dashboard_id, _placed(base, dashboard_id))
+    patch = (output.patch_part or {}).get("patch")
+    if not isinstance(patch, dict):
+        return None
+    document, failure = _apply_patch(base, patch.get("operations") or [])
+    dashboard_id = patch.get("dashboard_id") or output.dashboard_part.get("saved_dashboard_id")
+    if failure is not None or document is None or not isinstance(dashboard_id, str) or not dashboard_id:
+        return None
+    if open_id is not None and dashboard_id != open_id:
+        return None
+    return OpenDashboard(dashboard_id, _placed(document, dashboard_id))
+
+
+def _sent_dashboard_id(user_context: object) -> str | None:
+    """The dashboard a turn's context told the agent is open, or None when it named none to keep.
+
+    Relayed or written in the fixture alike. The unsaved stand-in sent with a definition whose id is
+    empty names none: gen-ai gives that dashboard a new id, so a patch to any id may be the one the
+    user has open. Sent any other way, gen-ai keeps the stand-in, as ``_validate_unsaved_context``
+    reads it.
+    """
+    view = user_context.get("view") if isinstance(user_context, dict) else None
+    dashboard = view.get("dashboard") if isinstance(view, dict) else None
+    dashboard_id = dashboard.get("id") if isinstance(dashboard, dict) else None
+    if not isinstance(dashboard_id, str) or not dashboard_id:
+        return None
+    definition = dashboard.get("definition") if isinstance(dashboard, dict) else None
+    if dashboard_id == _UNSAVED_STAND_IN and isinstance(definition, dict) and not definition.get("id"):
+        return None
+    return dashboard_id
+
+
+def _placed(document: dict, dashboard_id: str) -> dict:
+    """A copy of ``document`` as the UI holds it once placed: under its own id, every widget with an id.
+
+    The UI gives a widget an id when it places it, so one a patch added without an id gets a new
+    one, kept from then on.
+    """
+    placed = json.loads(json.dumps(document))
+    placed["id"] = dashboard_id
+    for widget in _widgets_in(_sections_of(placed)):
+        if not widget.get("id"):
+            widget["id"] = str(uuid.uuid4())
+    return placed
+
+
+def _widgets_in(sections: list[dict]) -> list[dict]:
+    """Every widget dict of ``sections``, containers and the widgets inside them alike, in document order."""
+    widgets: list[dict] = []
+    for section in sections:
+        for widget in section.get("widgets") or []:
+            if not isinstance(widget, dict):
+                continue
+            widgets.append(widget)
+            widgets.extend(_widgets_in(widget.get("sections") or []))
+    return widgets
+
+
+def open_dashboard_context(dashboard: OpenDashboard) -> dict:
+    """The ``userContext`` the UI sends while the user has ``dashboard`` open.
+
+    Shaped as gdc-ui sends it for an AI-drafted dashboard opened from the chat: the dashboard's
+    own id (never a stand-in), its title, the active tab, one ``insight`` entry per chart and
+    the whole document as ``definition``. Result ids are left out: they expire, and the agent
+    re-executes what it reads. Widgets other than charts are not listed, as the UI sends them
+    in a shape not recorded yet; they stay in ``definition``.
+    """
+    document = json.loads(json.dumps(dashboard.document))
+    widgets: list[dict] = []
+    for widget in _widgets_in(_sections_of(document)):
+        visualization = widget.get("visualization")
+        if isinstance(visualization, str) and visualization:
+            widgets.append(
+                {
+                    "title": widget.get("title") or "",
+                    "widgetId": widget.get("id") or "",
+                    "widgetType": "insight",
+                    "visualizationId": visualization,
+                    "activeVisualizationId": visualization,
+                }
+            )
+    view: dict = {"id": dashboard.dashboard_id, "title": document.get("title") or ""}
+    tabs = document.get("tabs")
+    if isinstance(tabs, list) and tabs and isinstance(tabs[0], dict) and tabs[0].get("id"):
+        view["activeTabId"] = tabs[0]["id"]
+    view["widgets"] = widgets
+    view["definition"] = document
+    return {"view": {"dashboard": view}}
+
+
+def _recovered_dashboard_call(
+    expected_output: dict, chat_result: ChatResult, failed_attempt_calls: list[ToolCallEvent]
+) -> list[ToolCallEvent]:
+    """The failed attempt's call that produced the dashboard this reply shows, when the reply made none.
+
+    The dashboard skill's own rule (``_recovered_producing_result``): a stored call with a success
+    result, matched to the reply's part, and only when exactly one matches, so an unrelated stored
+    call cannot complete the turn. The reply's own call is always taken first.
+    """
+    if _dashboard_output(expected_output, chat_result) is not None:
+        return []
+    recovered = _recovered_producing_result(
+        failed_attempt_calls, chat_result, _producing_tool(expected_output), is_edit=_is_edit(expected_output)
+    )
+    return [recovered[1]] if recovered is not None else []
+
+
+def _check_output_present(
+    turn: TurnDefinition, chat_result: ChatResult, recovered_output: Sequence[ToolCallEvent] = ()
+) -> bool:
+    """Whether the reply carries the output the turn grades.
+
+    ``recovered_output`` is a dashboard turn's call a failed attempt made (``_recovered_dashboard_call``).
+    """
     otype = turn.expected_output_type
+    if otype == "dashboard":
+        calls = [*(chat_result.tool_call_events or []), *recovered_output]
+        return (
+            turn.expected_output is not None and _dashboard_output(turn.expected_output, chat_result, calls) is not None
+        )
     if otype == "visualization":
         return bool(
             chat_result.created_visualizations
@@ -670,7 +935,8 @@ def _check_output_correct(
     Returns ``(None, [])`` when the fixture states nothing to compare. The expected output
     and each of ``expected_output_alternatives`` are candidates; matching any one is a pass.
     ``turn_tool_calls`` are every tool call of the turn, across its clarification rounds --
-    the tool whose arguments are checked may have run before the final reply.
+    the tool whose arguments are checked may have run before the final reply. A dashboard turn is
+    not graded here: the turn loop grades it with ``_dashboard_mismatches``, on every reply's charts.
     """
     tool_calls = turn_tool_calls if turn_tool_calls is not None else (chat_result.tool_call_events or [])
     candidates = [c for c in [turn.expected_output, *turn.expected_output_alternatives] if c]
@@ -716,6 +982,84 @@ def _check_output_correct(
         return False, [f"tool arguments: expected subset {turn.expected_tool_args}, got {got}"]
 
     return None, []
+
+
+def _authored_in(output: _DashboardOutput) -> dict[str, dict]:
+    """The charts a dashboard reply authored, body by id, from its draft's and its patch's references."""
+    authored: dict[str, dict] = {}
+    for references in (
+        (output.dashboard_part or {}).get("references") or {},
+        ((output.patch_part or {}).get("patch") or {}).get("references") or {},
+    ):
+        authored.update(_authored_by_id(references))
+    return authored
+
+
+def _dashboard_mismatches(
+    expected_output: dict,
+    chat_result: ChatResult,
+    tool_calls: list[ToolCallEvent],
+    shown_ids: frozenset[str],
+    earlier_authored: Mapping[str, dict] | None = None,
+    earlier_answers: Sequence[str] = (),
+) -> tuple[bool, list[str]]:
+    """The dashboard skill's own verdict on the reply that produced the dashboard.
+
+    Routing is the turn's ``expected_skill``, which the turn must state as the skill its
+    expectation needs, graded with every other turn kind, so it is not asked again here.
+    ``earlier_authored`` are the charts earlier turns authored, body by id; ``earlier_answers`` the
+    prose of this turn's replies before that one, which ``answer_must_not_match_any_turn`` reads
+    too.
+    """
+    output = _dashboard_output(expected_output, chat_result, tool_calls)
+    evaluation = evaluate_dashboard_response(
+        output.tool_result if output else None,
+        output.dashboard_part if output else None,
+        expected_output,
+        skill_activated=True,
+        patch_part=output.patch_part if output else None,
+        answer_text=(chat_result.text_response or "").strip() or render_answer_text(chat_result),
+        producing_tool_called=any(tc.function_name in (_DRAFT_TOOL, _PATCH_TOOL) for tc in tool_calls),
+        shown_visualization_ids=shown_ids,
+        earlier_authored=earlier_authored,
+        earlier_answers=tuple(earlier_answers),
+    )
+    if evaluation.strict_pass:
+        return True, []
+    failed = [name for name, ok in evaluation.strict_checks.items() if not ok]
+    return False, evaluation.failures or [f"dashboard checks failed: {failed}"]
+
+
+def _classify_turn_reply(
+    turn: TurnDefinition, chat_result: ChatResult, response_text: str, shown_ids: set[str]
+) -> ReplyRecordKind:
+    """Kind of a reply that did not deliver the turn's output.
+
+    A dashboard edit is read as the dashboard skill reads one: the editor shows a chart and
+    waits to be told to place it ("tell me when you want me to place it"), which is its own
+    step before the patch, a confirmation and not a stall.
+
+    ``shown_ids`` are the charts any reply of the conversation showed: the editor often previews a
+    chart in one turn and offers to place it, by its title or as "it", in the next. The reading does
+    not tell what an offer is about, so once any chart was shown, any offer to add, move, replace or
+    insert something other than a filter is told yes, a chart the user never saw or a heading alike;
+    "Should I place it?" is told yes even when nothing was shown.
+    """
+    if turn.expected_output_type == "dashboard" and turn.expected_output and _is_edit(turn.expected_output):
+        return classify_edit_reply(chat_result, response_text, shown_earlier=bool(shown_ids))
+    return classify_reply(chat_result, response_text)
+
+
+def _asks(turn: TurnDefinition, chat_result: ChatResult, response_text: str, shown_ids: set[str]) -> bool:
+    """Whether a reply without the turn's output asks the user something, for the clarification checks.
+
+    On a dashboard edit it is read as the loop reads it (``_classify_turn_reply``): "Here is the chart.
+    Shall I place it?" is the editor's own step before the patch, not a question, and "Which widget do
+    you mean, Net Sales Over Time or Activity by Hour?" still asks.
+    """
+    if turn.expected_output_type == "dashboard" and turn.expected_output and _is_edit(turn.expected_output):
+        return _classify_turn_reply(turn, chat_result, response_text, shown_ids) == "question"
+    return asks_in_text(chat_result, response_text)
 
 
 def _get_sim_user_response(agent_message: str, turn: TurnDefinition, expected_output: dict | None) -> str:
@@ -975,6 +1319,11 @@ def run_agentic_conversation(
 
     A fixture with ``expects_clarification`` needs ``context`` mode: legacy mode neither sends
     ``clarifying_answers`` nor lets the clarification checks fail the item, so it raises ``ValueError``.
+    So does a fixture with a dashboard turn: legacy mode answers every question with its generic
+    simulated reply, so it would neither tell the editor yes nor send the turn's ``set_answers``.
+
+    A dashboard turn with ``unsaved_dashboard_id`` raises ``ValueError`` too unless the context it
+    sends is the unsaved stand-in with an empty definition id: gen-ai keeps any other id it is sent.
     """
     run_started = time.monotonic()
     resolved_mode = resolve_conversation_mode(mode)
@@ -984,8 +1333,21 @@ def run_agentic_conversation(
             f"turns {graded} set expects_clarification, which only context mode grades; "
             f"pass mode='context' or set {CONVERSATION_MODE_ENV_VAR}=context"
         )
+    dashboard_turns = [t.turn_id for t in fixture.turns if t.expected_output_type == "dashboard"]
+    if resolved_mode == "legacy" and dashboard_turns:
+        raise ValueError(
+            f"turns {dashboard_turns} grade a dashboard, which only context mode replies to as the dashboard "
+            f"skill does; pass mode='context' or set {CONVERSATION_MODE_ENV_VAR}=context"
+        )
     if fresh_conversation_per_turn and initial_conversation_id is not None:
         raise ValueError("fresh_conversation_per_turn needs conversations this run creates itself")
+    # Before any turn is sent: the context a turn sends follows from the run's and the turns' own.
+    planned_context = user_context
+    for planned in fixture.turns:
+        if "user_context" in planned.model_fields_set:
+            planned_context = planned.user_context
+        if planned.expected_output_type == "dashboard" and not planned.relays_open_dashboard:
+            _validate_unsaved_context(planned.expected_output or {}, planned_context)
     judge = clarification_judge if clarification_judge is not None else ClarificationJudge()
     client = ChatClient(
         host=host, token=token, workspace_id=workspace_id, reasoning_effort=reasoning_effort, agent_id=agent_id
@@ -1024,6 +1386,15 @@ def run_agentic_conversation(
     tool_index_offset = 0
     reasoning_index_offset = 0
     current_context = user_context
+    # The dashboard the last dashboard turn left open, which a relaying turn sends as its context.
+    open_dashboard: OpenDashboard | None = None
+    # Every chart a dashboard turn authored, body by id: a later reply carries only its own.
+    authored_charts: dict[str, dict] = {}
+    # Every chart a reply showed the user as a visualization part, in any turn of this conversation: the
+    # editor may place a chart the user saw turns ago, and a preview counts wherever it was shown. Only a
+    # dashboard turn reads them.
+    shown_ids: set[str] = set()
+    reads_shown = any(t.expected_output_type == "dashboard" for t in fixture.turns)
     run_latency_s = 0.0
 
     try:
@@ -1053,6 +1424,8 @@ def run_agentic_conversation(
                 conversation_swap_s += time.monotonic() - swap_started
                 transcript = []
                 active_skills = set()
+                # A new conversation has shown the user nothing.
+                shown_ids = set()
             # Before the skip below: a turn whose expectation cannot resolve still changed what
             # the user has attached. Only a turn that names the field changes it; null clears it.
             if "user_context" in turn.model_fields_set:
@@ -1063,6 +1436,10 @@ def run_agentic_conversation(
                     _resolve_refs(a, turn_outputs) or {} for a in turn.expected_output_alternatives
                 ]
                 resolved_tool_args = _resolve_refs(turn.expected_tool_args, turn_outputs)
+                if turn.relays_open_dashboard and open_dashboard is None:
+                    raise ValueError(
+                        f"turn '{turn.turn_id}' relays the open dashboard, but no earlier dashboard turn left one open"
+                    )
             except ValueError as exc:
                 print(f"[SKIP] turn '{turn.turn_id}': {exc}")
                 turn_results.append(
@@ -1079,14 +1456,21 @@ def run_agentic_conversation(
                         active_skills=sorted(active_skills),
                         output_correct=False,
                         # This turn's loop never ran at all -- a $ref pointing at an earlier
-                        # turn's output could not be resolved. Labelling it BUDGET_EXHAUSTED
-                        # (the field default) would claim it ran out of clarification turns.
+                        # turn's output could not be resolved, or there was no dashboard to relay.
+                        # Labelling it BUDGET_EXHAUSTED (the field default) would claim it ran out
+                        # of clarification turns.
                         exit_reason=LoopExit.NOT_RUN,
                         mismatches=[str(exc)],
                         depends_on=list(turn.depends_on),
                     )
                 )
                 continue
+            # Every message of the turn carries it, its clarification replies included.
+            turn_context = (
+                open_dashboard_context(open_dashboard)
+                if turn.relays_open_dashboard and open_dashboard is not None
+                else current_context
+            )
             resolved_turn = turn.model_copy(
                 update={
                     "expected_output": resolved_expected,
@@ -1118,6 +1502,9 @@ def run_agentic_conversation(
             # Every call the failed attempts of this turn stored, for forbidden_skills / forbidden_tools:
             # what ran counts, even when the retry declared other skills.
             failed_attempt_calls: list[ToolCallEvent] = []
+            # The prose of each reply of this turn, with the reply it came from, for the dashboard checks
+            # that read every reply of the turn and not only the one that produced the dashboard.
+            turn_prose: list[tuple[ChatResult, str]] = []
 
             # Defaults to BUDGET_EXHAUSTED: every other exit assigns explicitly, so a loop
             # that simply runs out of range() is labelled correctly with no trailing else.
@@ -1132,12 +1519,10 @@ def run_agentic_conversation(
                         questions_item_id, answers = pending_answers
                         pending_answers = None
                         chat_result = client.send_clarifying_answers(
-                            conversation_id, questions_item_id, answers, user_context=current_context
+                            conversation_id, questions_item_id, answers, user_context=turn_context
                         )
                     else:
-                        chat_result = client.send_message(
-                            conversation_id, current_message, user_context=current_context
-                        )
+                        chat_result = client.send_message(conversation_id, current_message, user_context=turn_context)
                 except TurnIncompleteError as exc:
                     chat_result = exc.partial_result or ChatResult()
                     incomplete = True
@@ -1215,6 +1600,16 @@ def run_agentic_conversation(
                 conversation_reasoning_step_events.extend(chat_result.reasoning_step_events or [])
                 reasoning_steps.extend(chat_result.reasoning_steps or [])
                 response_id = chat_result.response_id or response_id
+                if reads_shown:
+                    shown_ids |= _shown_visualization_ids(chat_result)
+                turn_prose.append((chat_result, (chat_result.text_response or "").strip()))
+                # A dashboard a failed attempt of this turn drafted, which this reply shows without a call.
+                reply_recovered = (
+                    _recovered_dashboard_call(resolved_turn.expected_output, chat_result, failed_attempt_calls)
+                    if resolved_turn.expected_output_type == "dashboard" and resolved_turn.expected_output
+                    else []
+                )
+                reply_has_output = _check_output_present(resolved_turn, chat_result, reply_recovered)
 
                 response_text = (chat_result.text_response or "").strip()
                 if not response_text and chat_result.alert_proposals:
@@ -1228,9 +1623,7 @@ def run_agentic_conversation(
                 )
                 # A reply the server cut short is a stall the loop nudges past, so the next one is the first reply.
                 if first_reply is None and not incomplete:
-                    asked_in_text = not _check_output_present(resolved_turn, chat_result) and asks_in_text(
-                        chat_result, response_text
-                    )
+                    asked_in_text = not reply_has_output and _asks(resolved_turn, chat_result, response_text, shown_ids)
                     first_reply = read_first_reply(chat_result, asked_in_text=asked_in_text)
                     is_first_reply = True
                 # The questionnaire clarifying_answers would answer, when this reply carries it.
@@ -1240,12 +1633,12 @@ def run_agentic_conversation(
                 if answers_sent:
                     reply_kind = (
                         "output"
-                        if _check_output_present(resolved_turn, chat_result)
-                        else classify_reply(chat_result, response_text)
+                        if reply_has_output
+                        else _classify_turn_reply(resolved_turn, chat_result, response_text, shown_ids)
                     )
                     replies_after_answers.append((reply_kind, chat_result, follows_answers))
 
-                if _check_output_present(resolved_turn, chat_result):
+                if reply_has_output:
                     if incomplete:
                         records.append(ClarificationRecord(kind="turn_incomplete", agent_message=clip(response_text)))
                     if answerable:
@@ -1259,7 +1652,11 @@ def run_agentic_conversation(
                     turn_exit = LoopExit.AGENT_SILENT
                     break
 
-                kind: ReplyRecordKind = "turn_incomplete" if incomplete else classify_reply(chat_result, response_text)
+                kind: ReplyRecordKind = (
+                    "turn_incomplete"
+                    if incomplete
+                    else _classify_turn_reply(resolved_turn, chat_result, response_text, shown_ids)
+                )
                 if (
                     resolved_mode == "legacy"
                     and not incomplete
@@ -1343,11 +1740,30 @@ def run_agentic_conversation(
             forbidden_used = sorted(turn_declared & set(turn.forbidden_skills)) + sorted(
                 turn_tools & set(turn.forbidden_tools)
             )
-            output_present = _check_output_present(resolved_turn, final_result) if final_result else False
+            # A dashboard a failed attempt drafted, which the retry's reply shows without a call of its own.
+            recovered_output = (
+                _recovered_dashboard_call(resolved_turn.expected_output, final_result, failed_attempt_calls)
+                if final_result and resolved_turn.expected_output_type == "dashboard" and resolved_turn.expected_output
+                else []
+            )
+            output_present = (
+                _check_output_present(resolved_turn, final_result, recovered_output) if final_result else False
+            )
             output_correct: bool | None = None
             mismatches: list[str] = []
             if final_result and output_present:
-                output_correct, mismatches = _check_output_correct(resolved_turn, final_result, all_tool_calls)
+                if resolved_turn.expected_output_type == "dashboard" and resolved_turn.expected_output:
+                    # Every reply's charts: the editor shows a chart in one reply, or turn, and places it later.
+                    output_correct, mismatches = _dashboard_mismatches(
+                        resolved_turn.expected_output,
+                        final_result,
+                        [*all_tool_calls, *recovered_output],
+                        frozenset(shown_ids),
+                        authored_charts,
+                        [prose for result, prose in turn_prose if prose and result is not final_result],
+                    )
+                else:
+                    output_correct, mismatches = _check_output_correct(resolved_turn, final_result, all_tool_calls)
 
             # A turn with no complete reply has nothing to read; its chat error or missing output fails it.
             clarification_correct: bool | None = None
@@ -1431,6 +1847,24 @@ def run_agentic_conversation(
                 metric_data = _extract_metric_result(all_tool_calls)
                 if metric_data:
                     turn_outputs[turn.turn_id] = metric_data
+            # The dashboard the user now has open, for a later relaying turn and for $ref.
+            dashboard_expected = (
+                resolved_turn.expected_output if resolved_turn.expected_output_type == "dashboard" else None
+            )
+            if final_result and output_present and dashboard_expected is not None:
+                produced = _dashboard_output(dashboard_expected, final_result, [*all_tool_calls, *recovered_output])
+                if produced is not None:
+                    authored_charts.update(_authored_in(produced))
+                sent_open = _sent_dashboard_id(turn_context)
+                opened = _opened_dashboard(dashboard_expected, produced, sent_open) if produced else None
+                if opened is not None:
+                    open_dashboard = opened
+                    turn_outputs[turn.turn_id] = {
+                        "dashboard_id": opened.dashboard_id,
+                        "title": opened.document.get("title") or "",
+                    }
+                else:
+                    print(f"[DASHBOARD] turn '{turn.turn_id}' produced no dashboard to open; the last one stays open")
 
             turn_results.append(
                 TurnResult(

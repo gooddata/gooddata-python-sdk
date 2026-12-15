@@ -1033,7 +1033,7 @@ _CLIENT_CONTEXT_KINDS = [
         "run_agentic_dashboard_skill",
         "evaluate_agentic_dashboard_skill",
         # It validates the expectation before building its client.
-        {"visualizations": [{"id": "v1", "type": "headline_chart", "title": "v1"}]},
+        {"visualizations": [{"id": "v1", "title": "v1"}]},
     ),
     ("alert_skill", "run_agentic_alert_skill", "evaluate_agentic_alert_skill", {}),
     ("search_tool", "run_agentic_search_tool", "evaluate_agentic_search_tool", {}),

@@ -1304,6 +1304,49 @@ more than one matching call, none is graded. gen-ai sends the part without the r
 was rendered from, so a draft is matched by its title (and a part with a saved dashboard id is no draft), and a
 patch by its operation count.
 
+A chart the agent authors has no id to expect. An `{"id": null}` entry names it by its `title`, or,
+for a question whose title is the agent's choice, by what it shows with `match`: `metrics` and
+`dimensions` (every bucket that is not a measure), each a uri or a list of uris any one of which will
+do. Every requirement must be shown and more is allowed, unless `exact` is true. A date granularity
+reads the same in either spelling (`label/date.month`, `attribute/date.month`). A `title` beside a
+`match` is compared like the title of an `id` entry.
+
+```json
+{"id": null, "match": {"metrics": [["metric/net_sales", "metric/total_sales"]], "dimensions": ["label/product_brand"]}, "source": "any"}
+```
+
+`match` reads the charts authored in the run, or in an `agentic_conversation`, in any earlier
+dashboard turn of it (gen-ai sends only verifiable ids back, so a chart an earlier dashboard turn
+authored counts as authored; a visualization turn's charts are not recorded). `source: any` also
+takes an existing chart the response carries a body for, for a question
+an existing chart answers as well as a new one; an existing chart that keeps only some rows (an
+attribute filter with values, a text, ranking or metric value filter with a condition, on the chart
+or on a measure, or an attribute filter nested in a date filter's `with`) is not taken for the whole
+of what it shows, nor is one whose date filter keeps only the rows with no date
+(`empty_values: only`). The "All" shapes of these filters keep every row, and a plain date filter,
+which may restrict the period (the last twelve months, say), is not counted either. For a
+question that asks for a top or bottom N itself ("our top 10 customers", "which brands sell best"),
+`allow_ranking: true` beside `source: any` lets an existing chart whose only narrowing filter is a
+ranking filter answer it; one that also keeps some values is still not taken.
+`match` works in `visualizations`, a tab's `visualizations`, `layout` and `must_not_contain`. In
+`must_not_contain` the entry must name its `source`: `any` keeps the chart off whichever chart shows
+it, a filtered existing one included and one already on the dashboard before the turn too;
+`authored` only the charts the conversation authored, for "remove the chart we just made". A `match`
+entry reads the charts inside a switcher too, and an `any` one fails a run with a placed chart it
+cannot clear: one the references carry no body for, whose body cannot be read, or that shows a field
+whose uri cannot be read; and one with an inline MAQL measure, which could compute any metric,
+unless it does not show a dimension the entry asks for. A chart of an arithmetic measure alone shows
+no named field and is cleared. A `title` beside a `match` does not pick the chart: once every entry
+has one, it is met when the entry can keep a widget that carries the title, among those of its width
+(and of its type and date, when one is), without leaving another entry without a chart. Every
+`id: null` entry needs a widget of its own that has the `columns`, `chart_type` and `date_dataset` it
+states, and every `match` entry also a chart of its own, in `visualizations`, in a tab and in a
+layout alike, so one combo chart does not answer two entries asking for a chart each. A `match`
+with `source: any` does not take the chart an `id` entry of the same list names, in `visualizations`
+and in a tab. A `source`
+without a `match` is rejected. A body read off its `query.fields` counts only the fields a bucket
+shows: a chart of net sales minus returns does not show net sales.
+
 A `sizes` entry names its widget one way: `visualization` (a chart), `text` (a note, case and
 spacing ignored), `switcher` (its charts, in order), `container` (its id) or `container_path`,
 optionally on a `tab`. Every placement of the widget is checked. A widget that states no size
@@ -1329,7 +1372,8 @@ minimums from gdc-ui (`MIN_CHART_SIZE_BY_KIND` and the fallback `MIN_CHART_SIZE`
 one it needs. `layout` can name a container in a section's `widgets` as `{"container": id}`, so a
 whole section holding groups is compared in order.
 
-Rejected before any request: an expectation key no check reads (a misspelt `size`, for example),
+Rejected before any request: an expectation key no check reads (a misspelt `size`, for example), a
+key a `visualizations` or `must_not_contain` entry does not take (`sorce`, `colums`),
 an unknown key in a date expectation or a `sizes` entry, a `sizes` entry with no or two selectors
 or no check, a width that is not a positive integer (`6.0` included) or is wider than 12 columns,
 a height that is not a positive number, a dimension stated both exactly and as a minimum, one
@@ -1474,6 +1518,41 @@ from that turn on until another turn changes it, as the attached context does in
 | no `user_context` key | the current one, unchanged |
 | `"user_context": {...}` | this one, from this turn on |
 | `"user_context": null` | none, from this turn on |
+
+A turn with `expected_output_type: "dashboard"` is graded as one `agentic_dashboard_skill` run: its
+`expected_output` is a dashboard expectation (`type: dashboard` for a new draft, `dashboardPatch`
+for an edit), with no alternatives, no `clarification_reply` (a conversation answers questions
+with `set_answers`) and no `search_scope`, which only the dashboard skill's own run sends. Its
+`expected_skill` must be the skill the expectation routes to (`dashboard_builder` for a draft,
+`dashboard_editor` for an edit), as the dashboard skill's run checks it. A turn
+that must build no dashboard is a `text` turn with `forbidden_tools`. A fixture with a dashboard
+turn runs in `context` mode only: `legacy` mode would answer the editor with its generic reply.
+Every dashboard turn leaves the dashboard it produced open: the draft, or the patch applied to the
+dashboard it was sent. `relays_open_dashboard: true` sends that dashboard as the turn's context, as
+the UI does with the dashboard open: its own id, its widgets and the document as `definition`,
+without result ids. It applies to that turn only and cannot be combined with `user_context`. A
+later turn names the open dashboard as `"saved_dashboard_id": "$ref:<turn_id>.dashboard_id"`. A
+patch addressed to another dashboard than the turn's context sent, relayed or written in
+`user_context`, opens nothing, so a later turn whose expectation names that turn's dashboard does
+not run; the unsaved stand-in `new-dashboard` sent with a definition whose id is empty names none,
+since gen-ai gives that dashboard a new id. A turn that expects `unsaved_dashboard_id` cannot relay,
+and the context in effect for it, the run's `user_context` until a turn sets or clears its own, must
+be that stand-in, or the
+run is refused before its first turn. A draft a failed attempt made, which the retry's reply shows
+without a call of its own, is graded and opened as the dashboard skill does, from the one stored call
+that matches it.
+
+An `id: null` or `match` entry counts a chart any earlier dashboard turn authored, not only
+this turn's: "add a chart of net sales by category" passes when an earlier turn already placed one
+and this turn added nothing. A turn that asks for a new chart therefore also states
+`min_new_visualizations` (at least 1), which counts the charts this turn's own call authored.
+
+A reply to an edit turn that shows a chart and asks to place it is told yes, as in the dashboard
+skill's own loop, and so is an offer to place one once any reply of the conversation showed a chart:
+the editor often previews a chart in one turn and places it in the next. The reading does not tell
+which chart an offer is about, so an offer to place a chart the user never saw is told yes too.
+`preview_before_placing` counts a chart shown in any earlier turn. `answer_must_not_match_any_turn`
+reads every reply of the turn.
 
 ## Supported test kinds
 
