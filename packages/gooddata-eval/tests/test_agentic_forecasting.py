@@ -255,10 +255,10 @@ def test_a_chat_error_on_a_later_run_does_not_discard_the_earlier_one():
     assert summary.pass_at_k is True
 
 
-def test_a_transport_fault_mid_stream_ends_the_run_without_discarding_the_others():
-    """ChatClient re-raises httpx transport faults untouched mid-stream; they end one run, not the item."""
+def test_a_request_that_failed_before_its_stream_ends_the_run_without_discarding_the_others():
+    """ChatClient re-raises an httpx error from before the stream began; it ends one run, not the item."""
     calls = [_tc("create_adhoc_visualization", _viz_args()), _tc("execute_forecast", {}, _OK_FORECAST)]
-    summary = _run([_chat(calls), httpx.RemoteProtocolError("peer closed connection")], k=2)
+    summary = _run([_chat(calls), httpx.ConnectError("connection refused")], k=2)
     assert len(summary.run_results) == 2
     assert summary.run_results[1].evaluation.turn_completed is False
 

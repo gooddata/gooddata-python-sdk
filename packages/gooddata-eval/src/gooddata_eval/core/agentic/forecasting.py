@@ -1207,9 +1207,10 @@ def run_agentic_forecasting(
             try:
                 chat_result = client.send_message(conv_id, current_question)
             except (ChatError, httpx.HTTPError) as exc:
-                # Chat faults only: ChatError is what ChatClient raises on purpose, httpx.HTTPError the
-                # transport faults it re-raises mid-stream. A bug in this package must surface, not
-                # come back as a failed run labelled CHAT_ERROR, the same as a GoodData fault.
+                # Chat faults only: ChatError is what ChatClient raises on purpose (a mid-stream
+                # drop included), httpx.HTTPError a request that failed before its stream began, such
+                # as a connect error or a 5xx past its retries. Anything else is a bug in this package
+                # and must surface, not end the run as if GoodData had failed.
                 _log.warning("Forecast send_message failed for conversation %s: %s", conv_id, exc)
                 partial = getattr(exc, "partial_result", None)
                 if partial is not None:
@@ -1317,9 +1318,10 @@ def run_agentic_forecasting(
                 try:
                     chat_result = client.send_message(conv_id, current)
                 except (ChatError, httpx.HTTPError) as exc:
-                    # Chat faults only: ChatError is what ChatClient raises on purpose, httpx.HTTPError the
-                    # transport faults it re-raises mid-stream. A bug in this package must surface, not
-                    # come back as a failed run labelled CHAT_ERROR, the same as a GoodData fault.
+                    # Chat faults only: ChatError is what ChatClient raises on purpose (a mid-stream
+                    # drop included), httpx.HTTPError a request that failed before its stream began, such
+                    # as a connect error or a 5xx past its retries. Anything else is a bug in this package
+                    # and must surface, not end the run as if GoodData had failed.
                     _log.warning("Forecast send_message failed for conversation %s: %s", conv_id, exc)
                     partial = getattr(exc, "partial_result", None)
                     if partial is not None:

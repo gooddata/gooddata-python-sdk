@@ -290,9 +290,11 @@ def test_a_turn_whose_chat_failed_ends_the_conversation():
 _TWO_TURNS = {"first_turn": _FIRST, "turns": ["Make it 6 months."], "forecast_period": 6}
 
 
-def test_a_transport_fault_on_a_turn_ends_the_conversation_as_a_chat_error():
-    """ChatClient re-raises httpx transport faults untouched mid-stream; they are GoodData's to answer for."""
-    best, client, _ = _run(_TWO_TURNS, [_forecast(), httpx.ReadError("connection reset")])
+def test_a_5xx_past_its_retries_ends_the_conversation_as_a_chat_error():
+    """ChatClient re-raises the HTTPStatusError of a 5xx that outlasted its retries."""
+    request = httpx.Request("POST", "http://h/messages")
+    unavailable = httpx.HTTPStatusError("503", request=request, response=httpx.Response(503, request=request))
+    best, client, _ = _run(_TWO_TURNS, [_forecast(), unavailable])
     assert len(_sent(client)) == 2
     assert best.exit_reason is LoopExit.CHAT_ERROR
 

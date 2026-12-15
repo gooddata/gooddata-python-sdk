@@ -297,9 +297,9 @@ def test_a_chat_error_on_a_later_run_does_not_discard_the_earlier_one():
     assert summary.run_results[1].exit_reason is LoopExit.CHAT_ERROR
 
 
-def test_a_transport_fault_mid_stream_ends_the_run_as_a_chat_error():
-    """ChatClient re-raises httpx transport faults untouched mid-stream; they are GoodData's to answer for."""
-    summary = _run([_chat(_pair()), httpx.RemoteProtocolError("peer closed connection")], k=2)
+def test_a_request_that_failed_before_its_stream_ends_the_run_as_a_chat_error():
+    """ChatClient re-raises an httpx error from before the stream began, once its retries are spent."""
+    summary = _run([_chat(_pair()), httpx.ConnectError("connection refused")], k=2)
     assert len(summary.run_results) == 2
     assert summary.run_results[1].exit_reason is LoopExit.CHAT_ERROR
 
