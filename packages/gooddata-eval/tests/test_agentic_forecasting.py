@@ -5,7 +5,6 @@ from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 
 import pytest
-from gooddata_eval.core.agentic._trace_linker import utc_now
 from gooddata_eval.core.agentic.forecasting import (
     ForecastingAssertionError,
     _build_clarification_prompt,
@@ -16,7 +15,6 @@ from gooddata_eval.core.agentic.forecasting import (
     evaluate_agentic_forecasting,
     run_agentic_forecasting,
 )
-from gooddata_eval.core.langfuse.item_scope import current_scope
 from gooddata_eval.core.models import ChatResult
 
 _MODULE = "gooddata_eval.core.agentic.forecasting"
@@ -447,31 +445,38 @@ def test_cost_is_reported_even_when_the_tool_was_never_reached():
     assert "cost_usd" in ctx.quality_call
 
 
-def test_every_turn_of_a_run_is_sent_under_the_item_scope(monkeypatch):
+def test_every_turn_of_a_run_is_sent_under_the_item_scope():
     """A run that needed a clarification turn must have both turns joined under one item root.
 
     The scope is what the chat client stamps on each turn; opening the bare trace window left
     it unset, so gen-ai exported every turn as a trace of its own.
     """
-    monkeypatch.setenv("GOODDATA_EVAL_JOIN_GENAI_TRACE", "1")
     scope = MagicMock(name="scope")
-    scopes_seen = []
-    replies = [
-        _chat([], text="Which metric do you want to forecast?"),
-        _chat([_tc("create_adhoc_visualization", _viz_args()), _tc("execute_forecast", {}, _OK_FORECAST)]),
-    ]
+    events = []
 
-    def _send(_conv_id, _message):
-        scopes_seen.append(current_scope())
+    @contextmanager
+    def _recording_scope(entered):
+        events.append(("enter", entered))
+        yield
+        events.append("exit")
+
+    clarify = _chat([], text="Which metric do you want to forecast?")
+    forecast = _chat([_tc("create_adhoc_visualization", _viz_args()), _tc("execute_forecast", {}, _OK_FORECAST)])
+    replies = [clarify, forecast, clarify, forecast]
+
+    def _send(conv_id, _message):
+        events.append(("send", conv_id))
         return replies.pop(0)
 
     client = MagicMock()
-    client.create_conversation.return_value = "conv-1"
+    client.create_conversation.side_effect = ["conv-1", "conv-2"]
     client.send_message.side_effect = _send
     captured = {}
     with (
         patch(f"{_MODULE}.ChatClient", return_value=client),
-        patch(f"{_MODULE}.open_item_trace", return_value=(MagicMock(), utc_now(), scope)) as open_trace,
+        # The window start only travels to submit_trace_scoring, which is patched below.
+        patch(f"{_MODULE}.open_item_trace", return_value=(MagicMock(), object(), scope)) as open_trace,
+        patch(f"{_MODULE}.item_scope", side_effect=_recording_scope),
         patch(f"{_MODULE}.generate_simulated_forecast_response", return_value="spend, 3 months"),
         patch(f"{_MODULE}.submit_trace_scoring", side_effect=lambda _link, _id, **kw: captured.update(kw)),
     ):
@@ -481,17 +486,21 @@ def test_every_turn_of_a_run_is_sent_under_the_item_scope(monkeypatch):
             workspace_id="ws1",
             question="Forecast spend for 3 months",
             expected_output=_EXPECTED,
+            k=2,
             langfuse=MagicMock(),
             dataset_item_id="ds-1",
         )
 
-    assert scopes_seen == [scope, scope]
-    assert current_scope() is None  # released once the runs are done
-    assert open_trace.call_args.kwargs == {"suffix_runs": False}
+    sends = [("send", "conv-1")] * 2 + [("send", "conv-2")] * 2
+    assert events == [("enter", scope), *sends, "exit"]
+    assert open_trace.call_args.args[2] == "ds-1"
+    # The scope names its runs before they run; the scores must land in the same dataset runs.
+    assert open_trace.call_args.kwargs == {"suffix_runs": True}
+    assert captured["suffix_runs"] is True
     assert captured["scope"] is scope
     ctx = _FakeCtx()
     captured["write_scores"](ctx)
-    assert ctx.observed_conversations == ["conv-1"]
+    assert ctx.observed_conversations == ["conv-1", "conv-2"]
 
 
 # ── the gate decides the verdict, not pass@K alone ──────────────────────────
