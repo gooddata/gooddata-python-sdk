@@ -1,7 +1,9 @@
 # (C) 2026 GoodData Corporation. All rights reserved.
 # SPDX-License-Identifier: LicenseRef-GoodData-Enterprise
 import copy
+from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -369,7 +371,9 @@ class _FakeCtx:
         return None
 
     @contextmanager
-    def observe(self, _trace, _run_idx, *, conversation_id=None, output=None):
+    def observe(
+        self, _trace: object, _run_idx: int, *, conversation_id: str | None = None, output: object = None
+    ) -> Iterator[str]:
         self.observed_conversations.append(conversation_id)
         yield "trace-id"
 
@@ -445,17 +449,17 @@ def test_cost_is_reported_even_when_the_tool_was_never_reached():
     assert "cost_usd" in ctx.quality_call
 
 
-def test_every_turn_of_a_run_is_sent_under_the_item_scope():
+def test_every_turn_of_a_run_is_sent_under_the_item_scope() -> None:
     """A run that needed a clarification turn must have both turns joined under one item root.
 
     The scope is what the chat client stamps on each turn; opening the bare trace window left
     it unset, so gen-ai exported every turn as a trace of its own.
     """
     scope = MagicMock(name="scope")
-    events = []
+    events: list[object] = []
 
     @contextmanager
-    def _recording_scope(entered):
+    def _recording_scope(entered: object) -> Iterator[None]:
         events.append(("enter", entered))
         yield
         events.append("exit")
@@ -464,14 +468,14 @@ def test_every_turn_of_a_run_is_sent_under_the_item_scope():
     forecast = _chat([_tc("create_adhoc_visualization", _viz_args()), _tc("execute_forecast", {}, _OK_FORECAST)])
     replies = [clarify, forecast, clarify, forecast]
 
-    def _send(conv_id, _message):
+    def _send(conv_id: str, _message: str) -> ChatResult:
         events.append(("send", conv_id))
         return replies.pop(0)
 
     client = MagicMock()
     client.create_conversation.side_effect = ["conv-1", "conv-2"]
     client.send_message.side_effect = _send
-    captured = {}
+    captured: dict[str, Any] = {}
     with (
         patch(f"{_MODULE}.ChatClient", return_value=client),
         # The window start only travels to submit_trace_scoring, which is patched below.
