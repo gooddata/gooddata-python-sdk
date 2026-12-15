@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 
 import pytest
+from gooddata_eval.core.agentic._trace_linker import utc_now
 from gooddata_eval.core.agentic.forecasting import (
     ForecastingAssertionError,
     _build_clarification_prompt,
@@ -15,6 +16,7 @@ from gooddata_eval.core.agentic.forecasting import (
     evaluate_agentic_forecasting,
     run_agentic_forecasting,
 )
+from gooddata_eval.core.langfuse.item_scope import current_scope
 from gooddata_eval.core.models import ChatResult
 
 _MODULE = "gooddata_eval.core.agentic.forecasting"
@@ -362,12 +364,15 @@ class _FakeCtx:
         self.quality_call: dict = {}
         # stamp_gate_metadata writes the gate and K here, the way every other kind does.
         self.run_metadata: dict = {}
+        # The conversation each run was observed under, so its joined root can be exported.
+        self.observed_conversations: list[str | None] = []
 
     def trace(self, _conversation_id):
         return None
 
     @contextmanager
-    def observe(self, _trace, _run_idx):
+    def observe(self, _trace, _run_idx, *, conversation_id=None, output=None):
+        self.observed_conversations.append(conversation_id)
         yield "trace-id"
 
     def score(self, _tid, *, name, value, data_type):
@@ -440,6 +445,53 @@ def test_cost_is_reported_even_when_the_tool_was_never_reached():
     ev.triggered hid that and understated what the item cost."""
     ctx = _scored(_EXPECTED, calls=[])
     assert "cost_usd" in ctx.quality_call
+
+
+def test_every_turn_of_a_run_is_sent_under_the_item_scope(monkeypatch):
+    """A run that needed a clarification turn must have both turns joined under one item root.
+
+    The scope is what the chat client stamps on each turn; opening the bare trace window left
+    it unset, so gen-ai exported every turn as a trace of its own.
+    """
+    monkeypatch.setenv("GOODDATA_EVAL_JOIN_GENAI_TRACE", "1")
+    scope = MagicMock(name="scope")
+    scopes_seen = []
+    replies = [
+        _chat([], text="Which metric do you want to forecast?"),
+        _chat([_tc("create_adhoc_visualization", _viz_args()), _tc("execute_forecast", {}, _OK_FORECAST)]),
+    ]
+
+    def _send(_conv_id, _message):
+        scopes_seen.append(current_scope())
+        return replies.pop(0)
+
+    client = MagicMock()
+    client.create_conversation.return_value = "conv-1"
+    client.send_message.side_effect = _send
+    captured = {}
+    with (
+        patch(f"{_MODULE}.ChatClient", return_value=client),
+        patch(f"{_MODULE}.open_item_trace", return_value=(MagicMock(), utc_now(), scope)) as open_trace,
+        patch(f"{_MODULE}.generate_simulated_forecast_response", return_value="spend, 3 months"),
+        patch(f"{_MODULE}.submit_trace_scoring", side_effect=lambda _link, _id, **kw: captured.update(kw)),
+    ):
+        evaluate_agentic_forecasting(
+            host="http://h",
+            token="tok",
+            workspace_id="ws1",
+            question="Forecast spend for 3 months",
+            expected_output=_EXPECTED,
+            langfuse=MagicMock(),
+            dataset_item_id="ds-1",
+        )
+
+    assert scopes_seen == [scope, scope]
+    assert current_scope() is None  # released once the runs are done
+    assert open_trace.call_args.kwargs == {"suffix_runs": False}
+    assert captured["scope"] is scope
+    ctx = _FakeCtx()
+    captured["write_scores"](ctx)
+    assert ctx.observed_conversations == ["conv-1"]
 
 
 # ── the gate decides the verdict, not pass@K alone ──────────────────────────
@@ -612,7 +664,7 @@ def test_a_well_formed_expectation_is_accepted(expected):
 def test_a_malformed_item_fails_before_any_request_or_trace_window():
     with (
         patch(f"{_MODULE}.ChatClient") as chat_client,
-        patch(f"{_MODULE}.open_trace_window") as trace_window,
+        patch(f"{_MODULE}.open_item_trace") as trace_window,
         pytest.raises(ValueError, match="unknown keys"),
     ):
         evaluate_agentic_forecasting(
