@@ -1,0 +1,19 @@
+packages/gooddata-eval/tests/test_agentic_search_tool_checks.py
+  s_6acd205c58f1b6::t_1ede9e64a01a12 466
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6729c7191c530670044fa00f4fcb50dcb0eacb40",
+  "prompts": {},
+  "sessions": {
+    "s_6acd205c58f1b6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a9d1d902-270a-44eb-84d7-fa115c4deb01",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "duongthimy <my.duong@gooddata.com>"
+    }
+  }
+}

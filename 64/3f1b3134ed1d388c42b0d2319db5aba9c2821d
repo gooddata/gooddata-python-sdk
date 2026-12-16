@@ -1,0 +1,76 @@
+packages/gooddata-flight-server/pyproject.toml
+  s_d100856ffcc2c3::t_cabd6523629229 34
+packages/gooddata-eval/src/gooddata_eval/core/reporting/json_report.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 6,72
+packages/gooddata-pipelines/pyproject.toml
+  s_d100856ffcc2c3::t_cabd6523629229 33
+packages/gooddata-flexconnect/pyproject.toml
+  s_d100856ffcc2c3::t_cabd6523629229 34
+packages/gooddata-flexconnect/src/gooddata_flexconnect/function/flight_methods.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 5,67,122,276
+packages/gooddata-pipelines/tests/test_ldm_extension/test_models/test_analytical_object.py
+  s_d100856ffcc2c3::t_2acfa34fc8c5eb 22
+  s_d100856ffcc2c3::t_814a8927faf3f2 2
+pyproject.toml
+  s_d100856ffcc2c3::t_7d6e279073405b 22-23,72
+packages/gooddata-pandas/pyproject.toml
+  s_d100856ffcc2c3::t_cabd6523629229 50
+packages/gooddata-flexconnect/src/gooddata_flexconnect/function/data_source_messages.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 6,81
+packages/gooddata-flexconnect/tests/function/test_data_source_messages.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 2,36-38,53-55,60,67
+packages/gooddata-flexconnect/tests/json_schemas/conftest.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 5,15
+packages/gooddata-flight-server/src/gooddata_flight_server/utils/logging.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 10,38,40
+packages/gooddata-pandas/src/gooddata_pandas/arrow_convertor.py
+  s_d100856ffcc2c3::t_2acfa34fc8c5eb 58,117,146,354,494,496,582,584-585,694
+  s_d100856ffcc2c3::t_814a8927faf3f2 7
+packages/gooddata-flight-server/src/gooddata_flight_server/errors/error_info.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 6,142,223,467,477
+packages/gooddata-pipelines/tests/provisioning/entities/users/test_permissions.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 4
+  s_d100856ffcc2c3::t_2acfa34fc8c5eb 458,480,484
+packages/gooddata-pipelines/tests/provisioning/entities/workspaces/test_workspace_data_filters.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 5,70,105
+packages/gooddata-pipelines/tests/provisioning/entities/users/test_users.py
+  s_d100856ffcc2c3::t_2acfa34fc8c5eb 228,232,236
+  s_d100856ffcc2c3::t_814a8927faf3f2 5
+packages/gooddata-eval/pyproject.toml
+  s_d100856ffcc2c3::t_cabd6523629229 16
+packages/gooddata-eval/tests/test_reporting.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 2
+  s_d100856ffcc2c3::t_2acfa34fc8c5eb 56,149
+packages/gooddata-eval/src/gooddata_eval/core/dataset/local.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 6,35-36
+packages/gooddata-flexconnect/src/gooddata_flexconnect/function/function_invocation.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 5,62
+packages/gooddata-eval/tests/test_cli.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 6
+  s_d100856ffcc2c3::t_2acfa34fc8c5eb 92,410
+  s_d100856ffcc2c3::t_e5040583a89933 2-4
+packages/gooddata-flexconnect/tests/server/test_flexconnect_server.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 3,31,35,59,84,88,115,119,143,147,170,221,261
+packages/tests-support/src/tests_support/vcrpy_utils.py
+  s_d100856ffcc2c3::t_814a8927faf3f2 11,304-305,315,523,540,546,560-561,566,568
+packages/tests-support/pyproject.toml
+  s_d100856ffcc2c3::t_e7c2c0595b9a17 8
+uv.lock
+  s_d100856ffcc2c3::t_d8c6de7916d8e9 23,884,908,964,982,1001,1020,1047,1069,1108,1131,1172,1221,1692-1780,2900,2907
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "643f1b3134ed1d388c42b0d2319db5aba9c2821d",
+  "prompts": {},
+  "sessions": {
+    "s_d100856ffcc2c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38823714-a273-433f-bc16-7e9fd95a56c9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Kadlec <jan.kadlec@gooddata.com>"
+    }
+  }
+}

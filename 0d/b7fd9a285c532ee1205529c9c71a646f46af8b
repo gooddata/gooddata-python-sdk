@@ -1,0 +1,19 @@
+packages/gooddata-sdk/tests/catalog/unit_tests/test_aac_documents.py
+  s_2634b9e7c292fd::t_8c4ff549d3a3e7 154-163,165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0db7fd9a285c532ee1205529c9c71a646f46af8b",
+  "prompts": {},
+  "sessions": {
+    "s_2634b9e7c292fd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e9fc961-a6c7-40f7-b6bd-8c7bb11bec25",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Chris Bonilla <christopher.bonilla@gooddata.com>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+packages/gooddata-eval/tests/test_agentic_chart_values.py
+  s_749d477863e5a1::t_4f3ffdb5d182e6 97-119,576-599
+  s_749d477863e5a1::t_108eeaa347422a 600-601
+packages/gooddata-eval/tests/test_chat_render.py
+  s_749d477863e5a1::t_4f3ffdb5d182e6 286,290-292
+  s_749d477863e5a1::t_62fb4ed40d4a26 287-289
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2c03e2fa277d6cfeb1d57482409494edf9a7d85f",
+  "prompts": {},
+  "sessions": {
+    "s_749d477863e5a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af26eed-f3e9-41a3-8a88-3c2c385bc808",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "my.nguyen <my.nguyen@gooddata.com>"
+    }
+  }
+}

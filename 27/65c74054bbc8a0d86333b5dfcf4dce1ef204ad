@@ -1,0 +1,48 @@
+packages/gooddata-eval/tests/conftest.py
+  s_0c6144e969c598::t_808444c39a99c5 5,64-70,72-75,77-81,84-86
+  s_0c6144e969c598::t_cb495c64e1c522 71,76,82-83
+packages/gooddata-eval/src/gooddata_eval/core/agentic/alert_skill.py
+  s_0c6144e969c598::t_0db1f6eb7e7222 2229,2234-2240,2387
+  s_0c6144e969c598::t_98cd18fcde68d5 1645
+  s_0c6144e969c598::t_3e9751ce0ca3a9 673-675
+  s_0c6144e969c598::t_845f12bb129689 1068-1077,1666-1687,1738,1764-1766,1934-1941
+  s_0c6144e969c598::t_b9599484ce2f6d 1613-1614,1616,1618-1620,1627,1644,1646
+  s_0c6144e969c598::t_5dd9d56e9b0e0e 25,650-663,669-672,676-681
+  s_0c6144e969c598::t_5b09199d107238 1956-1957,1988
+  s_0c6144e969c598::t_c370f7bd963819 2241-2259,2264,2267,2327,2338
+  s_0c6144e969c598::t_da7ac4b70977dc 664-668,682-683,2380
+packages/gooddata-eval/tests/test_agentic_alert_skill_checks.py
+  s_0c6144e969c598::t_87f1ba625303f2 9,50-53,55
+  s_0c6144e969c598::t_41e096d59bcd93 776-782,791-797,808-814,826-832,852-858,1165-1171
+  s_0c6144e969c598::t_8a7f6565dc4d45 761
+  s_0c6144e969c598::t_45dec3d81db9b6 974-975
+packages/gooddata-eval/tests/test_agentic_alert_skill.py
+  s_0c6144e969c598::t_1768cc54793bb5 8
+  s_0c6144e969c598::t_f06a284031c238 481-482
+packages/gooddata-eval/tests/test_agentic_alert_saved_recipients.py
+  s_0c6144e969c598::t_8dc3eb97b596d8 1-123,127-176,181-403
+  s_0c6144e969c598::t_41e096d59bcd93 124-126
+  s_0c6144e969c598::t_b63abeb2a562a6 177-180
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_alert_update.py
+  s_0c6144e969c598::t_a1450bd9ce7823 487-492,497-501
+  s_0c6144e969c598::t_5f9e9e5ae5a8d2 565-576
+  s_0c6144e969c598::t_63443f4e2be680 470-486,493-496,502-522,524
+packages/gooddata-eval/tests/test_agentic_failure_message.py
+  s_0c6144e969c598::t_a0a9b673df4ab1 503,508-510
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2765c74054bbc8a0d86333b5dfcf4dce1ef204ad",
+  "prompts": {},
+  "sessions": {
+    "s_0c6144e969c598": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32560db3-909c-44f2-9398-eb5dc68ebff9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "my.nguyen <my.nguyen@gooddata.com>"
+    }
+  }
+}

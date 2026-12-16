@@ -1,0 +1,53 @@
+packages/gooddata-dbt/pyproject.toml
+  s_d100856ffcc2c3::t_b3608874c92078 4,13
+pyproject.toml
+  s_d100856ffcc2c3::t_b3608874c92078 4,148
+packages/gooddata-flight-server/pyproject.toml
+  s_d100856ffcc2c3::t_b3608874c92078 4,55
+packages/gooddata-sdk/pyproject.toml
+  s_d100856ffcc2c3::t_b3608874c92078 4,29,57
+packages/gooddata-pandas/pyproject.toml
+  s_d100856ffcc2c3::t_b3608874c92078 4,32,53
+gooddata-api-client/README.md
+  s_d100856ffcc2c3::t_b3608874c92078 7
+gooddata-api-client/gooddata_api_client/configuration.py
+  s_d100856ffcc2c3::t_b3608874c92078 384
+docs/layouts/index.redir
+  s_d100856ffcc2c3::t_b3608874c92078 5
+packages/gooddata-pipelines/pyproject.toml
+  s_d100856ffcc2c3::t_b3608874c92078 4,14
+gooddata-api-client/gooddata_api_client/__init__.py
+  s_d100856ffcc2c3::t_b3608874c92078 14
+.openapi-generator/configs/gooddata-api-client.yaml
+  s_d100856ffcc2c3::t_b3608874c92078 9
+packages/gooddata-sdk/README.md
+  s_d100856ffcc2c3::t_b3608874c92078 17
+packages/gooddata-fdw/pyproject.toml
+  s_d100856ffcc2c3::t_b3608874c92078 4,29,47
+gooddata-api-client/setup.py
+  s_d100856ffcc2c3::t_b3608874c92078 19
+packages/gooddata-flexconnect/pyproject.toml
+  s_d100856ffcc2c3::t_b3608874c92078 4,32-33,53
+gooddata-api-client/gooddata_api_client/api_client.py
+  s_d100856ffcc2c3::t_b3608874c92078 80
+packages/gooddata-eval/pyproject.toml
+  s_d100856ffcc2c3::t_b3608874c92078 4,14
+uv.lock
+  s_d100856ffcc2c3::t_86d97b042b2a16 815,842,879,925,958,997,1038,1092,1141,1242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9a0fd465bab4ec1435d6b0233a5697658e98d468",
+  "prompts": {},
+  "sessions": {
+    "s_d100856ffcc2c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38823714-a273-433f-bc16-7e9fd95a56c9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Kadlec <jan.kadlec@gooddata.com>"
+    }
+  }
+}

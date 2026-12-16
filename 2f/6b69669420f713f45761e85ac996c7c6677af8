@@ -1,0 +1,27 @@
+packages/gooddata-sdk/src/gooddata_sdk/compute/model/filter.py
+  s_82bbee377913a4::t_b7997cc151129b 575-577,588,590-591,604-608,683
+packages/gooddata-sdk/src/gooddata_sdk/visualization.py
+  s_82bbee377913a4::t_5b7cbf19bcb7bc 18,180-189,229,248,257,267,277
+packages/gooddata-sdk/tests/compute_model/date_filters/absolute_granularity_date_filter_open_ended_to.snapshot.json
+  s_82bbee377913a4::t_05e247ff54d0c0 9
+packages/gooddata-sdk/tests/compute_model/test_date_filters.py
+  s_82bbee377913a4::t_ed937d06df34cc 113,219-221,225-229
+packages/gooddata-sdk/tests/visualization/resources/with_absolute_granularity_date_filters.json
+  s_82bbee377913a4::t_a7714b8cc18ef6 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2f6b69669420f713f45761e85ac996c7c6677af8",
+  "prompts": {},
+  "sessions": {
+    "s_82bbee377913a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f912b523-5dc3-4c46-b951-44f41ed7f4a5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ivan Nejezchleb <ivan.nejezchleb@gooddata.com>"
+    }
+  }
+}

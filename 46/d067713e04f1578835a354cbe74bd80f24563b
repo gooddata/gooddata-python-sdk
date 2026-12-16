@@ -1,0 +1,43 @@
+packages/gooddata-sdk/tests/compute_model/date_filters/absolute_granularity_date_filter_open_ended_from.snapshot.json
+  s_82bbee377913a4::t_de7ea75d912ded 1-12
+packages/gooddata-sdk/tests/compute/test_compute_to_sdk_converter.py
+  s_82bbee377913a4::t_a211b3d11fd6dc 4,7,197-262
+packages/gooddata-sdk/tests/compute_model/date_filters/absolute_granularity_date_filter.snapshot.json
+  s_82bbee377913a4::t_6a43fa64816507 1-13
+packages/gooddata-sdk/src/gooddata_sdk/compute/model/filter.py
+  s_82bbee377913a4::t_421822e79cce08 17-19,574-679
+packages/gooddata-sdk/tests/compute_model/date_filters/absolute_granularity_date_filter_open_ended_to.snapshot.json
+  s_82bbee377913a4::t_354e0a46e7f105 1-12
+packages/gooddata-sdk/src/gooddata_sdk/_models.py
+  s_82bbee377913a4::t_8a84996263b013 10,78
+packages/gooddata-sdk/tests/compute_model/test_date_filters.py
+  s_82bbee377913a4::t_40fa59bb3981c4 7,10,73-119,197-228
+packages/gooddata-sdk/tests/compute_model/date_filters/absolute_granularity_date_filter_with_empty_value_handling.snapshot.json
+  s_82bbee377913a4::t_b6e900cdc278cf 1-14
+packages/gooddata-sdk/src/gooddata_sdk/__init__.py
+  s_82bbee377913a4::t_a3e619079dfd18 356,406,695
+packages/gooddata-sdk/src/gooddata_sdk/compute/compute_to_sdk_converter.py
+  s_82bbee377913a4::t_51a74221a5984c 8,146-156
+packages/gooddata-sdk/src/gooddata_sdk/visualization.py
+  s_82bbee377913a4::t_3485ecff7c0bdc 14,258-267
+packages/gooddata-sdk/tests/visualization/resources/with_absolute_granularity_date_filters.json
+  s_82bbee377913a4::t_ad7c998380447a 1-92
+packages/gooddata-sdk/tests/visualization/snapshots/with_absolute_granularity_date_filters.snapshot.json
+  s_82bbee377913a4::t_c07fbc4bf52f97 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "46d067713e04f1578835a354cbe74bd80f24563b",
+  "prompts": {},
+  "sessions": {
+    "s_82bbee377913a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f912b523-5dc3-4c46-b951-44f41ed7f4a5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ivan Nejezchleb <ivan.nejezchleb@gooddata.com>"
+    }
+  }
+}

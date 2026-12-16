@@ -1,0 +1,21 @@
+packages/gooddata-sdk/src/gooddata_sdk/compute/model/filter.py
+  s_82bbee377913a4::t_89f77c33672857 574-577,579-600
+packages/gooddata-sdk/tests/compute_model/test_date_filters.py
+  s_82bbee377913a4::t_315044498863cc 208-236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "352160cb1c8fb88ed3944d0ef009bdcb7804b13b",
+  "prompts": {},
+  "sessions": {
+    "s_82bbee377913a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f912b523-5dc3-4c46-b951-44f41ed7f4a5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ivan Nejezchleb <ivan.nejezchleb@gooddata.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+packages/gooddata-sdk/tests/catalog/unit_tests/test_composed_oneof_unions.py
+  s_2634b9e7c292fd::t_d407f352051fa6 51-52,211,217,224
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c1ab8c9d1245e5f82879f47d33e2aa182bb9c651",
+  "prompts": {},
+  "sessions": {
+    "s_2634b9e7c292fd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e9fc961-a6c7-40f7-b6bd-8c7bb11bec25",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Chris Bonilla <christopher.bonilla@gooddata.com>"
+    }
+  }
+}

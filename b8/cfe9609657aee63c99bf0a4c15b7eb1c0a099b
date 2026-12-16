@@ -1,0 +1,25 @@
+packages/gooddata-flight-server/pyproject.toml
+  s_0e5d5a6abef4dc::t_a031ce538a21f3 33
+  s_0e5d5a6abef4dc::t_816b00e130ff51 32
+pyproject.toml
+  s_0e5d5a6abef4dc::t_2c4661479fbe40 63
+  s_0e5d5a6abef4dc::t_d1b201049c1cba 62,101,105
+uv.lock
+  s_0e5d5a6abef4dc::t_1c0e2839ba5721 58,62,64,66,699,701,703,947,949,951,1184-1185,1324,1377-1378,1405-1406,2156,2161,2163,2168,2175,2177,2182,2188,2190,2365,2374,2376,2745,2750,2752,3058,3060-3063,3216,3231,3233,3238,3244,3246,3379,3388,3390
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b8cfe9609657aee63c99bf0a4c15b7eb1c0a099b",
+  "prompts": {},
+  "sessions": {
+    "s_0e5d5a6abef4dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a6f9b47a-8fab-41a7-849a-a5a2a7386870",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Kadlec <jan.kadlec@gooddata.com>"
+    }
+  }
+}

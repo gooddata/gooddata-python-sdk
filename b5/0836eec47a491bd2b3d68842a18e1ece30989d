@@ -1,0 +1,282 @@
+packages/gooddata-sdk/tests/catalog/unit_tests/test_aac_documents.py
+  s_2634b9e7c292fd::t_d0532000a124f4 144,147,148-152,151-155
+  s_2634b9e7c292fd::t_8998b55845ca9e 131-132,131
+  s_2634b9e7c292fd::t_ac53bc8b1947c1 54-85,153,156
+  s_2634b9e7c292fd::t_c9a0a7bba1bcc1 129-130,133-143,135-139,141-146,145-147,148-150
+  s_2634b9e7c292fd::t_da4b238234e0a5 154-155,157-158
+  s_2634b9e7c292fd::t_06e3f30ca189b3 132-134,140
+packages/gooddata-sdk/pyproject.toml
+  s_2634b9e7c292fd::t_71556693578740 37
+packages/gooddata-sdk/src/gooddata_sdk/catalog/workspace/aac.py
+  s_2634b9e7c292fd::t_a0be12060c095f 226,235,244,338-339,341,349-350,352,360-361,363
+uv.lock
+  s_2634b9e7c292fd::t_8871a0108dab8f 1006,1014,1473
+Makefile
+  s_2634b9e7c292fd::t_70f3044ee3121b 74-79,83
+gooddata-api-client/.openapi-generator/FILES
+  s_2634b9e7c292fd::t_bb6b6555e7b295 93,96,222-223,279,516,1397,1417,1539,1545-1546,1560,1572-1574,1578,1580,1595,2043,2046,2150-2151,2191,2404,3270,3289,3390,3396-3397,3411,3423-3425,3429,3431,3446
+gooddata-api-client/README.md
+  s_2634b9e7c292fd::t_92465ceaacb399 409,415,803,864,1676,1679,1783-1784,1824,2037,2903,2922,3023,3029-3030,3044,3056-3058,3062,3064,3079
+gooddata-api-client/docs/ActionsApi.md
+  s_2634b9e7c292fd::t_e513705b38ac49 108,169,1853,8097,8119,8121-8122,8125,8133-8136,8157-8242,12899,12922,12948,12972-13057
+gooddata-api-client/docs/AnalyticsModelApi.md
+  s_2634b9e7c292fd::t_386b5c241c9646 236,260,391
+gooddata-api-client/docs/AttributeFilterByDate.md
+  s_2634b9e7c292fd::t_5332793ec56395 9
+gooddata-api-client/docs/AttributeFilterConfig.md
+  s_2634b9e7c292fd::t_11bd062ed76f5f 1-15
+gooddata-api-client/docs/AttributeFilterReference.md
+  s_2634b9e7c292fd::t_659d3b18f8b4d6 1-13
+gooddata-api-client/docs/AutomationControllerApi.md
+  s_2634b9e7c292fd::t_debbde75d2cd3d 392,542,638,1075,1606
+gooddata-api-client/docs/AutomationsApi.md
+  s_2634b9e7c292fd::t_6727ffdefbe425 409,784,960,1397,3522
+gooddata-api-client/docs/ComputationApi.md
+  s_2634b9e7c292fd::t_e2caee7b0a63cf 398
+gooddata-api-client/docs/DashboardAbsoluteGranularityDateFilter.md
+  s_2634b9e7c292fd::t_a3ed5fe052a274 1-12
+gooddata-api-client/docs/DashboardAbsoluteGranularityDateFilterDashboardAbsoluteGranularityDateFilter.md
+  s_2634b9e7c292fd::t_353fd47c8e801d 1-17
+gooddata-api-client/docs/DashboardFilter.md
+  s_2634b9e7c292fd::t_027196b5ad6d87 10
+gooddata-api-client/docs/DashboardMatchAttributeFilterMatchAttributeFilter.md
+  s_2634b9e7c292fd::t_382449286c89cb 10,12
+gooddata-api-client/docs/DateFilterReference.md
+  s_2634b9e7c292fd::t_b11a7eff9a25d0 1-13
+gooddata-api-client/docs/DocumentControllerApi.md
+  s_2634b9e7c292fd::t_002bfb681f1b73 47-49,63,213,309,400-402,417,602-604,619
+gooddata-api-client/docs/DocumentTemplateControllerApi.md
+  s_2634b9e7c292fd::t_086b8316ebc6bd 46-48,61,211,307,398-400,414,500-502,516
+gooddata-api-client/docs/ElementsRequest.md
+  s_2634b9e7c292fd::t_13582d265ee59b 10
+gooddata-api-client/docs/EntitiesApi.md
+  s_2634b9e7c292fd::t_0d4ab832180d6c 1177,1980-1982,1995,2082-2084,2098,2445,3589-3591,3604,9209,10167,10263,10709,12013,14442,15424,15512,15930,17236,19763,20711-20713,20727,20813-20815,20830,21287,22608-22610,22624,27583,28525-28527,28541,28627-28629,28644,29004,30324-30326,30340
+gooddata-api-client/docs/FilterContextApi.md
+  s_2634b9e7c292fd::t_64aa5a34dc7de8 59,209,305,409,607
+gooddata-api-client/docs/FilterContextControllerApi.md
+  s_2634b9e7c292fd::t_056a4ac69070ec 59,209,305,409,607
+gooddata-api-client/docs/GenerateDescriptionRequest.md
+  s_2634b9e7c292fd::t_7718f3c081f195 8
+gooddata-api-client/docs/IgnoreDashboardFilter.md
+  s_2634b9e7c292fd::t_1ed2b917f93110 1-16
+gooddata-api-client/docs/JsonApiAutomationOutRelationships.md
+  s_2634b9e7c292fd::t_f5a6ebb906b703 19
+gooddata-api-client/docs/JsonApiFilterContextOutIncludes.md
+  s_2634b9e7c292fd::t_a5037d735fc2ec 7-8,10,12
+gooddata-api-client/docs/JsonApiFilterContextOutRelationships.md
+  s_2634b9e7c292fd::t_870559bad03358 13
+gooddata-api-client/docs/JsonApiPublisherDocumentInAttributes.md
+  s_2634b9e7c292fd::t_fc5ede965d8aae 7
+gooddata-api-client/docs/JsonApiPublisherDocumentOutAttributes.md
+  s_2634b9e7c292fd::t_86c015a3d5822e 7
+gooddata-api-client/docs/JsonApiPublisherDocumentOutRelationships.md
+  s_2634b9e7c292fd::t_d9637a30dadf9e 7
+gooddata-api-client/docs/JsonApiPublisherDocumentPageTemplateInAttributes.md
+  s_2634b9e7c292fd::t_1dbb5edc4e7717 7
+gooddata-api-client/docs/JsonApiPublisherDocumentPageTemplateOutAttributes.md
+  s_2634b9e7c292fd::t_d01beab041bc2d 7
+gooddata-api-client/docs/JsonApiPublisherDocumentPageTemplatePatchAttributes.md
+  s_2634b9e7c292fd::t_24182327dd080f 8
+gooddata-api-client/docs/JsonApiPublisherDocumentPatchAttributes.md
+  s_2634b9e7c292fd::t_d6bb3cf0bb4c25 8
+gooddata-api-client/docs/JsonApiPublisherDocumentTemplateInAttributes.md
+  s_2634b9e7c292fd::t_0d87291ecfa442 7
+gooddata-api-client/docs/JsonApiPublisherDocumentTemplateOutAttributes.md
+  s_2634b9e7c292fd::t_0de5d0a5bff3eb 7
+gooddata-api-client/docs/JsonApiPublisherDocumentTemplatePatchAttributes.md
+  s_2634b9e7c292fd::t_2a65843e64e42d 8
+gooddata-api-client/docs/LayoutApi.md
+  s_2634b9e7c292fd::t_9ee2c81ef714ad 2419,2443,2574,3238,3262,3393,5821,5845,5976,7583,7607,7738
+gooddata-api-client/docs/LocalizationApi.md
+  s_2634b9e7c292fd::t_5f89f197849209 10,16,174,196,198-199,202,210-213,234-319,614,637,663,687-772
+gooddata-api-client/docs/LocalizationIssueWorkspaces.md
+  s_2634b9e7c292fd::t_4c29c666f1fce6 7
+gooddata-api-client/docs/LocalizationMetadataStatistics.md
+  s_2634b9e7c292fd::t_e0cbe98669b52b 9
+gooddata-api-client/docs/LocalizationWorkspaceCoverage.md
+  s_2634b9e7c292fd::t_d6645864f42c7a 1-15
+gooddata-api-client/docs/MeasureValueFilterReference.md
+  s_2634b9e7c292fd::t_71e8847b8d53f9 1-13
+gooddata-api-client/docs/OrganizationDeclarativeAPIsApi.md
+  s_2634b9e7c292fd::t_c16976a062a96c 1372,1396,1527
+gooddata-api-client/docs/PageTemplateControllerApi.md
+  s_2634b9e7c292fd::t_f4b460a5384b5a 46-48,61,213,309,400-402,416,502-504,518
+gooddata-api-client/docs/PublisherDocumentColumnV3.md
+  s_2634b9e7c292fd::t_ecf37b9b6dd2d2 1-18
+gooddata-api-client/docs/PublisherDocumentContent.md
+  s_2634b9e7c292fd::t_26d0982b371d68 3
+gooddata-api-client/docs/PublisherDocumentContentV2.md
+  s_2634b9e7c292fd::t_2eaa1e0e2ef533 1,3
+gooddata-api-client/docs/PublisherDocumentContentV3.md
+  s_2634b9e7c292fd::t_4108e27ff43a79 1,3,8,10,13-14
+gooddata-api-client/docs/PublisherDocumentLayoutNodeV3.md
+  s_2634b9e7c292fd::t_088f2236a147be 1-32
+gooddata-api-client/docs/PublisherDocumentPageTemplateContent.md
+  s_2634b9e7c292fd::t_590770fb2973d0 3
+gooddata-api-client/docs/PublisherDocumentPageTemplateContentV2.md
+  s_2634b9e7c292fd::t_77c0e79e60b575 1,3
+gooddata-api-client/docs/PublisherDocumentPageTemplateContentV3.md
+  s_2634b9e7c292fd::t_1a2726019d5262 1-18
+gooddata-api-client/docs/PublisherDocumentPageV3.md
+  s_2634b9e7c292fd::t_61e438d22d3027 1-20
+gooddata-api-client/docs/PublisherDocumentRowV3.md
+  s_2634b9e7c292fd::t_dbec6ae79dd3af 1-18
+gooddata-api-client/docs/PublisherDocumentSectionV3.md
+  s_2634b9e7c292fd::t_210337e557d8ee 1-16
+gooddata-api-client/docs/PublisherDocumentVisualizationWidgetV3.md
+  s_2634b9e7c292fd::t_1f245ac7f9b1c1 1-26
+gooddata-api-client/docs/PublisherDocumentsApi.md
+  s_2634b9e7c292fd::t_bd3fb192095690 59-61,74,161-163,177,264-266,279,559,655,753,849,937,1025,1116-1118,1132,1218-1220,1235,1321-1323,1337,1522-1524,1538,1624-1626,1641,1727-1729,1743
+gooddata-api-client/docs/WorkspacesDeclarativeAPIsApi.md
+  s_2634b9e7c292fd::t_5be2530dcb7283 308,332,463,1528,1552,1683
+gooddata-api-client/gooddata_api_client/api/actions_api.py
+  s_2634b9e7c292fd::t_8973736147d022 6029,6045-6046,6049,6052-6116,9449-9518,18502,18511,18575-18660,23641,23652,23718-23807
+gooddata-api-client/gooddata_api_client/api/automation_controller_api.py
+  s_2634b9e7c292fd::t_3b7e5242611459 93,261,387,494,666
+gooddata-api-client/gooddata_api_client/api/automations_api.py
+  s_2634b9e7c292fd::t_971f71c5aa8820 99,474,660,767,1620
+gooddata-api-client/gooddata_api_client/api/document_controller_api.py
+  s_2634b9e7c292fd::t_47e4b90d74a96d 88,246,362,459,621
+gooddata-api-client/gooddata_api_client/api/document_template_controller_api.py
+  s_2634b9e7c292fd::t_18e8cab161db8e 87,245,361,458,546
+gooddata-api-client/gooddata_api_client/api/entities_api.py
+  s_2634b9e7c292fd::t_d4a28ed3027109 684,1327,1421,1663,2496,7362,8464,8589,9123,10636,13375,14341,14443,14870,16134,18246,19017,19105,19435,20466,23991,24752,24840,25088,26120
+gooddata-api-client/gooddata_api_client/api/filter_context_api.py
+  s_2634b9e7c292fd::t_46496a6267ed49 89,246,361,457,618
+gooddata-api-client/gooddata_api_client/api/filter_context_controller_api.py
+  s_2634b9e7c292fd::t_53ce232e22eddb 89,246,361,457,618
+gooddata-api-client/gooddata_api_client/api/localization_api.py
+  s_2634b9e7c292fd::t_e9e5ff153d113f 175,191-192,195,198-262,598-667,1084,1093,1157-1242,1579,1590,1655-1744
+gooddata-api-client/gooddata_api_client/api/page_template_controller_api.py
+  s_2634b9e7c292fd::t_e4b8ed9a66a8d6 87,245,361,458,546
+gooddata-api-client/gooddata_api_client/api/publisher_documents_api.py
+  s_2634b9e7c292fd::t_723023f4572d1c 98,192,286,550,675,800,916,1018,1120,1217,1305,1393,1555,1643,1731
+gooddata-api-client/gooddata_api_client/model/attribute_filter_by_date.py
+  s_2634b9e7c292fd::t_960a5c20f8837b 33-36,74,89,93,104,152,244
+gooddata-api-client/gooddata_api_client/model/attribute_filter_config.py
+  s_2634b9e7c292fd::t_3300b0305069d1 1-298
+gooddata-api-client/gooddata_api_client/model/attribute_filter_reference.py
+  s_2634b9e7c292fd::t_6fae608c6765bb 1-287
+gooddata-api-client/gooddata_api_client/model/dashboard_absolute_granularity_date_filter.py
+  s_2634b9e7c292fd::t_524621eecf2027 1-276
+gooddata-api-client/gooddata_api_client/model/dashboard_absolute_granularity_date_filter_dashboard_absolute_granularity_date_filter.py
+  s_2634b9e7c292fd::t_bd7bc73127bd75 1-307
+gooddata-api-client/gooddata_api_client/model/dashboard_filter.py
+  s_2634b9e7c292fd::t_6defbd1edaadf2 34-35,48-49,120,135,183,293,368
+gooddata-api-client/gooddata_api_client/model/dashboard_match_attribute_filter_match_attribute_filter.py
+  s_2634b9e7c292fd::t_8ec74975df4c39 99,101,114,116,127,166,168,224,263,265
+gooddata-api-client/gooddata_api_client/model/date_filter_reference.py
+  s_2634b9e7c292fd::t_e674e8396b7680 1-287
+gooddata-api-client/gooddata_api_client/model/elements_request.py
+  s_2634b9e7c292fd::t_3492f41e4398fd 190,291
+gooddata-api-client/gooddata_api_client/model/forecast_request.py
+  s_2634b9e7c292fd::t_81ec57bc2e3c6f 63-64
+gooddata-api-client/gooddata_api_client/model/generate_description_request.py
+  s_2634b9e7c292fd::t_8ae8c0025de9c4 65,119,210
+gooddata-api-client/gooddata_api_client/model/generate_title_request.py
+  s_2634b9e7c292fd::t_45d28c76d82de9 65
+gooddata-api-client/gooddata_api_client/model/ignore_dashboard_filter.py
+  s_2634b9e7c292fd::t_9735f6093b1484 1-355
+gooddata-api-client/gooddata_api_client/model/json_api_automation_out_includes.py
+  s_2634b9e7c292fd::t_002eb0a59c0386 45,62,387
+gooddata-api-client/gooddata_api_client/model/json_api_automation_out_relationships.py
+  s_2634b9e7c292fd::t_4d27e22ef5232f 39,53,129,152,210,310
+gooddata-api-client/gooddata_api_client/model/json_api_filter_context_out_includes.py
+  s_2634b9e7c292fd::t_d573f932c45799 34,37,42-43,45,48,53-54,84,119-120,122,180-181,183,185,289-290,292,294,372
+gooddata-api-client/gooddata_api_client/model/json_api_filter_context_out_relationships.py
+  s_2634b9e7c292fd::t_d7cdacea03cdb8 38,45,109,124,174,266
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_in_attributes.py
+  s_2634b9e7c292fd::t_13b6487b9c72b8 97,132,230
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_out_attributes.py
+  s_2634b9e7c292fd::t_83dd855ff80cdb 107,146,246
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_out_includes.py
+  s_2634b9e7c292fd::t_672d12b213128a 36,46,364
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_out_relationships.py
+  s_2634b9e7c292fd::t_4befb8fc6b81d1 35,41,101,116,166,258
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_page_template_in_attributes.py
+  s_2634b9e7c292fd::t_010422bd5ccf80 91,124,220
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_page_template_out_attributes.py
+  s_2634b9e7c292fd::t_e8521da5fe5736 101,141,241
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_page_template_patch_attributes.py
+  s_2634b9e7c292fd::t_ca3af53de56293 92,155,246
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_patch_attributes.py
+  s_2634b9e7c292fd::t_3904b79c7a6fc1 98,163,255
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_template_in_attributes.py
+  s_2634b9e7c292fd::t_df66fb00b7426c 91,124,220
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_template_out_attributes.py
+  s_2634b9e7c292fd::t_6c224c58ebe66f 101,138,236
+gooddata-api-client/gooddata_api_client/model/json_api_publisher_document_template_patch_attributes.py
+  s_2634b9e7c292fd::t_8d48b4bf7e0b16 92,155,246
+gooddata-api-client/gooddata_api_client/model/localization_issue_workspaces.py
+  s_2634b9e7c292fd::t_74a5db89b9116e 116,207
+gooddata-api-client/gooddata_api_client/model/localization_metadata_statistics.py
+  s_2634b9e7c292fd::t_9ba2fb66d3774f 36,39,96,107,155,246
+gooddata-api-client/gooddata_api_client/model/localization_workspace_coverage.py
+  s_2634b9e7c292fd::t_38f8ea1228979e 1-282
+gooddata-api-client/gooddata_api_client/model/measure_value_filter_reference.py
+  s_2634b9e7c292fd::t_0a7ee924f9f1c3 1-287
+gooddata-api-client/gooddata_api_client/model/publisher_document_column_v3.py
+  s_2634b9e7c292fd::t_04281a6c8f6d0e 1-313
+gooddata-api-client/gooddata_api_client/model/publisher_document_content_v2.py
+  s_2634b9e7c292fd::t_ec193a24ff5f03 48,135,228
+gooddata-api-client/gooddata_api_client/model/publisher_document_content_v3.py
+  s_2634b9e7c292fd::t_58d05838d79d2d 34-35,38-41,44-45,48,101,103,106-107,135,168,170,173-174,228,261,263,266-267
+gooddata-api-client/gooddata_api_client/model/publisher_document_layout_node_v3.py
+  s_2634b9e7c292fd::t_50d3d76759725c 1-474
+gooddata-api-client/gooddata_api_client/model/publisher_document_obj_ref.py
+  s_2634b9e7c292fd::t_7ae83c5412ef13 65
+gooddata-api-client/gooddata_api_client/model/publisher_document_page_template_content.py
+  s_2634b9e7c292fd::t_441119f13c05e4 102,187
+gooddata-api-client/gooddata_api_client/model/publisher_document_page_template_content_v2.py
+  s_2634b9e7c292fd::t_ecb5ff45996696 42,133,227
+gooddata-api-client/gooddata_api_client/model/publisher_document_page_template_content_v3.py
+  s_2634b9e7c292fd::t_e8c13f980e62ab 1-308
+gooddata-api-client/gooddata_api_client/model/publisher_document_page_v3.py
+  s_2634b9e7c292fd::t_4fffdd7982d90f 1-321
+gooddata-api-client/gooddata_api_client/model/publisher_document_row_v3.py
+  s_2634b9e7c292fd::t_0e76bd90510d40 1-313
+gooddata-api-client/gooddata_api_client/model/publisher_document_section_v3.py
+  s_2634b9e7c292fd::t_56ae9caf807e11 1-293
+gooddata-api-client/gooddata_api_client/model/publisher_document_visualization_widget_v3.py
+  s_2634b9e7c292fd::t_db438f65eaf909 1-355
+gooddata-api-client/gooddata_api_client/models/__init__.py
+  s_2634b9e7c292fd::t_40ae1dc7961cf4 89,92,196-197,237,450,1316,1335,1436,1442-1443,1457,1469-1471,1475,1477,1492
+packages/gooddata-sdk/tests/catalog/unit_tests/test_composed_oneof_unions.py
+  s_2634b9e7c292fd::t_1469d8d998cfda 54-56,214,220,231,233,237,239,243,245,251,253
+  s_2634b9e7c292fd::t_006428f2da25bf 215-219
+schemas/gooddata-afm-client.json
+  s_2634b9e7c292fd::t_bb7efcccedd156 1994,2212,2288,2901-2902,2974,2980-2981,3018-3019
+schemas/gooddata-api-client.json
+  s_2634b9e7c292fd::t_dda79955664f97 1780-1782,1796-1825,1863-1880,4437-4485,4848-4850,4868,4881,5549-5566,10838,11233,11309,12257-12258,12404,12410-12411,12553-12554,13009-13031,16751-16761,16866-16868,22938-22948,23023-23025,24753,24805,24927,24983,25214,25266,25380,25432,29908,30001,30102-30112,30235-30237,30317,30390,30477-30487,30670,30738,30810,30897,30989,31062,31143-31153,31336,31404,41442,41483-41489,41913-41940,42138-42155,44398-44438,44880-44884,45073-45119,45819-45861,46011-46012,46298-46302,46435-46525,46623-46663,46690-46715,47856-47925,54312,54314-54324,54335-54340,54356-54436,60289,60301,60335-60423,72511,72530,72630,72649,72881,72900,73007,73026,73117,73136,75526,75539,75635,75648,75797,75810,75913,75926,76013,76026,76122,76135,76231,76244,76472,76485,76588,76601,76688,76701,77893,77907,78001,78015,78241,78255,78356,78370,78455,78469,81766,81779,81875,81888,82037,82050,82153,82166,82253,82266
+schemas/gooddata-automation-client.json
+  s_2634b9e7c292fd::t_79a7b84df85300 954-956,1895-1943,2306-2308,2326,2339
+schemas/gooddata-export-client.json
+  s_2634b9e7c292fd::t_8e91f64d738d33 613-615,1352-1400,1763-1765,1783,1796
+schemas/gooddata-metadata-client.json
+  s_2634b9e7c292fd::t_7b7f632f816125 1076-1078,1092-1121,1159-1176,2693-2741,3104-3106,3124,3137,3585-3602,9548-9570,13097-13107,13212-13214,19268-19278,19353-19355,20995,21047,21169,21225,21456,21508,21622,21674,26003-26005,26007-26008,26010-26011,26103-26105,26107-26108,26110-26111,26211-26221,26344-26346,26426-26428,26430-26431,26434,26506-26508,26510-26511,26514,26600-26610,26793-26795,26797-26798,26801,26868-26870,26872-26873,26876,26947-26949,26951-26952,26954-26955,27041-27043,27045-27046,27048-27049,27140-27142,27144-27145,27147-27148,27220-27222,27224-27225,27227-27228,27308-27318,27501-27503,27505-27506,27508-27509,27576-27578,27580-27581,27583-27584,37395,37436-37442,37866-37893,38033-38050,39635-39675,40117-40128,40317-40363,41063-41105,41255-41256,41542-41553,41686-41776,41874-41914,41941-41966,43107-43176,46359,46361-46371,46382-46387,46403-46483,48568,48580,48614-48702,59861,59880,59980,59999,60231,60250,60357,60376,60467,60486,62876,62889,62985,62998,63147,63160,63263,63276,63363,63376,63472,63485,63581,63594,63822,63835,63938,63951,64038,64051,65243,65257,65351,65365,65591,65605,65706,65720,65805,65819,69116,69129,69225,69238,69387,69400,69503,69516,69603,69616
+packages/gooddata-sdk/tests/catalog/unit_tests/test_declarative_analytics_documents.py
+  s_2634b9e7c292fd::t_0a1172f0002864 266
+packages/gooddata-sdk/tests/catalog/test_catalog_workspace_content.py
+  s_2634b9e7c292fd::t_c97ecb7d2d5307 269
+  s_2634b9e7c292fd::t_e6f39360f567ef 294-296
+packages/gooddata-sdk/tests/catalog/expected/declarative_analytics_model_documents.json
+  s_2634b9e7c292fd::t_0e77d4065953f2 33-74
+packages/gooddata-sdk/tests/catalog/fixtures/workspace_content/demo_documents_store_load_and_put.yaml
+  s_2634b9e7c292fd::t_b469d75ed6470f 24,27,36,990-1033,1168-1211,1250,1421-1464,1503,1660-1703,1844-1887,1926,2018-2061,2100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "235d215d1997744e11f5dbe5ee0565ef5c6e77a8",
+  "prompts": {},
+  "sessions": {
+    "s_2634b9e7c292fd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e9fc961-a6c7-40f7-b6bd-8c7bb11bec25",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Bonilla <christopher.bonilla@gooddata.com>"
+    }
+  }
+}

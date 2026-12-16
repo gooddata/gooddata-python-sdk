@@ -1,0 +1,44 @@
+packages/gooddata-eval/src/gooddata_eval/core/evaluators/chat_summary_figures.py
+  s_bf7263da2341ea::t_7884cd2fea57f0 121,147-152,353,430,434,640
+  s_bf7263da2341ea::t_50f15ece835037 168-182,358,365,367,369,371-376,401,405-408,450,457-463,503,539,549-559,941
+packages/gooddata-eval/src/gooddata_eval/core/agentic/chat_summary.py
+  s_bf7263da2341ea::t_7884cd2fea57f0 376-377,382,386,390,463-466,469-471,653-654
+  s_bf7263da2341ea::t_e6780be644e241 663-664
+packages/gooddata-eval/src/gooddata_eval/core/evaluators/chat_summary.py
+  s_bf7263da2341ea::t_38e3cd42c9e133 41-43,169,172-197,199-206,215-216,219,225,227-229
+  s_bf7263da2341ea::t_8f53903840c6a0 207-214,230
+packages/gooddata-eval/src/gooddata_eval/core/evaluators/describe_object.py
+  s_bf7263da2341ea::t_38e3cd42c9e133 25-26,56-65,77,80,84-86
+  s_bf7263da2341ea::t_8f53903840c6a0 68-73,87
+  s_bf7263da2341ea::t_9161cdd4b473b2 66-67
+packages/gooddata-eval/tests/test_chat_summary_evaluator.py
+  s_bf7263da2341ea::t_8f53903840c6a0 249,257
+  s_bf7263da2341ea::t_8f8e4e33eea0a8 250-252,288-292,357
+packages/gooddata-eval/tests/test_agentic_chat_summary.py
+  s_bf7263da2341ea::t_c72857349b7564 517
+  s_bf7263da2341ea::t_8f8e4e33eea0a8 279,286
+  s_bf7263da2341ea::t_e6780be644e241 459,494-504,508-516
+  s_bf7263da2341ea::t_65a0976b602642 505-507,518
+packages/gooddata-eval/src/gooddata_eval/core/agentic/describe_object.py
+  s_bf7263da2341ea::t_7884cd2fea57f0 158-159,161
+packages/gooddata-eval/tests/test_chat_summary_figures.py
+  s_bf7263da2341ea::t_e6780be644e241 462-474
+packages/gooddata-eval/tests/test_agentic_describe_object.py
+  s_bf7263da2341ea::t_8f8e4e33eea0a8 105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "03aeb4fda1f29e747527bed63597b40ef03062cc",
+  "prompts": {},
+  "sessions": {
+    "s_bf7263da2341ea": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "12b4c312-405b-4db7-b6b4-04f9c76dc0f8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "duongthimy <my.duong@gooddata.com>"
+    }
+  }
+}

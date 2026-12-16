@@ -1,0 +1,45 @@
+packages/gooddata-eval/src/gooddata_eval/core/evaluators/chat_summary_figures.py
+  s_bf7263da2341ea::t_0d7dcfee0ae44e 339-340,388-391,408-409,550-551,603,673-678,682-683
+  s_bf7263da2341ea::t_0d7a92cb2b5a5c 105-106
+packages/gooddata-eval/tests/test_agentic_describe_object.py
+  s_bf7263da2341ea::t_2759f395654d8b 75
+  s_bf7263da2341ea::t_4e16b845d7aa5f 101-122
+packages/gooddata-eval/src/gooddata_eval/core/agentic/describe_object.py
+  s_bf7263da2341ea::t_ac0562e472f944 193-206
+  s_bf7263da2341ea::t_77f63667d83e60 10,50-56,71,76-77,81-82,86-87,103-115,127,133-139,186-192,207-218,243,294-295
+packages/gooddata-eval/tests/test_agentic_chat_summary.py
+  s_bf7263da2341ea::t_2759f395654d8b 359
+  s_bf7263da2341ea::t_a71cb56e1ea362 421-452
+packages/gooddata-eval/src/gooddata_eval/core/evaluators/describe_object.py
+  s_bf7263da2341ea::t_77f63667d83e60 23,54-73,107-124,126-127
+packages/gooddata-eval/tests/test_chat_summary_evaluator.py
+  s_bf7263da2341ea::t_2759f395654d8b 159
+  s_bf7263da2341ea::t_0875f58eccd5d2 211-214,335-352
+packages/gooddata-eval/src/gooddata_eval/core/evaluators/chat_summary.py
+  s_bf7263da2341ea::t_77f63667d83e60 41,172,176,189-190,288-305,307-308
+  s_bf7263da2341ea::t_0d7dcfee0ae44e 77-79
+packages/gooddata-eval/tests/test_chat_summary_figures.py
+  s_bf7263da2341ea::t_f6be195c7a7127 436
+  s_bf7263da2341ea::t_2759f395654d8b 335
+  s_bf7263da2341ea::t_1ebe182b8e2945 364-366,411-435,437-443
+packages/gooddata-eval/src/gooddata_eval/core/agentic/chat_summary.py
+  s_bf7263da2341ea::t_77f63667d83e60 66,99-104,283-285,351,374-376,379,383,387,432,583,736,775,826-827
+  s_bf7263da2341ea::t_ac0562e472f944 708-721
+  s_bf7263da2341ea::t_076329140923bb 698-707,722-730,732-733
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0f19dbce7b1500a50c2012df76909d22cfc65f25",
+  "prompts": {},
+  "sessions": {
+    "s_bf7263da2341ea": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "12b4c312-405b-4db7-b6b4-04f9c76dc0f8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "duongthimy <my.duong@gooddata.com>"
+    }
+  }
+}
