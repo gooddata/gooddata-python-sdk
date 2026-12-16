@@ -265,6 +265,47 @@ def test_a_join_whose_root_export_fails_is_still_released(monkeypatch):
     assert joined_run("conv-export-fails") is None
 
 
+def test_the_roots_of_an_aborted_item_go_out_in_one_request(monkeypatch):
+    """The export runs on the failing item's thread, so it costs one round trip, not one per run."""
+    rec = _Recorder()
+    scope = _joining_scope(monkeypatch, rec)
+    with pytest.raises(RuntimeError), item_scope(scope):
+        mark_joined("conv-batch-0", JoinedRun(scope.run_name(0), scope.dataset_id))
+        mark_joined("conv-batch-1", JoinedRun(scope.run_name(1), scope.dataset_id))
+        raise RuntimeError("run 3 failed")
+
+    exports = [r for r in rec.requests if r.url.path == _OTLP_PATH]
+    assert len(exports) == 1
+    assert [span["traceId"] for span in rec.spans()] == [
+        trace_ids_for("conv-batch-0")[0],
+        trace_ids_for("conv-batch-1")[0],
+    ]
+
+
+def test_a_root_that_cannot_be_built_costs_the_others_nothing(monkeypatch):
+    rec = _Recorder()
+    scope = _joining_scope(monkeypatch, rec)
+    real = _langfuse._experiment_root_span
+
+    def _first_fails(*args: Any, **kwargs: Any) -> Any:
+        if kwargs["conversation_id"] == "conv-bad-root":
+            raise ValueError("bad metadata")
+        return real(*args, **kwargs)
+
+    with (
+        patch.object(_langfuse, "_experiment_root_span", side_effect=_first_fails),
+        pytest.raises(RuntimeError),
+        item_scope(scope),
+    ):
+        mark_joined("conv-bad-root", JoinedRun(scope.run_name(0), scope.dataset_id))
+        mark_joined("conv-good-root", JoinedRun(scope.run_name(1), scope.dataset_id))
+        raise RuntimeError("boom")
+
+    assert [span["traceId"] for span in rec.spans()] == [trace_ids_for("conv-good-root")[0]]
+    assert joined_run("conv-bad-root") is None
+    assert joined_run("conv-good-root") is None
+
+
 def test_a_failing_abort_hook_does_not_hide_the_items_own_error():
     def _broken(_conversation_ids: list[str]) -> None:
         raise ValueError("langfuse down")

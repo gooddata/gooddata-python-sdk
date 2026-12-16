@@ -561,25 +561,43 @@ def export_aborted_roots(
 
     An item that raises never reaches its scoring task, which is what exports joined roots
     otherwise. Without this, gen-ai's turns sit under a root that never arrives and the join
-    stays recorded for the rest of the process. Unscored: the item has no verdict to publish.
+    stays recorded for the rest of the process. The roots go out unscored, in one request:
+    this runs on the failing item's own thread, so it costs one round trip, not one per run.
+    A root that cannot be built is skipped; every join is released whatever happens.
     """
-    for conversation_id in conversation_ids:
-        joined = joined_run(conversation_id)
-        if joined is None:
-            continue
-        try:
-            with observe(
-                langfuse,
-                None,
-                dataset_item_id,
-                joined.run_name,
-                dict(run_metadata),
-                window=window,
-                conversation_id=conversation_id,
-            ):
-                pass
-        finally:
-            # observe releases the join only when it gets as far as exporting it.
+    try:
+        if not isinstance(langfuse, HttpxLangfuseClient) or env_flag(SKIP_ENV_VAR) or _drain_is_cancelled():
+            return
+        spans = []
+        for conversation_id in conversation_ids:
+            joined = joined_run(conversation_id)
+            if joined is None:
+                continue
+            try:
+                spans.append(
+                    _experiment_root_span(
+                        trace_ids_for(conversation_id)[0],
+                        dataset_item_id,
+                        joined.dataset_id,
+                        joined.run_name,
+                        run_metadata,
+                        trace=None,
+                        window=window,
+                        conversation_id=conversation_id,
+                        item_input=None,
+                        output=None,
+                        joined_ids=trace_ids_for(conversation_id),
+                    )
+                )
+            except Exception as exc:  # noqa: BLE001 -- one bad root must not cost the others theirs
+                _log.warning("Failed to build the root of aborted conversation %s: %s", conversation_id, exc)
+        if spans:
+            try:
+                langfuse.export_spans(spans)
+            except Exception as exc:  # noqa: BLE001 -- the item's own error is the one to raise
+                _log.warning("Failed to export %d root(s) of aborted item %s: %s", len(spans), dataset_item_id, exc)
+    finally:
+        for conversation_id in conversation_ids:
             release_joined(conversation_id)
 
 
