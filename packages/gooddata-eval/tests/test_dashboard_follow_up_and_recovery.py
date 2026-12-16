@@ -650,6 +650,272 @@ class TestPreviewingBeforeReplacing:
         assert classify_edit_reply(turn, self._SEEN) == "no_action"
 
 
+class TestPassiveWait:
+    """The shown chart said to "be placed" after the user's go-ahead is the same wait as "I'll place it after …"."""
+
+    _SEEN = (
+        "I found the Net Sales chart. It shows Net Sales alongside its previous period. The dashboard is still "
+        "unchanged; the chart will be placed at the end and the date filter switched to last quarter after you confirm."
+    )
+    _SEEN_FOLLOW_UP = "Would you like me to place this chart and switch the dashboard to last quarter?"
+
+    def _kind(self, sentence: str) -> str:
+        text = f"Here is the Net Sales chart. {sentence}"
+        return classify_edit_reply(_shown_turn(text), text)
+
+    @pytest.mark.parametrize("follow_up", [None, _SEEN_FOLLOW_UP])
+    def test_the_seen_reply_is_a_confirmation(self, follow_up: str | None) -> None:
+        assert classify_edit_reply(_shown_turn(self._SEEN, follow_up), self._SEEN) == "confirmation"
+
+    @pytest.mark.parametrize(
+        "sentence",
+        [
+            "It will be added at the end once you confirm.",
+            "Net Sales will be placed on the Sales tab when you're ready.",
+            "The chart is going to be placed above Order Status after your OK.",
+            "It’ll be put at the end as soon as you’re ready.",
+            "It will be added to the end of the dashboard when you give the go-ahead.",
+            "The chart will only be placed at the end of the Sales tab once I get your approval.",
+            "Once you confirm, it will be moved to the Sales tab.",
+            "After your approval, this chart will be inserted below Order Status.",
+            # Beside the date filter, in either order.
+            "It will be placed at the end and the date filter will be set to last quarter once you confirm.",
+            "After you confirm, the date filter will be switched to Q1 and the chart will be placed at the end.",
+            # After a clause or a sentence that says nothing is changed yet.
+            "The dashboard is unchanged, and the chart will be placed at the end after you confirm.",
+            "The dashboard hasn't been changed yet. The chart will be placed at the end after you confirm.",
+            # The title quoted or emphasized, and a paragraph of its own.
+            'The "Net Sales" chart will be placed at the end after you confirm.',
+            "**Net Sales** will be placed at the end after you confirm.",
+            "The dashboard is unchanged.\n\nThe chart will be placed at the end after you confirm",
+            # An "or" that only describes the data.
+            "It shows North or South regions. It will be placed at the end once you confirm.",
+            # Other wordings of the data shown.
+            "It shows Net Sales and its previous period by month. It will be placed at the end once you confirm.",
+            "It compares Net Sales with the previous period. It will be placed at the end once you confirm.",
+            "It shows Net Sales with a comparison to the previous year. It will be placed at the end once you confirm.",
+            # Lines without a full stop.
+            "The dashboard is unchanged\nThe chart will be placed at the end once you confirm",
+        ],
+    )
+    def test_a_passive_wait_is_a_confirmation(self, sentence: str) -> None:
+        assert self._kind(sentence) == "confirmation"
+
+    @pytest.mark.parametrize(
+        "sentence",
+        [
+            "It will be placed at the end or after Orders over time once you confirm.",
+            "Once you confirm, it will be placed above Order Status or Orders over time.",
+            "It will be added to the Sales or Finance tab once you confirm.",
+            "It will be placed at the end once you confirm. Let me know the section.",
+        ],
+    )
+    def test_a_choice_in_a_passive_wait_is_a_question(self, sentence: str) -> None:
+        assert self._kind(sentence) == "question"
+
+    @pytest.mark.parametrize(
+        "sentence",
+        [
+            # A claim, no go-ahead, a go-ahead that names nobody or a value.
+            "It has been placed at the end.",
+            "I placed it at the end. It will be placed at the end once you confirm.",
+            "The previous period will be added for comparison.",
+            "It will be placed at the end.",
+            "It will be placed at the end once approved.",
+            "It will be placed at the end once you confirm the metric.",
+            "The Net Sales chart has been added at the end. It will be moved to the Sales tab after you confirm.",
+            # A refusal, whoever cannot edit and on whatever condition.
+            "The chart cannot be placed on this dashboard.",
+            "I cannot apply changes unless you switch to edit mode. It will be placed at the end once you confirm.",
+            "The dashboard is read only. It will be placed at the end once you confirm.",
+            "You don't have edit rights. It will be placed at the end once you confirm.",
+            "The patch failed validation. It will be placed at the end once you confirm.",
+            "I can't edit this dashboard without edit access. It will be placed at the end after you confirm.",
+            "This dashboard isn't editable. It will be placed at the end after you confirm.",
+            "Legal will review it. It will be placed at the end once you confirm.",
+            "This dashboard is owned by Finance. It will be placed at the end once you confirm.",
+            "You can't edit this dashboard. It will be placed at the end after you confirm.",
+            # Somebody else decides.
+            "Your admin must approve this first. It will be placed at the end once you confirm.",
+            "Marketing has to approve this. It will be placed at the end once you confirm.",
+            "Sign-off from Finance is needed. It will be placed at the end once you confirm.",
+            "Only the owner can edit this dashboard. It will be placed at the end once you confirm.",
+            "Only Finance can approve this edit. It will be placed at the end once you confirm.",
+            # The placing does not wait for the go-ahead.
+            "It will be placed at the end whether or not you confirm, and the filter will change after you confirm.",
+            # Placed already, or another thing than the shown chart.
+            "The chart is on the dashboard. It will be placed at the end once you confirm.",
+            "I also prepared a Region filter. It will be added to the filter bar after you confirm.",
+            "I prepared a Region filter. It will be added at the top after you confirm.",
+            "I prepared a Region filter for the dashboard. It will be added at the top after you confirm.",
+            "I prepared a Region filter and set it to West. It will be added at the top after you confirm.",
+            "The title of the chart will be placed at the top after you confirm.",
+            "Order Status and Net Sales will be placed at the end after you confirm.",
+            "Net Sales by region will be placed at the end after you confirm.",
+            # Another kind of chart, or no place on this dashboard.
+            "The chart will be placed below the filters after you confirm.",
+            "It will be replaced with a table after you confirm.",
+            "It will be added as a table after you confirm.",
+            "I'll replace it with a table when you're ready. It will be placed at the end once you confirm.",
+            "It will be placed at the end once you confirm. It will be converted to a table first.",
+            "It will be added to the Order Status chart after you confirm.",
+            "It will be placed on a new dashboard after you confirm.",
+            "It will be placed below the KPIs on a new dashboard after you confirm.",
+            "It will be placed below the KPIs in a separate dashboard after you confirm.",
+            "It will be placed after Order Status in the other dashboard after you confirm.",
+            # Another change of the dashboard, made or to come.
+            "Order Status has been removed, and the chart will be placed at the end after you confirm.",
+            "It will be placed at the end once you confirm. Order Status will be deleted.",
+            "It shows orders and Order Status will be deleted. It will be placed at the end once you confirm.",
+            "It will be moved to trash after you confirm.",
+            # A doubt inside a sentence on the data, in the place or in the filter value.
+            "It shows Net Sales, but I'm unable to edit this dashboard. It will be placed at the end once you confirm.",
+            "It shows Net Sales and you're in view mode. It will be placed at the end once you confirm.",
+            "It shows Net Sales pending approval from Finance. It will be placed at the end once you confirm.",
+            "It shows Net Sales by region on the Sales tab. It will be placed at the end once you confirm.",
+            "It shows a permission error. It will be placed at the end once you confirm.",
+            "It shows Access Denied. It will be placed at the end once you confirm.",
+            "It will be placed after Finance approves once you confirm.",
+            "It will be placed after Legal Review once you confirm.",
+            "It will be placed after 5 PM once you confirm.",
+            "It will be placed below the widget you choose once you confirm.",
+            "It will be placed at the end and the date filter set to the range you choose once you confirm.",
+            # A refusal in the sentence that asks for a place.
+            "It will be placed at the end once you confirm. I can't edit this dashboard, so let me know the section.",
+            # Two waits.
+            "It will be placed at the end once you confirm. It will be added to the Finance tab once you confirm.",
+        ],
+    )
+    def test_a_wait_in_doubt_stays_no_action(self, sentence: str) -> None:
+        assert self._kind(sentence) == "no_action"
+
+    @pytest.mark.parametrize(
+        "sentence",
+        [
+            # A list beside the wait, whatever it lists.
+            "- Above target: North, West\n- Below target: South\nIt will be placed at the end once you confirm.",
+            "It will be placed at the end once you confirm\n\n- North or South: flat\n- Q3 dipped because of returns",
+            "It will be placed at the end once you confirm.\n\nCurrent layout:\n- At the top sits Order Status",
+            "It will be added at the end once you confirm.\n\nOptions:\n- At the end\n- Below Order Status",
+            # No place named, a word around the wait, or an offer of help.
+            "The chart will be added once you confirm.",
+            "The chart will be placed after Order Status once you confirm.",
+            "The chart will be placed at the end only after you confirm.",
+            "The dashboard is unchanged, but the chart will be placed at the end after you confirm.",
+            "It will be placed at the end once you confirm. Let me know where else I can help.",
+            # A harmless reason or a harmless "won't".
+            "The chart will be placed at the end after you confirm, since you asked for the bottom of the dashboard.",
+            "The chart will be placed at the end after you confirm; the layout won't shift.",
+        ],
+    )
+    def test_a_real_wait_the_strict_rule_does_not_read(self, sentence: str) -> None:
+        """Known limitation: these wait for the user, yet the run stops on them. Reading one is a deliberate change."""
+        assert self._kind(sentence) == "no_action"
+
+    @pytest.mark.parametrize(
+        ("title", "sentence", "kind"),
+        [
+            # A title hides no approver, and its own words are no doubt.
+            (
+                "Sales",
+                "The Sales team must approve this. The chart will be placed at the end once you confirm.",
+                "no_action",
+            ),
+            ("Sales by Team", "Sales by Team will be placed at the end once you confirm.", "confirmation"),
+            ("", "The chart will be placed at the end once you confirm.", "confirmation"),
+        ],
+    )
+    def test_the_title_of_the_shown_chart(self, title: str, sentence: str, kind: str) -> None:
+        turn = _shown_turn(sentence)
+        assert turn.created_visualizations is not None
+        turn.created_visualizations.objects[0].title = title
+        assert classify_edit_reply(turn, sentence) == kind
+
+    def test_an_active_wait_keeps_its_kind_beside_a_passive_one(self) -> None:
+        assert self._kind("It's ready to place. It will be added as a table after you confirm.") == "confirmation"
+
+    @pytest.mark.parametrize(
+        ("follow_up", "kind"),
+        [
+            ("Should I place it at the end?", "confirmation"),
+            ("Should I place Net Sales?", "confirmation"),
+            ("Should I apply these dashboard changes?", "confirmation"),
+            ("Should I place it at the end or after Orders over time?", "no_action"),
+            ("Which tab should I place it on?", "no_action"),
+            ("Should I place it on the Finance tab?", "no_action"),
+            ("Would you like me to show it as a table?", "no_action"),
+            ("Should I place it at the end and remove Order Status?", "no_action"),
+            ("Would you like to see Net Sales by region instead?", "no_action"),
+        ],
+    )
+    def test_the_follow_up_question_of_a_passive_wait(self, follow_up: str, kind: str) -> None:
+        text = "The chart will be placed at the end after you confirm."
+        assert classify_edit_reply(_shown_turn(text, follow_up), text) == kind
+
+    @pytest.mark.parametrize(
+        ("sentence", "follow_up", "kind"),
+        [
+            (
+                'It will be placed on the "Sales" tab once you confirm.',
+                'Should I place it on the "Sales" tab?',
+                "confirmation",
+            ),
+            (
+                'It will be placed on the "Sales" tab once you confirm.',
+                'Should I place it on the "Finance" tab?',
+                "no_action",
+            ),
+            ("It will be placed below Sales Overview once you confirm.", "Should I place it below Sales?", "no_action"),
+            (
+                "It will be placed below Orders over time once you confirm.",
+                "Should I place it below Orders?",
+                "no_action",
+            ),
+            (
+                "It will be placed below Orders over time once you confirm.",
+                "Should I place it below Orders over time?",
+                "confirmation",
+            ),
+            (
+                "It will be placed at the end and the date filter set to Q1 2026 after you confirm.",
+                "Should I place it and set the date filter to 2026?",
+                "no_action",
+            ),
+            (
+                "It will be placed at the end and the date filter set to last quarter after you confirm.",
+                "Should I place it at the end and change the date filter to last quarter?",
+                "confirmation",
+            ),
+            (
+                "It will be placed at the end and the date filter set to last quarter after you confirm.",
+                "Should I place it at the end and change the date filter to last year?",
+                "no_action",
+            ),
+            (
+                "It will be placed at the end after you confirm.",
+                "Should I place it at the end and change the date filter to last year?",
+                "no_action",
+            ),
+        ],
+    )
+    def test_a_follow_up_question_names_the_same_place_and_period(
+        self, sentence: str, follow_up: str, kind: str
+    ) -> None:
+        text = f"Here is the Net Sales chart. {sentence}"
+        assert classify_edit_reply(_shown_turn(text, follow_up), text) == kind
+
+    def test_with_two_charts_shown_it_is_no_wait(self) -> None:
+        text = "The chart will be placed at the end after you confirm."
+        turn = _shown_turn(text)
+        assert turn.created_visualizations is not None
+        shown = turn.created_visualizations.objects
+        shown.append(shown[0].model_copy(update={"id": "order_status", "title": "Order Status"}))
+        assert classify_edit_reply(turn, text) == "no_action"
+
+    def test_without_a_chart_shown_it_is_no_wait(self) -> None:
+        assert classify_edit_reply(_shown_turn(self._SEEN, shown=False), self._SEEN) == "no_action"
+
+
 # ── a draft or patch made by an attempt whose reply was lost ─────────────────
 _DC05_PART = _dashboard_part(
     [_widget("Total Customers", _TOTAL_CUSTOMERS), _widget("Active Customers", _ACTIVE_CUSTOMERS)],
