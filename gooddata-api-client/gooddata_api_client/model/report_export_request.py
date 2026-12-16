@@ -91,11 +91,10 @@ class ReportExportRequest(ModelNormal):
         """
         lazy_import()
         return {
+            'document_id': (str,),  # noqa: E501
             'file_name': (str,),  # noqa: E501
             'format': (str,),  # noqa: E501
-            'document_id': (str,),  # noqa: E501
             'metadata': (JsonNode,),  # noqa: E501
-            'report_id': (str,),  # noqa: E501
             'timezone_id': (str, none_type,),  # noqa: E501
         }
 
@@ -105,11 +104,10 @@ class ReportExportRequest(ModelNormal):
 
 
     attribute_map = {
+        'document_id': 'documentId',  # noqa: E501
         'file_name': 'fileName',  # noqa: E501
         'format': 'format',  # noqa: E501
-        'document_id': 'documentId',  # noqa: E501
         'metadata': 'metadata',  # noqa: E501
-        'report_id': 'reportId',  # noqa: E501
         'timezone_id': 'timezoneId',  # noqa: E501
     }
 
@@ -120,10 +118,11 @@ class ReportExportRequest(ModelNormal):
 
     @classmethod
     @convert_js_args_to_python_args
-    def _from_openapi_data(cls, file_name, *args, **kwargs):  # noqa: E501
+    def _from_openapi_data(cls, document_id, file_name, *args, **kwargs):  # noqa: E501
         """ReportExportRequest - a model defined in OpenAPI
 
         Args:
+            document_id (str): Document identifier; the export renders the Publisher document page.
             file_name (str): File name to be used for retrieving the pdf document.
 
         Keyword Args:
@@ -158,9 +157,7 @@ class ReportExportRequest(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
-            document_id (str): Document identifier; the export renders the Publisher document page.. [optional]  # noqa: E501
             metadata (JsonNode): [optional]  # noqa: E501
-            report_id (str): Document identifier; the export renders the Publisher report page. Deprecated. 'documentId' renders the Publisher document page instead, so switching changes the page the export opens. Must not be set together with 'documentId'.. [optional]  # noqa: E501
             timezone_id (str, none_type): Time zone the export should be rendered in, as an IANA identifier (e.g. 'Asia/Kolkata') or a GMT offset (e.g. 'GMT+01:00'). When omitted, the workspace time zone setting is used.. [optional]  # noqa: E501
         """
 
@@ -194,6 +191,7 @@ class ReportExportRequest(ModelNormal):
         self._configuration = _configuration
         self._visited_composed_classes = _visited_composed_classes + (self.__class__,)
 
+        self.document_id = document_id
         self.file_name = file_name
         self.format = format
         for var_name, var_value in kwargs.items():
@@ -216,10 +214,11 @@ class ReportExportRequest(ModelNormal):
     ])
 
     @convert_js_args_to_python_args
-    def __init__(self, file_name, *args, **kwargs):  # noqa: E501
+    def __init__(self, document_id, file_name, *args, **kwargs):  # noqa: E501
         """ReportExportRequest - a model defined in OpenAPI
 
         Args:
+            document_id (str): Document identifier; the export renders the Publisher document page.
             file_name (str): File name to be used for retrieving the pdf document.
 
         Keyword Args:
@@ -254,9 +253,7 @@ class ReportExportRequest(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
-            document_id (str): Document identifier; the export renders the Publisher document page.. [optional]  # noqa: E501
             metadata (JsonNode): [optional]  # noqa: E501
-            report_id (str): Document identifier; the export renders the Publisher report page. Deprecated. 'documentId' renders the Publisher document page instead, so switching changes the page the export opens. Must not be set together with 'documentId'.. [optional]  # noqa: E501
             timezone_id (str, none_type): Time zone the export should be rendered in, as an IANA identifier (e.g. 'Asia/Kolkata') or a GMT offset (e.g. 'GMT+01:00'). When omitted, the workspace time zone setting is used.. [optional]  # noqa: E501
         """
 
@@ -288,6 +285,7 @@ class ReportExportRequest(ModelNormal):
         self._configuration = _configuration
         self._visited_composed_classes = _visited_composed_classes + (self.__class__,)
 
+        self.document_id = document_id
         self.file_name = file_name
         self.format = format
         for var_name, var_value in kwargs.items():

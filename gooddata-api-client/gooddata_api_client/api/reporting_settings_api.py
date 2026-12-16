@@ -42,7 +42,9 @@ class ReportingSettingsApi(object):
         self.resolve_all_settings_without_workspace_endpoint = _Endpoint(
             settings={
                 'response_type': ([ResolvedSetting],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/resolveSettings',
                 'operation_id': 'resolve_all_settings_without_workspace',
                 'http_method': 'GET',
@@ -89,7 +91,9 @@ class ReportingSettingsApi(object):
         self.resolve_settings_without_workspace_endpoint = _Endpoint(
             settings={
                 'response_type': ([ResolvedSetting],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/resolveSettings',
                 'operation_id': 'resolve_settings_without_workspace',
                 'http_method': 'POST',
@@ -144,7 +148,9 @@ class ReportingSettingsApi(object):
         self.validate_embedding_origin_endpoint = _Endpoint(
             settings={
                 'response_type': (ValidateEmbeddingOriginResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/validateEmbeddingOrigin',
                 'operation_id': 'validate_embedding_origin',
                 'http_method': 'POST',

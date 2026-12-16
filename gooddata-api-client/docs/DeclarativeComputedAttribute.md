@@ -21,6 +21,7 @@ Name | Type | Description | Notes
 **modified_at** | **str, none_type** | Time of the last entity modification. | [optional] 
 **modified_by** | [**DeclarativeUserIdentifier**](DeclarativeUserIdentifier.md) |  | [optional] 
 **null_value** | **str** | Value used in coalesce during joins instead of null. | [optional] 
+**permissions** | [**[DeclarativeComputedAttributePermissionsInner], none_type**](DeclarativeComputedAttributePermissionsInner.md) | A list of permissions. A PUT without this property keeps the existing permissions. An empty list removes all of them. | [optional] 
 **tags** | **[str]** | A list of tags. | [optional] 
 **value_type** | **str** | Specific type of the computed attribute value | [optional] 
 **any string name** | **bool, date, datetime, dict, float, int, list, str, none_type** | any string name can be used but the value must be the correct type | [optional]

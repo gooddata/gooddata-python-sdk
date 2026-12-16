@@ -88,7 +88,7 @@ class ExecutionResultGrandTotal(ModelNormal):
         """
         lazy_import()
         return {
-            'data': ([{str: (bool, date, datetime, dict, float, int, list, str, none_type)}],),  # noqa: E501
+            'data': ([bool, date, datetime, dict, float, int, list, str, none_type],),  # noqa: E501
             'dimension_headers': ([DimensionHeader],),  # noqa: E501
             'total_dimensions': ([str],),  # noqa: E501
         }
@@ -115,7 +115,7 @@ class ExecutionResultGrandTotal(ModelNormal):
         """ExecutionResultGrandTotal - a model defined in OpenAPI
 
         Args:
-            data ([{str: (bool, date, datetime, dict, float, int, list, str, none_type)}]): A multi-dimensional array of computed results. The most common one being a 2-dimensional array. The arrays can be composed of Double or null values.
+            data ([bool, date, datetime, dict, float, int, list, str, none_type]): A multi-dimensional array of computed results. The most common one being a 2-dimensional array. The arrays can be composed of Double or null values.
             dimension_headers ([DimensionHeader]): Contains headers for a subset of `totalDimensions` in which the totals are grand totals.
             total_dimensions ([str]): Dimensions of the grand totals.
 
@@ -208,7 +208,7 @@ class ExecutionResultGrandTotal(ModelNormal):
         """ExecutionResultGrandTotal - a model defined in OpenAPI
 
         Args:
-            data ([{str: (bool, date, datetime, dict, float, int, list, str, none_type)}]): A multi-dimensional array of computed results. The most common one being a 2-dimensional array. The arrays can be composed of Double or null values.
+            data ([bool, date, datetime, dict, float, int, list, str, none_type]): A multi-dimensional array of computed results. The most common one being a 2-dimensional array. The arrays can be composed of Double or null values.
             dimension_headers ([DimensionHeader]): Contains headers for a subset of `totalDimensions` in which the totals are grand totals.
             total_dimensions ([str]): Dimensions of the grand totals.
 

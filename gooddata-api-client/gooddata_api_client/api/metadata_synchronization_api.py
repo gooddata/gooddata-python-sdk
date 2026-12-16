@@ -38,7 +38,9 @@ class MetadataSynchronizationApi(object):
         self.sync_metadata_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/syncMetadata',
                 'operation_id': 'sync_metadata',
                 'http_method': 'POST',

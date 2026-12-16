@@ -40,7 +40,9 @@ class DependencyGraphApi(object):
         self.get_dependent_entities_graph_endpoint = _Endpoint(
             settings={
                 'response_type': (DependentEntitiesResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/dependentEntitiesGraph',
                 'operation_id': 'get_dependent_entities_graph',
                 'http_method': 'GET',
@@ -89,7 +91,9 @@ class DependencyGraphApi(object):
         self.get_dependent_entities_graph_from_entry_points_endpoint = _Endpoint(
             settings={
                 'response_type': (DependentEntitiesResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/dependentEntitiesGraph',
                 'operation_id': 'get_dependent_entities_graph_from_entry_points',
                 'http_method': 'POST',

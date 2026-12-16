@@ -38,7 +38,9 @@ class AvailableDriversApi(object):
         self.get_data_source_drivers_endpoint = _Endpoint(
             settings={
                 'response_type': ({str: (str,)},),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/options/availableDrivers',
                 'operation_id': 'get_data_source_drivers',
                 'http_method': 'GET',

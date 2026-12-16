@@ -1,6 +1,6 @@
 # JsonApiExportDefinitionOut
 
-JSON:API representation of exportDefinition entity.
+Deprecated. Define exports inline on the automation instead.
 
 ## Properties
 Name | Type | Description | Notes

@@ -39,7 +39,9 @@ class CacheUsageApi(object):
         self.collect_cache_usage_endpoint = _Endpoint(
             settings={
                 'response_type': (CacheUsageData,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/collectCacheUsage',
                 'operation_id': 'collect_cache_usage',
                 'http_method': 'GET',

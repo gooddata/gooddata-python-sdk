@@ -61,7 +61,9 @@ class ComputationApi(object):
         self.cancel_executions_endpoint = _Endpoint(
             settings={
                 'response_type': (AfmCancelTokens,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/cancel',
                 'operation_id': 'cancel_executions',
                 'http_method': 'POST',
@@ -124,7 +126,9 @@ class ComputationApi(object):
         self.change_analysis_endpoint = _Endpoint(
             settings={
                 'response_type': (ChangeAnalysisResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/computeChangeAnalysis',
                 'operation_id': 'change_analysis',
                 'http_method': 'POST',
@@ -187,7 +191,9 @@ class ComputationApi(object):
         self.change_analysis_result_endpoint = _Endpoint(
             settings={
                 'response_type': (ChangeAnalysisResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/computeChangeAnalysis/result/{resultId}',
                 'operation_id': 'change_analysis_result',
                 'http_method': 'GET',
@@ -249,7 +255,9 @@ class ComputationApi(object):
         self.column_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': (ColumnStatisticsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/computeColumnStatistics',
                 'operation_id': 'column_statistics',
                 'http_method': 'POST',
@@ -305,7 +313,9 @@ class ComputationApi(object):
         self.compute_label_elements_post_endpoint = _Endpoint(
             settings={
                 'response_type': (ElementsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/collectLabelElements',
                 'operation_id': 'compute_label_elements_post',
                 'http_method': 'POST',
@@ -395,7 +405,9 @@ class ComputationApi(object):
         self.compute_report_endpoint = _Endpoint(
             settings={
                 'response_type': (AfmExecutionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/execute',
                 'operation_id': 'compute_report',
                 'http_method': 'POST',
@@ -468,7 +480,9 @@ class ComputationApi(object):
         self.compute_report_for_visualization_object_endpoint = _Endpoint(
             settings={
                 'response_type': (AfmExecutionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/visualization/{visualizationObjectId}/execute',
                 'operation_id': 'compute_report_for_visualization_object',
                 'http_method': 'POST',
@@ -541,7 +555,9 @@ class ComputationApi(object):
         self.compute_valid_descendants_endpoint = _Endpoint(
             settings={
                 'response_type': (AfmValidDescendantsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/computeValidDescendants',
                 'operation_id': 'compute_valid_descendants',
                 'http_method': 'POST',
@@ -604,7 +620,9 @@ class ComputationApi(object):
         self.compute_valid_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (AfmValidObjectsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/computeValidObjects',
                 'operation_id': 'compute_valid_objects',
                 'http_method': 'POST',
@@ -667,7 +685,9 @@ class ComputationApi(object):
         self.explain_afm_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/explain',
                 'operation_id': 'explain_afm',
                 'http_method': 'POST',
@@ -756,7 +776,9 @@ class ComputationApi(object):
         self.key_driver_analysis_endpoint = _Endpoint(
             settings={
                 'response_type': (KeyDriversResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/computeKeyDrivers',
                 'operation_id': 'key_driver_analysis',
                 'http_method': 'POST',
@@ -824,7 +846,9 @@ class ComputationApi(object):
         self.key_driver_analysis_result_endpoint = _Endpoint(
             settings={
                 'response_type': (KeyDriversResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/computeKeyDrivers/result/{resultId}',
                 'operation_id': 'key_driver_analysis_result',
                 'http_method': 'GET',
@@ -896,7 +920,9 @@ class ComputationApi(object):
         self.outlier_detection_endpoint = _Endpoint(
             settings={
                 'response_type': (OutlierDetectionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/detectOutliers',
                 'operation_id': 'outlier_detection',
                 'http_method': 'POST',
@@ -964,7 +990,9 @@ class ComputationApi(object):
         self.outlier_detection_result_endpoint = _Endpoint(
             settings={
                 'response_type': (OutlierDetectionResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/detectOutliers/result/{resultId}',
                 'operation_id': 'outlier_detection_result',
                 'http_method': 'GET',
@@ -1036,7 +1064,9 @@ class ComputationApi(object):
         self.retrieve_execution_metadata_endpoint = _Endpoint(
             settings={
                 'response_type': (ResultCacheMetadata,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/execute/result/{resultId}/metadata',
                 'operation_id': 'retrieve_execution_metadata',
                 'http_method': 'GET',
@@ -1098,7 +1128,9 @@ class ComputationApi(object):
         self.retrieve_result_endpoint = _Endpoint(
             settings={
                 'response_type': (ExecutionResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/execute/result/{resultId}',
                 'operation_id': 'retrieve_result',
                 'http_method': 'GET',
@@ -1183,7 +1215,9 @@ class ComputationApi(object):
         self.retrieve_result_binary_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/execute/result/{resultId}/binary',
                 'operation_id': 'retrieve_result_binary',
                 'http_method': 'GET',
@@ -1251,7 +1285,9 @@ class ComputationApi(object):
         self.stream_execution_progress_endpoint = _Endpoint(
             settings={
                 'response_type': ([dict],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/execute/progress/{executionId}',
                 'operation_id': 'stream_execution_progress',
                 'http_method': 'GET',

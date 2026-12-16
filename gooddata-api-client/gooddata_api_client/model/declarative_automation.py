@@ -277,7 +277,7 @@ class DeclarativeAutomation(ModelNormal):
             description (str): [optional]  # noqa: E501
             details ({str: (str,)}): TODO. [optional]  # noqa: E501
             evaluation_mode (str): Specify automation evaluation mode.. [optional] if omitted the server will use the default value of "PER_RECIPIENT"  # noqa: E501
-            export_definitions ([DeclarativeExportDefinitionIdentifier]): [optional]  # noqa: E501
+            export_definitions ([DeclarativeExportDefinitionIdentifier]): Deprecated. Define exports inline on the automation instead.. [optional]  # noqa: E501
             external_recipients ([AutomationExternalRecipient]): External recipients of the automation action results.. [optional]  # noqa: E501
             image_exports ([AutomationImageExport]): [optional]  # noqa: E501
             metadata (AutomationMetadata): [optional]  # noqa: E501
@@ -390,7 +390,7 @@ class DeclarativeAutomation(ModelNormal):
             description (str): [optional]  # noqa: E501
             details ({str: (str,)}): TODO. [optional]  # noqa: E501
             evaluation_mode (str): Specify automation evaluation mode.. [optional] if omitted the server will use the default value of "PER_RECIPIENT"  # noqa: E501
-            export_definitions ([DeclarativeExportDefinitionIdentifier]): [optional]  # noqa: E501
+            export_definitions ([DeclarativeExportDefinitionIdentifier]): Deprecated. Define exports inline on the automation instead.. [optional]  # noqa: E501
             external_recipients ([AutomationExternalRecipient]): External recipients of the automation action results.. [optional]  # noqa: E501
             image_exports ([AutomationImageExport]): [optional]  # noqa: E501
             metadata (AutomationMetadata): [optional]  # noqa: E501

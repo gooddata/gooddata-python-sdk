@@ -43,7 +43,9 @@ class AttributeHierarchiesApi(object):
         self.create_entity_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeHierarchyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies',
                 'operation_id': 'create_entity_attribute_hierarchies',
                 'http_method': 'POST',
@@ -133,7 +135,9 @@ class AttributeHierarchiesApi(object):
         self.delete_entity_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/{objectId}',
                 'operation_id': 'delete_entity_attribute_hierarchies',
                 'http_method': 'DELETE',
@@ -186,7 +190,9 @@ class AttributeHierarchiesApi(object):
         self.get_all_entities_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeHierarchyOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies',
                 'operation_id': 'get_all_entities_attribute_hierarchies',
                 'http_method': 'GET',
@@ -307,7 +313,9 @@ class AttributeHierarchiesApi(object):
         self.get_entity_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeHierarchyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/{objectId}',
                 'operation_id': 'get_entity_attribute_hierarchies',
                 'http_method': 'GET',
@@ -405,7 +413,9 @@ class AttributeHierarchiesApi(object):
         self.patch_entity_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeHierarchyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/{objectId}',
                 'operation_id': 'patch_entity_attribute_hierarchies',
                 'http_method': 'PATCH',
@@ -489,7 +499,9 @@ class AttributeHierarchiesApi(object):
         self.search_entities_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeHierarchyOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/search',
                 'operation_id': 'search_entities_attribute_hierarchies',
                 'http_method': 'POST',
@@ -563,7 +575,9 @@ class AttributeHierarchiesApi(object):
         self.update_entity_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeHierarchyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/{objectId}',
                 'operation_id': 'update_entity_attribute_hierarchies',
                 'http_method': 'PUT',

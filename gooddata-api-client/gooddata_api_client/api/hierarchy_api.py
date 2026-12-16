@@ -40,7 +40,9 @@ class HierarchyApi(object):
         self.check_entity_overrides_endpoint = _Endpoint(
             settings={
                 'response_type': ([IdentifierDuplications],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/checkEntityOverrides',
                 'operation_id': 'check_entity_overrides',
                 'http_method': 'POST',
@@ -96,7 +98,9 @@ class HierarchyApi(object):
         self.inherited_entity_conflicts_endpoint = _Endpoint(
             settings={
                 'response_type': ([IdentifierDuplications],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/inheritedEntityConflicts',
                 'operation_id': 'inherited_entity_conflicts',
                 'http_method': 'GET',
@@ -145,7 +149,9 @@ class HierarchyApi(object):
         self.inherited_entity_prefixes_endpoint = _Endpoint(
             settings={
                 'response_type': ([str],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/inheritedEntityPrefixes',
                 'operation_id': 'inherited_entity_prefixes',
                 'http_method': 'GET',
@@ -194,7 +200,9 @@ class HierarchyApi(object):
         self.overridden_child_entities_endpoint = _Endpoint(
             settings={
                 'response_type': ([IdentifierDuplications],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/overriddenChildEntities',
                 'operation_id': 'overridden_child_entities',
                 'http_method': 'GET',

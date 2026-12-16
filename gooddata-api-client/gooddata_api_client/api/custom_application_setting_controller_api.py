@@ -44,7 +44,9 @@ class CustomApplicationSettingControllerApi(object):
         self.create_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings',
                 'operation_id': 'create_entity_custom_application_settings',
                 'http_method': 'POST',
@@ -119,7 +121,9 @@ class CustomApplicationSettingControllerApi(object):
         self.delete_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/{objectId}',
                 'operation_id': 'delete_entity_custom_application_settings',
                 'http_method': 'DELETE',
@@ -172,7 +176,9 @@ class CustomApplicationSettingControllerApi(object):
         self.get_all_entities_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings',
                 'operation_id': 'get_all_entities_custom_application_settings',
                 'http_method': 'GET',
@@ -278,7 +284,9 @@ class CustomApplicationSettingControllerApi(object):
         self.get_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/{objectId}',
                 'operation_id': 'get_entity_custom_application_settings',
                 'http_method': 'GET',
@@ -361,7 +369,9 @@ class CustomApplicationSettingControllerApi(object):
         self.patch_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/{objectId}',
                 'operation_id': 'patch_entity_custom_application_settings',
                 'http_method': 'PATCH',
@@ -430,7 +440,9 @@ class CustomApplicationSettingControllerApi(object):
         self.search_entities_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/search',
                 'operation_id': 'search_entities_custom_application_settings',
                 'http_method': 'POST',
@@ -504,7 +516,9 @@ class CustomApplicationSettingControllerApi(object):
         self.update_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/{objectId}',
                 'operation_id': 'update_entity_custom_application_settings',
                 'http_method': 'PUT',

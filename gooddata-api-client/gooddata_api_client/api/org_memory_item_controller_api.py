@@ -42,7 +42,9 @@ class OrgMemoryItemControllerApi(object):
         self.create_entity_org_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrgMemoryItemOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/orgMemoryItems',
                 'operation_id': 'create_entity_org_memory_items',
                 'http_method': 'POST',
@@ -108,7 +110,9 @@ class OrgMemoryItemControllerApi(object):
         self.delete_entity_org_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/orgMemoryItems/{id}',
                 'operation_id': 'delete_entity_org_memory_items',
                 'http_method': 'DELETE',
@@ -162,7 +166,9 @@ class OrgMemoryItemControllerApi(object):
         self.get_all_entities_org_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrgMemoryItemOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/orgMemoryItems',
                 'operation_id': 'get_all_entities_org_memory_items',
                 'http_method': 'GET',
@@ -257,7 +263,9 @@ class OrgMemoryItemControllerApi(object):
         self.get_entity_org_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrgMemoryItemOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/orgMemoryItems/{id}',
                 'operation_id': 'get_entity_org_memory_items',
                 'http_method': 'GET',
@@ -333,7 +341,9 @@ class OrgMemoryItemControllerApi(object):
         self.patch_entity_org_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrgMemoryItemOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/orgMemoryItems/{id}',
                 'operation_id': 'patch_entity_org_memory_items',
                 'http_method': 'PATCH',
@@ -417,7 +427,9 @@ class OrgMemoryItemControllerApi(object):
         self.update_entity_org_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrgMemoryItemOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/orgMemoryItems/{id}',
                 'operation_id': 'update_entity_org_memory_items',
                 'http_method': 'PUT',

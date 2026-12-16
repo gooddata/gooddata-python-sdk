@@ -38,7 +38,9 @@ class InvalidateCacheApi(object):
         self.register_upload_notification_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/uploadNotification',
                 'operation_id': 'register_upload_notification',
                 'http_method': 'POST',
@@ -85,7 +87,9 @@ class InvalidateCacheApi(object):
         self.register_workspace_upload_notification_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/uploadNotification',
                 'operation_id': 'register_workspace_upload_notification',
                 'http_method': 'POST',

@@ -42,7 +42,9 @@ class LLMProvidersApi(object):
         self.create_entity_llm_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLlmProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmProviders',
                 'operation_id': 'create_entity_llm_providers',
                 'http_method': 'POST',
@@ -94,7 +96,9 @@ class LLMProvidersApi(object):
         self.delete_entity_llm_providers_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmProviders/{id}',
                 'operation_id': 'delete_entity_llm_providers',
                 'http_method': 'DELETE',
@@ -148,7 +152,9 @@ class LLMProvidersApi(object):
         self.get_all_entities_llm_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLlmProviderOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmProviders',
                 'operation_id': 'get_all_entities_llm_providers',
                 'http_method': 'GET',
@@ -229,7 +235,9 @@ class LLMProvidersApi(object):
         self.get_entity_llm_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLlmProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmProviders/{id}',
                 'operation_id': 'get_entity_llm_providers',
                 'http_method': 'GET',
@@ -291,7 +299,9 @@ class LLMProvidersApi(object):
         self.patch_entity_llm_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLlmProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmProviders/{id}',
                 'operation_id': 'patch_entity_llm_providers',
                 'http_method': 'PATCH',
@@ -361,7 +371,9 @@ class LLMProvidersApi(object):
         self.update_entity_llm_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLlmProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmProviders/{id}',
                 'operation_id': 'update_entity_llm_providers',
                 'http_method': 'PUT',

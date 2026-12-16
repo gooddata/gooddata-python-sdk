@@ -46,7 +46,9 @@ class UserManagementApi(object):
         self.add_group_members_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/userManagement/userGroups/{userGroupId}/addMembers',
                 'operation_id': 'add_group_members',
                 'http_method': 'POST',
@@ -100,7 +102,9 @@ class UserManagementApi(object):
         self.assign_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/userManagement/assignPermissions',
                 'operation_id': 'assign_permissions',
                 'http_method': 'POST',
@@ -148,7 +152,9 @@ class UserManagementApi(object):
         self.get_group_members_endpoint = _Endpoint(
             settings={
                 'response_type': (UserManagementUserGroupMembers,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/userManagement/userGroups/{userGroupId}/members',
                 'operation_id': 'get_group_members',
                 'http_method': 'GET',
@@ -197,7 +203,9 @@ class UserManagementApi(object):
         self.list_permissions_for_user_endpoint = _Endpoint(
             settings={
                 'response_type': (UserManagementPermissionAssignments,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/userManagement/users/{userId}/permissions',
                 'operation_id': 'list_permissions_for_user',
                 'http_method': 'GET',
@@ -251,7 +259,9 @@ class UserManagementApi(object):
         self.list_permissions_for_user_group_endpoint = _Endpoint(
             settings={
                 'response_type': (UserManagementPermissionAssignments,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/userManagement/userGroups/{userGroupId}/permissions',
                 'operation_id': 'list_permissions_for_user_group',
                 'http_method': 'GET',
@@ -305,7 +315,9 @@ class UserManagementApi(object):
         self.list_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': (UserManagementUserGroups,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/userManagement/userGroups',
                 'operation_id': 'list_user_groups',
                 'http_method': 'GET',
@@ -372,7 +384,9 @@ class UserManagementApi(object):
         self.list_users_endpoint = _Endpoint(
             settings={
                 'response_type': (UserManagementUsers,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/userManagement/users',
                 'operation_id': 'list_users',
                 'http_method': 'GET',
@@ -444,7 +458,9 @@ class UserManagementApi(object):
         self.list_workspace_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': (WorkspaceUserGroups,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/userGroups',
                 'operation_id': 'list_workspace_user_groups',
                 'http_method': 'GET',
@@ -508,7 +524,9 @@ class UserManagementApi(object):
         self.list_workspace_users_endpoint = _Endpoint(
             settings={
                 'response_type': (WorkspaceUsers,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/users',
                 'operation_id': 'list_workspace_users',
                 'http_method': 'GET',
@@ -572,7 +590,9 @@ class UserManagementApi(object):
         self.manage_permissions_for_user_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/userManagement/users/{userId}/permissions',
                 'operation_id': 'manage_permissions_for_user',
                 'http_method': 'POST',
@@ -626,7 +646,9 @@ class UserManagementApi(object):
         self.manage_permissions_for_user_group_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/userManagement/userGroups/{userGroupId}/permissions',
                 'operation_id': 'manage_permissions_for_user_group',
                 'http_method': 'POST',
@@ -680,7 +702,9 @@ class UserManagementApi(object):
         self.remove_group_members_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/userManagement/userGroups/{userGroupId}/removeMembers',
                 'operation_id': 'remove_group_members',
                 'http_method': 'POST',
@@ -734,7 +758,9 @@ class UserManagementApi(object):
         self.remove_users_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/userManagement/removeUsersUserGroups',
                 'operation_id': 'remove_users_user_groups',
                 'http_method': 'POST',
@@ -782,7 +808,9 @@ class UserManagementApi(object):
         self.revoke_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/userManagement/revokePermissions',
                 'operation_id': 'revoke_permissions',
                 'http_method': 'POST',

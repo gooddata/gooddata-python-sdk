@@ -39,7 +39,9 @@ class OGCAPIFeaturesApi(object):
         self.get_collection_items_endpoint = _Endpoint(
             settings={
                 'response_type': (GeoJsonFeatureCollection,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/location/collections/{collectionId}/items',
                 'operation_id': 'get_collection_items',
                 'http_method': 'GET',
@@ -110,7 +112,9 @@ class OGCAPIFeaturesApi(object):
         self.get_custom_collection_items_endpoint = _Endpoint(
             settings={
                 'response_type': (GeoJsonFeatureCollection,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/location/custom/collections/{collectionId}/items',
                 'operation_id': 'get_custom_collection_items',
                 'http_method': 'GET',

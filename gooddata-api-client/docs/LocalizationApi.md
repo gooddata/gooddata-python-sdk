@@ -4,6 +4,13 @@ All URIs are relative to *http://localhost*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
+[**cancel_translation_job**](LocalizationApi.md#cancel_translation_job) | **POST** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/cancel | (EXPERIMENTAL) Cancel an AI translation job.
+[**create_translation_jobs**](LocalizationApi.md#create_translation_jobs) | **POST** /api/v1/actions/workspaces/{workspaceId}/translations/jobs | (EXPERIMENTAL) Translate the workspace metadata with AI.
+[**get_translation_job**](LocalizationApi.md#get_translation_job) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId} | (EXPERIMENTAL) Get an AI translation job.
+[**get_translation_job_csv**](LocalizationApi.md#get_translation_job_csv) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/csv | (EXPERIMENTAL) Download the texts of an AI translation job as CSV.
+[**get_translation_job_review**](LocalizationApi.md#get_translation_job_review) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/texts | (EXPERIMENTAL) List the texts of an AI translation job for its review.
+[**get_translation_job_xliff**](LocalizationApi.md#get_translation_job_xliff) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/xliff | (EXPERIMENTAL) Download the drafts of an AI translation job as XLIFF.
+[**list_translation_jobs**](LocalizationApi.md#list_translation_jobs) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs | (EXPERIMENTAL) List the AI translation jobs of the workspace.
 [**organization_localization_issue_workspaces**](LocalizationApi.md#organization_localization_issue_workspaces) | **GET** /api/v1/actions/organization/localization/issues/workspaces | (BETA) Workspaces with a localization issue.
 [**organization_localization_issues**](LocalizationApi.md#organization_localization_issues) | **GET** /api/v1/actions/organization/localization/issues | (BETA) Localization issues of the organization.
 [**organization_localization_statistics**](LocalizationApi.md#organization_localization_statistics) | **GET** /api/v1/actions/organization/localization/statistics | Languages with translations in the organization.
@@ -11,6 +18,8 @@ Method | HTTP request | Description
 [**organization_localization_usage**](LocalizationApi.md#organization_localization_usage) | **GET** /api/v1/actions/organization/localization/usage | Languages used in the organization.
 [**organization_localization_usage_users**](LocalizationApi.md#organization_localization_usage_users) | **GET** /api/v1/actions/organization/localization/usage/users | Users who set a language themselves.
 [**organization_localization_usage_workspaces**](LocalizationApi.md#organization_localization_usage_workspaces) | **GET** /api/v1/actions/organization/localization/usage/workspaces | Workspaces that use a language.
+[**save_translation_job**](LocalizationApi.md#save_translation_job) | **POST** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/save | (EXPERIMENTAL) Save the drafts of an AI translation job.
+[**update_translation_job_text**](LocalizationApi.md#update_translation_job_text) | **PUT** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/texts/{textId} | (EXPERIMENTAL) Set the translation of one text of an AI translation job.
 [**workspace_localization_issues**](LocalizationApi.md#workspace_localization_issues) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/issues | (BETA) Localization issues of the workspace.
 [**workspace_localization_statistics**](LocalizationApi.md#workspace_localization_statistics) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/statistics | Languages with translations in the workspace.
 [**workspace_localization_statistics_incomplete_child_workspaces**](LocalizationApi.md#workspace_localization_statistics_incomplete_child_workspaces) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/statistics/incompleteChildWorkspaces | (BETA) Workspaces below not fully translated in a metadata language.
@@ -18,6 +27,562 @@ Method | HTTP request | Description
 [**workspace_localization_usage_child_workspaces**](LocalizationApi.md#workspace_localization_usage_child_workspaces) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/usage/childWorkspaces | (BETA) Workspaces below the workspace that use a language.
 [**workspace_localization_usage_users**](LocalizationApi.md#workspace_localization_usage_users) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/usage/users | Workspace members who get a language.
 
+
+# **cancel_translation_job**
+> TranslationJob cancel_translation_job(workspace_id, job_id)
+
+(EXPERIMENTAL) Cancel an AI translation job.
+
+(EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. Ends a queued, running or previewed job. Its drafts are not saved.
+
+### Example
+
+* Bearer Authentication (bearerAuth):
+
+```python
+import time
+import gooddata_api_client
+from gooddata_api_client.api import localization_api
+from gooddata_api_client.model.translation_job import TranslationJob
+from pprint import pprint
+# Defining the host is optional and defaults to http://localhost
+# See configuration.py for a list of all supported configuration parameters.
+configuration = gooddata_api_client.Configuration(
+    host = "http://localhost"
+)
+
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
+
+# Enter a context with an instance of the API client
+with gooddata_api_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = localization_api.LocalizationApi(api_client)
+    workspace_id = "workspaceId_example" # str | 
+    job_id = "jobId_example" # str | 
+
+    # example passing only required values which don't have defaults set
+    try:
+        # (EXPERIMENTAL) Cancel an AI translation job.
+        api_response = api_instance.cancel_translation_job(workspace_id, job_id)
+        pprint(api_response)
+    except gooddata_api_client.ApiException as e:
+        print("Exception when calling LocalizationApi->cancel_translation_job: %s\n" % e)
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **workspace_id** | **str**|  |
+ **job_id** | **str**|  |
+
+### Return type
+
+[**TranslationJob**](TranslationJob.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **create_translation_jobs**
+> [TranslationJob] create_translation_jobs(workspace_id, translation_job_request)
+
+(EXPERIMENTAL) Translate the workspace metadata with AI.
+
+(EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. Queues one job per language. A job translates the texts that the workspace owns and then waits in PREVIEW until an admin saves it. A language that already has an active job answers 409.
+
+### Example
+
+* Bearer Authentication (bearerAuth):
+
+```python
+import time
+import gooddata_api_client
+from gooddata_api_client.api import localization_api
+from gooddata_api_client.model.translation_job_request import TranslationJobRequest
+from gooddata_api_client.model.translation_job import TranslationJob
+from pprint import pprint
+# Defining the host is optional and defaults to http://localhost
+# See configuration.py for a list of all supported configuration parameters.
+configuration = gooddata_api_client.Configuration(
+    host = "http://localhost"
+)
+
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
+
+# Enter a context with an instance of the API client
+with gooddata_api_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = localization_api.LocalizationApi(api_client)
+    workspace_id = "workspaceId_example" # str | 
+    translation_job_request = TranslationJobRequest(
+        languages=["de-DE","fr-FR"],
+        metadata_locale="de-DE",
+        overwrite=False,
+        ui_locale="en-US",
+    ) # TranslationJobRequest | 
+
+    # example passing only required values which don't have defaults set
+    try:
+        # (EXPERIMENTAL) Translate the workspace metadata with AI.
+        api_response = api_instance.create_translation_jobs(workspace_id, translation_job_request)
+        pprint(api_response)
+    except gooddata_api_client.ApiException as e:
+        print("Exception when calling LocalizationApi->create_translation_jobs: %s\n" % e)
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **workspace_id** | **str**|  |
+ **translation_job_request** | [**TranslationJobRequest**](TranslationJobRequest.md)|  |
+
+### Return type
+
+[**[TranslationJob]**](TranslationJob.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**202** | Accepted |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **get_translation_job**
+> TranslationJob get_translation_job(workspace_id, job_id)
+
+(EXPERIMENTAL) Get an AI translation job.
+
+(EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. Returns the status and the progress of the job.
+
+### Example
+
+* Bearer Authentication (bearerAuth):
+
+```python
+import time
+import gooddata_api_client
+from gooddata_api_client.api import localization_api
+from gooddata_api_client.model.translation_job import TranslationJob
+from pprint import pprint
+# Defining the host is optional and defaults to http://localhost
+# See configuration.py for a list of all supported configuration parameters.
+configuration = gooddata_api_client.Configuration(
+    host = "http://localhost"
+)
+
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
+
+# Enter a context with an instance of the API client
+with gooddata_api_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = localization_api.LocalizationApi(api_client)
+    workspace_id = "workspaceId_example" # str | 
+    job_id = "jobId_example" # str | 
+
+    # example passing only required values which don't have defaults set
+    try:
+        # (EXPERIMENTAL) Get an AI translation job.
+        api_response = api_instance.get_translation_job(workspace_id, job_id)
+        pprint(api_response)
+    except gooddata_api_client.ApiException as e:
+        print("Exception when calling LocalizationApi->get_translation_job: %s\n" % e)
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **workspace_id** | **str**|  |
+ **job_id** | **str**|  |
+
+### Return type
+
+[**TranslationJob**](TranslationJob.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **get_translation_job_csv**
+> str get_translation_job_csv(workspace_id, job_id)
+
+(EXPERIMENTAL) Download the texts of an AI translation job as CSV.
+
+(EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW. One row per text: the object, the field, the source, the draft, its status and the review notes. UTF-8 with a byte-order mark; a cell that a spreadsheet would run as a formula starts with an apostrophe.
+
+### Example
+
+* Bearer Authentication (bearerAuth):
+
+```python
+import time
+import gooddata_api_client
+from gooddata_api_client.api import localization_api
+from pprint import pprint
+# Defining the host is optional and defaults to http://localhost
+# See configuration.py for a list of all supported configuration parameters.
+configuration = gooddata_api_client.Configuration(
+    host = "http://localhost"
+)
+
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
+
+# Enter a context with an instance of the API client
+with gooddata_api_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = localization_api.LocalizationApi(api_client)
+    workspace_id = "workspaceId_example" # str | 
+    job_id = "jobId_example" # str | 
+
+    # example passing only required values which don't have defaults set
+    try:
+        # (EXPERIMENTAL) Download the texts of an AI translation job as CSV.
+        api_response = api_instance.get_translation_job_csv(workspace_id, job_id)
+        pprint(api_response)
+    except gooddata_api_client.ApiException as e:
+        print("Exception when calling LocalizationApi->get_translation_job_csv: %s\n" % e)
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **workspace_id** | **str**|  |
+ **job_id** | **str**|  |
+
+### Return type
+
+**str**
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: text/csv
+
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | CSV file with the texts of the job. |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **get_translation_job_review**
+> TranslationJobReview get_translation_job_review(workspace_id, job_id)
+
+(EXPERIMENTAL) List the texts of an AI translation job for its review.
+
+(EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW, where every job ends: its texts with their drafts. The ambiguous and the skipped texts come first, then the changed ones, then the clean ones.
+
+### Example
+
+* Bearer Authentication (bearerAuth):
+
+```python
+import time
+import gooddata_api_client
+from gooddata_api_client.api import localization_api
+from gooddata_api_client.model.translation_job_review import TranslationJobReview
+from pprint import pprint
+# Defining the host is optional and defaults to http://localhost
+# See configuration.py for a list of all supported configuration parameters.
+configuration = gooddata_api_client.Configuration(
+    host = "http://localhost"
+)
+
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
+
+# Enter a context with an instance of the API client
+with gooddata_api_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = localization_api.LocalizationApi(api_client)
+    workspace_id = "workspaceId_example" # str | 
+    job_id = "jobId_example" # str | 
+
+    # example passing only required values which don't have defaults set
+    try:
+        # (EXPERIMENTAL) List the texts of an AI translation job for its review.
+        api_response = api_instance.get_translation_job_review(workspace_id, job_id)
+        pprint(api_response)
+    except gooddata_api_client.ApiException as e:
+        print("Exception when calling LocalizationApi->get_translation_job_review: %s\n" % e)
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **workspace_id** | **str**|  |
+ **job_id** | **str**|  |
+
+### Return type
+
+[**TranslationJobReview**](TranslationJobReview.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **get_translation_job_xliff**
+> Xliff get_translation_job_xliff(workspace_id, job_id)
+
+(EXPERIMENTAL) Download the drafts of an AI translation job as XLIFF.
+
+(EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW. Returns the translations of the language with the drafts of the job in place, in the format that the translations upload accepts.
+
+### Example
+
+* Bearer Authentication (bearerAuth):
+
+```python
+import time
+import gooddata_api_client
+from gooddata_api_client.api import localization_api
+from gooddata_api_client.model.xliff import Xliff
+from pprint import pprint
+# Defining the host is optional and defaults to http://localhost
+# See configuration.py for a list of all supported configuration parameters.
+configuration = gooddata_api_client.Configuration(
+    host = "http://localhost"
+)
+
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
+
+# Enter a context with an instance of the API client
+with gooddata_api_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = localization_api.LocalizationApi(api_client)
+    workspace_id = "workspaceId_example" # str | 
+    job_id = "jobId_example" # str | 
+
+    # example passing only required values which don't have defaults set
+    try:
+        # (EXPERIMENTAL) Download the drafts of an AI translation job as XLIFF.
+        api_response = api_instance.get_translation_job_xliff(workspace_id, job_id)
+        pprint(api_response)
+    except gooddata_api_client.ApiException as e:
+        print("Exception when calling LocalizationApi->get_translation_job_xliff: %s\n" % e)
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **workspace_id** | **str**|  |
+ **job_id** | **str**|  |
+
+### Return type
+
+[**Xliff**](Xliff.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/xml
+
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | XLIFF file with the translations and the drafts. |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **list_translation_jobs**
+> [TranslationJob] list_translation_jobs(workspace_id)
+
+(EXPERIMENTAL) List the AI translation jobs of the workspace.
+
+(EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. Returns the newest jobs first.
+
+### Example
+
+* Bearer Authentication (bearerAuth):
+
+```python
+import time
+import gooddata_api_client
+from gooddata_api_client.api import localization_api
+from gooddata_api_client.model.translation_job import TranslationJob
+from pprint import pprint
+# Defining the host is optional and defaults to http://localhost
+# See configuration.py for a list of all supported configuration parameters.
+configuration = gooddata_api_client.Configuration(
+    host = "http://localhost"
+)
+
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
+
+# Enter a context with an instance of the API client
+with gooddata_api_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = localization_api.LocalizationApi(api_client)
+    workspace_id = "workspaceId_example" # str | 
+
+    # example passing only required values which don't have defaults set
+    try:
+        # (EXPERIMENTAL) List the AI translation jobs of the workspace.
+        api_response = api_instance.list_translation_jobs(workspace_id)
+        pprint(api_response)
+    except gooddata_api_client.ApiException as e:
+        print("Exception when calling LocalizationApi->list_translation_jobs: %s\n" % e)
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **workspace_id** | **str**|  |
+
+### Return type
+
+[**[TranslationJob]**](TranslationJob.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **organization_localization_issue_workspaces**
 > LocalizationIssueWorkspaces organization_localization_issue_workspaces(type, locale)
@@ -28,6 +593,7 @@ Method | HTTP request | Description
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -41,9 +607,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
     type = "METADATA_MISSING_TRANSLATION" # str | The type of the issue.
@@ -87,7 +662,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -112,6 +687,7 @@ No authorization required
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -125,9 +701,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
 
@@ -150,7 +735,7 @@ This endpoint does not need any parameter.
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -175,6 +760,7 @@ Lists the languages that have at least one translation, separately for each kind
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -188,9 +774,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
     include_coverage = True # bool | (BETA) Adds the number of workspaces that use each metadata language. Also adds how many of them are not fully translated. The count reads every workspace of the organization. In a large organization it takes more than a minute, and the request waits for it. Only a few counts run at once, and more requests get 429. Request it when the user asks for the coverage, not on every page load. (optional)
@@ -218,7 +813,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -245,6 +840,7 @@ No authorization required
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -258,9 +854,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
     locale = "de-DE" # str | The metadata language to list the not fully translated workspaces for.
@@ -302,7 +907,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -329,6 +934,7 @@ Counts workspaces and users per language of the display, metadata and data langu
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -342,9 +948,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
 
@@ -367,7 +982,7 @@ This endpoint does not need any parameter.
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -392,6 +1007,7 @@ Lists the users behind the counts of the organization localization usage, sorted
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -405,9 +1021,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
     value = "de-DE" # str | Language tag that the user sets. (optional)
@@ -445,7 +1070,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -470,6 +1095,7 @@ Lists the workspaces behind the counts of the organization localization usage, s
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -483,9 +1109,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
     value = "de-DE" # str | Language tag that the workspace gets. (optional)
@@ -523,11 +1158,176 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
  - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **save_translation_job**
+> TranslationJob save_translation_job(workspace_id, job_id)
+
+(EXPERIMENTAL) Save the drafts of an AI translation job.
+
+(EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW. Writes the translated and the ambiguous texts into the translations of the language and completes the job. A text whose source changed is skipped. When the job was started with this language as metadataLocale, the workspace's metadata language switches to it.
+
+### Example
+
+* Bearer Authentication (bearerAuth):
+
+```python
+import time
+import gooddata_api_client
+from gooddata_api_client.api import localization_api
+from gooddata_api_client.model.translation_job import TranslationJob
+from pprint import pprint
+# Defining the host is optional and defaults to http://localhost
+# See configuration.py for a list of all supported configuration parameters.
+configuration = gooddata_api_client.Configuration(
+    host = "http://localhost"
+)
+
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
+
+# Enter a context with an instance of the API client
+with gooddata_api_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = localization_api.LocalizationApi(api_client)
+    workspace_id = "workspaceId_example" # str | 
+    job_id = "jobId_example" # str | 
+
+    # example passing only required values which don't have defaults set
+    try:
+        # (EXPERIMENTAL) Save the drafts of an AI translation job.
+        api_response = api_instance.save_translation_job(workspace_id, job_id)
+        pprint(api_response)
+    except gooddata_api_client.ApiException as e:
+        print("Exception when calling LocalizationApi->save_translation_job: %s\n" % e)
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **workspace_id** | **str**|  |
+ **job_id** | **str**|  |
+
+### Return type
+
+[**TranslationJob**](TranslationJob.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **update_translation_job_text**
+> TranslationJobText update_translation_job_text(workspace_id, job_id, text_id, translation_job_text_update)
+
+(EXPERIMENTAL) Set the translation of one text of an AI translation job.
+
+(EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW. A null translation skips the text: the save keeps its stored translation, if it has one. Save writes the change.
+
+### Example
+
+* Bearer Authentication (bearerAuth):
+
+```python
+import time
+import gooddata_api_client
+from gooddata_api_client.api import localization_api
+from gooddata_api_client.model.translation_job_text import TranslationJobText
+from gooddata_api_client.model.translation_job_text_update import TranslationJobTextUpdate
+from pprint import pprint
+# Defining the host is optional and defaults to http://localhost
+# See configuration.py for a list of all supported configuration parameters.
+configuration = gooddata_api_client.Configuration(
+    host = "http://localhost"
+)
+
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
+
+# Enter a context with an instance of the API client
+with gooddata_api_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = localization_api.LocalizationApi(api_client)
+    workspace_id = "workspaceId_example" # str | 
+    job_id = "jobId_example" # str | 
+    text_id = 1 # int | 
+    translation_job_text_update = TranslationJobTextUpdate(
+        translation="translation_example",
+    ) # TranslationJobTextUpdate | 
+
+    # example passing only required values which don't have defaults set
+    try:
+        # (EXPERIMENTAL) Set the translation of one text of an AI translation job.
+        api_response = api_instance.update_translation_job_text(workspace_id, job_id, text_id, translation_job_text_update)
+        pprint(api_response)
+    except gooddata_api_client.ApiException as e:
+        print("Exception when calling LocalizationApi->update_translation_job_text: %s\n" % e)
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **workspace_id** | **str**|  |
+ **job_id** | **str**|  |
+ **text_id** | **int**|  |
+ **translation_job_text_update** | [**TranslationJobTextUpdate**](TranslationJobTextUpdate.md)|  |
+
+### Return type
+
+[**TranslationJobText**](TranslationJobText.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
  - **Accept**: application/json
 
 
@@ -548,6 +1348,7 @@ No authorization required
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -561,9 +1362,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -590,7 +1400,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -615,6 +1425,7 @@ Lists the languages that have at least one translation in the workspace or its p
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -628,9 +1439,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -668,7 +1488,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -693,6 +1513,7 @@ No authorization required
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -706,9 +1527,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -752,7 +1582,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -779,6 +1609,7 @@ Returns the value the workspace gets for each of the display, metadata and data 
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -792,9 +1623,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -821,7 +1661,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -846,6 +1686,7 @@ No authorization required
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -859,9 +1700,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -909,7 +1759,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -934,6 +1784,7 @@ Lists the workspace members behind the counts of the workspace localization usag
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -947,9 +1798,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = localization_api.LocalizationApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -997,7 +1857,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 

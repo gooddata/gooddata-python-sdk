@@ -42,7 +42,9 @@ class DatasetsApi(object):
         self.get_all_entities_datasets_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDatasetOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/datasets',
                 'operation_id': 'get_all_entities_datasets',
                 'http_method': 'GET',
@@ -165,7 +167,9 @@ class DatasetsApi(object):
         self.get_entity_datasets_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDatasetOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/datasets/{objectId}',
                 'operation_id': 'get_entity_datasets',
                 'http_method': 'GET',
@@ -265,7 +269,9 @@ class DatasetsApi(object):
         self.patch_entity_datasets_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDatasetOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/datasets/{objectId}',
                 'operation_id': 'patch_entity_datasets',
                 'http_method': 'PATCH',
@@ -351,7 +357,9 @@ class DatasetsApi(object):
         self.search_entities_datasets_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDatasetOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/datasets/search',
                 'operation_id': 'search_entities_datasets',
                 'http_method': 'POST',

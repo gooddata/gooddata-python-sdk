@@ -42,7 +42,9 @@ class WorkspaceThemeControllerApi(object):
         self.create_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes',
                 'operation_id': 'create_entity_workspace_themes',
                 'http_method': 'POST',
@@ -117,7 +119,9 @@ class WorkspaceThemeControllerApi(object):
         self.delete_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes/{objectId}',
                 'operation_id': 'delete_entity_workspace_themes',
                 'http_method': 'DELETE',
@@ -170,7 +174,9 @@ class WorkspaceThemeControllerApi(object):
         self.get_all_entities_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes',
                 'operation_id': 'get_all_entities_workspace_themes',
                 'http_method': 'GET',
@@ -276,7 +282,9 @@ class WorkspaceThemeControllerApi(object):
         self.get_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes/{objectId}',
                 'operation_id': 'get_entity_workspace_themes',
                 'http_method': 'GET',
@@ -359,7 +367,9 @@ class WorkspaceThemeControllerApi(object):
         self.patch_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes/{objectId}',
                 'operation_id': 'patch_entity_workspace_themes',
                 'http_method': 'PATCH',
@@ -428,7 +438,9 @@ class WorkspaceThemeControllerApi(object):
         self.update_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes/{objectId}',
                 'operation_id': 'update_entity_workspace_themes',
                 'http_method': 'PUT',

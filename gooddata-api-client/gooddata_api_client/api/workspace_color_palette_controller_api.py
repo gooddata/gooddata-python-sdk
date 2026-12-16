@@ -42,7 +42,9 @@ class WorkspaceColorPaletteControllerApi(object):
         self.create_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes',
                 'operation_id': 'create_entity_workspace_color_palettes',
                 'http_method': 'POST',
@@ -117,7 +119,9 @@ class WorkspaceColorPaletteControllerApi(object):
         self.delete_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes/{objectId}',
                 'operation_id': 'delete_entity_workspace_color_palettes',
                 'http_method': 'DELETE',
@@ -170,7 +174,9 @@ class WorkspaceColorPaletteControllerApi(object):
         self.get_all_entities_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes',
                 'operation_id': 'get_all_entities_workspace_color_palettes',
                 'http_method': 'GET',
@@ -276,7 +282,9 @@ class WorkspaceColorPaletteControllerApi(object):
         self.get_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes/{objectId}',
                 'operation_id': 'get_entity_workspace_color_palettes',
                 'http_method': 'GET',
@@ -359,7 +367,9 @@ class WorkspaceColorPaletteControllerApi(object):
         self.patch_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes/{objectId}',
                 'operation_id': 'patch_entity_workspace_color_palettes',
                 'http_method': 'PATCH',
@@ -428,7 +438,9 @@ class WorkspaceColorPaletteControllerApi(object):
         self.update_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes/{objectId}',
                 'operation_id': 'update_entity_workspace_color_palettes',
                 'http_method': 'PUT',

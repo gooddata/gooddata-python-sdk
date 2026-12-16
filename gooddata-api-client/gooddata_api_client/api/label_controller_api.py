@@ -42,7 +42,9 @@ class LabelControllerApi(object):
         self.get_all_entities_labels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLabelOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/labels',
                 'operation_id': 'get_all_entities_labels',
                 'http_method': 'GET',
@@ -162,7 +164,9 @@ class LabelControllerApi(object):
         self.get_entity_labels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLabelOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/labels/{objectId}',
                 'operation_id': 'get_entity_labels',
                 'http_method': 'GET',
@@ -259,7 +263,9 @@ class LabelControllerApi(object):
         self.patch_entity_labels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLabelOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/labels/{objectId}',
                 'operation_id': 'patch_entity_labels',
                 'http_method': 'PATCH',
@@ -341,7 +347,9 @@ class LabelControllerApi(object):
         self.search_entities_labels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLabelOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/labels/search',
                 'operation_id': 'search_entities_labels',
                 'http_method': 'POST',

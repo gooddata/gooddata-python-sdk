@@ -44,7 +44,9 @@ class FilterContextApi(object):
         self.create_entity_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterContextOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts',
                 'operation_id': 'create_entity_filter_contexts',
                 'http_method': 'POST',
@@ -137,7 +139,9 @@ class FilterContextApi(object):
         self.delete_entity_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts/{objectId}',
                 'operation_id': 'delete_entity_filter_contexts',
                 'http_method': 'DELETE',
@@ -190,7 +194,9 @@ class FilterContextApi(object):
         self.get_all_entities_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterContextOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts',
                 'operation_id': 'get_all_entities_filter_contexts',
                 'http_method': 'GET',
@@ -314,7 +320,9 @@ class FilterContextApi(object):
         self.get_entity_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterContextOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts/{objectId}',
                 'operation_id': 'get_entity_filter_contexts',
                 'http_method': 'GET',
@@ -415,7 +423,9 @@ class FilterContextApi(object):
         self.patch_entity_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterContextOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts/{objectId}',
                 'operation_id': 'patch_entity_filter_contexts',
                 'http_method': 'PATCH',
@@ -502,7 +512,9 @@ class FilterContextApi(object):
         self.search_entities_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterContextOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts/search',
                 'operation_id': 'search_entities_filter_contexts',
                 'http_method': 'POST',
@@ -576,7 +588,9 @@ class FilterContextApi(object):
         self.update_entity_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterContextOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts/{objectId}',
                 'operation_id': 'update_entity_filter_contexts',
                 'http_method': 'PUT',

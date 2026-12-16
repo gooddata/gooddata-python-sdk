@@ -40,7 +40,9 @@ class DataSourceFilesManifestReadApi(object):
         self.read_csv_file_manifests_endpoint = _Endpoint(
             settings={
                 'response_type': ([ReadCsvFileManifestsResponse],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/dataSources/{dataSourceId}/readCsvFileManifests',
                 'operation_id': 'read_csv_file_manifests',
                 'http_method': 'POST',

@@ -41,7 +41,9 @@ class OrganizationDeclarativeAPIsApi(object):
         self.get_agents_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeAgents,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/agents',
                 'operation_id': 'get_agents_layout',
                 'http_method': 'GET',
@@ -83,7 +85,9 @@ class OrganizationDeclarativeAPIsApi(object):
         self.get_custom_geo_collections_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeCustomGeoCollections,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/customGeoCollections',
                 'operation_id': 'get_custom_geo_collections_layout',
                 'http_method': 'GET',
@@ -125,7 +129,9 @@ class OrganizationDeclarativeAPIsApi(object):
         self.get_organization_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeOrganization,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/organization',
                 'operation_id': 'get_organization_layout',
                 'http_method': 'GET',
@@ -178,7 +184,9 @@ class OrganizationDeclarativeAPIsApi(object):
         self.set_agents_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/agents',
                 'operation_id': 'set_agents_layout',
                 'http_method': 'PUT',
@@ -226,7 +234,9 @@ class OrganizationDeclarativeAPIsApi(object):
         self.set_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/customGeoCollections',
                 'operation_id': 'set_custom_geo_collections',
                 'http_method': 'PUT',
@@ -274,7 +284,9 @@ class OrganizationDeclarativeAPIsApi(object):
         self.set_organization_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/organization',
                 'operation_id': 'set_organization_layout',
                 'http_method': 'PUT',

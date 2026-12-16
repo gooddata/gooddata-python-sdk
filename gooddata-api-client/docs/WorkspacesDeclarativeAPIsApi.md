@@ -19,6 +19,7 @@ Retrieve current model of the workspace in declarative form.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -32,9 +33,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = workspaces_declarative_apis_api.WorkspacesDeclarativeAPIsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -74,7 +84,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -99,6 +109,7 @@ Gets complete layout of workspaces, their hierarchy, models.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -112,9 +123,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = workspaces_declarative_apis_api.WorkspacesDeclarativeAPIsApi(api_client)
     exclude = [
@@ -144,7 +164,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -169,6 +189,7 @@ Set complete layout of workspace, like model, authorization, etc.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -182,9 +203,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = workspaces_declarative_apis_api.WorkspacesDeclarativeAPIsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -247,11 +277,26 @@ with gooddata_api_client.ApiClient() as api_client:
                     title="Count of goods",
                 ),
             ],
+            catalog_collection_defaults=[
+                DeclarativeCatalogCollectionDefault(
+                    collection=DeclarativeCatalogCollectionIdentifier(
+                        id="sales",
+                        type="catalogCollection",
+                    ),
+                    surface="dashboardNavigation",
+                ),
+            ],
             catalog_collections=[
                 DeclarativeCatalogCollection(
                     catch_all=True,
                     description="description_example",
                     id="sales",
+                    items=[
+                        DeclarativeCatalogCollectionItem(
+                            id="revenue",
+                            type="attribute",
+                        ),
+                    ],
                     object_types=[
                         "attribute",
                     ],
@@ -262,6 +307,14 @@ with gooddata_api_client.ApiClient() as api_client:
                     ),
                     tags=["Sales"],
                     title="Sales",
+                ),
+            ],
+            computed_attribute_extensions=[
+                DeclarativeComputedAttributeExtension(
+                    id="customer-segment",
+                    permissions=[
+                        DeclarativeComputedAttributePermissionsInner(None),
+                    ],
                 ),
             ],
             computed_attributes=[
@@ -295,6 +348,9 @@ with gooddata_api_client.ApiClient() as api_client:
                         type="user",
                     ),
                     null_value="empty_value",
+                    permissions=[
+                        DeclarativeComputedAttributePermissionsInner(None),
+                    ],
                     tags=["Revenues"],
                     title="Total sales",
                     value_type="TEXT",
@@ -734,7 +790,7 @@ with gooddata_api_client.ApiClient() as api_client:
                             locale="en-US",
                             null_value="empty_value",
                             sort_column="customer_name",
-                            sort_direction="ASC" | "DESC",
+                            sort_direction="ASC",
                             source_column="customer_name",
                             source_column_data_type="STRING",
                             tags=["Customers"],
@@ -764,7 +820,7 @@ with gooddata_api_client.ApiClient() as api_client:
                     grain=[
                         GrainIdentifier(
                             id="attr.customers.customer_name",
-                            type="ATTRIBUTE",
+                            type="attribute",
                         ),
                     ],
                     id="customers",
@@ -773,7 +829,7 @@ with gooddata_api_client.ApiClient() as api_client:
                         DeclarativeReference(
                             identifier=ReferenceIdentifier(
                                 id="customers",
-                                type="DATASET",
+                                type="dataset",
                             ),
                             multivalue=False,
                             source_column_data_types=[
@@ -788,7 +844,7 @@ with gooddata_api_client.ApiClient() as api_client:
                                     null_value="empty_value",
                                     target=GrainIdentifier(
                                         id="attr.customers.customer_name",
-                                        type="ATTRIBUTE",
+                                        type="attribute",
                                     ),
                                 ),
                             ],
@@ -874,7 +930,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -899,6 +955,7 @@ Sets complete layout of workspaces, their hierarchy, models.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -912,9 +969,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = workspaces_declarative_apis_api.WorkspacesDeclarativeAPIsApi(api_client)
     declarative_workspaces = DeclarativeWorkspaces(
@@ -1271,9 +1337,7 @@ with gooddata_api_client.ApiClient() as api_client:
                                         show_filters=False,
                                     ),
                                     visualization_object="f7c359bc-c230-4487-b15b-ad9685bcb537",
-                                    visualization_object_custom_filters=[
-                                        {},
-                                    ],
+                                    visualization_object_custom_filters=[{"negativeAttributeFilter":{"displayForm":{"identifier":{"id":"products.category","type":"label"}},"notIn":{"values":["Books"]}}}],
                                     visualization_object_custom_parameters=[
                                         ParameterValue(),
                                     ],
@@ -1484,11 +1548,26 @@ with gooddata_api_client.ApiClient() as api_client:
                                 title="Count of goods",
                             ),
                         ],
+                        catalog_collection_defaults=[
+                            DeclarativeCatalogCollectionDefault(
+                                collection=DeclarativeCatalogCollectionIdentifier(
+                                    id="sales",
+                                    type="catalogCollection",
+                                ),
+                                surface="dashboardNavigation",
+                            ),
+                        ],
                         catalog_collections=[
                             DeclarativeCatalogCollection(
                                 catch_all=True,
                                 description="description_example",
                                 id="sales",
+                                items=[
+                                    DeclarativeCatalogCollectionItem(
+                                        id="revenue",
+                                        type="attribute",
+                                    ),
+                                ],
                                 object_types=[
                                     "attribute",
                                 ],
@@ -1499,6 +1578,14 @@ with gooddata_api_client.ApiClient() as api_client:
                                 ),
                                 tags=["Sales"],
                                 title="Sales",
+                            ),
+                        ],
+                        computed_attribute_extensions=[
+                            DeclarativeComputedAttributeExtension(
+                                id="customer-segment",
+                                permissions=[
+                                    DeclarativeComputedAttributePermissionsInner(None),
+                                ],
                             ),
                         ],
                         computed_attributes=[
@@ -1532,6 +1619,9 @@ with gooddata_api_client.ApiClient() as api_client:
                                     type="user",
                                 ),
                                 null_value="empty_value",
+                                permissions=[
+                                    DeclarativeComputedAttributePermissionsInner(None),
+                                ],
                                 tags=["Revenues"],
                                 title="Total sales",
                                 value_type="TEXT",
@@ -1971,7 +2061,7 @@ with gooddata_api_client.ApiClient() as api_client:
                                         locale="en-US",
                                         null_value="empty_value",
                                         sort_column="customer_name",
-                                        sort_direction="ASC" | "DESC",
+                                        sort_direction="ASC",
                                         source_column="customer_name",
                                         source_column_data_type="STRING",
                                         tags=["Customers"],
@@ -2001,7 +2091,7 @@ with gooddata_api_client.ApiClient() as api_client:
                                 grain=[
                                     GrainIdentifier(
                                         id="attr.customers.customer_name",
-                                        type="ATTRIBUTE",
+                                        type="attribute",
                                     ),
                                 ],
                                 id="customers",
@@ -2010,7 +2100,7 @@ with gooddata_api_client.ApiClient() as api_client:
                                     DeclarativeReference(
                                         identifier=ReferenceIdentifier(
                                             id="customers",
-                                            type="DATASET",
+                                            type="dataset",
                                         ),
                                         multivalue=False,
                                         source_column_data_types=[
@@ -2025,7 +2115,7 @@ with gooddata_api_client.ApiClient() as api_client:
                                                 null_value="empty_value",
                                                 target=GrainIdentifier(
                                                     id="attr.customers.customer_name",
-                                                    type="ATTRIBUTE",
+                                                    type="attribute",
                                                 ),
                                             ),
                                         ],
@@ -2159,7 +2249,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 

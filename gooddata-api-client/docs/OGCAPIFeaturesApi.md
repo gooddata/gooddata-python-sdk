@@ -17,6 +17,7 @@ Retrieve features from a GeoCollections collection as GeoJSON
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -30,17 +31,24 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ogcapi_features_api.OGCAPIFeaturesApi(api_client)
     collection_id = "countries" # str | Collection identifier
     limit = 100 # int | Maximum number of features to return (optional)
     bbox = "-180,-90,180,90" # str | Bounding box filter (minx,miny,maxx,maxy) (optional)
-    values = [
-        "US,CA,MX",
-    ] # [str] | List of values to filter features by (optional)
+    values = ["US","CA","MX"] # [str] | List of values to filter features by (optional)
 
     # example passing only required values which don't have defaults set
     try:
@@ -76,7 +84,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -102,6 +110,7 @@ Retrieve features from a custom (organization-scoped) GeoCollections collection 
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -115,17 +124,24 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ogcapi_features_api.OGCAPIFeaturesApi(api_client)
     collection_id = "my-custom-collection" # str | Collection identifier
     limit = 100 # int | Maximum number of features to return (optional)
     bbox = "-180,-90,180,90" # str | Bounding box filter (minx,miny,maxx,maxy) (optional)
-    values = [
-        "US,CA,MX",
-    ] # [str] | List of values to filter features by (optional)
+    values = ["US","CA","MX"] # [str] | List of values to filter features by (optional)
 
     # example passing only required values which don't have defaults set
     try:
@@ -161,7 +177,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 

@@ -4,32 +4,33 @@ All URIs are relative to *http://localhost*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**add_ai_lake_database_data_source**](AILakeApi.md#add_ai_lake_database_data_source) | **POST** /api/v1/ailake/database/instances/{instanceId}/dataSources | (BETA) Add a data source to an AILake Database instance
+[**add_ai_lake_database_data_source**](AILakeApi.md#add_ai_lake_database_data_source) | **POST** /api/v1/ailake/database/instances/{instanceId}/dataSources | Add a data source to an AILake Database instance
 [**analyze_statistics**](AILakeApi.md#analyze_statistics) | **POST** /api/v1/ailake/database/instances/{instanceId}/analyzeStatistics | (BETA) Run ANALYZE TABLE for tables in a database instance
-[**deprovision_ai_lake_database_instance**](AILakeApi.md#deprovision_ai_lake_database_instance) | **DELETE** /api/v1/ailake/database/instances/{instanceId} | (BETA) Delete an existing AILake Database instance
-[**get_ai_lake_database_instance**](AILakeApi.md#get_ai_lake_database_instance) | **GET** /api/v1/ailake/database/instances/{instanceId} | (BETA) Get the specified AILake Database instance
-[**get_ai_lake_operation**](AILakeApi.md#get_ai_lake_operation) | **GET** /api/v1/ailake/operations/{operationId} | (BETA) Get Long Running Operation details
-[**get_ai_lake_service_status**](AILakeApi.md#get_ai_lake_service_status) | **GET** /api/v1/ailake/services/{serviceId}/status | (BETA) Get AI Lake service status
-[**list_ai_lake_database_data_sources**](AILakeApi.md#list_ai_lake_database_data_sources) | **GET** /api/v1/ailake/database/instances/{instanceId}/dataSources | (BETA) List data sources of an AILake Database instance
-[**list_ai_lake_database_instances**](AILakeApi.md#list_ai_lake_database_instances) | **GET** /api/v1/ailake/database/instances | (BETA) List AI Lake Database instances
-[**list_ai_lake_object_storages**](AILakeApi.md#list_ai_lake_object_storages) | **GET** /api/v1/ailake/objectStorages | (BETA) List registered AI Lake ObjectStorages
-[**list_ai_lake_services**](AILakeApi.md#list_ai_lake_services) | **GET** /api/v1/ailake/services | (BETA) List AI Lake services
-[**provision_ai_lake_database_instance**](AILakeApi.md#provision_ai_lake_database_instance) | **POST** /api/v1/ailake/database/instances | (BETA) Create a new AILake Database instance
-[**refresh_ai_lake_data_source**](AILakeApi.md#refresh_ai_lake_data_source) | **POST** /api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId}/refresh | (BETA) Refresh an AI Lake data source
-[**remove_ai_lake_database_data_source**](AILakeApi.md#remove_ai_lake_database_data_source) | **DELETE** /api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId} | (BETA) Remove a data source from an AILake Database instance
-[**run_ai_lake_service_command**](AILakeApi.md#run_ai_lake_service_command) | **POST** /api/v1/ailake/services/{serviceId}/commands/{commandName}/run | (BETA) Run an AI Lake services command
-[**update_ai_lake_database_data_source**](AILakeApi.md#update_ai_lake_database_data_source) | **PATCH** /api/v1/ailake/database/instances/{instanceId}/dataSource | (BETA) Update the data source of an AILake Database instance
+[**deprovision_ai_lake_database_instance**](AILakeApi.md#deprovision_ai_lake_database_instance) | **DELETE** /api/v1/ailake/database/instances/{instanceId} | Delete an existing AILake Database instance
+[**get_ai_lake_database_instance**](AILakeApi.md#get_ai_lake_database_instance) | **GET** /api/v1/ailake/database/instances/{instanceId} | Get the specified AILake Database instance
+[**get_ai_lake_operation**](AILakeApi.md#get_ai_lake_operation) | **GET** /api/v1/ailake/operations/{operationId} | Get Long Running Operation details
+[**get_ai_lake_service_status**](AILakeApi.md#get_ai_lake_service_status) | **GET** /api/v1/ailake/services/{serviceId}/status | Get AI Lake service status
+[**list_ai_lake_database_data_sources**](AILakeApi.md#list_ai_lake_database_data_sources) | **GET** /api/v1/ailake/database/instances/{instanceId}/dataSources | List data sources of an AILake Database instance
+[**list_ai_lake_database_instances**](AILakeApi.md#list_ai_lake_database_instances) | **GET** /api/v1/ailake/database/instances | List AI Lake Database instances
+[**list_ai_lake_object_storages**](AILakeApi.md#list_ai_lake_object_storages) | **GET** /api/v1/ailake/objectStorages | List registered AI Lake ObjectStorages
+[**list_ai_lake_services**](AILakeApi.md#list_ai_lake_services) | **GET** /api/v1/ailake/services | List AI Lake services
+[**provision_ai_lake_database_instance**](AILakeApi.md#provision_ai_lake_database_instance) | **POST** /api/v1/ailake/database/instances | Create a new AILake Database instance
+[**refresh_ai_lake_data_source**](AILakeApi.md#refresh_ai_lake_data_source) | **POST** /api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId}/refresh | Refresh an AI Lake data source
+[**remove_ai_lake_database_data_source**](AILakeApi.md#remove_ai_lake_database_data_source) | **DELETE** /api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId} | Remove a data source from an AILake Database instance
+[**run_ai_lake_service_command**](AILakeApi.md#run_ai_lake_service_command) | **POST** /api/v1/ailake/services/{serviceId}/commands/{commandName}/run | Run an AI Lake services command
+[**update_ai_lake_database_data_source**](AILakeApi.md#update_ai_lake_database_data_source) | **PATCH** /api/v1/ailake/database/instances/{instanceId}/dataSource | Update the data source of an AILake Database instance
 
 
 # **add_ai_lake_database_data_source**
 > AddDatabaseDataSourceResponse add_ai_lake_database_data_source(instance_id, add_database_data_source_request)
 
-(BETA) Add a data source to an AILake Database instance
+Add a data source to an AILake Database instance
 
-(BETA) Associates an additional metadata-api data source with an existing AI Lake database instance. The new data source uses the same StarRocks connection details as the primary data source.
+Associates an additional metadata-api data source with an existing AI Lake database instance. The new data source uses the same StarRocks connection details as the primary data source.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -44,9 +45,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     instance_id = "instanceId_example" # str | Database instance identifier. Accepts the database name (preferred) or UUID.
@@ -57,7 +67,7 @@ with gooddata_api_client.ApiClient() as api_client:
 
     # example passing only required values which don't have defaults set
     try:
-        # (BETA) Add a data source to an AILake Database instance
+        # Add a data source to an AILake Database instance
         api_response = api_instance.add_ai_lake_database_data_source(instance_id, add_database_data_source_request)
         pprint(api_response)
     except gooddata_api_client.ApiException as e:
@@ -78,7 +88,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -103,6 +113,7 @@ No authorization required
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -116,9 +127,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     instance_id = "instanceId_example" # str | Database instance identifier. Accepts the database name (preferred) or UUID.
@@ -160,7 +180,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -179,12 +199,13 @@ No authorization required
 # **deprovision_ai_lake_database_instance**
 > deprovision_ai_lake_database_instance(instance_id)
 
-(BETA) Delete an existing AILake Database instance
+Delete an existing AILake Database instance
 
-(BETA) Deletes an existing database in the organization's AI Lake. A database that still contains tables is not deleted, unless cascade is set. With cascade, every table in the database is dropped first, which cannot be undone. Returns an operation-id in the operation-id header the client can use to poll for the progress.
+Deletes an existing database in the organization's AI Lake. A database that still contains tables is not deleted, unless cascade is set. With cascade, every table in the database is dropped first, which cannot be undone. Returns an operation-id in the operation-id header the client can use to poll for the progress.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -197,9 +218,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     instance_id = "instanceId_example" # str | Database instance identifier. Accepts the database name (preferred) or UUID.
@@ -208,7 +238,7 @@ with gooddata_api_client.ApiClient() as api_client:
 
     # example passing only required values which don't have defaults set
     try:
-        # (BETA) Delete an existing AILake Database instance
+        # Delete an existing AILake Database instance
         api_instance.deprovision_ai_lake_database_instance(instance_id)
     except gooddata_api_client.ApiException as e:
         print("Exception when calling AILakeApi->deprovision_ai_lake_database_instance: %s\n" % e)
@@ -216,7 +246,7 @@ with gooddata_api_client.ApiClient() as api_client:
     # example passing only required values which don't have defaults set
     # and optional values
     try:
-        # (BETA) Delete an existing AILake Database instance
+        # Delete an existing AILake Database instance
         api_instance.deprovision_ai_lake_database_instance(instance_id, cascade=cascade, operation_id=operation_id)
     except gooddata_api_client.ApiException as e:
         print("Exception when calling AILakeApi->deprovision_ai_lake_database_instance: %s\n" % e)
@@ -237,7 +267,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -256,12 +286,13 @@ No authorization required
 # **get_ai_lake_database_instance**
 > JsonApiDocumentDatabaseInstance get_ai_lake_database_instance(instance_id)
 
-(BETA) Get the specified AILake Database instance
+Get the specified AILake Database instance
 
-(BETA) Retrieve details of the specified AI Lake database instance in the organization's AI Lake.
+Retrieve details of the specified AI Lake database instance in the organization's AI Lake.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -275,16 +306,25 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     instance_id = "instanceId_example" # str | Database instance identifier. Accepts the database name (preferred) or UUID.
 
     # example passing only required values which don't have defaults set
     try:
-        # (BETA) Get the specified AILake Database instance
+        # Get the specified AILake Database instance
         api_response = api_instance.get_ai_lake_database_instance(instance_id)
         pprint(api_response)
     except gooddata_api_client.ApiException as e:
@@ -304,7 +344,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -323,12 +363,13 @@ No authorization required
 # **get_ai_lake_operation**
 > GetAiLakeOperation200Response get_ai_lake_operation(operation_id)
 
-(BETA) Get Long Running Operation details
+Get Long Running Operation details
 
-(BETA) Retrieves details of a Long Running Operation specified by the operation-id.
+Retrieves details of a Long Running Operation specified by the operation-id.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -342,16 +383,25 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     operation_id = "e9fd5d74-8a1b-46bd-ac60-bd91e9206897" # str | Operation ID
 
     # example passing only required values which don't have defaults set
     try:
-        # (BETA) Get Long Running Operation details
+        # Get Long Running Operation details
         api_response = api_instance.get_ai_lake_operation(operation_id)
         pprint(api_response)
     except gooddata_api_client.ApiException as e:
@@ -371,7 +421,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -390,12 +440,13 @@ No authorization required
 # **get_ai_lake_service_status**
 > GetServiceStatusResponse get_ai_lake_service_status(service_id)
 
-(BETA) Get AI Lake service status
+Get AI Lake service status
 
-(BETA) Returns the status of a service in the organization's AI Lake. The status is controller-specific (e.g., available commands, readiness).
+Returns the status of a service in the organization's AI Lake. The status is controller-specific (e.g., available commands, readiness).
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -409,16 +460,25 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     service_id = "serviceId_example" # str | 
 
     # example passing only required values which don't have defaults set
     try:
-        # (BETA) Get AI Lake service status
+        # Get AI Lake service status
         api_response = api_instance.get_ai_lake_service_status(service_id)
         pprint(api_response)
     except gooddata_api_client.ApiException as e:
@@ -438,7 +498,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -457,12 +517,13 @@ No authorization required
 # **list_ai_lake_database_data_sources**
 > JsonApiListDocumentDataSourceInfo list_ai_lake_database_data_sources(instance_id)
 
-(BETA) List data sources of an AILake Database instance
+List data sources of an AILake Database instance
 
-(BETA) Returns data source associations for the specified AI Lake database instance.
+Returns data source associations for the specified AI Lake database instance.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -476,9 +537,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     instance_id = "instanceId_example" # str | Database instance identifier. Accepts the database name (preferred) or UUID.
@@ -490,7 +560,7 @@ with gooddata_api_client.ApiClient() as api_client:
 
     # example passing only required values which don't have defaults set
     try:
-        # (BETA) List data sources of an AILake Database instance
+        # List data sources of an AILake Database instance
         api_response = api_instance.list_ai_lake_database_data_sources(instance_id)
         pprint(api_response)
     except gooddata_api_client.ApiException as e:
@@ -499,7 +569,7 @@ with gooddata_api_client.ApiClient() as api_client:
     # example passing only required values which don't have defaults set
     # and optional values
     try:
-        # (BETA) List data sources of an AILake Database instance
+        # List data sources of an AILake Database instance
         api_response = api_instance.list_ai_lake_database_data_sources(instance_id, page=page, size=size, meta_include=meta_include)
         pprint(api_response)
     except gooddata_api_client.ApiException as e:
@@ -522,7 +592,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -541,12 +611,13 @@ No authorization required
 # **list_ai_lake_database_instances**
 > JsonApiListDocumentDatabaseInstance list_ai_lake_database_instances()
 
-(BETA) List AI Lake Database instances
+List AI Lake Database instances
 
-(BETA) Lists database instances in the organization's AI Lake.
+Lists database instances in the organization's AI Lake.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -560,9 +631,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     page = 0 # int | Zero-based page number. (optional) if omitted the server will use the default value of 0
@@ -574,7 +654,7 @@ with gooddata_api_client.ApiClient() as api_client:
     # example passing only required values which don't have defaults set
     # and optional values
     try:
-        # (BETA) List AI Lake Database instances
+        # List AI Lake Database instances
         api_response = api_instance.list_ai_lake_database_instances(page=page, size=size, meta_include=meta_include)
         pprint(api_response)
     except gooddata_api_client.ApiException as e:
@@ -596,7 +676,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -615,12 +695,13 @@ No authorization required
 # **list_ai_lake_object_storages**
 > JsonApiListDocumentObjectStorageInfo list_ai_lake_object_storages()
 
-(BETA) List registered AI Lake ObjectStorages
+List registered AI Lake ObjectStorages
 
-(BETA) Lists ObjectStorages registered for the organization. Pass the returned `storageId` to the ProvisionDatabase `storageIds` list. Provider credentials are stripped — only safe descriptors (id, name, type, bucket, region, endpoint, …) are returned.
+Lists ObjectStorages registered for the organization. Pass the returned `storageId` to the ProvisionDatabase `storageIds` list. Provider credentials are stripped — only safe descriptors (id, name, type, bucket, region, endpoint, …) are returned.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -634,9 +715,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     page = 0 # int | Zero-based page number. (optional) if omitted the server will use the default value of 0
@@ -648,7 +738,7 @@ with gooddata_api_client.ApiClient() as api_client:
     # example passing only required values which don't have defaults set
     # and optional values
     try:
-        # (BETA) List registered AI Lake ObjectStorages
+        # List registered AI Lake ObjectStorages
         api_response = api_instance.list_ai_lake_object_storages(page=page, size=size, meta_include=meta_include)
         pprint(api_response)
     except gooddata_api_client.ApiException as e:
@@ -670,7 +760,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -689,12 +779,13 @@ No authorization required
 # **list_ai_lake_services**
 > JsonApiListDocumentServiceInfo list_ai_lake_services()
 
-(BETA) List AI Lake services
+List AI Lake services
 
-(BETA) Lists services configured for the organization's AI Lake. Returns only non-sensitive fields (id, name).
+Lists services configured for the organization's AI Lake. Returns only non-sensitive fields (id, name).
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -708,9 +799,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     page = 0 # int | Zero-based page number. (optional) if omitted the server will use the default value of 0
@@ -722,7 +822,7 @@ with gooddata_api_client.ApiClient() as api_client:
     # example passing only required values which don't have defaults set
     # and optional values
     try:
-        # (BETA) List AI Lake services
+        # List AI Lake services
         api_response = api_instance.list_ai_lake_services(page=page, size=size, meta_include=meta_include)
         pprint(api_response)
     except gooddata_api_client.ApiException as e:
@@ -744,7 +844,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -763,12 +863,13 @@ No authorization required
 # **provision_ai_lake_database_instance**
 > provision_ai_lake_database_instance(provision_database_instance_request)
 
-(BETA) Create a new AILake Database instance
+Create a new AILake Database instance
 
-(BETA) Creates a new database in the organization's AI Lake. Returns an operation-id in the operation-id header the client can use to poll for the progress.
+Creates a new database in the organization's AI Lake. Returns an operation-id in the operation-id header the client can use to poll for the progress.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -782,9 +883,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     provision_database_instance_request = ProvisionDatabaseInstanceRequest(
@@ -799,7 +909,7 @@ with gooddata_api_client.ApiClient() as api_client:
 
     # example passing only required values which don't have defaults set
     try:
-        # (BETA) Create a new AILake Database instance
+        # Create a new AILake Database instance
         api_instance.provision_ai_lake_database_instance(provision_database_instance_request)
     except gooddata_api_client.ApiException as e:
         print("Exception when calling AILakeApi->provision_ai_lake_database_instance: %s\n" % e)
@@ -807,7 +917,7 @@ with gooddata_api_client.ApiClient() as api_client:
     # example passing only required values which don't have defaults set
     # and optional values
     try:
-        # (BETA) Create a new AILake Database instance
+        # Create a new AILake Database instance
         api_instance.provision_ai_lake_database_instance(provision_database_instance_request, operation_id=operation_id)
     except gooddata_api_client.ApiException as e:
         print("Exception when calling AILakeApi->provision_ai_lake_database_instance: %s\n" % e)
@@ -827,7 +937,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -846,12 +956,13 @@ No authorization required
 # **refresh_ai_lake_data_source**
 > refresh_ai_lake_data_source(instance_id, data_source_id)
 
-(BETA) Refresh an AI Lake data source
+Refresh an AI Lake data source
 
-(BETA) Brings the data source up to date after a load and drops its cached results. The request starts an operation. Poll the operation to see its progress. When the operation succeeds, queries return the new data after the usual cache propagation. A failed operation carries the reason in its error.
+Brings the data source up to date after a load and drops its cached results. The request starts an operation. Poll the operation to see its progress. When the operation succeeds, queries return the new data after the usual cache propagation. A failed operation carries the reason in its error.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -864,9 +975,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     instance_id = "instanceId_example" # str | Database instance identifier. Accepts the database name (preferred) or UUID.
@@ -875,7 +995,7 @@ with gooddata_api_client.ApiClient() as api_client:
 
     # example passing only required values which don't have defaults set
     try:
-        # (BETA) Refresh an AI Lake data source
+        # Refresh an AI Lake data source
         api_instance.refresh_ai_lake_data_source(instance_id, data_source_id)
     except gooddata_api_client.ApiException as e:
         print("Exception when calling AILakeApi->refresh_ai_lake_data_source: %s\n" % e)
@@ -883,7 +1003,7 @@ with gooddata_api_client.ApiClient() as api_client:
     # example passing only required values which don't have defaults set
     # and optional values
     try:
-        # (BETA) Refresh an AI Lake data source
+        # Refresh an AI Lake data source
         api_instance.refresh_ai_lake_data_source(instance_id, data_source_id, operation_id=operation_id)
     except gooddata_api_client.ApiException as e:
         print("Exception when calling AILakeApi->refresh_ai_lake_data_source: %s\n" % e)
@@ -904,7 +1024,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -923,12 +1043,13 @@ No authorization required
 # **remove_ai_lake_database_data_source**
 > RemoveDatabaseDataSourceResponse remove_ai_lake_database_data_source(instance_id, data_source_id)
 
-(BETA) Remove a data source from an AILake Database instance
+Remove a data source from an AILake Database instance
 
-(BETA) Removes a data source association from an AI Lake database instance and deletes the corresponding data source from metadata-api. Fails if removing the data source would leave the instance with no data sources.
+Removes a data source association from an AI Lake database instance and deletes the corresponding data source from metadata-api. Fails if removing the data source would leave the instance with no data sources.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -942,9 +1063,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     instance_id = "instanceId_example" # str | Database instance identifier. Accepts the database name (preferred) or UUID.
@@ -952,7 +1082,7 @@ with gooddata_api_client.ApiClient() as api_client:
 
     # example passing only required values which don't have defaults set
     try:
-        # (BETA) Remove a data source from an AILake Database instance
+        # Remove a data source from an AILake Database instance
         api_response = api_instance.remove_ai_lake_database_data_source(instance_id, data_source_id)
         pprint(api_response)
     except gooddata_api_client.ApiException as e:
@@ -973,7 +1103,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -992,12 +1122,13 @@ No authorization required
 # **run_ai_lake_service_command**
 > run_ai_lake_service_command(service_id, command_name, run_service_command_request)
 
-(BETA) Run an AI Lake services command
+Run an AI Lake services command
 
-(BETA) Runs a specific AI Lake service command.
+Runs a specific AI Lake service command.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1011,9 +1142,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     service_id = "serviceId_example" # str | 
@@ -1028,7 +1168,7 @@ with gooddata_api_client.ApiClient() as api_client:
 
     # example passing only required values which don't have defaults set
     try:
-        # (BETA) Run an AI Lake services command
+        # Run an AI Lake services command
         api_instance.run_ai_lake_service_command(service_id, command_name, run_service_command_request)
     except gooddata_api_client.ApiException as e:
         print("Exception when calling AILakeApi->run_ai_lake_service_command: %s\n" % e)
@@ -1036,7 +1176,7 @@ with gooddata_api_client.ApiClient() as api_client:
     # example passing only required values which don't have defaults set
     # and optional values
     try:
-        # (BETA) Run an AI Lake services command
+        # Run an AI Lake services command
         api_instance.run_ai_lake_service_command(service_id, command_name, run_service_command_request, operation_id=operation_id)
     except gooddata_api_client.ApiException as e:
         print("Exception when calling AILakeApi->run_ai_lake_service_command: %s\n" % e)
@@ -1058,7 +1198,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -1077,12 +1217,13 @@ No authorization required
 # **update_ai_lake_database_data_source**
 > UpdateDatabaseDataSourceResponse update_ai_lake_database_data_source(instance_id, update_database_data_source_request)
 
-(BETA) Update the data source of an AILake Database instance
+Update the data source of an AILake Database instance
 
-(BETA) Updates the data source ID and name for an existing AI Lake database instance without deleting the underlying database. Use this to recover from a wrong data source ID provisioned on an existing database instance.
+Updates the data source ID and name for an existing AI Lake database instance without deleting the underlying database. Use this to recover from a wrong data source ID provisioned on an existing database instance.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1097,9 +1238,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ai_lake_api.AILakeApi(api_client)
     instance_id = "instanceId_example" # str | Database instance identifier. Accepts the database name (preferred) or UUID.
@@ -1111,7 +1261,7 @@ with gooddata_api_client.ApiClient() as api_client:
 
     # example passing only required values which don't have defaults set
     try:
-        # (BETA) Update the data source of an AILake Database instance
+        # Update the data source of an AILake Database instance
         api_response = api_instance.update_ai_lake_database_data_source(instance_id, update_database_data_source_request)
         pprint(api_response)
     except gooddata_api_client.ApiException as e:
@@ -1132,7 +1282,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 

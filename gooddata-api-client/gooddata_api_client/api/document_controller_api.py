@@ -44,7 +44,9 @@ class DocumentControllerApi(object):
         self.create_entity_documents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents',
                 'operation_id': 'create_entity_documents',
                 'http_method': 'POST',
@@ -138,7 +140,9 @@ class DocumentControllerApi(object):
         self.delete_entity_documents_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents/{objectId}',
                 'operation_id': 'delete_entity_documents',
                 'http_method': 'DELETE',
@@ -191,7 +195,9 @@ class DocumentControllerApi(object):
         self.get_all_entities_documents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents',
                 'operation_id': 'get_all_entities_documents',
                 'http_method': 'GET',
@@ -316,7 +322,9 @@ class DocumentControllerApi(object):
         self.get_entity_documents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents/{objectId}',
                 'operation_id': 'get_entity_documents',
                 'http_method': 'GET',
@@ -418,7 +426,9 @@ class DocumentControllerApi(object):
         self.patch_entity_documents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents/{objectId}',
                 'operation_id': 'patch_entity_documents',
                 'http_method': 'PATCH',
@@ -506,7 +516,9 @@ class DocumentControllerApi(object):
         self.search_entities_documents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents/search',
                 'operation_id': 'search_entities_documents',
                 'http_method': 'POST',
@@ -580,7 +592,9 @@ class DocumentControllerApi(object):
         self.update_entity_documents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents/{objectId}',
                 'operation_id': 'update_entity_documents',
                 'http_method': 'PUT',

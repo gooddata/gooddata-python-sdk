@@ -44,7 +44,9 @@ class DataSourceEntityAPIsApi(object):
         self.create_entity_data_sources_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSources',
                 'operation_id': 'create_entity_data_sources',
                 'http_method': 'POST',
@@ -113,7 +115,9 @@ class DataSourceEntityAPIsApi(object):
         self.delete_entity_data_sources_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSources/{id}',
                 'operation_id': 'delete_entity_data_sources',
                 'http_method': 'DELETE',
@@ -167,7 +171,9 @@ class DataSourceEntityAPIsApi(object):
         self.get_all_entities_data_source_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceIdentifierOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSourceIdentifiers',
                 'operation_id': 'get_all_entities_data_source_identifiers',
                 'http_method': 'GET',
@@ -249,7 +255,9 @@ class DataSourceEntityAPIsApi(object):
         self.get_all_entities_data_sources_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSources',
                 'operation_id': 'get_all_entities_data_sources',
                 'http_method': 'GET',
@@ -331,7 +339,9 @@ class DataSourceEntityAPIsApi(object):
         self.get_entity_data_source_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceIdentifierOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSourceIdentifiers/{id}',
                 'operation_id': 'get_entity_data_source_identifiers',
                 'http_method': 'GET',
@@ -410,7 +420,9 @@ class DataSourceEntityAPIsApi(object):
         self.get_entity_data_sources_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSources/{id}',
                 'operation_id': 'get_entity_data_sources',
                 'http_method': 'GET',
@@ -489,7 +501,9 @@ class DataSourceEntityAPIsApi(object):
         self.patch_entity_data_sources_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSources/{id}',
                 'operation_id': 'patch_entity_data_sources',
                 'http_method': 'PATCH',
@@ -559,7 +573,9 @@ class DataSourceEntityAPIsApi(object):
         self.update_entity_data_sources_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSources/{id}',
                 'operation_id': 'update_entity_data_sources',
                 'http_method': 'PUT',

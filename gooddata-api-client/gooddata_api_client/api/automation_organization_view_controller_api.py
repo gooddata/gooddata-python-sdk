@@ -39,7 +39,9 @@ class AutomationOrganizationViewControllerApi(object):
         self.get_all_automations_workspace_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceAutomationOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organization/workspaceAutomations',
                 'operation_id': 'get_all_automations_workspace_automations',
                 'http_method': 'GET',

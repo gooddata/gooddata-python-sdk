@@ -45,7 +45,9 @@ class UserSettingsApi(object):
         self.create_entity_custom_user_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomUserApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/customUserApplicationSettings',
                 'operation_id': 'create_entity_custom_user_application_settings',
                 'http_method': 'POST',
@@ -103,7 +105,9 @@ class UserSettingsApi(object):
         self.create_entity_user_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/userSettings',
                 'operation_id': 'create_entity_user_settings',
                 'http_method': 'POST',
@@ -161,7 +165,9 @@ class UserSettingsApi(object):
         self.delete_entity_custom_user_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/customUserApplicationSettings/{id}',
                 'operation_id': 'delete_entity_custom_user_application_settings',
                 'http_method': 'DELETE',
@@ -221,7 +227,9 @@ class UserSettingsApi(object):
         self.delete_entity_user_settings_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/userSettings/{id}',
                 'operation_id': 'delete_entity_user_settings',
                 'http_method': 'DELETE',
@@ -281,7 +289,9 @@ class UserSettingsApi(object):
         self.get_all_entities_custom_user_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomUserApplicationSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/customUserApplicationSettings',
                 'operation_id': 'get_all_entities_custom_user_application_settings',
                 'http_method': 'GET',
@@ -369,7 +379,9 @@ class UserSettingsApi(object):
         self.get_all_entities_user_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/userSettings',
                 'operation_id': 'get_all_entities_user_settings',
                 'http_method': 'GET',
@@ -457,7 +469,9 @@ class UserSettingsApi(object):
         self.get_entity_custom_user_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomUserApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/customUserApplicationSettings/{id}',
                 'operation_id': 'get_entity_custom_user_application_settings',
                 'http_method': 'GET',
@@ -525,7 +539,9 @@ class UserSettingsApi(object):
         self.get_entity_user_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/userSettings/{id}',
                 'operation_id': 'get_entity_user_settings',
                 'http_method': 'GET',
@@ -593,7 +609,9 @@ class UserSettingsApi(object):
         self.update_entity_custom_user_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomUserApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/customUserApplicationSettings/{id}',
                 'operation_id': 'update_entity_custom_user_application_settings',
                 'http_method': 'PUT',
@@ -669,7 +687,9 @@ class UserSettingsApi(object):
         self.update_entity_user_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/userSettings/{id}',
                 'operation_id': 'update_entity_user_settings',
                 'http_method': 'PUT',

@@ -40,7 +40,9 @@ class AutomationResultControllerApi(object):
         self.search_entities_automation_results_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationResultOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automationResults/search',
                 'operation_id': 'search_entities_automation_results',
                 'http_method': 'POST',

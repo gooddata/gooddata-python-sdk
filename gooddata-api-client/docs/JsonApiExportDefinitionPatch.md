@@ -1,6 +1,6 @@
 # JsonApiExportDefinitionPatch
 
-JSON:API representation of patching exportDefinition entity.
+Deprecated. Define exports inline on the automation instead.
 
 ## Properties
 Name | Type | Description | Notes

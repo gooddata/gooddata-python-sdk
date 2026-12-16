@@ -42,7 +42,9 @@ class UserGroupsEntityAPIsApi(object):
         self.create_entity_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserGroupOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userGroups',
                 'operation_id': 'create_entity_user_groups',
                 'http_method': 'POST',
@@ -107,7 +109,9 @@ class UserGroupsEntityAPIsApi(object):
         self.delete_entity_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userGroups/{id}',
                 'operation_id': 'delete_entity_user_groups',
                 'http_method': 'DELETE',
@@ -161,7 +165,9 @@ class UserGroupsEntityAPIsApi(object):
         self.get_all_entities_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserGroupOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userGroups',
                 'operation_id': 'get_all_entities_user_groups',
                 'http_method': 'GET',
@@ -255,7 +261,9 @@ class UserGroupsEntityAPIsApi(object):
         self.get_entity_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserGroupOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userGroups/{id}',
                 'operation_id': 'get_entity_user_groups',
                 'http_method': 'GET',
@@ -330,7 +338,9 @@ class UserGroupsEntityAPIsApi(object):
         self.patch_entity_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserGroupOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userGroups/{id}',
                 'operation_id': 'patch_entity_user_groups',
                 'http_method': 'PATCH',
@@ -413,7 +423,9 @@ class UserGroupsEntityAPIsApi(object):
         self.update_entity_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserGroupOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userGroups/{id}',
                 'operation_id': 'update_entity_user_groups',
                 'http_method': 'PUT',
