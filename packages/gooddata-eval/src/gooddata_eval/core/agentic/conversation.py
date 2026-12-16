@@ -2029,12 +2029,15 @@ class ConversationAssertionError(AgenticAssertionError):
 def _failed_checks(run: ConversationResult) -> list[dict]:
     """One record per turn that failed the run's mode, named ``turn_<id>``, its reasons as the actual value.
 
+    Its part is ``reasons``: they can quote the agent's questions and the expected output, which
+    a redacted report drops.
+
     A lost run has no turns to name, so its one record is ``conversation``, with why it was lost.
     """
     if run.lost is not None:
         return failed_check_records([FailedCheck("conversation", actual=run.lost)])
     return failed_check_records(
-        FailedCheck(f"turn_{turn_id}", actual=reasons) for turn_id, reasons in run.failed_turns()
+        FailedCheck(f"turn_{turn_id}", part="reasons", actual=reasons) for turn_id, reasons in run.failed_turns()
     )
 
 

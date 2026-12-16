@@ -38,9 +38,12 @@ _REDACTED_DETAIL_FIELDS = frozenset({"transcript", "tool_calls"})
 # Same, inside each record of a `detail.turns` list: the raw user message, the agent's answer
 # and the judge's reasons (agent switcher), and a conversation turn's `clarifications`, which
 # hold the agent's questions, the simulated user's replies and the judge's input and reasoning:
-# the exchange the transcript rule above keeps out. The turn number, agents, checks, verdicts
-# and clarification counts stay.
-_REDACTED_TURN_FIELDS = frozenset({"message", "answer", "reasons", "clarifications"})
+# the exchange the transcript rule above keeps out. A conversation turn's `failure_reasons`,
+# `mismatches` and `clarification_mismatches` go too: they quote the agent's questions and the
+# expected output. The turn number, agents, checks, verdicts and clarification counts stay.
+_REDACTED_TURN_FIELDS = frozenset(
+    {"message", "answer", "reasons", "clarifications", "failure_reasons", "mismatches", "clarification_mismatches"}
+)
 
 # Same again, one level down inside each `failed_runs` entry. The per-run records carry
 # their *own* ids and their own raw reasoning (`reasoning_steps`), so redacting only the
@@ -57,12 +60,15 @@ _REDACTED_TURN_FIELDS = frozenset({"message", "answer", "reasons", "clarificatio
 _REDACTED_RUN_FIELDS = frozenset({"conversation_id", "response_id", "reasoning_steps", "tool_calls"})
 
 # Same, inside each judge record of a run's `failed_checks`: `expected` is the criterion (how we
-# score) and `actual` the judge's reason, which usually quotes the answer. The check's name stays.
+# score) and `actual` the judge's reason, which usually quotes the answer. A conversation turn's
+# record (part `reasons`) goes the same way: its reasons are the ones dropped from its turn above.
+# The check's name stays.
 _REDACTED_JUDGE_CHECK_FIELDS = frozenset({"expected", "actual"})
+_REDACTED_CHECK_PARTS = frozenset({"judge", "reasons"})
 
 
 def _redact_failed_check(check: Any) -> Any:
-    if not isinstance(check, dict) or check.get("part") != "judge":
+    if not isinstance(check, dict) or check.get("part") not in _REDACTED_CHECK_PARTS:
         return check
     return {k: v for k, v in check.items() if k not in _REDACTED_JUDGE_CHECK_FIELDS}
 

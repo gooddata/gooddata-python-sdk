@@ -198,7 +198,7 @@ def test_redact_drops_the_text_of_each_turn_record():
     assert detail["turns"] == [{"turn": 1, "agent_id": "a"}]
 
 
-def test_redact_drops_a_conversation_turn_s_clarifications_in_every_run():
+def test_redact_drops_a_conversation_turn_s_clarifications_in_every_run() -> None:
     """A clarification record holds the simulated user's reply and the judge's input and reasoning."""
     doc = _doc("gpt-5", False)
     item = doc["runs"]["gpt-5"]["items"]["item-1"]
@@ -218,6 +218,37 @@ def test_redact_drops_a_conversation_turn_s_clarifications_in_every_run():
     kept = {"turn_id": "t1", "clarification_turns_used": 1, "clarification_correct": False}
     assert data["detail"]["turns"] == [kept]
     assert data["failed_runs"][0]["detail"]["turns"] == [kept]
+
+
+def test_redact_drops_the_reasons_of_a_conversation_turn_in_every_run() -> None:
+    """A turn's reasons quote the agent's questions and the expected output; its verdicts stay."""
+    doc = _doc("gpt-5", False)
+    item = doc["runs"]["gpt-5"]["items"]["item-1"]
+    quoted = "asked the skipped question 'Which secret region?' again"
+    turn = {
+        "turn_id": "t1",
+        "context_success": False,
+        "failure_reasons": [quoted],
+        "mismatches": ["expected secret metric"],
+        "clarification_mismatches": [quoted],
+    }
+    item["detail"]["turns"] = [dict(turn)]
+    item["failed_runs"][0]["detail"]["turns"] = [dict(turn)]
+    item["failed_runs"][0]["failed_checks"] = [
+        {"name": "turn_t1", "part": "reasons", "actual": [quoted]},
+        {"name": "conversation", "actual": "HTTPStatusError: 503"},
+    ]
+    html = build_html(doc, redact=True)
+
+    assert "secret" not in html
+    data = _embedded(html)["runs"]["Model A"]["items"]["item-1"]
+    kept = {"turn_id": "t1", "context_success": False}
+    assert data["detail"]["turns"] == [kept]
+    assert data["failed_runs"][0]["detail"]["turns"] == [kept]
+    assert data["failed_runs"][0]["failed_checks"] == [
+        {"name": "turn_t1", "part": "reasons"},
+        {"name": "conversation", "actual": "HTTPStatusError: 503"},
+    ]
 
 
 def test_redact_reaches_inside_failed_runs():

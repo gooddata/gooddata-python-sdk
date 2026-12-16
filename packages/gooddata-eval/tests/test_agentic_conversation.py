@@ -4384,7 +4384,9 @@ def test_legacy_k_runs_report_the_skill_check_each_failing_run_missed() -> None:
     assert outcome.conversation_id == "conv-1"
     [record] = outcome.failed_runs
     assert record["run_index"] == 1
-    assert record["failed_checks"] == [{"name": "turn_t1", "actual": ["skill 'visualization' not active"]}]
+    assert record["failed_checks"] == [
+        {"name": "turn_t1", "part": "reasons", "actual": ["skill 'visualization' not active"]}
+    ]
 
 
 def test_turns_that_share_an_id_are_each_reported() -> None:
