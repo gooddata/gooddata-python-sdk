@@ -211,7 +211,7 @@ def _joining_scope(monkeypatch: pytest.MonkeyPatch, rec: _Recorder) -> ItemTrace
     return scope
 
 
-def test_an_item_that_raises_exports_the_roots_its_conversations_joined(monkeypatch):
+def test_an_item_that_raises_exports_the_roots_its_conversations_joined(monkeypatch: pytest.MonkeyPatch) -> None:
     """The scoring task that exports joined roots never runs for an item that raised."""
     rec = _Recorder()
     scope = _joining_scope(monkeypatch, rec)
@@ -226,7 +226,7 @@ def test_an_item_that_raises_exports_the_roots_its_conversations_joined(monkeypa
     assert not [r for r in rec.requests if r.url.path == "/api/public/scores"]
 
 
-def test_an_item_that_finishes_leaves_its_joins_to_the_scoring_task(monkeypatch):
+def test_an_item_that_finishes_leaves_its_joins_to_the_scoring_task(monkeypatch: pytest.MonkeyPatch) -> None:
     rec = _Recorder()
     scope = _joining_scope(monkeypatch, rec)
     with item_scope(scope):
@@ -237,7 +237,7 @@ def test_an_item_that_finishes_leaves_its_joins_to_the_scoring_task(monkeypatch)
     release_joined("conv-finish-0")
 
 
-def test_only_the_conversations_joined_inside_the_item_are_exported(monkeypatch):
+def test_only_the_conversations_joined_inside_the_item_are_exported(monkeypatch: pytest.MonkeyPatch) -> None:
     """Another item's join, recorded outside this block, is that item's scoring task's to export."""
     rec = _Recorder()
     scope = _joining_scope(monkeypatch, rec)
@@ -251,7 +251,7 @@ def test_only_the_conversations_joined_inside_the_item_are_exported(monkeypatch)
     release_joined("conv-other-item")
 
 
-def test_a_join_whose_root_export_fails_is_still_released(monkeypatch):
+def test_a_join_whose_root_export_fails_is_still_released(monkeypatch: pytest.MonkeyPatch) -> None:
     rec = _Recorder()
     scope = _joining_scope(monkeypatch, rec)
     with (
@@ -265,7 +265,7 @@ def test_a_join_whose_root_export_fails_is_still_released(monkeypatch):
     assert joined_run("conv-export-fails") is None
 
 
-def test_the_roots_of_an_aborted_item_go_out_in_one_request(monkeypatch):
+def test_the_roots_of_an_aborted_item_go_out_in_one_request(monkeypatch: pytest.MonkeyPatch) -> None:
     """The export runs on the failing item's thread, so it costs one round trip, not one per run."""
     rec = _Recorder()
     scope = _joining_scope(monkeypatch, rec)
@@ -282,7 +282,7 @@ def test_the_roots_of_an_aborted_item_go_out_in_one_request(monkeypatch):
     ]
 
 
-def test_a_root_that_cannot_be_built_costs_the_others_nothing(monkeypatch):
+def test_a_root_that_cannot_be_built_costs_the_others_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     rec = _Recorder()
     scope = _joining_scope(monkeypatch, rec)
     real = _langfuse._experiment_root_span
@@ -306,7 +306,7 @@ def test_a_root_that_cannot_be_built_costs_the_others_nothing(monkeypatch):
     assert joined_run("conv-good-root") is None
 
 
-def test_a_failing_abort_hook_does_not_hide_the_items_own_error():
+def test_a_failing_abort_hook_does_not_hide_the_items_own_error() -> None:
     def _broken(_conversation_ids: list[str]) -> None:
         raise ValueError("langfuse down")
 

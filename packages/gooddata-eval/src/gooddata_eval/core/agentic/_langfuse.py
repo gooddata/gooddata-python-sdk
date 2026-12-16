@@ -568,7 +568,7 @@ def export_aborted_roots(
     try:
         if not isinstance(langfuse, HttpxLangfuseClient) or env_flag(SKIP_ENV_VAR) or _drain_is_cancelled():
             return
-        spans = []
+        spans: list[Span] = []
         for conversation_id in conversation_ids:
             joined = joined_run(conversation_id)
             if joined is None:
