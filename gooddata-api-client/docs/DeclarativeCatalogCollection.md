@@ -7,9 +7,10 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **id** | **str** | Catalog collection ID. | 
 **title** | **str** | Catalog collection title. | 
-**catch_all** | **bool** | Whether the collection shows a catch-all folder with the objects that are placed nowhere in it. Only a top-level collection can set it to true. | [optional] 
+**catch_all** | **bool** | Whether the collection shows a catch-all folder with the objects that are placed nowhere in it. Only a top-level collection has it. When it is not set, it is true. | [optional] 
 **description** | **str** | Catalog collection description. | [optional] 
-**object_types** | **[str]** | The object types that the collection can hold. A top-level collection has at least one, a folder has none. | [optional] 
+**items** | [**[DeclarativeCatalogCollectionItem]**](DeclarativeCatalogCollectionItem.md) | The folders and the objects that the collection or folder holds, in their order. Each folder is in the items of its top-level collection or of one of its folders. | [optional] 
+**object_types** | **[str]** | The object types that the collection can hold. Only a top-level collection has it, with at least one type. | [optional] 
 **order_mode** | **str** | How the content of the collection or folder is ordered. | [optional] 
 **root** | [**DeclarativeCatalogCollectionIdentifier**](DeclarativeCatalogCollectionIdentifier.md) |  | [optional] 
 **tags** | **[str]** | A list of tags. | [optional] 

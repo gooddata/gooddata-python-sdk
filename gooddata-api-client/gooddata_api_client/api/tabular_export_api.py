@@ -41,7 +41,9 @@ class TabularExportApi(object):
         self.create_dashboard_export_request_endpoint = _Endpoint(
             settings={
                 'response_type': (ExportResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/analyticalDashboards/{dashboardId}/export/tabular',
                 'operation_id': 'create_dashboard_export_request',
                 'http_method': 'POST',
@@ -103,7 +105,9 @@ class TabularExportApi(object):
         self.create_tabular_export_endpoint = _Endpoint(
             settings={
                 'response_type': (ExportResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/tabular',
                 'operation_id': 'create_tabular_export',
                 'http_method': 'POST',
@@ -159,7 +163,9 @@ class TabularExportApi(object):
         self.get_tabular_export_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/tabular/{exportId}',
                 'operation_id': 'get_tabular_export',
                 'http_method': 'GET',

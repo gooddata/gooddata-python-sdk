@@ -43,7 +43,9 @@ class ReportControllerApi(object):
         self.create_entity_reports_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reports',
                 'operation_id': 'create_entity_reports',
                 'http_method': 'POST',
@@ -132,7 +134,9 @@ class ReportControllerApi(object):
         self.delete_entity_reports_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reports/{objectId}',
                 'operation_id': 'delete_entity_reports',
                 'http_method': 'DELETE',
@@ -185,7 +189,9 @@ class ReportControllerApi(object):
         self.get_all_entities_reports_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reports',
                 'operation_id': 'get_all_entities_reports',
                 'http_method': 'GET',
@@ -305,7 +311,9 @@ class ReportControllerApi(object):
         self.get_entity_reports_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reports/{objectId}',
                 'operation_id': 'get_entity_reports',
                 'http_method': 'GET',
@@ -402,7 +410,9 @@ class ReportControllerApi(object):
         self.patch_entity_reports_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reports/{objectId}',
                 'operation_id': 'patch_entity_reports',
                 'http_method': 'PATCH',
@@ -485,7 +495,9 @@ class ReportControllerApi(object):
         self.update_entity_reports_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reports/{objectId}',
                 'operation_id': 'update_entity_reports',
                 'http_method': 'PUT',

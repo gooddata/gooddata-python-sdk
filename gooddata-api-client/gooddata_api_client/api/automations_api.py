@@ -49,7 +49,9 @@ class AutomationsApi(object):
         self.create_entity_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations',
                 'operation_id': 'create_entity_automations',
                 'http_method': 'POST',
@@ -153,7 +155,9 @@ class AutomationsApi(object):
         self.delete_entity_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations/{objectId}',
                 'operation_id': 'delete_entity_automations',
                 'http_method': 'DELETE',
@@ -206,7 +210,9 @@ class AutomationsApi(object):
         self.delete_organization_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/automations/delete',
                 'operation_id': 'delete_organization_automations',
                 'http_method': 'POST',
@@ -254,7 +260,9 @@ class AutomationsApi(object):
         self.delete_workspace_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/delete',
                 'operation_id': 'delete_workspace_automations',
                 'http_method': 'POST',
@@ -308,7 +316,9 @@ class AutomationsApi(object):
         self.get_all_automations_workspace_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceAutomationOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organization/workspaceAutomations',
                 'operation_id': 'get_all_automations_workspace_automations',
                 'http_method': 'GET',
@@ -413,7 +423,9 @@ class AutomationsApi(object):
         self.get_all_entities_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations',
                 'operation_id': 'get_all_entities_automations',
                 'http_method': 'GET',
@@ -548,7 +560,9 @@ class AutomationsApi(object):
         self.get_automations_endpoint = _Endpoint(
             settings={
                 'response_type': ([DeclarativeAutomation],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/automations',
                 'operation_id': 'get_automations',
                 'http_method': 'GET',
@@ -608,7 +622,9 @@ class AutomationsApi(object):
         self.get_entity_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations/{objectId}',
                 'operation_id': 'get_entity_automations',
                 'http_method': 'GET',
@@ -720,7 +736,9 @@ class AutomationsApi(object):
         self.patch_entity_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations/{objectId}',
                 'operation_id': 'patch_entity_automations',
                 'http_method': 'PATCH',
@@ -818,7 +836,9 @@ class AutomationsApi(object):
         self.pause_organization_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/automations/pause',
                 'operation_id': 'pause_organization_automations',
                 'http_method': 'POST',
@@ -866,7 +886,9 @@ class AutomationsApi(object):
         self.pause_workspace_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/pause',
                 'operation_id': 'pause_workspace_automations',
                 'http_method': 'POST',
@@ -920,7 +942,9 @@ class AutomationsApi(object):
         self.search_entities_automation_results_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationResultOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automationResults/search',
                 'operation_id': 'search_entities_automation_results',
                 'http_method': 'POST',
@@ -994,7 +1018,9 @@ class AutomationsApi(object):
         self.search_entities_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations/search',
                 'operation_id': 'search_entities_automations',
                 'http_method': 'POST',
@@ -1068,7 +1094,9 @@ class AutomationsApi(object):
         self.set_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/automations',
                 'operation_id': 'set_automations',
                 'http_method': 'PUT',
@@ -1122,7 +1150,9 @@ class AutomationsApi(object):
         self.trigger_automation_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/trigger',
                 'operation_id': 'trigger_automation',
                 'http_method': 'POST',
@@ -1176,7 +1206,9 @@ class AutomationsApi(object):
         self.trigger_existing_automation_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/{automationId}/trigger',
                 'operation_id': 'trigger_existing_automation',
                 'http_method': 'POST',
@@ -1229,7 +1261,9 @@ class AutomationsApi(object):
         self.unpause_organization_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/automations/unpause',
                 'operation_id': 'unpause_organization_automations',
                 'http_method': 'POST',
@@ -1277,7 +1311,9 @@ class AutomationsApi(object):
         self.unpause_workspace_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/unpause',
                 'operation_id': 'unpause_workspace_automations',
                 'http_method': 'POST',
@@ -1331,7 +1367,9 @@ class AutomationsApi(object):
         self.unsubscribe_all_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/automations/unsubscribe',
                 'operation_id': 'unsubscribe_all_automations',
                 'http_method': 'DELETE',
@@ -1371,7 +1409,9 @@ class AutomationsApi(object):
         self.unsubscribe_automation_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/{automationId}/unsubscribe',
                 'operation_id': 'unsubscribe_automation',
                 'http_method': 'DELETE',
@@ -1424,7 +1464,9 @@ class AutomationsApi(object):
         self.unsubscribe_organization_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/automations/unsubscribe',
                 'operation_id': 'unsubscribe_organization_automations',
                 'http_method': 'POST',
@@ -1472,7 +1514,9 @@ class AutomationsApi(object):
         self.unsubscribe_selected_workspace_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/unsubscribe',
                 'operation_id': 'unsubscribe_selected_workspace_automations',
                 'http_method': 'POST',
@@ -1526,7 +1570,9 @@ class AutomationsApi(object):
         self.unsubscribe_workspace_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/unsubscribe',
                 'operation_id': 'unsubscribe_workspace_automations',
                 'http_method': 'DELETE',
@@ -1573,7 +1619,9 @@ class AutomationsApi(object):
         self.update_entity_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations/{objectId}',
                 'operation_id': 'update_entity_automations',
                 'http_method': 'PUT',

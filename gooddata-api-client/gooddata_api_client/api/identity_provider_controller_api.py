@@ -42,7 +42,9 @@ class IdentityProviderControllerApi(object):
         self.create_entity_identity_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIdentityProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/identityProviders',
                 'operation_id': 'create_entity_identity_providers',
                 'http_method': 'POST',
@@ -94,7 +96,9 @@ class IdentityProviderControllerApi(object):
         self.delete_entity_identity_providers_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/identityProviders/{id}',
                 'operation_id': 'delete_entity_identity_providers',
                 'http_method': 'DELETE',
@@ -148,7 +152,9 @@ class IdentityProviderControllerApi(object):
         self.get_all_entities_identity_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIdentityProviderOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/identityProviders',
                 'operation_id': 'get_all_entities_identity_providers',
                 'http_method': 'GET',
@@ -229,7 +235,9 @@ class IdentityProviderControllerApi(object):
         self.get_entity_identity_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIdentityProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/identityProviders/{id}',
                 'operation_id': 'get_entity_identity_providers',
                 'http_method': 'GET',
@@ -291,7 +299,9 @@ class IdentityProviderControllerApi(object):
         self.patch_entity_identity_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIdentityProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/identityProviders/{id}',
                 'operation_id': 'patch_entity_identity_providers',
                 'http_method': 'PATCH',
@@ -361,7 +371,9 @@ class IdentityProviderControllerApi(object):
         self.update_entity_identity_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIdentityProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/identityProviders/{id}',
                 'operation_id': 'update_entity_identity_providers',
                 'http_method': 'PUT',

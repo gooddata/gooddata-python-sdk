@@ -575,7 +575,9 @@
             "$ref": "#/components/schemas/AFM"
           },
           "types": {
-            "example": "facts",
+            "example": [
+              "facts"
+            ],
             "items": {
               "enum": [
                 "facts",
@@ -1692,12 +1694,6 @@
       },
       "DataColumnLocator": {
         "description": "Mapping from dimension items (either 'localIdentifier' from 'AttributeItem', or \"measureGroup\") to their respective values. This effectively specifies the path (location) of the data column used for sorting. Therefore values for all dimension items must be specified.",
-        "example": {
-          "dim2": {
-            "measureGroup": "m1",
-            "status": "lost"
-          }
-        },
         "properties": {
           "properties": {
             "additionalProperties": {
@@ -1726,12 +1722,6 @@
               "$ref": "#/components/schemas/DataColumnLocator"
             },
             "description": "Mapping from dimensions to data column locators.",
-            "example": {
-              "dim2": {
-                "measureGroup": "m1",
-                "status": "lost"
-              }
-            },
             "type": "object"
           }
         },
@@ -2217,9 +2207,7 @@
                 3.14
               ]
             ],
-            "items": {
-              "type": "object"
-            },
+            "items": {},
             "type": "array"
           },
           "dimensionHeaders": {
@@ -2293,9 +2281,7 @@
                 3.14
               ]
             ],
-            "items": {
-              "type": "object"
-            },
+            "items": {},
             "type": "array"
           },
           "dimensionHeaders": {
@@ -5611,6 +5597,13 @@
         },
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "description": "An API token, or a JWT signed with a key registered as the organization's JWK. Browser sessions use the OIDC login cookie instead; it is not meant for API clients.",
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
@@ -6546,7 +6539,10 @@
           },
           {
             "description": "Request page with these offsets. Format is offset=1,2,3,... - one offset for each dimensions in ResultSpec from originating AFM.",
-            "example": "offset=1,10",
+            "example": [
+              1,
+              10
+            ],
             "explode": false,
             "in": "query",
             "name": "offset",
@@ -6563,7 +6559,10 @@
           },
           {
             "description": "Return only this number of items. Format is limit=1,2,3,... - one limit for each dimensions in ResultSpec from originating AFM.",
-            "example": "limit=1,10",
+            "example": [
+              1,
+              10
+            ],
             "explode": false,
             "in": "query",
             "name": "limit",
@@ -6580,7 +6579,10 @@
           },
           {
             "description": "Identifiers of the dimensions where grand total data should not be returned for this request. A grand total will not be returned if all of its totalDimensions are in excludedTotalDimensions.",
-            "example": "excludedTotalDimensions=dim_0,dim_1",
+            "example": [
+              "dim_0",
+              "dim_1"
+            ],
             "explode": false,
             "in": "query",
             "name": "excludedTotalDimensions",
@@ -8106,7 +8108,7 @@
     },
     "/api/v1/ailake/database/instances": {
       "get": {
-        "description": "(BETA) Lists database instances in the organization's AI Lake.",
+        "description": "Lists database instances in the organization's AI Lake.",
         "operationId": "listAiLakeDatabaseInstances",
         "parameters": [
           {
@@ -8161,7 +8163,7 @@
             "description": "AI Lake database instances successfully retrieved"
           }
         },
-        "summary": "(BETA) List AI Lake Database instances",
+        "summary": "List AI Lake Database instances",
         "tags": [
           "AI Lake - Databases",
           "AI Lake"
@@ -8174,7 +8176,7 @@
         }
       },
       "post": {
-        "description": "(BETA) Creates a new database in the organization's AI Lake. Returns an operation-id in the operation-id header the client can use to poll for the progress.",
+        "description": "Creates a new database in the organization's AI Lake. Returns an operation-id in the operation-id header the client can use to poll for the progress.",
         "operationId": "provisionAiLakeDatabaseInstance",
         "parameters": [
           {
@@ -8222,7 +8224,7 @@
             }
           }
         },
-        "summary": "(BETA) Create a new AILake Database instance",
+        "summary": "Create a new AILake Database instance",
         "tags": [
           "AI Lake - Databases",
           "AI Lake"
@@ -8237,7 +8239,7 @@
     },
     "/api/v1/ailake/database/instances/{instanceId}": {
       "delete": {
-        "description": "(BETA) Deletes an existing database in the organization's AI Lake. A database that still contains tables is not deleted, unless cascade is set. With cascade, every table in the database is dropped first, which cannot be undone. Returns an operation-id in the operation-id header the client can use to poll for the progress.",
+        "description": "Deletes an existing database in the organization's AI Lake. A database that still contains tables is not deleted, unless cascade is set. With cascade, every table in the database is dropped first, which cannot be undone. Returns an operation-id in the operation-id header the client can use to poll for the progress.",
         "operationId": "deprovisionAiLakeDatabaseInstance",
         "parameters": [
           {
@@ -8295,7 +8297,7 @@
             }
           }
         },
-        "summary": "(BETA) Delete an existing AILake Database instance",
+        "summary": "Delete an existing AILake Database instance",
         "tags": [
           "AI Lake - Databases",
           "AI Lake"
@@ -8308,7 +8310,7 @@
         }
       },
       "get": {
-        "description": "(BETA) Retrieve details of the specified AI Lake database instance in the organization's AI Lake.",
+        "description": "Retrieve details of the specified AI Lake database instance in the organization's AI Lake.",
         "operationId": "getAiLakeDatabaseInstance",
         "parameters": [
           {
@@ -8334,7 +8336,7 @@
             "description": "AI Lake database instance successfully retrieved"
           }
         },
-        "summary": "(BETA) Get the specified AILake Database instance",
+        "summary": "Get the specified AILake Database instance",
         "tags": [
           "AI Lake - Databases",
           "AI Lake"
@@ -8422,7 +8424,7 @@
     },
     "/api/v1/ailake/database/instances/{instanceId}/dataSource": {
       "patch": {
-        "description": "(BETA) Updates the data source ID and name for an existing AI Lake database instance without deleting the underlying database. Use this to recover from a wrong data source ID provisioned on an existing database instance.",
+        "description": "Updates the data source ID and name for an existing AI Lake database instance without deleting the underlying database. Use this to recover from a wrong data source ID provisioned on an existing database instance.",
         "operationId": "updateAiLakeDatabaseDataSource",
         "parameters": [
           {
@@ -8458,7 +8460,7 @@
             "description": "Data source successfully updated"
           }
         },
-        "summary": "(BETA) Update the data source of an AILake Database instance",
+        "summary": "Update the data source of an AILake Database instance",
         "tags": [
           "AI Lake - Databases",
           "AI Lake"
@@ -8473,7 +8475,7 @@
     },
     "/api/v1/ailake/database/instances/{instanceId}/dataSources": {
       "get": {
-        "description": "(BETA) Returns data source associations for the specified AI Lake database instance.",
+        "description": "Returns data source associations for the specified AI Lake database instance.",
         "operationId": "listAiLakeDatabaseDataSources",
         "parameters": [
           {
@@ -8538,7 +8540,7 @@
             "description": "Data sources successfully retrieved"
           }
         },
-        "summary": "(BETA) List data sources of an AILake Database instance",
+        "summary": "List data sources of an AILake Database instance",
         "tags": [
           "AI Lake - Databases",
           "AI Lake"
@@ -8551,7 +8553,7 @@
         }
       },
       "post": {
-        "description": "(BETA) Associates an additional metadata-api data source with an existing AI Lake database instance. The new data source uses the same StarRocks connection details as the primary data source.",
+        "description": "Associates an additional metadata-api data source with an existing AI Lake database instance. The new data source uses the same StarRocks connection details as the primary data source.",
         "operationId": "addAiLakeDatabaseDataSource",
         "parameters": [
           {
@@ -8587,7 +8589,7 @@
             "description": "Data source successfully added"
           }
         },
-        "summary": "(BETA) Add a data source to an AILake Database instance",
+        "summary": "Add a data source to an AILake Database instance",
         "tags": [
           "AI Lake - Databases",
           "AI Lake"
@@ -8602,7 +8604,7 @@
     },
     "/api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId}": {
       "delete": {
-        "description": "(BETA) Removes a data source association from an AI Lake database instance and deletes the corresponding data source from metadata-api. Fails if removing the data source would leave the instance with no data sources.",
+        "description": "Removes a data source association from an AI Lake database instance and deletes the corresponding data source from metadata-api. Fails if removing the data source would leave the instance with no data sources.",
         "operationId": "removeAiLakeDatabaseDataSource",
         "parameters": [
           {
@@ -8638,7 +8640,7 @@
             "description": "Data source successfully removed"
           }
         },
-        "summary": "(BETA) Remove a data source from an AILake Database instance",
+        "summary": "Remove a data source from an AILake Database instance",
         "tags": [
           "AI Lake - Databases",
           "AI Lake"
@@ -8653,7 +8655,7 @@
     },
     "/api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId}/refresh": {
       "post": {
-        "description": "(BETA) Brings the data source up to date after a load and drops its cached results. The request starts an operation. Poll the operation to see its progress. When the operation succeeds, queries return the new data after the usual cache propagation. A failed operation carries the reason in its error.",
+        "description": "Brings the data source up to date after a load and drops its cached results. The request starts an operation. Poll the operation to see its progress. When the operation succeeds, queries return the new data after the usual cache propagation. A failed operation carries the reason in its error.",
         "operationId": "refreshAiLakeDataSource",
         "parameters": [
           {
@@ -8711,7 +8713,7 @@
             }
           }
         },
-        "summary": "(BETA) Refresh an AI Lake data source",
+        "summary": "Refresh an AI Lake data source",
         "tags": [
           "AI Lake - Databases",
           "AI Lake"
@@ -8726,7 +8728,7 @@
     },
     "/api/v1/ailake/objectStorages": {
       "get": {
-        "description": "(BETA) Lists ObjectStorages registered for the organization. Pass the returned `storageId` to the ProvisionDatabase `storageIds` list. Provider credentials are stripped — only safe descriptors (id, name, type, bucket, region, endpoint, …) are returned.",
+        "description": "Lists ObjectStorages registered for the organization. Pass the returned `storageId` to the ProvisionDatabase `storageIds` list. Provider credentials are stripped — only safe descriptors (id, name, type, bucket, region, endpoint, …) are returned.",
         "operationId": "listAiLakeObjectStorages",
         "parameters": [
           {
@@ -8781,7 +8783,7 @@
             "description": "AI Lake ObjectStorages successfully retrieved"
           }
         },
-        "summary": "(BETA) List registered AI Lake ObjectStorages",
+        "summary": "List registered AI Lake ObjectStorages",
         "tags": [
           "AI Lake - Databases",
           "AI Lake"
@@ -8796,7 +8798,7 @@
     },
     "/api/v1/ailake/operations/{operationId}": {
       "get": {
-        "description": "(BETA) Retrieves details of a Long Running Operation specified by the operation-id.",
+        "description": "Retrieves details of a Long Running Operation specified by the operation-id.",
         "operationId": "getAiLakeOperation",
         "parameters": [
           {
@@ -8832,7 +8834,7 @@
             "description": "AI Lake Long Running Operation details successfully retrieved"
           }
         },
-        "summary": "(BETA) Get Long Running Operation details",
+        "summary": "Get Long Running Operation details",
         "tags": [
           "AI Lake - Services & Operations",
           "AI Lake"
@@ -8847,7 +8849,7 @@
     },
     "/api/v1/ailake/services": {
       "get": {
-        "description": "(BETA) Lists services configured for the organization's AI Lake. Returns only non-sensitive fields (id, name).",
+        "description": "Lists services configured for the organization's AI Lake. Returns only non-sensitive fields (id, name).",
         "operationId": "listAiLakeServices",
         "parameters": [
           {
@@ -8902,7 +8904,7 @@
             "description": "AI Lake services successfully retrieved"
           }
         },
-        "summary": "(BETA) List AI Lake services",
+        "summary": "List AI Lake services",
         "tags": [
           "AI Lake - Services & Operations",
           "AI Lake"
@@ -8917,7 +8919,7 @@
     },
     "/api/v1/ailake/services/{serviceId}/commands/{commandName}/run": {
       "post": {
-        "description": "(BETA) Runs a specific AI Lake service command.",
+        "description": "Runs a specific AI Lake service command.",
         "operationId": "runAiLakeServiceCommand",
         "parameters": [
           {
@@ -8981,7 +8983,7 @@
             }
           }
         },
-        "summary": "(BETA) Run an AI Lake services command",
+        "summary": "Run an AI Lake services command",
         "tags": [
           "AI Lake - Services & Operations",
           "AI Lake"
@@ -8996,7 +8998,7 @@
     },
     "/api/v1/ailake/services/{serviceId}/status": {
       "get": {
-        "description": "(BETA) Returns the status of a service in the organization's AI Lake. The status is controller-specific (e.g., available commands, readiness).",
+        "description": "Returns the status of a service in the organization's AI Lake. The status is controller-specific (e.g., available commands, readiness).",
         "operationId": "getAiLakeServiceStatus",
         "parameters": [
           {
@@ -9020,7 +9022,7 @@
             "description": "AI Lake service status successfully retrieved"
           }
         },
-        "summary": "(BETA) Get AI Lake service status",
+        "summary": "Get AI Lake service status",
         "tags": [
           "AI Lake - Services & Operations",
           "AI Lake"
@@ -9034,6 +9036,11 @@
       }
     }
   },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
   "servers": [
     {
       "description": "GoodData.CN endpoint",

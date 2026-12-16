@@ -40,7 +40,9 @@ class DataSourceIdentifierControllerApi(object):
         self.get_all_entities_data_source_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceIdentifierOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSourceIdentifiers',
                 'operation_id': 'get_all_entities_data_source_identifiers',
                 'http_method': 'GET',
@@ -122,7 +124,9 @@ class DataSourceIdentifierControllerApi(object):
         self.get_entity_data_source_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceIdentifierOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSourceIdentifiers/{id}',
                 'operation_id': 'get_entity_data_source_identifiers',
                 'http_method': 'GET',

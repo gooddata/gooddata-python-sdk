@@ -63,7 +63,9 @@ class LayoutApi(object):
         self.delete_data_source_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources/{dataSourceId}/statistics',
                 'operation_id': 'delete_data_source_statistics',
                 'http_method': 'DELETE',
@@ -110,7 +112,9 @@ class LayoutApi(object):
         self.get_agents_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeAgents,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/agents',
                 'operation_id': 'get_agents_layout',
                 'http_method': 'GET',
@@ -152,7 +156,9 @@ class LayoutApi(object):
         self.get_analytics_model_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeAnalytics,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/analyticsModel',
                 'operation_id': 'get_analytics_model',
                 'http_method': 'GET',
@@ -212,7 +218,9 @@ class LayoutApi(object):
         self.get_automations_endpoint = _Endpoint(
             settings={
                 'response_type': ([DeclarativeAutomation],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/automations',
                 'operation_id': 'get_automations',
                 'http_method': 'GET',
@@ -272,7 +280,9 @@ class LayoutApi(object):
         self.get_custom_geo_collections_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeCustomGeoCollections,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/customGeoCollections',
                 'operation_id': 'get_custom_geo_collections_layout',
                 'http_method': 'GET',
@@ -314,7 +324,9 @@ class LayoutApi(object):
         self.get_data_source_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeDataSourcePermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources/{dataSourceId}/permissions',
                 'operation_id': 'get_data_source_permissions',
                 'http_method': 'GET',
@@ -363,7 +375,9 @@ class LayoutApi(object):
         self.get_data_source_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': (DataSourceStatisticsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources/{dataSourceId}/statistics',
                 'operation_id': 'get_data_source_statistics',
                 'http_method': 'GET',
@@ -422,7 +436,9 @@ class LayoutApi(object):
         self.get_data_sources_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeDataSources,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources',
                 'operation_id': 'get_data_sources_layout',
                 'http_method': 'GET',
@@ -464,7 +480,9 @@ class LayoutApi(object):
         self.get_export_templates_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeExportTemplates,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/exportTemplates',
                 'operation_id': 'get_export_templates_layout',
                 'http_method': 'GET',
@@ -506,7 +524,9 @@ class LayoutApi(object):
         self.get_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': ([DeclarativeFilterView],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/filterViews',
                 'operation_id': 'get_filter_views',
                 'http_method': 'GET',
@@ -566,7 +586,9 @@ class LayoutApi(object):
         self.get_identity_providers_layout_endpoint = _Endpoint(
             settings={
                 'response_type': ([DeclarativeIdentityProvider],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/identityProviders',
                 'operation_id': 'get_identity_providers_layout',
                 'http_method': 'GET',
@@ -608,7 +630,9 @@ class LayoutApi(object):
         self.get_logical_model_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeModel,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/logicalModel',
                 'operation_id': 'get_logical_model',
                 'http_method': 'GET',
@@ -662,7 +686,9 @@ class LayoutApi(object):
         self.get_notification_channels_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeNotificationChannels,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/notificationChannels',
                 'operation_id': 'get_notification_channels_layout',
                 'http_method': 'GET',
@@ -704,7 +730,9 @@ class LayoutApi(object):
         self.get_organization_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeOrganization,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/organization',
                 'operation_id': 'get_organization_layout',
                 'http_method': 'GET',
@@ -757,7 +785,9 @@ class LayoutApi(object):
         self.get_organization_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': ([DeclarativeOrganizationPermission],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/organization/permissions',
                 'operation_id': 'get_organization_permissions',
                 'http_method': 'GET',
@@ -799,7 +829,9 @@ class LayoutApi(object):
         self.get_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeUserDataFilters,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/userDataFilters',
                 'operation_id': 'get_user_data_filters',
                 'http_method': 'GET',
@@ -848,7 +880,9 @@ class LayoutApi(object):
         self.get_user_group_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeUserGroupPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/userGroups/{userGroupId}/permissions',
                 'operation_id': 'get_user_group_permissions',
                 'http_method': 'GET',
@@ -897,7 +931,9 @@ class LayoutApi(object):
         self.get_user_groups_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeUserGroups,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/userGroups',
                 'operation_id': 'get_user_groups_layout',
                 'http_method': 'GET',
@@ -939,7 +975,9 @@ class LayoutApi(object):
         self.get_user_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeUserPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/users/{userId}/permissions',
                 'operation_id': 'get_user_permissions',
                 'http_method': 'GET',
@@ -988,7 +1026,9 @@ class LayoutApi(object):
         self.get_users_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeUsers,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/users',
                 'operation_id': 'get_users_layout',
                 'http_method': 'GET',
@@ -1030,7 +1070,9 @@ class LayoutApi(object):
         self.get_users_user_groups_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeUsersUserGroups,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/usersAndUserGroups',
                 'operation_id': 'get_users_user_groups_layout',
                 'http_method': 'GET',
@@ -1072,7 +1114,9 @@ class LayoutApi(object):
         self.get_workspace_data_filters_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeWorkspaceDataFilters,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaceDataFilters',
                 'operation_id': 'get_workspace_data_filters_layout',
                 'http_method': 'GET',
@@ -1114,7 +1158,9 @@ class LayoutApi(object):
         self.get_workspace_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeWorkspaceModel,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}',
                 'operation_id': 'get_workspace_layout',
                 'http_method': 'GET',
@@ -1174,7 +1220,9 @@ class LayoutApi(object):
         self.get_workspace_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeWorkspacePermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/permissions',
                 'operation_id': 'get_workspace_permissions',
                 'http_method': 'GET',
@@ -1223,7 +1271,9 @@ class LayoutApi(object):
         self.get_workspaces_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeWorkspaces,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces',
                 'operation_id': 'get_workspaces_layout',
                 'http_method': 'GET',
@@ -1276,7 +1326,9 @@ class LayoutApi(object):
         self.put_data_source_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources/{dataSourceId}/statistics',
                 'operation_id': 'put_data_source_statistics',
                 'http_method': 'PUT',
@@ -1330,7 +1382,9 @@ class LayoutApi(object):
         self.put_data_sources_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources',
                 'operation_id': 'put_data_sources_layout',
                 'http_method': 'PUT',
@@ -1378,7 +1432,9 @@ class LayoutApi(object):
         self.put_user_groups_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/userGroups',
                 'operation_id': 'put_user_groups_layout',
                 'http_method': 'PUT',
@@ -1426,7 +1482,9 @@ class LayoutApi(object):
         self.put_users_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/users',
                 'operation_id': 'put_users_layout',
                 'http_method': 'PUT',
@@ -1474,7 +1532,9 @@ class LayoutApi(object):
         self.put_users_user_groups_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/usersAndUserGroups',
                 'operation_id': 'put_users_user_groups_layout',
                 'http_method': 'PUT',
@@ -1522,7 +1582,9 @@ class LayoutApi(object):
         self.put_workspace_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}',
                 'operation_id': 'put_workspace_layout',
                 'http_method': 'PUT',
@@ -1576,7 +1638,9 @@ class LayoutApi(object):
         self.set_agents_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/agents',
                 'operation_id': 'set_agents_layout',
                 'http_method': 'PUT',
@@ -1624,7 +1688,9 @@ class LayoutApi(object):
         self.set_analytics_model_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/analyticsModel',
                 'operation_id': 'set_analytics_model',
                 'http_method': 'PUT',
@@ -1678,7 +1744,9 @@ class LayoutApi(object):
         self.set_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/automations',
                 'operation_id': 'set_automations',
                 'http_method': 'PUT',
@@ -1732,7 +1800,9 @@ class LayoutApi(object):
         self.set_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/customGeoCollections',
                 'operation_id': 'set_custom_geo_collections',
                 'http_method': 'PUT',
@@ -1780,7 +1850,9 @@ class LayoutApi(object):
         self.set_data_source_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources/{dataSourceId}/permissions',
                 'operation_id': 'set_data_source_permissions',
                 'http_method': 'PUT',
@@ -1834,7 +1906,9 @@ class LayoutApi(object):
         self.set_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/exportTemplates',
                 'operation_id': 'set_export_templates',
                 'http_method': 'PUT',
@@ -1882,7 +1956,9 @@ class LayoutApi(object):
         self.set_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/filterViews',
                 'operation_id': 'set_filter_views',
                 'http_method': 'PUT',
@@ -1936,7 +2012,9 @@ class LayoutApi(object):
         self.set_identity_providers_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/identityProviders',
                 'operation_id': 'set_identity_providers',
                 'http_method': 'PUT',
@@ -1984,7 +2062,9 @@ class LayoutApi(object):
         self.set_logical_model_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/logicalModel',
                 'operation_id': 'set_logical_model',
                 'http_method': 'PUT',
@@ -2038,7 +2118,9 @@ class LayoutApi(object):
         self.set_notification_channels_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/notificationChannels',
                 'operation_id': 'set_notification_channels',
                 'http_method': 'PUT',
@@ -2086,7 +2168,9 @@ class LayoutApi(object):
         self.set_organization_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/organization',
                 'operation_id': 'set_organization_layout',
                 'http_method': 'PUT',
@@ -2134,7 +2218,9 @@ class LayoutApi(object):
         self.set_organization_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/organization/permissions',
                 'operation_id': 'set_organization_permissions',
                 'http_method': 'PUT',
@@ -2182,7 +2268,9 @@ class LayoutApi(object):
         self.set_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/userDataFilters',
                 'operation_id': 'set_user_data_filters',
                 'http_method': 'PUT',
@@ -2236,7 +2324,9 @@ class LayoutApi(object):
         self.set_user_group_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/userGroups/{userGroupId}/permissions',
                 'operation_id': 'set_user_group_permissions',
                 'http_method': 'PUT',
@@ -2290,7 +2380,9 @@ class LayoutApi(object):
         self.set_user_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/users/{userId}/permissions',
                 'operation_id': 'set_user_permissions',
                 'http_method': 'PUT',
@@ -2344,7 +2436,9 @@ class LayoutApi(object):
         self.set_workspace_data_filters_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaceDataFilters',
                 'operation_id': 'set_workspace_data_filters_layout',
                 'http_method': 'PUT',
@@ -2392,7 +2486,9 @@ class LayoutApi(object):
         self.set_workspace_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/permissions',
                 'operation_id': 'set_workspace_permissions',
                 'http_method': 'PUT',
@@ -2446,7 +2542,9 @@ class LayoutApi(object):
         self.set_workspaces_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces',
                 'operation_id': 'set_workspaces_layout',
                 'http_method': 'PUT',

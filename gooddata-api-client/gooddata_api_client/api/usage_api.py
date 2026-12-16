@@ -40,7 +40,9 @@ class UsageApi(object):
         self.all_platform_usage_endpoint = _Endpoint(
             settings={
                 'response_type': ([PlatformUsage],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/collectUsage',
                 'operation_id': 'all_platform_usage',
                 'http_method': 'GET',
@@ -82,7 +84,9 @@ class UsageApi(object):
         self.particular_platform_usage_endpoint = _Endpoint(
             settings={
                 'response_type': ([PlatformUsage],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/collectUsage',
                 'operation_id': 'particular_platform_usage',
                 'http_method': 'POST',

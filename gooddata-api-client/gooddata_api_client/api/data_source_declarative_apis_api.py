@@ -39,7 +39,9 @@ class DataSourceDeclarativeAPIsApi(object):
         self.get_data_sources_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeDataSources,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources',
                 'operation_id': 'get_data_sources_layout',
                 'http_method': 'GET',
@@ -81,7 +83,9 @@ class DataSourceDeclarativeAPIsApi(object):
         self.put_data_sources_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources',
                 'operation_id': 'put_data_sources_layout',
                 'http_method': 'PUT',

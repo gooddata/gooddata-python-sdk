@@ -16,6 +16,7 @@ Set or clear the certification (e.g. CERTIFIED) of a workspace entity. Requires 
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -29,9 +30,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = certification_api.CertificationApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -64,7 +74,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 

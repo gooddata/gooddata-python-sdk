@@ -38,7 +38,9 @@ class LLMEndpointsApi(object):
         self.create_entity_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmEndpoints',
                 'operation_id': 'create_entity',
                 'http_method': 'POST',
@@ -78,7 +80,9 @@ class LLMEndpointsApi(object):
         self.delete_entity_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmEndpoints/{id}',
                 'operation_id': 'delete_entity',
                 'http_method': 'DELETE',
@@ -125,7 +129,9 @@ class LLMEndpointsApi(object):
         self.get_all_entities_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmEndpoints',
                 'operation_id': 'get_all_entities',
                 'http_method': 'GET',
@@ -165,7 +171,9 @@ class LLMEndpointsApi(object):
         self.get_entity_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmEndpoints/{id}',
                 'operation_id': 'get_entity',
                 'http_method': 'GET',
@@ -212,7 +220,9 @@ class LLMEndpointsApi(object):
         self.patch_entity_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmEndpoints/{id}',
                 'operation_id': 'patch_entity',
                 'http_method': 'PATCH',
@@ -259,7 +269,9 @@ class LLMEndpointsApi(object):
         self.update_entity_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmEndpoints/{id}',
                 'operation_id': 'update_entity',
                 'http_method': 'PUT',

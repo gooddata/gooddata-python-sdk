@@ -41,7 +41,9 @@ class ImageExportApi(object):
         self.create_image_export_endpoint = _Endpoint(
             settings={
                 'response_type': (ExportResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/image',
                 'operation_id': 'create_image_export',
                 'http_method': 'POST',
@@ -102,7 +104,9 @@ class ImageExportApi(object):
         self.get_image_export_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/image/{exportId}',
                 'operation_id': 'get_image_export',
                 'http_method': 'GET',
@@ -157,7 +161,9 @@ class ImageExportApi(object):
         self.get_image_export_metadata_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/image/{exportId}/metadata',
                 'operation_id': 'get_image_export_metadata',
                 'http_method': 'GET',

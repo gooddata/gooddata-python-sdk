@@ -17,6 +17,7 @@ Retrieve current logical model of the workspace in declarative form.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -30,9 +31,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ldm_declarative_apis_api.LDMDeclarativeAPIsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -70,7 +80,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -95,6 +105,7 @@ Set effective logical model of the workspace.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -108,9 +119,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ldm_declarative_apis_api.LDMDeclarativeAPIsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -234,7 +254,7 @@ with gooddata_api_client.ApiClient() as api_client:
                             locale="en-US",
                             null_value="empty_value",
                             sort_column="customer_name",
-                            sort_direction="ASC" | "DESC",
+                            sort_direction="ASC",
                             source_column="customer_name",
                             source_column_data_type="STRING",
                             tags=["Customers"],
@@ -264,7 +284,7 @@ with gooddata_api_client.ApiClient() as api_client:
                     grain=[
                         GrainIdentifier(
                             id="attr.customers.customer_name",
-                            type="ATTRIBUTE",
+                            type="attribute",
                         ),
                     ],
                     id="customers",
@@ -273,7 +293,7 @@ with gooddata_api_client.ApiClient() as api_client:
                         DeclarativeReference(
                             identifier=ReferenceIdentifier(
                                 id="customers",
-                                type="DATASET",
+                                type="dataset",
                             ),
                             multivalue=False,
                             source_column_data_types=[
@@ -288,7 +308,7 @@ with gooddata_api_client.ApiClient() as api_client:
                                     null_value="empty_value",
                                     target=GrainIdentifier(
                                         id="attr.customers.customer_name",
-                                        type="ATTRIBUTE",
+                                        type="attribute",
                                     ),
                                 ),
                             ],
@@ -374,7 +394,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 

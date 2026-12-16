@@ -53,7 +53,9 @@ class AILakeApi(object):
         self.add_ai_lake_database_data_source_endpoint = _Endpoint(
             settings={
                 'response_type': (AddDatabaseDataSourceResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/database/instances/{instanceId}/dataSources',
                 'operation_id': 'add_ai_lake_database_data_source',
                 'http_method': 'POST',
@@ -109,7 +111,9 @@ class AILakeApi(object):
         self.analyze_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/database/instances/{instanceId}/analyzeStatistics',
                 'operation_id': 'analyze_statistics',
                 'http_method': 'POST',
@@ -168,7 +172,9 @@ class AILakeApi(object):
         self.deprovision_ai_lake_database_instance_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/database/instances/{instanceId}',
                 'operation_id': 'deprovision_ai_lake_database_instance',
                 'http_method': 'DELETE',
@@ -225,7 +231,9 @@ class AILakeApi(object):
         self.get_ai_lake_database_instance_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDocumentDatabaseInstance,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/database/instances/{instanceId}',
                 'operation_id': 'get_ai_lake_database_instance',
                 'http_method': 'GET',
@@ -274,7 +282,9 @@ class AILakeApi(object):
         self.get_ai_lake_operation_endpoint = _Endpoint(
             settings={
                 'response_type': (GetAiLakeOperation200Response,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/operations/{operationId}',
                 'operation_id': 'get_ai_lake_operation',
                 'http_method': 'GET',
@@ -323,7 +333,9 @@ class AILakeApi(object):
         self.get_ai_lake_service_status_endpoint = _Endpoint(
             settings={
                 'response_type': (GetServiceStatusResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/services/{serviceId}/status',
                 'operation_id': 'get_ai_lake_service_status',
                 'http_method': 'GET',
@@ -372,7 +384,9 @@ class AILakeApi(object):
         self.list_ai_lake_database_data_sources_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiListDocumentDataSourceInfo,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/database/instances/{instanceId}/dataSources',
                 'operation_id': 'list_ai_lake_database_data_sources',
                 'http_method': 'GET',
@@ -452,7 +466,9 @@ class AILakeApi(object):
         self.list_ai_lake_database_instances_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiListDocumentDatabaseInstance,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/database/instances',
                 'operation_id': 'list_ai_lake_database_instances',
                 'http_method': 'GET',
@@ -525,7 +541,9 @@ class AILakeApi(object):
         self.list_ai_lake_object_storages_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiListDocumentObjectStorageInfo,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/objectStorages',
                 'operation_id': 'list_ai_lake_object_storages',
                 'http_method': 'GET',
@@ -598,7 +616,9 @@ class AILakeApi(object):
         self.list_ai_lake_services_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiListDocumentServiceInfo,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/services',
                 'operation_id': 'list_ai_lake_services',
                 'http_method': 'GET',
@@ -671,7 +691,9 @@ class AILakeApi(object):
         self.provision_ai_lake_database_instance_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/database/instances',
                 'operation_id': 'provision_ai_lake_database_instance',
                 'http_method': 'POST',
@@ -724,7 +746,9 @@ class AILakeApi(object):
         self.refresh_ai_lake_data_source_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId}/refresh',
                 'operation_id': 'refresh_ai_lake_data_source',
                 'http_method': 'POST',
@@ -782,7 +806,9 @@ class AILakeApi(object):
         self.remove_ai_lake_database_data_source_endpoint = _Endpoint(
             settings={
                 'response_type': (RemoveDatabaseDataSourceResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId}',
                 'operation_id': 'remove_ai_lake_database_data_source',
                 'http_method': 'DELETE',
@@ -837,7 +863,9 @@ class AILakeApi(object):
         self.run_ai_lake_service_command_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/services/{serviceId}/commands/{commandName}/run',
                 'operation_id': 'run_ai_lake_service_command',
                 'http_method': 'POST',
@@ -902,7 +930,9 @@ class AILakeApi(object):
         self.update_ai_lake_database_data_source_endpoint = _Endpoint(
             settings={
                 'response_type': (UpdateDatabaseDataSourceResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/database/instances/{instanceId}/dataSource',
                 'operation_id': 'update_ai_lake_database_data_source',
                 'http_method': 'PATCH',
@@ -962,9 +992,9 @@ class AILakeApi(object):
         add_database_data_source_request,
         **kwargs
     ):
-        """(BETA) Add a data source to an AILake Database instance  # noqa: E501
+        """Add a data source to an AILake Database instance  # noqa: E501
 
-        (BETA) Associates an additional metadata-api data source with an existing AI Lake database instance. The new data source uses the same StarRocks connection details as the primary data source.  # noqa: E501
+        Associates an additional metadata-api data source with an existing AI Lake database instance. The new data source uses the same StarRocks connection details as the primary data source.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1136,9 +1166,9 @@ class AILakeApi(object):
         instance_id,
         **kwargs
     ):
-        """(BETA) Delete an existing AILake Database instance  # noqa: E501
+        """Delete an existing AILake Database instance  # noqa: E501
 
-        (BETA) Deletes an existing database in the organization's AI Lake. A database that still contains tables is not deleted, unless cascade is set. With cascade, every table in the database is dropped first, which cannot be undone. Returns an operation-id in the operation-id header the client can use to poll for the progress.  # noqa: E501
+        Deletes an existing database in the organization's AI Lake. A database that still contains tables is not deleted, unless cascade is set. With cascade, every table in the database is dropped first, which cannot be undone. Returns an operation-id in the operation-id header the client can use to poll for the progress.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1221,9 +1251,9 @@ class AILakeApi(object):
         instance_id,
         **kwargs
     ):
-        """(BETA) Get the specified AILake Database instance  # noqa: E501
+        """Get the specified AILake Database instance  # noqa: E501
 
-        (BETA) Retrieve details of the specified AI Lake database instance in the organization's AI Lake.  # noqa: E501
+        Retrieve details of the specified AI Lake database instance in the organization's AI Lake.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1304,9 +1334,9 @@ class AILakeApi(object):
         operation_id,
         **kwargs
     ):
-        """(BETA) Get Long Running Operation details  # noqa: E501
+        """Get Long Running Operation details  # noqa: E501
 
-        (BETA) Retrieves details of a Long Running Operation specified by the operation-id.  # noqa: E501
+        Retrieves details of a Long Running Operation specified by the operation-id.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1387,9 +1417,9 @@ class AILakeApi(object):
         service_id,
         **kwargs
     ):
-        """(BETA) Get AI Lake service status  # noqa: E501
+        """Get AI Lake service status  # noqa: E501
 
-        (BETA) Returns the status of a service in the organization's AI Lake. The status is controller-specific (e.g., available commands, readiness).  # noqa: E501
+        Returns the status of a service in the organization's AI Lake. The status is controller-specific (e.g., available commands, readiness).  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1470,9 +1500,9 @@ class AILakeApi(object):
         instance_id,
         **kwargs
     ):
-        """(BETA) List data sources of an AILake Database instance  # noqa: E501
+        """List data sources of an AILake Database instance  # noqa: E501
 
-        (BETA) Returns data source associations for the specified AI Lake database instance.  # noqa: E501
+        Returns data source associations for the specified AI Lake database instance.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1555,9 +1585,9 @@ class AILakeApi(object):
         self,
         **kwargs
     ):
-        """(BETA) List AI Lake Database instances  # noqa: E501
+        """List AI Lake Database instances  # noqa: E501
 
-        (BETA) Lists database instances in the organization's AI Lake.  # noqa: E501
+        Lists database instances in the organization's AI Lake.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1636,9 +1666,9 @@ class AILakeApi(object):
         self,
         **kwargs
     ):
-        """(BETA) List registered AI Lake ObjectStorages  # noqa: E501
+        """List registered AI Lake ObjectStorages  # noqa: E501
 
-        (BETA) Lists ObjectStorages registered for the organization. Pass the returned `storageId` to the ProvisionDatabase `storageIds` list. Provider credentials are stripped — only safe descriptors (id, name, type, bucket, region, endpoint, …) are returned.  # noqa: E501
+        Lists ObjectStorages registered for the organization. Pass the returned `storageId` to the ProvisionDatabase `storageIds` list. Provider credentials are stripped — only safe descriptors (id, name, type, bucket, region, endpoint, …) are returned.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1717,9 +1747,9 @@ class AILakeApi(object):
         self,
         **kwargs
     ):
-        """(BETA) List AI Lake services  # noqa: E501
+        """List AI Lake services  # noqa: E501
 
-        (BETA) Lists services configured for the organization's AI Lake. Returns only non-sensitive fields (id, name).  # noqa: E501
+        Lists services configured for the organization's AI Lake. Returns only non-sensitive fields (id, name).  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1799,9 +1829,9 @@ class AILakeApi(object):
         provision_database_instance_request,
         **kwargs
     ):
-        """(BETA) Create a new AILake Database instance  # noqa: E501
+        """Create a new AILake Database instance  # noqa: E501
 
-        (BETA) Creates a new database in the organization's AI Lake. Returns an operation-id in the operation-id header the client can use to poll for the progress.  # noqa: E501
+        Creates a new database in the organization's AI Lake. Returns an operation-id in the operation-id header the client can use to poll for the progress.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1884,9 +1914,9 @@ class AILakeApi(object):
         data_source_id,
         **kwargs
     ):
-        """(BETA) Refresh an AI Lake data source  # noqa: E501
+        """Refresh an AI Lake data source  # noqa: E501
 
-        (BETA) Brings the data source up to date after a load and drops its cached results. The request starts an operation. Poll the operation to see its progress. When the operation succeeds, queries return the new data after the usual cache propagation. A failed operation carries the reason in its error.  # noqa: E501
+        Brings the data source up to date after a load and drops its cached results. The request starts an operation. Poll the operation to see its progress. When the operation succeeds, queries return the new data after the usual cache propagation. A failed operation carries the reason in its error.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1972,9 +2002,9 @@ class AILakeApi(object):
         data_source_id,
         **kwargs
     ):
-        """(BETA) Remove a data source from an AILake Database instance  # noqa: E501
+        """Remove a data source from an AILake Database instance  # noqa: E501
 
-        (BETA) Removes a data source association from an AI Lake database instance and deletes the corresponding data source from metadata-api. Fails if removing the data source would leave the instance with no data sources.  # noqa: E501
+        Removes a data source association from an AI Lake database instance and deletes the corresponding data source from metadata-api. Fails if removing the data source would leave the instance with no data sources.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -2060,9 +2090,9 @@ class AILakeApi(object):
         run_service_command_request,
         **kwargs
     ):
-        """(BETA) Run an AI Lake services command  # noqa: E501
+        """Run an AI Lake services command  # noqa: E501
 
-        (BETA) Runs a specific AI Lake service command.  # noqa: E501
+        Runs a specific AI Lake service command.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -2151,9 +2181,9 @@ class AILakeApi(object):
         update_database_data_source_request,
         **kwargs
     ):
-        """(BETA) Update the data source of an AILake Database instance  # noqa: E501
+        """Update the data source of an AILake Database instance  # noqa: E501
 
-        (BETA) Updates the data source ID and name for an existing AI Lake database instance without deleting the underlying database. Use this to recover from a wrong data source ID provisioned on an existing database instance.  # noqa: E501
+        Updates the data source ID and name for an existing AI Lake database instance without deleting the underlying database. Use this to recover from a wrong data source ID provisioned on an existing database instance.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 

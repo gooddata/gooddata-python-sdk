@@ -39,6 +39,7 @@ Get Attribute Permissions
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -52,9 +53,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -83,7 +93,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -106,6 +116,7 @@ Get Available Assignees
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -119,9 +130,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -150,7 +170,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -173,6 +193,7 @@ Get Computed Attribute Permissions
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -186,9 +207,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -217,7 +247,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -240,6 +270,7 @@ Get Dashboard Permissions
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -253,9 +284,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -284,7 +324,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -307,6 +347,7 @@ Get Fact Permissions
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -320,9 +361,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -351,7 +401,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -376,6 +426,7 @@ Retrieve organization permissions
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -389,9 +440,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
 
@@ -414,7 +474,7 @@ This endpoint does not need any parameter.
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -439,6 +499,7 @@ Retrieve current set of permissions of the user-group in a declarative form.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -452,9 +513,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     user_group_id = "userGroupId_example" # str | 
@@ -481,7 +551,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -506,6 +576,7 @@ Retrieve current set of permissions of the user in a declarative form.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -519,9 +590,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     user_id = "userId_example" # str | 
@@ -548,7 +628,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -573,6 +653,7 @@ Retrieve current set of permissions of the workspace in a declarative form.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -586,9 +667,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -615,7 +705,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -638,6 +728,7 @@ Get Label Permissions
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -651,9 +742,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -682,7 +782,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -705,6 +805,7 @@ Manage Permissions for an Attribute
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -718,9 +819,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -752,7 +862,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -775,6 +885,7 @@ Manage Permissions for a Computed Attribute
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -788,9 +899,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -822,7 +942,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -845,6 +965,7 @@ Manage Permissions for a Dashboard
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -858,9 +979,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -892,7 +1022,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -917,6 +1047,7 @@ Manage Permissions for a Data Source
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -930,9 +1061,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     data_source_id = "dataSourceId_example" # str | 
@@ -970,7 +1110,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -993,6 +1133,7 @@ Manage Permissions for a Fact
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1006,9 +1147,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -1040,7 +1190,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -1063,6 +1213,7 @@ Manage Permissions for a Label
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1076,9 +1227,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -1110,7 +1270,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -1133,6 +1293,7 @@ Manage Permissions for a Metric
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1146,9 +1307,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -1180,7 +1350,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -1205,6 +1375,7 @@ Manage Permissions for a Organization
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1218,9 +1389,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     organization_permission_assignment = [
@@ -1256,7 +1436,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -1279,6 +1459,7 @@ Manage Permissions for a Visualization
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1292,9 +1473,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -1326,7 +1516,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -1351,6 +1541,7 @@ Manage Permissions for a Workspace and its Workspace Hierarchy
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1364,9 +1555,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -1407,7 +1607,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -1430,6 +1630,7 @@ Get Metric Permissions
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1443,9 +1644,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -1474,7 +1684,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -1499,6 +1709,7 @@ Sets organization permissions
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1512,9 +1723,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     declarative_organization_permission = [
@@ -1548,7 +1768,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -1573,6 +1793,7 @@ Set effective permissions for the user-group
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1586,9 +1807,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     user_group_id = "userGroupId_example" # str | 
@@ -1626,7 +1856,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -1651,6 +1881,7 @@ Set effective permissions for the user
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1664,9 +1895,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     user_id = "userId_example" # str | 
@@ -1704,7 +1944,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -1729,6 +1969,7 @@ Set effective permissions for the workspace
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1742,9 +1983,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -1791,7 +2041,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -1814,6 +2064,7 @@ Get Visualization Permissions
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -1827,9 +2078,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = permissions_api.PermissionsApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -1858,7 +2118,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 

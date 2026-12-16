@@ -41,7 +41,9 @@ class CookieSecurityConfigurationApi(object):
         self.get_entity_cookie_security_configurations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCookieSecurityConfigurationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/cookieSecurityConfigurations/{id}',
                 'operation_id': 'get_entity_cookie_security_configurations',
                 'http_method': 'GET',
@@ -103,7 +105,9 @@ class CookieSecurityConfigurationApi(object):
         self.patch_entity_cookie_security_configurations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCookieSecurityConfigurationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/cookieSecurityConfigurations/{id}',
                 'operation_id': 'patch_entity_cookie_security_configurations',
                 'http_method': 'PATCH',
@@ -173,7 +177,9 @@ class CookieSecurityConfigurationApi(object):
         self.update_entity_cookie_security_configurations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCookieSecurityConfigurationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/cookieSecurityConfigurations/{id}',
                 'operation_id': 'update_entity_cookie_security_configurations',
                 'http_method': 'PUT',

@@ -40,7 +40,9 @@ class UserIdentifiersApi(object):
         self.get_all_entities_user_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserIdentifierOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userIdentifiers',
                 'operation_id': 'get_all_entities_user_identifiers',
                 'http_method': 'GET',
@@ -121,7 +123,9 @@ class UserIdentifiersApi(object):
         self.get_entity_user_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserIdentifierOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userIdentifiers/{id}',
                 'operation_id': 'get_entity_user_identifiers',
                 'http_method': 'GET',

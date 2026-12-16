@@ -44,7 +44,9 @@ class AnalyticalDashboardControllerApi(object):
         self.create_entity_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAnalyticalDashboardOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards',
                 'operation_id': 'create_entity_analytical_dashboards',
                 'http_method': 'POST',
@@ -145,7 +147,9 @@ class AnalyticalDashboardControllerApi(object):
         self.delete_entity_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards/{objectId}',
                 'operation_id': 'delete_entity_analytical_dashboards',
                 'http_method': 'DELETE',
@@ -198,7 +202,9 @@ class AnalyticalDashboardControllerApi(object):
         self.get_all_entities_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAnalyticalDashboardOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards',
                 'operation_id': 'get_all_entities_analytical_dashboards',
                 'http_method': 'GET',
@@ -330,7 +336,9 @@ class AnalyticalDashboardControllerApi(object):
         self.get_entity_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAnalyticalDashboardOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards/{objectId}',
                 'operation_id': 'get_entity_analytical_dashboards',
                 'http_method': 'GET',
@@ -439,7 +447,9 @@ class AnalyticalDashboardControllerApi(object):
         self.patch_entity_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAnalyticalDashboardOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards/{objectId}',
                 'operation_id': 'patch_entity_analytical_dashboards',
                 'http_method': 'PATCH',
@@ -532,7 +542,9 @@ class AnalyticalDashboardControllerApi(object):
         self.search_entities_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAnalyticalDashboardOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards/search',
                 'operation_id': 'search_entities_analytical_dashboards',
                 'http_method': 'POST',
@@ -606,7 +618,9 @@ class AnalyticalDashboardControllerApi(object):
         self.update_entity_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAnalyticalDashboardOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards/{objectId}',
                 'operation_id': 'update_entity_analytical_dashboards',
                 'http_method': 'PUT',

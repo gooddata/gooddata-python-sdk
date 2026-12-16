@@ -41,7 +41,9 @@ class OrganizationEntityControllerApi(object):
         self.get_entity_organizations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/organizations/{id}',
                 'operation_id': 'get_entity_organizations',
                 'http_method': 'GET',
@@ -137,7 +139,9 @@ class OrganizationEntityControllerApi(object):
         self.patch_entity_organizations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/organizations/{id}',
                 'operation_id': 'patch_entity_organizations',
                 'http_method': 'PATCH',
@@ -224,7 +228,9 @@ class OrganizationEntityControllerApi(object):
         self.update_entity_organizations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/organizations/{id}',
                 'operation_id': 'update_entity_organizations',
                 'http_method': 'PUT',

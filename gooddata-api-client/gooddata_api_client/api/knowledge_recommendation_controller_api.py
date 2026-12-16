@@ -44,7 +44,9 @@ class KnowledgeRecommendationControllerApi(object):
         self.create_entity_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiKnowledgeRecommendationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations',
                 'operation_id': 'create_entity_knowledge_recommendations',
                 'http_method': 'POST',
@@ -134,7 +136,9 @@ class KnowledgeRecommendationControllerApi(object):
         self.delete_entity_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations/{objectId}',
                 'operation_id': 'delete_entity_knowledge_recommendations',
                 'http_method': 'DELETE',
@@ -187,7 +191,9 @@ class KnowledgeRecommendationControllerApi(object):
         self.get_all_entities_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiKnowledgeRecommendationOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations',
                 'operation_id': 'get_all_entities_knowledge_recommendations',
                 'http_method': 'GET',
@@ -308,7 +314,9 @@ class KnowledgeRecommendationControllerApi(object):
         self.get_entity_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiKnowledgeRecommendationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations/{objectId}',
                 'operation_id': 'get_entity_knowledge_recommendations',
                 'http_method': 'GET',
@@ -406,7 +414,9 @@ class KnowledgeRecommendationControllerApi(object):
         self.patch_entity_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiKnowledgeRecommendationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations/{objectId}',
                 'operation_id': 'patch_entity_knowledge_recommendations',
                 'http_method': 'PATCH',
@@ -490,7 +500,9 @@ class KnowledgeRecommendationControllerApi(object):
         self.search_entities_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiKnowledgeRecommendationOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations/search',
                 'operation_id': 'search_entities_knowledge_recommendations',
                 'http_method': 'POST',
@@ -564,7 +576,9 @@ class KnowledgeRecommendationControllerApi(object):
         self.update_entity_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiKnowledgeRecommendationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations/{objectId}',
                 'operation_id': 'update_entity_knowledge_recommendations',
                 'http_method': 'PUT',

@@ -38,7 +38,9 @@ class ObservabilityApi(object):
         self.reload_observability_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/reloadObservabilityLayout',
                 'operation_id': 'reload_observability_layout',
                 'http_method': 'POST',

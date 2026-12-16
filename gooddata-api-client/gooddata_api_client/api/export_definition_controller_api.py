@@ -44,7 +44,9 @@ class ExportDefinitionControllerApi(object):
         self.create_entity_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportDefinitionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions',
                 'operation_id': 'create_entity_export_definitions',
                 'http_method': 'POST',
@@ -139,7 +141,9 @@ class ExportDefinitionControllerApi(object):
         self.delete_entity_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions/{objectId}',
                 'operation_id': 'delete_entity_export_definitions',
                 'http_method': 'DELETE',
@@ -192,7 +196,9 @@ class ExportDefinitionControllerApi(object):
         self.get_all_entities_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportDefinitionOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions',
                 'operation_id': 'get_all_entities_export_definitions',
                 'http_method': 'GET',
@@ -318,7 +324,9 @@ class ExportDefinitionControllerApi(object):
         self.get_entity_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportDefinitionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions/{objectId}',
                 'operation_id': 'get_entity_export_definitions',
                 'http_method': 'GET',
@@ -421,7 +429,9 @@ class ExportDefinitionControllerApi(object):
         self.patch_entity_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportDefinitionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions/{objectId}',
                 'operation_id': 'patch_entity_export_definitions',
                 'http_method': 'PATCH',
@@ -510,7 +520,9 @@ class ExportDefinitionControllerApi(object):
         self.search_entities_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportDefinitionOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions/search',
                 'operation_id': 'search_entities_export_definitions',
                 'http_method': 'POST',
@@ -584,7 +596,9 @@ class ExportDefinitionControllerApi(object):
         self.update_entity_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportDefinitionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions/{objectId}',
                 'operation_id': 'update_entity_export_definitions',
                 'http_method': 'PUT',
@@ -679,6 +693,7 @@ class ExportDefinitionControllerApi(object):
     ):
         """Post Export Definitions  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -767,6 +782,7 @@ class ExportDefinitionControllerApi(object):
     ):
         """Delete an Export Definition  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -852,6 +868,7 @@ class ExportDefinitionControllerApi(object):
     ):
         """Get all Export Definitions  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -943,6 +960,7 @@ class ExportDefinitionControllerApi(object):
     ):
         """Get an Export Definition  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1034,6 +1052,7 @@ class ExportDefinitionControllerApi(object):
     ):
         """Patch an Export Definition  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1125,6 +1144,7 @@ class ExportDefinitionControllerApi(object):
     ):
         """The search endpoint  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -1214,6 +1234,7 @@ class ExportDefinitionControllerApi(object):
     ):
         """Put an Export Definition  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 

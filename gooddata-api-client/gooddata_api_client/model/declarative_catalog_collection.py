@@ -32,7 +32,9 @@ from gooddata_api_client.exceptions import ApiAttributeError
 
 def lazy_import():
     from gooddata_api_client.model.declarative_catalog_collection_identifier import DeclarativeCatalogCollectionIdentifier
+    from gooddata_api_client.model.declarative_catalog_collection_item import DeclarativeCatalogCollectionItem
     globals()['DeclarativeCatalogCollectionIdentifier'] = DeclarativeCatalogCollectionIdentifier
+    globals()['DeclarativeCatalogCollectionItem'] = DeclarativeCatalogCollectionItem
 
 
 class DeclarativeCatalogCollection(ModelNormal):
@@ -117,6 +119,7 @@ class DeclarativeCatalogCollection(ModelNormal):
             'title': (str,),  # noqa: E501
             'catch_all': (bool,),  # noqa: E501
             'description': (str,),  # noqa: E501
+            'items': ([DeclarativeCatalogCollectionItem],),  # noqa: E501
             'object_types': ([str],),  # noqa: E501
             'order_mode': (str,),  # noqa: E501
             'root': (DeclarativeCatalogCollectionIdentifier,),  # noqa: E501
@@ -133,6 +136,7 @@ class DeclarativeCatalogCollection(ModelNormal):
         'title': 'title',  # noqa: E501
         'catch_all': 'catchAll',  # noqa: E501
         'description': 'description',  # noqa: E501
+        'items': 'items',  # noqa: E501
         'object_types': 'objectTypes',  # noqa: E501
         'order_mode': 'orderMode',  # noqa: E501
         'root': 'root',  # noqa: E501
@@ -184,9 +188,10 @@ class DeclarativeCatalogCollection(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
-            catch_all (bool): Whether the collection shows a catch-all folder with the objects that are placed nowhere in it. Only a top-level collection can set it to true.. [optional]  # noqa: E501
+            catch_all (bool): Whether the collection shows a catch-all folder with the objects that are placed nowhere in it. Only a top-level collection has it. When it is not set, it is true.. [optional]  # noqa: E501
             description (str): Catalog collection description.. [optional]  # noqa: E501
-            object_types ([str]): The object types that the collection can hold. A top-level collection has at least one, a folder has none.. [optional]  # noqa: E501
+            items ([DeclarativeCatalogCollectionItem]): The folders and the objects that the collection or folder holds, in their order. Each folder is in the items of its top-level collection or of one of its folders.. [optional]  # noqa: E501
+            object_types ([str]): The object types that the collection can hold. Only a top-level collection has it, with at least one type.. [optional]  # noqa: E501
             order_mode (str): How the content of the collection or folder is ordered.. [optional]  # noqa: E501
             root (DeclarativeCatalogCollectionIdentifier): [optional]  # noqa: E501
             tags ([str]): A list of tags.. [optional]  # noqa: E501
@@ -281,9 +286,10 @@ class DeclarativeCatalogCollection(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
-            catch_all (bool): Whether the collection shows a catch-all folder with the objects that are placed nowhere in it. Only a top-level collection can set it to true.. [optional]  # noqa: E501
+            catch_all (bool): Whether the collection shows a catch-all folder with the objects that are placed nowhere in it. Only a top-level collection has it. When it is not set, it is true.. [optional]  # noqa: E501
             description (str): Catalog collection description.. [optional]  # noqa: E501
-            object_types ([str]): The object types that the collection can hold. A top-level collection has at least one, a folder has none.. [optional]  # noqa: E501
+            items ([DeclarativeCatalogCollectionItem]): The folders and the objects that the collection or folder holds, in their order. Each folder is in the items of its top-level collection or of one of its folders.. [optional]  # noqa: E501
+            object_types ([str]): The object types that the collection can hold. Only a top-level collection has it, with at least one type.. [optional]  # noqa: E501
             order_mode (str): How the content of the collection or folder is ordered.. [optional]  # noqa: E501
             root (DeclarativeCatalogCollectionIdentifier): [optional]  # noqa: E501
             tags ([str]): A list of tags.. [optional]  # noqa: E501

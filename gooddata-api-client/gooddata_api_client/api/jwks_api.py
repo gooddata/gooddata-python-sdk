@@ -42,7 +42,9 @@ class JWKSApi(object):
         self.create_entity_jwks_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiJwkOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/jwks',
                 'operation_id': 'create_entity_jwks',
                 'http_method': 'POST',
@@ -94,7 +96,9 @@ class JWKSApi(object):
         self.delete_entity_jwks_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/jwks/{id}',
                 'operation_id': 'delete_entity_jwks',
                 'http_method': 'DELETE',
@@ -148,7 +152,9 @@ class JWKSApi(object):
         self.get_all_entities_jwks_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiJwkOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/jwks',
                 'operation_id': 'get_all_entities_jwks',
                 'http_method': 'GET',
@@ -229,7 +235,9 @@ class JWKSApi(object):
         self.get_entity_jwks_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiJwkOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/jwks/{id}',
                 'operation_id': 'get_entity_jwks',
                 'http_method': 'GET',
@@ -291,7 +299,9 @@ class JWKSApi(object):
         self.patch_entity_jwks_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiJwkOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/jwks/{id}',
                 'operation_id': 'patch_entity_jwks',
                 'http_method': 'PATCH',
@@ -361,7 +371,9 @@ class JWKSApi(object):
         self.update_entity_jwks_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiJwkOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/jwks/{id}',
                 'operation_id': 'update_entity_jwks',
                 'http_method': 'PUT',

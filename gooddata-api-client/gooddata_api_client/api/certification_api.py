@@ -39,7 +39,9 @@ class CertificationApi(object):
         self.set_certification_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/setCertification',
                 'operation_id': 'set_certification',
                 'http_method': 'POST',

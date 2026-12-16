@@ -40,7 +40,9 @@ class TranslationsApi(object):
         self.clean_translations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/clean',
                 'operation_id': 'clean_translations',
                 'http_method': 'POST',
@@ -94,7 +96,9 @@ class TranslationsApi(object):
         self.get_translation_tags_endpoint = _Endpoint(
             settings={
                 'response_type': ([str],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations',
                 'operation_id': 'get_translation_tags',
                 'http_method': 'GET',
@@ -143,7 +147,9 @@ class TranslationsApi(object):
         self.retrieve_translations_endpoint = _Endpoint(
             settings={
                 'response_type': (Xliff,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/retrieve',
                 'operation_id': 'retrieve_translations',
                 'http_method': 'POST',
@@ -199,7 +205,9 @@ class TranslationsApi(object):
         self.set_translations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/set',
                 'operation_id': 'set_translations',
                 'http_method': 'POST',

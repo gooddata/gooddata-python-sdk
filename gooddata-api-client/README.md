@@ -71,6 +71,15 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 
 # Enter a context with an instance of the API client
@@ -84,7 +93,7 @@ with gooddata_api_client.ApiClient(configuration) as api_client:
     ) # AddDatabaseDataSourceRequest | 
 
     try:
-        # (BETA) Add a data source to an AILake Database instance
+        # Add a data source to an AILake Database instance
         api_response = api_instance.add_ai_lake_database_data_source(instance_id, add_database_data_source_request)
         pprint(api_response)
     except gooddata_api_client.ApiException as e:
@@ -97,36 +106,36 @@ All URIs are relative to *http://localhost*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
-*AILakeApi* | [**add_ai_lake_database_data_source**](docs/AILakeApi.md#add_ai_lake_database_data_source) | **POST** /api/v1/ailake/database/instances/{instanceId}/dataSources | (BETA) Add a data source to an AILake Database instance
+*AILakeApi* | [**add_ai_lake_database_data_source**](docs/AILakeApi.md#add_ai_lake_database_data_source) | **POST** /api/v1/ailake/database/instances/{instanceId}/dataSources | Add a data source to an AILake Database instance
 *AILakeApi* | [**analyze_statistics**](docs/AILakeApi.md#analyze_statistics) | **POST** /api/v1/ailake/database/instances/{instanceId}/analyzeStatistics | (BETA) Run ANALYZE TABLE for tables in a database instance
-*AILakeApi* | [**deprovision_ai_lake_database_instance**](docs/AILakeApi.md#deprovision_ai_lake_database_instance) | **DELETE** /api/v1/ailake/database/instances/{instanceId} | (BETA) Delete an existing AILake Database instance
-*AILakeApi* | [**get_ai_lake_database_instance**](docs/AILakeApi.md#get_ai_lake_database_instance) | **GET** /api/v1/ailake/database/instances/{instanceId} | (BETA) Get the specified AILake Database instance
-*AILakeApi* | [**get_ai_lake_operation**](docs/AILakeApi.md#get_ai_lake_operation) | **GET** /api/v1/ailake/operations/{operationId} | (BETA) Get Long Running Operation details
-*AILakeApi* | [**get_ai_lake_service_status**](docs/AILakeApi.md#get_ai_lake_service_status) | **GET** /api/v1/ailake/services/{serviceId}/status | (BETA) Get AI Lake service status
-*AILakeApi* | [**list_ai_lake_database_data_sources**](docs/AILakeApi.md#list_ai_lake_database_data_sources) | **GET** /api/v1/ailake/database/instances/{instanceId}/dataSources | (BETA) List data sources of an AILake Database instance
-*AILakeApi* | [**list_ai_lake_database_instances**](docs/AILakeApi.md#list_ai_lake_database_instances) | **GET** /api/v1/ailake/database/instances | (BETA) List AI Lake Database instances
-*AILakeApi* | [**list_ai_lake_object_storages**](docs/AILakeApi.md#list_ai_lake_object_storages) | **GET** /api/v1/ailake/objectStorages | (BETA) List registered AI Lake ObjectStorages
-*AILakeApi* | [**list_ai_lake_services**](docs/AILakeApi.md#list_ai_lake_services) | **GET** /api/v1/ailake/services | (BETA) List AI Lake services
-*AILakeApi* | [**provision_ai_lake_database_instance**](docs/AILakeApi.md#provision_ai_lake_database_instance) | **POST** /api/v1/ailake/database/instances | (BETA) Create a new AILake Database instance
-*AILakeApi* | [**refresh_ai_lake_data_source**](docs/AILakeApi.md#refresh_ai_lake_data_source) | **POST** /api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId}/refresh | (BETA) Refresh an AI Lake data source
-*AILakeApi* | [**remove_ai_lake_database_data_source**](docs/AILakeApi.md#remove_ai_lake_database_data_source) | **DELETE** /api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId} | (BETA) Remove a data source from an AILake Database instance
-*AILakeApi* | [**run_ai_lake_service_command**](docs/AILakeApi.md#run_ai_lake_service_command) | **POST** /api/v1/ailake/services/{serviceId}/commands/{commandName}/run | (BETA) Run an AI Lake services command
-*AILakeApi* | [**update_ai_lake_database_data_source**](docs/AILakeApi.md#update_ai_lake_database_data_source) | **PATCH** /api/v1/ailake/database/instances/{instanceId}/dataSource | (BETA) Update the data source of an AILake Database instance
-*AILakeDatabasesApi* | [**add_ai_lake_database_data_source**](docs/AILakeDatabasesApi.md#add_ai_lake_database_data_source) | **POST** /api/v1/ailake/database/instances/{instanceId}/dataSources | (BETA) Add a data source to an AILake Database instance
+*AILakeApi* | [**deprovision_ai_lake_database_instance**](docs/AILakeApi.md#deprovision_ai_lake_database_instance) | **DELETE** /api/v1/ailake/database/instances/{instanceId} | Delete an existing AILake Database instance
+*AILakeApi* | [**get_ai_lake_database_instance**](docs/AILakeApi.md#get_ai_lake_database_instance) | **GET** /api/v1/ailake/database/instances/{instanceId} | Get the specified AILake Database instance
+*AILakeApi* | [**get_ai_lake_operation**](docs/AILakeApi.md#get_ai_lake_operation) | **GET** /api/v1/ailake/operations/{operationId} | Get Long Running Operation details
+*AILakeApi* | [**get_ai_lake_service_status**](docs/AILakeApi.md#get_ai_lake_service_status) | **GET** /api/v1/ailake/services/{serviceId}/status | Get AI Lake service status
+*AILakeApi* | [**list_ai_lake_database_data_sources**](docs/AILakeApi.md#list_ai_lake_database_data_sources) | **GET** /api/v1/ailake/database/instances/{instanceId}/dataSources | List data sources of an AILake Database instance
+*AILakeApi* | [**list_ai_lake_database_instances**](docs/AILakeApi.md#list_ai_lake_database_instances) | **GET** /api/v1/ailake/database/instances | List AI Lake Database instances
+*AILakeApi* | [**list_ai_lake_object_storages**](docs/AILakeApi.md#list_ai_lake_object_storages) | **GET** /api/v1/ailake/objectStorages | List registered AI Lake ObjectStorages
+*AILakeApi* | [**list_ai_lake_services**](docs/AILakeApi.md#list_ai_lake_services) | **GET** /api/v1/ailake/services | List AI Lake services
+*AILakeApi* | [**provision_ai_lake_database_instance**](docs/AILakeApi.md#provision_ai_lake_database_instance) | **POST** /api/v1/ailake/database/instances | Create a new AILake Database instance
+*AILakeApi* | [**refresh_ai_lake_data_source**](docs/AILakeApi.md#refresh_ai_lake_data_source) | **POST** /api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId}/refresh | Refresh an AI Lake data source
+*AILakeApi* | [**remove_ai_lake_database_data_source**](docs/AILakeApi.md#remove_ai_lake_database_data_source) | **DELETE** /api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId} | Remove a data source from an AILake Database instance
+*AILakeApi* | [**run_ai_lake_service_command**](docs/AILakeApi.md#run_ai_lake_service_command) | **POST** /api/v1/ailake/services/{serviceId}/commands/{commandName}/run | Run an AI Lake services command
+*AILakeApi* | [**update_ai_lake_database_data_source**](docs/AILakeApi.md#update_ai_lake_database_data_source) | **PATCH** /api/v1/ailake/database/instances/{instanceId}/dataSource | Update the data source of an AILake Database instance
+*AILakeDatabasesApi* | [**add_ai_lake_database_data_source**](docs/AILakeDatabasesApi.md#add_ai_lake_database_data_source) | **POST** /api/v1/ailake/database/instances/{instanceId}/dataSources | Add a data source to an AILake Database instance
 *AILakeDatabasesApi* | [**analyze_statistics**](docs/AILakeDatabasesApi.md#analyze_statistics) | **POST** /api/v1/ailake/database/instances/{instanceId}/analyzeStatistics | (BETA) Run ANALYZE TABLE for tables in a database instance
-*AILakeDatabasesApi* | [**deprovision_ai_lake_database_instance**](docs/AILakeDatabasesApi.md#deprovision_ai_lake_database_instance) | **DELETE** /api/v1/ailake/database/instances/{instanceId} | (BETA) Delete an existing AILake Database instance
-*AILakeDatabasesApi* | [**get_ai_lake_database_instance**](docs/AILakeDatabasesApi.md#get_ai_lake_database_instance) | **GET** /api/v1/ailake/database/instances/{instanceId} | (BETA) Get the specified AILake Database instance
-*AILakeDatabasesApi* | [**list_ai_lake_database_data_sources**](docs/AILakeDatabasesApi.md#list_ai_lake_database_data_sources) | **GET** /api/v1/ailake/database/instances/{instanceId}/dataSources | (BETA) List data sources of an AILake Database instance
-*AILakeDatabasesApi* | [**list_ai_lake_database_instances**](docs/AILakeDatabasesApi.md#list_ai_lake_database_instances) | **GET** /api/v1/ailake/database/instances | (BETA) List AI Lake Database instances
-*AILakeDatabasesApi* | [**list_ai_lake_object_storages**](docs/AILakeDatabasesApi.md#list_ai_lake_object_storages) | **GET** /api/v1/ailake/objectStorages | (BETA) List registered AI Lake ObjectStorages
-*AILakeDatabasesApi* | [**provision_ai_lake_database_instance**](docs/AILakeDatabasesApi.md#provision_ai_lake_database_instance) | **POST** /api/v1/ailake/database/instances | (BETA) Create a new AILake Database instance
-*AILakeDatabasesApi* | [**refresh_ai_lake_data_source**](docs/AILakeDatabasesApi.md#refresh_ai_lake_data_source) | **POST** /api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId}/refresh | (BETA) Refresh an AI Lake data source
-*AILakeDatabasesApi* | [**remove_ai_lake_database_data_source**](docs/AILakeDatabasesApi.md#remove_ai_lake_database_data_source) | **DELETE** /api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId} | (BETA) Remove a data source from an AILake Database instance
-*AILakeDatabasesApi* | [**update_ai_lake_database_data_source**](docs/AILakeDatabasesApi.md#update_ai_lake_database_data_source) | **PATCH** /api/v1/ailake/database/instances/{instanceId}/dataSource | (BETA) Update the data source of an AILake Database instance
-*AILakeServicesOperationsApi* | [**get_ai_lake_operation**](docs/AILakeServicesOperationsApi.md#get_ai_lake_operation) | **GET** /api/v1/ailake/operations/{operationId} | (BETA) Get Long Running Operation details
-*AILakeServicesOperationsApi* | [**get_ai_lake_service_status**](docs/AILakeServicesOperationsApi.md#get_ai_lake_service_status) | **GET** /api/v1/ailake/services/{serviceId}/status | (BETA) Get AI Lake service status
-*AILakeServicesOperationsApi* | [**list_ai_lake_services**](docs/AILakeServicesOperationsApi.md#list_ai_lake_services) | **GET** /api/v1/ailake/services | (BETA) List AI Lake services
-*AILakeServicesOperationsApi* | [**run_ai_lake_service_command**](docs/AILakeServicesOperationsApi.md#run_ai_lake_service_command) | **POST** /api/v1/ailake/services/{serviceId}/commands/{commandName}/run | (BETA) Run an AI Lake services command
+*AILakeDatabasesApi* | [**deprovision_ai_lake_database_instance**](docs/AILakeDatabasesApi.md#deprovision_ai_lake_database_instance) | **DELETE** /api/v1/ailake/database/instances/{instanceId} | Delete an existing AILake Database instance
+*AILakeDatabasesApi* | [**get_ai_lake_database_instance**](docs/AILakeDatabasesApi.md#get_ai_lake_database_instance) | **GET** /api/v1/ailake/database/instances/{instanceId} | Get the specified AILake Database instance
+*AILakeDatabasesApi* | [**list_ai_lake_database_data_sources**](docs/AILakeDatabasesApi.md#list_ai_lake_database_data_sources) | **GET** /api/v1/ailake/database/instances/{instanceId}/dataSources | List data sources of an AILake Database instance
+*AILakeDatabasesApi* | [**list_ai_lake_database_instances**](docs/AILakeDatabasesApi.md#list_ai_lake_database_instances) | **GET** /api/v1/ailake/database/instances | List AI Lake Database instances
+*AILakeDatabasesApi* | [**list_ai_lake_object_storages**](docs/AILakeDatabasesApi.md#list_ai_lake_object_storages) | **GET** /api/v1/ailake/objectStorages | List registered AI Lake ObjectStorages
+*AILakeDatabasesApi* | [**provision_ai_lake_database_instance**](docs/AILakeDatabasesApi.md#provision_ai_lake_database_instance) | **POST** /api/v1/ailake/database/instances | Create a new AILake Database instance
+*AILakeDatabasesApi* | [**refresh_ai_lake_data_source**](docs/AILakeDatabasesApi.md#refresh_ai_lake_data_source) | **POST** /api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId}/refresh | Refresh an AI Lake data source
+*AILakeDatabasesApi* | [**remove_ai_lake_database_data_source**](docs/AILakeDatabasesApi.md#remove_ai_lake_database_data_source) | **DELETE** /api/v1/ailake/database/instances/{instanceId}/dataSources/{dataSourceId} | Remove a data source from an AILake Database instance
+*AILakeDatabasesApi* | [**update_ai_lake_database_data_source**](docs/AILakeDatabasesApi.md#update_ai_lake_database_data_source) | **PATCH** /api/v1/ailake/database/instances/{instanceId}/dataSource | Update the data source of an AILake Database instance
+*AILakeServicesOperationsApi* | [**get_ai_lake_operation**](docs/AILakeServicesOperationsApi.md#get_ai_lake_operation) | **GET** /api/v1/ailake/operations/{operationId} | Get Long Running Operation details
+*AILakeServicesOperationsApi* | [**get_ai_lake_service_status**](docs/AILakeServicesOperationsApi.md#get_ai_lake_service_status) | **GET** /api/v1/ailake/services/{serviceId}/status | Get AI Lake service status
+*AILakeServicesOperationsApi* | [**list_ai_lake_services**](docs/AILakeServicesOperationsApi.md#list_ai_lake_services) | **GET** /api/v1/ailake/services | List AI Lake services
+*AILakeServicesOperationsApi* | [**run_ai_lake_service_command**](docs/AILakeServicesOperationsApi.md#run_ai_lake_service_command) | **POST** /api/v1/ailake/services/{serviceId}/commands/{commandName}/run | Run an AI Lake services command
 *APITokensApi* | [**create_entity_api_tokens**](docs/APITokensApi.md#create_entity_api_tokens) | **POST** /api/v1/entities/users/{userId}/apiTokens | Post a new API token for the user
 *APITokensApi* | [**delete_entity_api_tokens**](docs/APITokensApi.md#delete_entity_api_tokens) | **DELETE** /api/v1/entities/users/{userId}/apiTokens/{id} | Delete an API Token for a user
 *APITokensApi* | [**get_all_entities_api_tokens**](docs/APITokensApi.md#get_all_entities_api_tokens) | **GET** /api/v1/entities/users/{userId}/apiTokens | List all api tokens for a user
@@ -209,9 +218,12 @@ Class | Method | HTTP request | Description
 *CatalogCollectionsApi* | [**create_entity_catalog_collections**](docs/CatalogCollectionsApi.md#create_entity_catalog_collections) | **POST** /api/v1/entities/workspaces/{workspaceId}/catalogCollections | Post Catalog Collections
 *CatalogCollectionsApi* | [**delete_entity_catalog_collections**](docs/CatalogCollectionsApi.md#delete_entity_catalog_collections) | **DELETE** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Delete a Catalog Collection
 *CatalogCollectionsApi* | [**get_all_entities_catalog_collections**](docs/CatalogCollectionsApi.md#get_all_entities_catalog_collections) | **GET** /api/v1/entities/workspaces/{workspaceId}/catalogCollections | Get all Catalog Collections
+*CatalogCollectionsApi* | [**get_catalog_collection_defaults**](docs/CatalogCollectionsApi.md#get_catalog_collection_defaults) | **GET** /api/v1/actions/workspaces/{workspaceId}/catalogCollections/defaults | Get the default catalog collections
 *CatalogCollectionsApi* | [**get_entity_catalog_collections**](docs/CatalogCollectionsApi.md#get_entity_catalog_collections) | **GET** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Get a Catalog Collection
 *CatalogCollectionsApi* | [**patch_entity_catalog_collections**](docs/CatalogCollectionsApi.md#patch_entity_catalog_collections) | **PATCH** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Patch a Catalog Collection
+*CatalogCollectionsApi* | [**resolve_catalog_collection**](docs/CatalogCollectionsApi.md#resolve_catalog_collection) | **GET** /api/v1/actions/workspaces/{workspaceId}/catalogCollections/resolve | Resolve the catalog collection to open
 *CatalogCollectionsApi* | [**search_entities_catalog_collections**](docs/CatalogCollectionsApi.md#search_entities_catalog_collections) | **POST** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/search | The search endpoint
+*CatalogCollectionsApi* | [**set_catalog_collection_default**](docs/CatalogCollectionsApi.md#set_catalog_collection_default) | **POST** /api/v1/actions/workspaces/{workspaceId}/catalogCollections/setDefault | Set or remove the default catalog collection of a surface
 *CatalogCollectionsApi* | [**update_entity_catalog_collections**](docs/CatalogCollectionsApi.md#update_entity_catalog_collections) | **PUT** /api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId} | Put a Catalog Collection
 *CertificationApi* | [**set_certification**](docs/CertificationApi.md#set_certification) | **POST** /api/v1/actions/workspaces/{workspaceId}/setCertification | Set Certification
 *ComputationApi* | [**cancel_executions**](docs/ComputationApi.md#cancel_executions) | **POST** /api/v1/actions/workspaces/{workspaceId}/execution/afm/cancel | Applies all the given cancel tokens.
@@ -410,6 +422,13 @@ Class | Method | HTTP request | Description
 *LabelsApi* | [**get_entity_labels**](docs/LabelsApi.md#get_entity_labels) | **GET** /api/v1/entities/workspaces/{workspaceId}/labels/{objectId} | Get a Label
 *LabelsApi* | [**patch_entity_labels**](docs/LabelsApi.md#patch_entity_labels) | **PATCH** /api/v1/entities/workspaces/{workspaceId}/labels/{objectId} | Patch a Label
 *LabelsApi* | [**search_entities_labels**](docs/LabelsApi.md#search_entities_labels) | **POST** /api/v1/entities/workspaces/{workspaceId}/labels/search | The search endpoint
+*LocalizationApi* | [**cancel_translation_job**](docs/LocalizationApi.md#cancel_translation_job) | **POST** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/cancel | (EXPERIMENTAL) Cancel an AI translation job.
+*LocalizationApi* | [**create_translation_jobs**](docs/LocalizationApi.md#create_translation_jobs) | **POST** /api/v1/actions/workspaces/{workspaceId}/translations/jobs | (EXPERIMENTAL) Translate the workspace metadata with AI.
+*LocalizationApi* | [**get_translation_job**](docs/LocalizationApi.md#get_translation_job) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId} | (EXPERIMENTAL) Get an AI translation job.
+*LocalizationApi* | [**get_translation_job_csv**](docs/LocalizationApi.md#get_translation_job_csv) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/csv | (EXPERIMENTAL) Download the texts of an AI translation job as CSV.
+*LocalizationApi* | [**get_translation_job_review**](docs/LocalizationApi.md#get_translation_job_review) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/texts | (EXPERIMENTAL) List the texts of an AI translation job for its review.
+*LocalizationApi* | [**get_translation_job_xliff**](docs/LocalizationApi.md#get_translation_job_xliff) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/xliff | (EXPERIMENTAL) Download the drafts of an AI translation job as XLIFF.
+*LocalizationApi* | [**list_translation_jobs**](docs/LocalizationApi.md#list_translation_jobs) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs | (EXPERIMENTAL) List the AI translation jobs of the workspace.
 *LocalizationApi* | [**organization_localization_issue_workspaces**](docs/LocalizationApi.md#organization_localization_issue_workspaces) | **GET** /api/v1/actions/organization/localization/issues/workspaces | (BETA) Workspaces with a localization issue.
 *LocalizationApi* | [**organization_localization_issues**](docs/LocalizationApi.md#organization_localization_issues) | **GET** /api/v1/actions/organization/localization/issues | (BETA) Localization issues of the organization.
 *LocalizationApi* | [**organization_localization_statistics**](docs/LocalizationApi.md#organization_localization_statistics) | **GET** /api/v1/actions/organization/localization/statistics | Languages with translations in the organization.
@@ -417,6 +436,8 @@ Class | Method | HTTP request | Description
 *LocalizationApi* | [**organization_localization_usage**](docs/LocalizationApi.md#organization_localization_usage) | **GET** /api/v1/actions/organization/localization/usage | Languages used in the organization.
 *LocalizationApi* | [**organization_localization_usage_users**](docs/LocalizationApi.md#organization_localization_usage_users) | **GET** /api/v1/actions/organization/localization/usage/users | Users who set a language themselves.
 *LocalizationApi* | [**organization_localization_usage_workspaces**](docs/LocalizationApi.md#organization_localization_usage_workspaces) | **GET** /api/v1/actions/organization/localization/usage/workspaces | Workspaces that use a language.
+*LocalizationApi* | [**save_translation_job**](docs/LocalizationApi.md#save_translation_job) | **POST** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/save | (EXPERIMENTAL) Save the drafts of an AI translation job.
+*LocalizationApi* | [**update_translation_job_text**](docs/LocalizationApi.md#update_translation_job_text) | **PUT** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/texts/{textId} | (EXPERIMENTAL) Set the translation of one text of an AI translation job.
 *LocalizationApi* | [**workspace_localization_issues**](docs/LocalizationApi.md#workspace_localization_issues) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/issues | (BETA) Localization issues of the workspace.
 *LocalizationApi* | [**workspace_localization_statistics**](docs/LocalizationApi.md#workspace_localization_statistics) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/statistics | Languages with translations in the workspace.
 *LocalizationApi* | [**workspace_localization_statistics_incomplete_child_workspaces**](docs/LocalizationApi.md#workspace_localization_statistics_incomplete_child_workspaces) | **GET** /api/v1/actions/workspaces/{workspaceId}/localization/statistics/incompleteChildWorkspaces | (BETA) Workspaces below not fully translated in a metadata language.
@@ -553,11 +574,8 @@ Class | Method | HTTP request | Description
 *RawExportApi* | [**create_raw_export**](docs/RawExportApi.md#create_raw_export) | **POST** /api/v1/actions/workspaces/{workspaceId}/export/raw | Create raw export request
 *RawExportApi* | [**get_raw_export**](docs/RawExportApi.md#get_raw_export) | **GET** /api/v1/actions/workspaces/{workspaceId}/export/raw/{exportId} | Retrieve exported files
 *ReportExportApi* | [**create_document_export**](docs/ReportExportApi.md#create_document_export) | **POST** /api/v1/actions/workspaces/{workspaceId}/export/document | (EXPERIMENTAL) Create document export request
-*ReportExportApi* | [**create_report_export**](docs/ReportExportApi.md#create_report_export) | **POST** /api/v1/actions/workspaces/{workspaceId}/export/report | (EXPERIMENTAL) Create report export request
 *ReportExportApi* | [**get_document_export**](docs/ReportExportApi.md#get_document_export) | **GET** /api/v1/actions/workspaces/{workspaceId}/export/document/{exportId} | (EXPERIMENTAL) Retrieve exported document
 *ReportExportApi* | [**get_document_export_metadata**](docs/ReportExportApi.md#get_document_export_metadata) | **GET** /api/v1/actions/workspaces/{workspaceId}/export/document/{exportId}/metadata | (EXPERIMENTAL) Retrieve document export metadata
-*ReportExportApi* | [**get_report_export**](docs/ReportExportApi.md#get_report_export) | **GET** /api/v1/actions/workspaces/{workspaceId}/export/report/{exportId} | (EXPERIMENTAL) Retrieve exported files
-*ReportExportApi* | [**get_report_export_metadata**](docs/ReportExportApi.md#get_report_export_metadata) | **GET** /api/v1/actions/workspaces/{workspaceId}/export/report/{exportId}/metadata | (EXPERIMENTAL) Retrieve metadata context
 *ReportingSettingsApi* | [**resolve_all_settings_without_workspace**](docs/ReportingSettingsApi.md#resolve_all_settings_without_workspace) | **GET** /api/v1/actions/resolveSettings | Values for all settings without workspace.
 *ReportingSettingsApi* | [**resolve_settings_without_workspace**](docs/ReportingSettingsApi.md#resolve_settings_without_workspace) | **POST** /api/v1/actions/resolveSettings | Values for selected settings without workspace.
 *ReportingSettingsApi* | [**validate_embedding_origin**](docs/ReportingSettingsApi.md#validate_embedding_origin) | **POST** /api/v1/actions/validateEmbeddingOrigin | Validate an embedding origin.
@@ -720,6 +738,7 @@ Class | Method | HTTP request | Description
 *ActionsApi* | [**available_assignees**](docs/ActionsApi.md#available_assignees) | **GET** /api/v1/actions/workspaces/{workspaceId}/analyticalDashboards/{dashboardId}/availableAssignees | Get Available Assignees
 *ActionsApi* | [**cancel_executions**](docs/ActionsApi.md#cancel_executions) | **POST** /api/v1/actions/workspaces/{workspaceId}/execution/afm/cancel | Applies all the given cancel tokens.
 *ActionsApi* | [**cancel_flows**](docs/ActionsApi.md#cancel_flows) | **POST** /api/v1/actions/workspaces/{workspaceId}/execution/flow/cancel | (EXPERIMENTAL) Apply the given cancel tokens to flows
+*ActionsApi* | [**cancel_translation_job**](docs/ActionsApi.md#cancel_translation_job) | **POST** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/cancel | (EXPERIMENTAL) Cancel an AI translation job.
 *ActionsApi* | [**change_analysis**](docs/ActionsApi.md#change_analysis) | **POST** /api/v1/actions/workspaces/{workspaceId}/execution/computeChangeAnalysis | Compute change analysis
 *ActionsApi* | [**change_analysis_result**](docs/ActionsApi.md#change_analysis_result) | **GET** /api/v1/actions/workspaces/{workspaceId}/execution/computeChangeAnalysis/result/{resultId} | Get change analysis result
 *ActionsApi* | [**check_entity_overrides**](docs/ActionsApi.md#check_entity_overrides) | **POST** /api/v1/actions/workspaces/{workspaceId}/checkEntityOverrides | Finds entities with given ID in hierarchy.
@@ -740,9 +759,9 @@ Class | Method | HTTP request | Description
 *ActionsApi* | [**create_image_export**](docs/ActionsApi.md#create_image_export) | **POST** /api/v1/actions/workspaces/{workspaceId}/export/image | (EXPERIMENTAL) Create image export request
 *ActionsApi* | [**create_pdf_export**](docs/ActionsApi.md#create_pdf_export) | **POST** /api/v1/actions/workspaces/{workspaceId}/export/visual | Create visual - pdf export request
 *ActionsApi* | [**create_raw_export**](docs/ActionsApi.md#create_raw_export) | **POST** /api/v1/actions/workspaces/{workspaceId}/export/raw | Create raw export request
-*ActionsApi* | [**create_report_export**](docs/ActionsApi.md#create_report_export) | **POST** /api/v1/actions/workspaces/{workspaceId}/export/report | (EXPERIMENTAL) Create report export request
 *ActionsApi* | [**create_slides_export**](docs/ActionsApi.md#create_slides_export) | **POST** /api/v1/actions/workspaces/{workspaceId}/export/slides | (EXPERIMENTAL) Create slides export request
 *ActionsApi* | [**create_tabular_export**](docs/ActionsApi.md#create_tabular_export) | **POST** /api/v1/actions/workspaces/{workspaceId}/export/tabular | Create tabular export request
+*ActionsApi* | [**create_translation_jobs**](docs/ActionsApi.md#create_translation_jobs) | **POST** /api/v1/actions/workspaces/{workspaceId}/translations/jobs | (EXPERIMENTAL) Translate the workspace metadata with AI.
 *ActionsApi* | [**created_by**](docs/ActionsApi.md#created_by) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/createdBy | Get Analytics Catalog CreatedBy Users
 *ActionsApi* | [**custom_geo_collection_staging_upload**](docs/ActionsApi.md#custom_geo_collection_staging_upload) | **POST** /api/v1/actions/customGeoCollection/staging/upload | Upload a geo collection file to the staging area
 *ActionsApi* | [**dashboard_permissions**](docs/ActionsApi.md#dashboard_permissions) | **GET** /api/v1/actions/workspaces/{workspaceId}/analyticalDashboards/{dashboardId}/permissions | Get Dashboard Permissions
@@ -757,6 +776,7 @@ Class | Method | HTTP request | Description
 *ActionsApi* | [**generate_description**](docs/ActionsApi.md#generate_description) | **POST** /api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/generateDescription | Generate Description for Analytics Object
 *ActionsApi* | [**generate_logical_model**](docs/ActionsApi.md#generate_logical_model) | **POST** /api/v1/actions/dataSources/{dataSourceId}/generateLogicalModel | Generate logical data model (LDM) from physical data model (PDM)
 *ActionsApi* | [**generate_title**](docs/ActionsApi.md#generate_title) | **POST** /api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/generateTitle | Generate Title for Analytics Object
+*ActionsApi* | [**get_catalog_collection_defaults**](docs/ActionsApi.md#get_catalog_collection_defaults) | **GET** /api/v1/actions/workspaces/{workspaceId}/catalogCollections/defaults | Get the default catalog collections
 *ActionsApi* | [**get_data_source_schemata**](docs/ActionsApi.md#get_data_source_schemata) | **GET** /api/v1/actions/dataSources/{dataSourceId}/scanSchemata | Get a list of schema names of a database
 *ActionsApi* | [**get_dependent_entities_graph**](docs/ActionsApi.md#get_dependent_entities_graph) | **GET** /api/v1/actions/workspaces/{workspaceId}/dependentEntitiesGraph | Computes the dependent entities graph
 *ActionsApi* | [**get_dependent_entities_graph_from_entry_points**](docs/ActionsApi.md#get_dependent_entities_graph_from_entry_points) | **POST** /api/v1/actions/workspaces/{workspaceId}/dependentEntitiesGraph | Computes the dependent entities graph from given entry points
@@ -770,11 +790,13 @@ Class | Method | HTTP request | Description
 *ActionsApi* | [**get_quality_issues**](docs/ActionsApi.md#get_quality_issues) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/issues | Get Quality Issues
 *ActionsApi* | [**get_quality_issues_calculation_status**](docs/ActionsApi.md#get_quality_issues_calculation_status) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/issues/status/{processId} | Get Quality Issues Calculation Status
 *ActionsApi* | [**get_raw_export**](docs/ActionsApi.md#get_raw_export) | **GET** /api/v1/actions/workspaces/{workspaceId}/export/raw/{exportId} | Retrieve exported files
-*ActionsApi* | [**get_report_export**](docs/ActionsApi.md#get_report_export) | **GET** /api/v1/actions/workspaces/{workspaceId}/export/report/{exportId} | (EXPERIMENTAL) Retrieve exported files
-*ActionsApi* | [**get_report_export_metadata**](docs/ActionsApi.md#get_report_export_metadata) | **GET** /api/v1/actions/workspaces/{workspaceId}/export/report/{exportId}/metadata | (EXPERIMENTAL) Retrieve metadata context
 *ActionsApi* | [**get_slides_export**](docs/ActionsApi.md#get_slides_export) | **GET** /api/v1/actions/workspaces/{workspaceId}/export/slides/{exportId} | (EXPERIMENTAL) Retrieve exported files
 *ActionsApi* | [**get_slides_export_metadata**](docs/ActionsApi.md#get_slides_export_metadata) | **GET** /api/v1/actions/workspaces/{workspaceId}/export/slides/{exportId}/metadata | (EXPERIMENTAL) Retrieve metadata context
 *ActionsApi* | [**get_tabular_export**](docs/ActionsApi.md#get_tabular_export) | **GET** /api/v1/actions/workspaces/{workspaceId}/export/tabular/{exportId} | Retrieve exported files
+*ActionsApi* | [**get_translation_job**](docs/ActionsApi.md#get_translation_job) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId} | (EXPERIMENTAL) Get an AI translation job.
+*ActionsApi* | [**get_translation_job_csv**](docs/ActionsApi.md#get_translation_job_csv) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/csv | (EXPERIMENTAL) Download the texts of an AI translation job as CSV.
+*ActionsApi* | [**get_translation_job_review**](docs/ActionsApi.md#get_translation_job_review) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/texts | (EXPERIMENTAL) List the texts of an AI translation job for its review.
+*ActionsApi* | [**get_translation_job_xliff**](docs/ActionsApi.md#get_translation_job_xliff) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/xliff | (EXPERIMENTAL) Download the drafts of an AI translation job as XLIFF.
 *ActionsApi* | [**get_translation_tags**](docs/ActionsApi.md#get_translation_tags) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations | Get translation tags.
 *ActionsApi* | [**import_csv**](docs/ActionsApi.md#import_csv) | **POST** /api/v1/actions/fileStorage/dataSources/{dataSourceId}/importCsv | Import CSV
 *ActionsApi* | [**import_custom_geo_collection**](docs/ActionsApi.md#import_custom_geo_collection) | **POST** /api/v1/actions/customGeoCollection/{collectionId}/import | Import custom geo collection
@@ -788,6 +810,7 @@ Class | Method | HTTP request | Description
 *ActionsApi* | [**list_flow_operations**](docs/ActionsApi.md#list_flow_operations) | **GET** /api/v1/actions/workspaces/{workspaceId}/execution/flow/operations | (EXPERIMENTAL) List the operations of flows
 *ActionsApi* | [**list_llm_provider_models**](docs/ActionsApi.md#list_llm_provider_models) | **POST** /api/v1/actions/ai/llmProvider/listModels | List LLM Provider Models
 *ActionsApi* | [**list_llm_provider_models_by_id**](docs/ActionsApi.md#list_llm_provider_models_by_id) | **POST** /api/v1/actions/ai/llmProvider/{llmProviderId}/listModels | List LLM Provider Models By Id
+*ActionsApi* | [**list_translation_jobs**](docs/ActionsApi.md#list_translation_jobs) | **GET** /api/v1/actions/workspaces/{workspaceId}/translations/jobs | (EXPERIMENTAL) List the AI translation jobs of the workspace.
 *ActionsApi* | [**list_workspace_user_groups**](docs/ActionsApi.md#list_workspace_user_groups) | **GET** /api/v1/actions/workspaces/{workspaceId}/userGroups | 
 *ActionsApi* | [**list_workspace_users**](docs/ActionsApi.md#list_workspace_users) | **GET** /api/v1/actions/workspaces/{workspaceId}/users | 
 *ActionsApi* | [**manage_attribute_permissions**](docs/ActionsApi.md#manage_attribute_permissions) | **POST** /api/v1/actions/workspaces/{workspaceId}/attributes/{attributeId}/managePermissions | Manage Permissions for an Attribute
@@ -825,6 +848,7 @@ Class | Method | HTTP request | Description
 *ActionsApi* | [**remove_targets**](docs/ActionsApi.md#remove_targets) | **POST** /api/v1/actions/ipAllowlistPolicies/{id}/removeTargets | Remove targets from IP allowlist policy
 *ActionsApi* | [**resolve_all_entitlements**](docs/ActionsApi.md#resolve_all_entitlements) | **GET** /api/v1/actions/resolveEntitlements | Values for all public entitlements.
 *ActionsApi* | [**resolve_all_settings_without_workspace**](docs/ActionsApi.md#resolve_all_settings_without_workspace) | **GET** /api/v1/actions/resolveSettings | Values for all settings without workspace.
+*ActionsApi* | [**resolve_catalog_collection**](docs/ActionsApi.md#resolve_catalog_collection) | **GET** /api/v1/actions/workspaces/{workspaceId}/catalogCollections/resolve | Resolve the catalog collection to open
 *ActionsApi* | [**resolve_llm_endpoints**](docs/ActionsApi.md#resolve_llm_endpoints) | **GET** /api/v1/actions/workspaces/{workspaceId}/ai/resolveLlmEndpoints | Get Active LLM Endpoints for this workspace (Removed)
 *ActionsApi* | [**resolve_requested_entitlements**](docs/ActionsApi.md#resolve_requested_entitlements) | **POST** /api/v1/actions/resolveEntitlements | Values for requested public entitlements.
 *ActionsApi* | [**resolve_settings_without_workspace**](docs/ActionsApi.md#resolve_settings_without_workspace) | **POST** /api/v1/actions/resolveSettings | Values for selected settings without workspace.
@@ -835,9 +859,11 @@ Class | Method | HTTP request | Description
 *ActionsApi* | [**retrieve_result**](docs/ActionsApi.md#retrieve_result) | **GET** /api/v1/actions/workspaces/{workspaceId}/execution/afm/execute/result/{resultId} | Get a single execution result
 *ActionsApi* | [**retrieve_result_binary**](docs/ActionsApi.md#retrieve_result_binary) | **GET** /api/v1/actions/workspaces/{workspaceId}/execution/afm/execute/result/{resultId}/binary | (BETA) Get a single execution result in Apache Arrow File or Stream format
 *ActionsApi* | [**retrieve_translations**](docs/ActionsApi.md#retrieve_translations) | **POST** /api/v1/actions/workspaces/{workspaceId}/translations/retrieve | Retrieve translations for entities.
+*ActionsApi* | [**save_translation_job**](docs/ActionsApi.md#save_translation_job) | **POST** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/save | (EXPERIMENTAL) Save the drafts of an AI translation job.
 *ActionsApi* | [**scan_data_source**](docs/ActionsApi.md#scan_data_source) | **POST** /api/v1/actions/dataSources/{dataSourceId}/scan | Scan a database to get a physical data model (PDM)
 *ActionsApi* | [**scan_sql**](docs/ActionsApi.md#scan_sql) | **POST** /api/v1/actions/dataSources/{dataSourceId}/scanSql | Collect metadata about SQL query
 *ActionsApi* | [**scan_statistics**](docs/ActionsApi.md#scan_statistics) | **POST** /api/v1/actions/dataSources/{dataSourceId}/scanStatistics | (BETA) Collect physical table and column statistics from a data source
+*ActionsApi* | [**set_catalog_collection_default**](docs/ActionsApi.md#set_catalog_collection_default) | **POST** /api/v1/actions/workspaces/{workspaceId}/catalogCollections/setDefault | Set or remove the default catalog collection of a surface
 *ActionsApi* | [**set_certification**](docs/ActionsApi.md#set_certification) | **POST** /api/v1/actions/workspaces/{workspaceId}/setCertification | Set Certification
 *ActionsApi* | [**set_translations**](docs/ActionsApi.md#set_translations) | **POST** /api/v1/actions/workspaces/{workspaceId}/translations/set | Set translations for entities.
 *ActionsApi* | [**staging_upload**](docs/ActionsApi.md#staging_upload) | **POST** /api/v1/actions/fileStorage/staging/upload | Upload a file to the staging area
@@ -862,6 +888,7 @@ Class | Method | HTTP request | Description
 *ActionsApi* | [**unsubscribe_organization_automations**](docs/ActionsApi.md#unsubscribe_organization_automations) | **POST** /api/v1/actions/organization/automations/unsubscribe | Unsubscribe from selected automations across all workspaces
 *ActionsApi* | [**unsubscribe_selected_workspace_automations**](docs/ActionsApi.md#unsubscribe_selected_workspace_automations) | **POST** /api/v1/actions/workspaces/{workspaceId}/automations/unsubscribe | Unsubscribe from selected automations in the workspace
 *ActionsApi* | [**unsubscribe_workspace_automations**](docs/ActionsApi.md#unsubscribe_workspace_automations) | **DELETE** /api/v1/actions/workspaces/{workspaceId}/automations/unsubscribe | Unsubscribe from all automations in the workspace
+*ActionsApi* | [**update_translation_job_text**](docs/ActionsApi.md#update_translation_job_text) | **PUT** /api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/texts/{textId} | (EXPERIMENTAL) Set the translation of one text of an AI translation job.
 *ActionsApi* | [**validate_embedding_origin**](docs/ActionsApi.md#validate_embedding_origin) | **POST** /api/v1/actions/validateEmbeddingOrigin | Validate an embedding origin.
 *ActionsApi* | [**validate_llm_endpoint**](docs/ActionsApi.md#validate_llm_endpoint) | **POST** /api/v1/actions/ai/llmEndpoint/test | Validate LLM Endpoint (Removed)
 *ActionsApi* | [**validate_llm_endpoint_by_id**](docs/ActionsApi.md#validate_llm_endpoint_by_id) | **POST** /api/v1/actions/ai/llmEndpoint/{llmEndpointId}/test | Validate LLM Endpoint By Id (Removed)
@@ -1627,6 +1654,7 @@ Class | Method | HTTP request | Description
  - [AbsolutePublisherDocumentPeriod](docs/AbsolutePublisherDocumentPeriod.md)
  - [AbsolutePublisherDocumentPeriodAllOf](docs/AbsolutePublisherDocumentPeriodAllOf.md)
  - [AbstractMeasureValueFilter](docs/AbstractMeasureValueFilter.md)
+ - [ActiveCatalogCollection](docs/ActiveCatalogCollection.md)
  - [AdHocAutomation](docs/AdHocAutomation.md)
  - [AddDatabaseDataSourceRequest](docs/AddDatabaseDataSourceRequest.md)
  - [AddDatabaseDataSourceResponse](docs/AddDatabaseDataSourceResponse.md)
@@ -1724,6 +1752,7 @@ Class | Method | HTTP request | Description
  - [AutomationTabularExport](docs/AutomationTabularExport.md)
  - [AutomationVisualExport](docs/AutomationVisualExport.md)
  - [AvailableAssignees](docs/AvailableAssignees.md)
+ - [AvailableCatalogCollection](docs/AvailableCatalogCollection.md)
  - [AwsBedrockAccessKeyAuth](docs/AwsBedrockAccessKeyAuth.md)
  - [AwsBedrockAccessKeyAuthAllOf](docs/AwsBedrockAccessKeyAuthAllOf.md)
  - [AwsBedrockProviderConfig](docs/AwsBedrockProviderConfig.md)
@@ -1740,6 +1769,15 @@ Class | Method | HTTP request | Description
  - [CalendarDefinition](docs/CalendarDefinition.md)
  - [CalendarGranularity](docs/CalendarGranularity.md)
  - [CalendarTableReference](docs/CalendarTableReference.md)
+ - [CatalogCollectionDefaultOriginObject](docs/CatalogCollectionDefaultOriginObject.md)
+ - [CatalogCollectionDefaults](docs/CatalogCollectionDefaults.md)
+ - [CatalogCollectionFolderNode](docs/CatalogCollectionFolderNode.md)
+ - [CatalogCollectionFolderNodeAllOf](docs/CatalogCollectionFolderNodeAllOf.md)
+ - [CatalogCollectionNode](docs/CatalogCollectionNode.md)
+ - [CatalogCollectionObjectNode](docs/CatalogCollectionObjectNode.md)
+ - [CatalogCollectionObjectNodeAllOf](docs/CatalogCollectionObjectNodeAllOf.md)
+ - [CatalogCollectionResolution](docs/CatalogCollectionResolution.md)
+ - [CatalogCollectionSurfaceDefault](docs/CatalogCollectionSurfaceDefault.md)
  - [ChangeAnalysisRequest](docs/ChangeAnalysisRequest.md)
  - [ChangeAnalysisResponse](docs/ChangeAnalysisResponse.md)
  - [ChangeAnalysisResult](docs/ChangeAnalysisResult.md)
@@ -1866,11 +1904,18 @@ Class | Method | HTTP request | Description
  - [DeclarativeAutomation](docs/DeclarativeAutomation.md)
  - [DeclarativeCalendar](docs/DeclarativeCalendar.md)
  - [DeclarativeCatalogCollection](docs/DeclarativeCatalogCollection.md)
+ - [DeclarativeCatalogCollectionDefault](docs/DeclarativeCatalogCollectionDefault.md)
  - [DeclarativeCatalogCollectionIdentifier](docs/DeclarativeCatalogCollectionIdentifier.md)
+ - [DeclarativeCatalogCollectionItem](docs/DeclarativeCatalogCollectionItem.md)
  - [DeclarativeColorPalette](docs/DeclarativeColorPalette.md)
  - [DeclarativeColumn](docs/DeclarativeColumn.md)
  - [DeclarativeComputedAttribute](docs/DeclarativeComputedAttribute.md)
  - [DeclarativeComputedAttributeContent](docs/DeclarativeComputedAttributeContent.md)
+ - [DeclarativeComputedAttributeExtension](docs/DeclarativeComputedAttributeExtension.md)
+ - [DeclarativeComputedAttributePermissionAssignment](docs/DeclarativeComputedAttributePermissionAssignment.md)
+ - [DeclarativeComputedAttributePermissionForAssignee](docs/DeclarativeComputedAttributePermissionForAssignee.md)
+ - [DeclarativeComputedAttributePermissionForAssigneeRule](docs/DeclarativeComputedAttributePermissionForAssigneeRule.md)
+ - [DeclarativeComputedAttributePermissionsInner](docs/DeclarativeComputedAttributePermissionsInner.md)
  - [DeclarativeCspDirective](docs/DeclarativeCspDirective.md)
  - [DeclarativeCustomApplicationSetting](docs/DeclarativeCustomApplicationSetting.md)
  - [DeclarativeCustomGeoCollection](docs/DeclarativeCustomGeoCollection.md)
@@ -3141,6 +3186,7 @@ Class | Method | HTTP request | Description
  - [ScheduleCacheRetention](docs/ScheduleCacheRetention.md)
  - [SectionSlideTemplate](docs/SectionSlideTemplate.md)
  - [ServiceInfo](docs/ServiceInfo.md)
+ - [SetCatalogCollectionDefaultRequest](docs/SetCatalogCollectionDefaultRequest.md)
  - [SetCertificationRequest](docs/SetCertificationRequest.md)
  - [Settings](docs/Settings.md)
  - [SimpleMeasureDefinition](docs/SimpleMeasureDefinition.md)
@@ -3198,6 +3244,13 @@ Class | Method | HTTP request | Description
  - [TotalDimension](docs/TotalDimension.md)
  - [TotalExecutionResultHeader](docs/TotalExecutionResultHeader.md)
  - [TotalResultHeader](docs/TotalResultHeader.md)
+ - [TranslationJob](docs/TranslationJob.md)
+ - [TranslationJobObjectProgress](docs/TranslationJobObjectProgress.md)
+ - [TranslationJobProgress](docs/TranslationJobProgress.md)
+ - [TranslationJobRequest](docs/TranslationJobRequest.md)
+ - [TranslationJobReview](docs/TranslationJobReview.md)
+ - [TranslationJobText](docs/TranslationJobText.md)
+ - [TranslationJobTextUpdate](docs/TranslationJobTextUpdate.md)
  - [TriggerAutomationRequest](docs/TriggerAutomationRequest.md)
  - [TriggerQualityIssuesCalculationResponse](docs/TriggerQualityIssuesCalculationResponse.md)
  - [UpdateDatabaseDataSourceRequest](docs/UpdateDatabaseDataSourceRequest.md)
@@ -3258,7 +3311,12 @@ Class | Method | HTTP request | Description
 <a id="documentation-for-authorization"></a>
 ## Documentation For Authorization
 
-Endpoints do not require authorization.
+
+Authentication schemes defined for the API:
+<a id="bearerAuth"></a>
+### bearerAuth
+
+- **Type**: Bearer authentication
 
 
 ## Author

@@ -60,7 +60,9 @@ class SmartFunctionsApi(object):
         self.ai_chat_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/chat',
                 'operation_id': 'ai_chat',
                 'http_method': 'POST',
@@ -114,7 +116,9 @@ class SmartFunctionsApi(object):
         self.ai_chat_history_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/chatHistory',
                 'operation_id': 'ai_chat_history',
                 'http_method': 'POST',
@@ -168,7 +172,9 @@ class SmartFunctionsApi(object):
         self.ai_chat_stream_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/chatStream',
                 'operation_id': 'ai_chat_stream',
                 'http_method': 'POST',
@@ -222,7 +228,9 @@ class SmartFunctionsApi(object):
         self.ai_chat_usage_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/chatUsage',
                 'operation_id': 'ai_chat_usage',
                 'http_method': 'GET',
@@ -276,7 +284,9 @@ class SmartFunctionsApi(object):
         self.anomaly_detection_endpoint = _Endpoint(
             settings={
                 'response_type': (SmartFunctionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/functions/anomalyDetection/{resultId}',
                 'operation_id': 'anomaly_detection',
                 'http_method': 'POST',
@@ -350,7 +360,9 @@ class SmartFunctionsApi(object):
         self.anomaly_detection_result_endpoint = _Endpoint(
             settings={
                 'response_type': (AnomalyDetectionResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/functions/anomalyDetection/result/{resultId}',
                 'operation_id': 'anomaly_detection_result',
                 'http_method': 'GET',
@@ -422,7 +434,9 @@ class SmartFunctionsApi(object):
         self.clustering_endpoint = _Endpoint(
             settings={
                 'response_type': (SmartFunctionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/functions/clustering/{resultId}',
                 'operation_id': 'clustering',
                 'http_method': 'POST',
@@ -496,7 +510,9 @@ class SmartFunctionsApi(object):
         self.clustering_result_endpoint = _Endpoint(
             settings={
                 'response_type': (ClusteringResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/functions/clustering/result/{resultId}',
                 'operation_id': 'clustering_result',
                 'http_method': 'GET',
@@ -568,7 +584,9 @@ class SmartFunctionsApi(object):
         self.created_by_endpoint = _Endpoint(
             settings={
                 'response_type': (AnalyticsCatalogCreatedBy,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/createdBy',
                 'operation_id': 'created_by',
                 'http_method': 'GET',
@@ -617,7 +635,9 @@ class SmartFunctionsApi(object):
         self.forecast_endpoint = _Endpoint(
             settings={
                 'response_type': (SmartFunctionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/functions/forecast/{resultId}',
                 'operation_id': 'forecast',
                 'http_method': 'POST',
@@ -691,7 +711,9 @@ class SmartFunctionsApi(object):
         self.forecast_result_endpoint = _Endpoint(
             settings={
                 'response_type': (ForecastResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/functions/forecast/result/{resultId}',
                 'operation_id': 'forecast_result',
                 'http_method': 'GET',
@@ -763,7 +785,9 @@ class SmartFunctionsApi(object):
         self.generate_description_endpoint = _Endpoint(
             settings={
                 'response_type': (GenerateDescriptionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/generateDescription',
                 'operation_id': 'generate_description',
                 'http_method': 'POST',
@@ -826,7 +850,9 @@ class SmartFunctionsApi(object):
         self.generate_title_endpoint = _Endpoint(
             settings={
                 'response_type': (GenerateTitleResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/generateTitle',
                 'operation_id': 'generate_title',
                 'http_method': 'POST',
@@ -889,7 +915,9 @@ class SmartFunctionsApi(object):
         self.get_quality_issues_endpoint = _Endpoint(
             settings={
                 'response_type': (GetQualityIssuesResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/issues',
                 'operation_id': 'get_quality_issues',
                 'http_method': 'GET',
@@ -945,7 +973,9 @@ class SmartFunctionsApi(object):
         self.get_quality_issues_calculation_status_endpoint = _Endpoint(
             settings={
                 'response_type': (QualityIssuesCalculationStatusResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/issues/status/{processId}',
                 'operation_id': 'get_quality_issues_calculation_status',
                 'http_method': 'GET',
@@ -1007,7 +1037,9 @@ class SmartFunctionsApi(object):
         self.list_llm_provider_models_endpoint = _Endpoint(
             settings={
                 'response_type': (ListLlmProviderModelsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ai/llmProvider/listModels',
                 'operation_id': 'list_llm_provider_models',
                 'http_method': 'POST',
@@ -1057,7 +1089,9 @@ class SmartFunctionsApi(object):
         self.list_llm_provider_models_by_id_endpoint = _Endpoint(
             settings={
                 'response_type': (ListLlmProviderModelsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ai/llmProvider/{llmProviderId}/listModels',
                 'operation_id': 'list_llm_provider_models_by_id',
                 'http_method': 'POST',
@@ -1106,7 +1140,9 @@ class SmartFunctionsApi(object):
         self.memory_created_by_users_endpoint = _Endpoint(
             settings={
                 'response_type': (MemoryItemCreatedByUsers,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/memory/createdBy',
                 'operation_id': 'memory_created_by_users',
                 'http_method': 'GET',
@@ -1162,7 +1198,9 @@ class SmartFunctionsApi(object):
         self.resolve_llm_endpoints_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/resolveLlmEndpoints',
                 'operation_id': 'resolve_llm_endpoints',
                 'http_method': 'GET',
@@ -1216,7 +1254,9 @@ class SmartFunctionsApi(object):
         self.tags_endpoint = _Endpoint(
             settings={
                 'response_type': (AnalyticsCatalogTags,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/tags',
                 'operation_id': 'tags',
                 'http_method': 'GET',
@@ -1265,7 +1305,9 @@ class SmartFunctionsApi(object):
         self.test_llm_provider_endpoint = _Endpoint(
             settings={
                 'response_type': (TestLlmProviderResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ai/llmProvider/test',
                 'operation_id': 'test_llm_provider',
                 'http_method': 'POST',
@@ -1315,7 +1357,9 @@ class SmartFunctionsApi(object):
         self.test_llm_provider_by_id_endpoint = _Endpoint(
             settings={
                 'response_type': (TestLlmProviderResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ai/llmProvider/{llmProviderId}/test',
                 'operation_id': 'test_llm_provider_by_id',
                 'http_method': 'POST',
@@ -1370,7 +1414,9 @@ class SmartFunctionsApi(object):
         self.trending_objects_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/trendingObjects',
                 'operation_id': 'trending_objects',
                 'http_method': 'GET',
@@ -1424,7 +1470,9 @@ class SmartFunctionsApi(object):
         self.trigger_quality_issues_calculation_endpoint = _Endpoint(
             settings={
                 'response_type': (TriggerQualityIssuesCalculationResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/issues/triggerCheck',
                 'operation_id': 'trigger_quality_issues_calculation',
                 'http_method': 'POST',
@@ -1480,7 +1528,9 @@ class SmartFunctionsApi(object):
         self.validate_llm_endpoint_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ai/llmEndpoint/test',
                 'operation_id': 'validate_llm_endpoint',
                 'http_method': 'POST',
@@ -1520,7 +1570,9 @@ class SmartFunctionsApi(object):
         self.validate_llm_endpoint_by_id_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ai/llmEndpoint/{llmEndpointId}/test',
                 'operation_id': 'validate_llm_endpoint_by_id',
                 'http_method': 'POST',

@@ -32,8 +32,10 @@ from gooddata_api_client.exceptions import ApiAttributeError
 
 def lazy_import():
     from gooddata_api_client.model.declarative_computed_attribute_content import DeclarativeComputedAttributeContent
+    from gooddata_api_client.model.declarative_computed_attribute_permissions_inner import DeclarativeComputedAttributePermissionsInner
     from gooddata_api_client.model.declarative_user_identifier import DeclarativeUserIdentifier
     globals()['DeclarativeComputedAttributeContent'] = DeclarativeComputedAttributeContent
+    globals()['DeclarativeComputedAttributePermissionsInner'] = DeclarativeComputedAttributePermissionsInner
     globals()['DeclarativeUserIdentifier'] = DeclarativeUserIdentifier
 
 
@@ -162,6 +164,7 @@ class DeclarativeComputedAttribute(ModelNormal):
             'modified_at': (str, none_type,),  # noqa: E501
             'modified_by': (DeclarativeUserIdentifier,),  # noqa: E501
             'null_value': (str,),  # noqa: E501
+            'permissions': ([DeclarativeComputedAttributePermissionsInner], none_type,),  # noqa: E501
             'tags': ([str],),  # noqa: E501
             'value_type': (str,),  # noqa: E501
         }
@@ -189,6 +192,7 @@ class DeclarativeComputedAttribute(ModelNormal):
         'modified_at': 'modifiedAt',  # noqa: E501
         'modified_by': 'modifiedBy',  # noqa: E501
         'null_value': 'nullValue',  # noqa: E501
+        'permissions': 'permissions',  # noqa: E501
         'tags': 'tags',  # noqa: E501
         'value_type': 'valueType',  # noqa: E501
     }
@@ -253,6 +257,7 @@ class DeclarativeComputedAttribute(ModelNormal):
             modified_at (str, none_type): Time of the last entity modification.. [optional]  # noqa: E501
             modified_by (DeclarativeUserIdentifier): [optional]  # noqa: E501
             null_value (str): Value used in coalesce during joins instead of null.. [optional]  # noqa: E501
+            permissions ([DeclarativeComputedAttributePermissionsInner], none_type): A list of permissions. A PUT without this property keeps the existing permissions. An empty list removes all of them.. [optional]  # noqa: E501
             tags ([str]): A list of tags.. [optional]  # noqa: E501
             value_type (str): Specific type of the computed attribute value. [optional]  # noqa: E501
         """
@@ -362,6 +367,7 @@ class DeclarativeComputedAttribute(ModelNormal):
             modified_at (str, none_type): Time of the last entity modification.. [optional]  # noqa: E501
             modified_by (DeclarativeUserIdentifier): [optional]  # noqa: E501
             null_value (str): Value used in coalesce during joins instead of null.. [optional]  # noqa: E501
+            permissions ([DeclarativeComputedAttributePermissionsInner], none_type): A list of permissions. A PUT without this property keeps the existing permissions. An empty list removes all of them.. [optional]  # noqa: E501
             tags ([str]): A list of tags.. [optional]  # noqa: E501
             value_type (str): Specific type of the computed attribute value. [optional]  # noqa: E501
         """

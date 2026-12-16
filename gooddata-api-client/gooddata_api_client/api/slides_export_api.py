@@ -41,7 +41,9 @@ class SlidesExportApi(object):
         self.create_slides_export_endpoint = _Endpoint(
             settings={
                 'response_type': (ExportResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/slides',
                 'operation_id': 'create_slides_export',
                 'http_method': 'POST',
@@ -102,7 +104,9 @@ class SlidesExportApi(object):
         self.get_slides_export_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/slides/{exportId}',
                 'operation_id': 'get_slides_export',
                 'http_method': 'GET',
@@ -159,7 +163,9 @@ class SlidesExportApi(object):
         self.get_slides_export_metadata_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/slides/{exportId}/metadata',
                 'operation_id': 'get_slides_export_metadata',
                 'http_method': 'GET',

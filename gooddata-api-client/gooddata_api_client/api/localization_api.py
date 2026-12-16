@@ -28,7 +28,13 @@ from gooddata_api_client.model.localization_statistics import LocalizationStatis
 from gooddata_api_client.model.localization_usage import LocalizationUsage
 from gooddata_api_client.model.localization_usage_users import LocalizationUsageUsers
 from gooddata_api_client.model.localization_usage_workspaces import LocalizationUsageWorkspaces
+from gooddata_api_client.model.translation_job import TranslationJob
+from gooddata_api_client.model.translation_job_request import TranslationJobRequest
+from gooddata_api_client.model.translation_job_review import TranslationJobReview
+from gooddata_api_client.model.translation_job_text import TranslationJobText
+from gooddata_api_client.model.translation_job_text_update import TranslationJobTextUpdate
 from gooddata_api_client.model.workspace_localization_usage import WorkspaceLocalizationUsage
+from gooddata_api_client.model.xliff import Xliff
 
 
 class LocalizationApi(object):
@@ -42,10 +48,406 @@ class LocalizationApi(object):
         if api_client is None:
             api_client = ApiClient()
         self.api_client = api_client
+        self.cancel_translation_job_endpoint = _Endpoint(
+            settings={
+                'response_type': (TranslationJob,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/cancel',
+                'operation_id': 'cancel_translation_job',
+                'http_method': 'POST',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
+        self.create_translation_jobs_endpoint = _Endpoint(
+            settings={
+                'response_type': ([TranslationJob],),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs',
+                'operation_id': 'create_translation_jobs',
+                'http_method': 'POST',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'translation_job_request',
+                ],
+                'required': [
+                    'workspace_id',
+                    'translation_job_request',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'translation_job_request':
+                        (TranslationJobRequest,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'translation_job_request': 'body',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [
+                    'application/json'
+                ]
+            },
+            api_client=api_client
+        )
+        self.get_translation_job_endpoint = _Endpoint(
+            settings={
+                'response_type': (TranslationJob,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}',
+                'operation_id': 'get_translation_job',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
+        self.get_translation_job_csv_endpoint = _Endpoint(
+            settings={
+                'response_type': (str,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/csv',
+                'operation_id': 'get_translation_job_csv',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'text/csv'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
+        self.get_translation_job_review_endpoint = _Endpoint(
+            settings={
+                'response_type': (TranslationJobReview,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/texts',
+                'operation_id': 'get_translation_job_review',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
+        self.get_translation_job_xliff_endpoint = _Endpoint(
+            settings={
+                'response_type': (Xliff,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/xliff',
+                'operation_id': 'get_translation_job_xliff',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/xml'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
+        self.list_translation_jobs_endpoint = _Endpoint(
+            settings={
+                'response_type': ([TranslationJob],),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs',
+                'operation_id': 'list_translation_jobs',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                ],
+                'required': [
+                    'workspace_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
         self.organization_localization_issue_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationIssueWorkspaces,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/issues/workspaces',
                 'operation_id': 'organization_localization_issue_workspaces',
                 'http_method': 'GET',
@@ -122,7 +524,9 @@ class LocalizationApi(object):
         self.organization_localization_issues_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationIssues,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/issues',
                 'operation_id': 'organization_localization_issues',
                 'http_method': 'GET',
@@ -164,7 +568,9 @@ class LocalizationApi(object):
         self.organization_localization_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationStatistics,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/statistics',
                 'operation_id': 'organization_localization_statistics',
                 'http_method': 'GET',
@@ -211,7 +617,9 @@ class LocalizationApi(object):
         self.organization_localization_statistics_incomplete_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationIssueWorkspaces,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/statistics/incompleteWorkspaces',
                 'operation_id': 'organization_localization_statistics_incomplete_workspaces',
                 'http_method': 'GET',
@@ -275,7 +683,9 @@ class LocalizationApi(object):
         self.organization_localization_usage_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationUsage,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/usage',
                 'operation_id': 'organization_localization_usage',
                 'http_method': 'GET',
@@ -317,7 +727,9 @@ class LocalizationApi(object):
         self.organization_localization_usage_users_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationUsageUsers,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/usage/users',
                 'operation_id': 'organization_localization_usage_users',
                 'http_method': 'GET',
@@ -406,7 +818,9 @@ class LocalizationApi(object):
         self.organization_localization_usage_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationUsageWorkspaces,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/usage/workspaces',
                 'operation_id': 'organization_localization_usage_workspaces',
                 'http_method': 'GET',
@@ -492,10 +906,139 @@ class LocalizationApi(object):
             },
             api_client=api_client
         )
+        self.save_translation_job_endpoint = _Endpoint(
+            settings={
+                'response_type': (TranslationJob,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/save',
+                'operation_id': 'save_translation_job',
+                'http_method': 'POST',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
+        self.update_translation_job_text_endpoint = _Endpoint(
+            settings={
+                'response_type': (TranslationJobText,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/texts/{textId}',
+                'operation_id': 'update_translation_job_text',
+                'http_method': 'PUT',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                    'text_id',
+                    'translation_job_text_update',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                    'text_id',
+                    'translation_job_text_update',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                    'text_id':
+                        (int,),
+                    'translation_job_text_update':
+                        (TranslationJobTextUpdate,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                    'text_id': 'textId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                    'text_id': 'path',
+                    'translation_job_text_update': 'body',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [
+                    'application/json'
+                ]
+            },
+            api_client=api_client
+        )
         self.workspace_localization_issues_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationIssues,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/localization/issues',
                 'operation_id': 'workspace_localization_issues',
                 'http_method': 'GET',
@@ -544,7 +1087,9 @@ class LocalizationApi(object):
         self.workspace_localization_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationStatistics,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/localization/statistics',
                 'operation_id': 'workspace_localization_statistics',
                 'http_method': 'GET',
@@ -598,7 +1143,9 @@ class LocalizationApi(object):
         self.workspace_localization_statistics_incomplete_child_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationIssueWorkspaces,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/localization/statistics/incompleteChildWorkspaces',
                 'operation_id': 'workspace_localization_statistics_incomplete_child_workspaces',
                 'http_method': 'GET',
@@ -668,7 +1215,9 @@ class LocalizationApi(object):
         self.workspace_localization_usage_endpoint = _Endpoint(
             settings={
                 'response_type': (WorkspaceLocalizationUsage,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/localization/usage',
                 'operation_id': 'workspace_localization_usage',
                 'http_method': 'GET',
@@ -717,7 +1266,9 @@ class LocalizationApi(object):
         self.workspace_localization_usage_child_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationUsageWorkspaces,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/localization/usage/childWorkspaces',
                 'operation_id': 'workspace_localization_usage_child_workspaces',
                 'http_method': 'GET',
@@ -813,7 +1364,9 @@ class LocalizationApi(object):
         self.workspace_localization_usage_users_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationUsageUsers,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/localization/usage/users',
                 'operation_id': 'workspace_localization_usage_users',
                 'http_method': 'GET',
@@ -906,6 +1459,611 @@ class LocalizationApi(object):
             },
             api_client=api_client
         )
+
+    def cancel_translation_job(
+        self,
+        workspace_id,
+        job_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Cancel an AI translation job.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. Ends a queued, running or previewed job. Its drafts are not saved.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.cancel_translation_job(workspace_id, job_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            TranslationJob
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        return self.cancel_translation_job_endpoint.call_with_http_info(**kwargs)
+
+    def create_translation_jobs(
+        self,
+        workspace_id,
+        translation_job_request,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Translate the workspace metadata with AI.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. Queues one job per language. A job translates the texts that the workspace owns and then waits in PREVIEW until an admin saves it. A language that already has an active job answers 409.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.create_translation_jobs(workspace_id, translation_job_request, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            translation_job_request (TranslationJobRequest):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            [TranslationJob]
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['translation_job_request'] = \
+            translation_job_request
+        return self.create_translation_jobs_endpoint.call_with_http_info(**kwargs)
+
+    def get_translation_job(
+        self,
+        workspace_id,
+        job_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Get an AI translation job.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. Returns the status and the progress of the job.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.get_translation_job(workspace_id, job_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            TranslationJob
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        return self.get_translation_job_endpoint.call_with_http_info(**kwargs)
+
+    def get_translation_job_csv(
+        self,
+        workspace_id,
+        job_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Download the texts of an AI translation job as CSV.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW. One row per text: the object, the field, the source, the draft, its status and the review notes. UTF-8 with a byte-order mark; a cell that a spreadsheet would run as a formula starts with an apostrophe.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.get_translation_job_csv(workspace_id, job_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            str
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        return self.get_translation_job_csv_endpoint.call_with_http_info(**kwargs)
+
+    def get_translation_job_review(
+        self,
+        workspace_id,
+        job_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) List the texts of an AI translation job for its review.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW, where every job ends: its texts with their drafts. The ambiguous and the skipped texts come first, then the changed ones, then the clean ones.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.get_translation_job_review(workspace_id, job_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            TranslationJobReview
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        return self.get_translation_job_review_endpoint.call_with_http_info(**kwargs)
+
+    def get_translation_job_xliff(
+        self,
+        workspace_id,
+        job_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Download the drafts of an AI translation job as XLIFF.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW. Returns the translations of the language with the drafts of the job in place, in the format that the translations upload accepts.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.get_translation_job_xliff(workspace_id, job_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            Xliff
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        return self.get_translation_job_xliff_endpoint.call_with_http_info(**kwargs)
+
+    def list_translation_jobs(
+        self,
+        workspace_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) List the AI translation jobs of the workspace.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. Returns the newest jobs first.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.list_translation_jobs(workspace_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            [TranslationJob]
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        return self.list_translation_jobs_endpoint.call_with_http_info(**kwargs)
 
     def organization_localization_issue_workspaces(
         self,
@@ -1485,6 +2643,188 @@ class LocalizationApi(object):
         kwargs['_host_index'] = kwargs.get('_host_index')
         kwargs['_request_auths'] = kwargs.get('_request_auths', None)
         return self.organization_localization_usage_workspaces_endpoint.call_with_http_info(**kwargs)
+
+    def save_translation_job(
+        self,
+        workspace_id,
+        job_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Save the drafts of an AI translation job.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW. Writes the translated and the ambiguous texts into the translations of the language and completes the job. A text whose source changed is skipped. When the job was started with this language as metadataLocale, the workspace's metadata language switches to it.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.save_translation_job(workspace_id, job_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            TranslationJob
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        return self.save_translation_job_endpoint.call_with_http_info(**kwargs)
+
+    def update_translation_job_text(
+        self,
+        workspace_id,
+        job_id,
+        text_id,
+        translation_job_text_update,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Set the translation of one text of an AI translation job.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW. A null translation skips the text: the save keeps its stored translation, if it has one. Save writes the change.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.update_translation_job_text(workspace_id, job_id, text_id, translation_job_text_update, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+            text_id (int):
+            translation_job_text_update (TranslationJobTextUpdate):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            TranslationJobText
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        kwargs['text_id'] = \
+            text_id
+        kwargs['translation_job_text_update'] = \
+            translation_job_text_update
+        return self.update_translation_job_text_endpoint.call_with_http_info(**kwargs)
 
     def workspace_localization_issues(
         self,

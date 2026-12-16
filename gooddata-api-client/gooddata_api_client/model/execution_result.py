@@ -94,7 +94,7 @@ class ExecutionResult(ModelNormal):
         """
         lazy_import()
         return {
-            'data': ([{str: (bool, date, datetime, dict, float, int, list, str, none_type)}],),  # noqa: E501
+            'data': ([bool, date, datetime, dict, float, int, list, str, none_type],),  # noqa: E501
             'dimension_headers': ([DimensionHeader],),  # noqa: E501
             'grand_totals': ([ExecutionResultGrandTotal],),  # noqa: E501
             'metadata': (ExecutionResultMetadata,),  # noqa: E501
@@ -125,7 +125,7 @@ class ExecutionResult(ModelNormal):
         """ExecutionResult - a model defined in OpenAPI
 
         Args:
-            data ([{str: (bool, date, datetime, dict, float, int, list, str, none_type)}]): A multi-dimensional array of computed results. The most common one being a 2-dimensional array. The arrays can be composed of Double or null values.
+            data ([bool, date, datetime, dict, float, int, list, str, none_type]): A multi-dimensional array of computed results. The most common one being a 2-dimensional array. The arrays can be composed of Double or null values.
             dimension_headers ([DimensionHeader]): An array containing dimension headers. The size of the array corresponds to the number of dimensions. Their order corresponds to the dimension order in the execution result spec.
             grand_totals ([ExecutionResultGrandTotal]):
             metadata (ExecutionResultMetadata):
@@ -222,7 +222,7 @@ class ExecutionResult(ModelNormal):
         """ExecutionResult - a model defined in OpenAPI
 
         Args:
-            data ([{str: (bool, date, datetime, dict, float, int, list, str, none_type)}]): A multi-dimensional array of computed results. The most common one being a 2-dimensional array. The arrays can be composed of Double or null values.
+            data ([bool, date, datetime, dict, float, int, list, str, none_type]): A multi-dimensional array of computed results. The most common one being a 2-dimensional array. The arrays can be composed of Double or null values.
             dimension_headers ([DimensionHeader]): An array containing dimension headers. The size of the array corresponds to the number of dimensions. Their order corresponds to the dimension order in the execution result spec.
             grand_totals ([ExecutionResultGrandTotal]):
             metadata (ExecutionResultMetadata):

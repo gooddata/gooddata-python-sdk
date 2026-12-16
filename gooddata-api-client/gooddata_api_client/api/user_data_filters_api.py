@@ -39,7 +39,9 @@ class UserDataFiltersApi(object):
         self.get_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeUserDataFilters,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/userDataFilters',
                 'operation_id': 'get_user_data_filters',
                 'http_method': 'GET',
@@ -88,7 +90,9 @@ class UserDataFiltersApi(object):
         self.set_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/userDataFilters',
                 'operation_id': 'set_user_data_filters',
                 'http_method': 'PUT',

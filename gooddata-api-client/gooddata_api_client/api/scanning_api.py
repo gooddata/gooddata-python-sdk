@@ -43,7 +43,9 @@ class ScanningApi(object):
         self.get_data_source_schemata_endpoint = _Endpoint(
             settings={
                 'response_type': (DataSourceSchemata,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/scanSchemata',
                 'operation_id': 'get_data_source_schemata',
                 'http_method': 'GET',
@@ -99,7 +101,9 @@ class ScanningApi(object):
         self.scan_data_source_endpoint = _Endpoint(
             settings={
                 'response_type': (ScanResultPdm,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/scan',
                 'operation_id': 'scan_data_source',
                 'http_method': 'POST',
@@ -162,7 +166,9 @@ class ScanningApi(object):
         self.scan_sql_endpoint = _Endpoint(
             settings={
                 'response_type': (ScanSqlResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/scanSql',
                 'operation_id': 'scan_sql',
                 'http_method': 'POST',

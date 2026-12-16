@@ -38,7 +38,9 @@ class OptionsApi(object):
         self.get_all_options_endpoint = _Endpoint(
             settings={
                 'response_type': ({str: (bool, date, datetime, dict, float, int, list, str, none_type)},),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/options',
                 'operation_id': 'get_all_options',
                 'http_method': 'GET',

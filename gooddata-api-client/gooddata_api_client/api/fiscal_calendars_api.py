@@ -40,7 +40,9 @@ class FiscalCalendarsApi(object):
         self.get_all_entities_fiscal_calendars_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFiscalCalendarOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/fiscalCalendars',
                 'operation_id': 'get_all_entities_fiscal_calendars',
                 'http_method': 'GET',
@@ -145,7 +147,9 @@ class FiscalCalendarsApi(object):
         self.get_entity_fiscal_calendars_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFiscalCalendarOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/fiscalCalendars/{objectId}',
                 'operation_id': 'get_entity_fiscal_calendars',
                 'http_method': 'GET',

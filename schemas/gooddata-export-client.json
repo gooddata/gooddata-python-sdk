@@ -2528,19 +2528,16 @@
         "type": "object"
       },
       "PdfTableStyle": {
-        "deprecated": true,
         "description": "Custom CSS styles for the table. (PDF, HTML)",
-        "example": [
-          {
-            "properties": [
-              {
-                "key": "font-size",
-                "value": "30px"
-              }
-            ],
-            "selector": "th"
-          }
-        ],
+        "example": {
+          "properties": [
+            {
+              "key": "font-size",
+              "value": "30px"
+            }
+          ],
+          "selector": "th"
+        },
         "properties": {
           "properties": {
             "description": "List of CSS properties.",
@@ -3148,12 +3145,6 @@
           "metadata": {
             "$ref": "#/components/schemas/JsonNode"
           },
-          "reportId": {
-            "deprecated": true,
-            "description": "Document identifier; the export renders the Publisher report page. Deprecated. 'documentId' renders the Publisher document page instead, so switching changes the page the export opens. Must not be set together with 'documentId'.",
-            "example": "761cd28b-3f57-4ac9-bbdc-1c552cc0d1d0",
-            "type": "string"
-          },
           "timezoneId": {
             "description": "Time zone the export should be rendered in, as an IANA identifier (e.g. 'Asia/Kolkata') or a GMT offset (e.g. 'GMT+01:00'). When omitted, the workspace time zone setting is used.",
             "example": "Asia/Kolkata",
@@ -3162,6 +3153,7 @@
           }
         },
         "required": [
+          "documentId",
           "fileName",
           "format"
         ],
@@ -3457,7 +3449,23 @@
           },
           "visualizationObjectCustomFilters": {
             "description": "Optional custom filters (as array of IFilter objects defined in UI SDK) to be applied when visualizationObject is given. Those filters override the original filters defined in the visualization.",
-            "example": "[{\"negativeAttributeFilter\":{\"displayForm\":{\"identifier\":{\"id\":\"products.category\",\"type\":\"label\"}},\"notIn\":{\"values\":[\"Books\"]}}}]",
+            "example": [
+              {
+                "negativeAttributeFilter": {
+                  "displayForm": {
+                    "identifier": {
+                      "id": "products.category",
+                      "type": "label"
+                    }
+                  },
+                  "notIn": {
+                    "values": [
+                      "Books"
+                    ]
+                  }
+                }
+              }
+            ],
             "items": {
               "type": "object"
             },
@@ -3492,7 +3500,7 @@
           },
           "metadata": {
             "description": "Metadata definition in free-form JSON format.",
-            "example": "{}",
+            "example": {},
             "type": "object"
           },
           "timezoneId": {
@@ -3507,6 +3515,13 @@
           "fileName"
         ],
         "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "description": "An API token, or a JWT signed with a key registered as the organization's JWK. Browser sessions use the OIDC login cookie instead; it is not meant for API clients.",
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -4121,212 +4136,6 @@
         }
       }
     },
-    "/api/v1/actions/workspaces/{workspaceId}/export/report": {
-      "post": {
-        "deprecated": true,
-        "description": "Deprecated, use createDocumentExport. Note: This API is an experimental and is going to change. Please, use it accordingly. A report export job will be created based on the export request and put to queue to be executed. The result of the operation will be an exportResult identifier that will be assembled by the client into a url that can be polled.",
-        "operationId": "createReportExport",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "workspaceId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Gdc-Debug",
-            "required": false,
-            "schema": {
-              "default": false,
-              "type": "boolean"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReportExportRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExportResponse"
-                }
-              }
-            },
-            "description": "Report export request created successfully."
-          }
-        },
-        "summary": "(EXPERIMENTAL) Create report export request",
-        "tags": [
-          "Report export",
-          "actions"
-        ],
-        "x-gdc-security-info": {
-          "description": "Permissions required to execute report export.",
-          "permissions": [
-            "EXPORT_PDF"
-          ]
-        }
-      }
-    },
-    "/api/v1/actions/workspaces/{workspaceId}/export/report/{exportId}": {
-      "get": {
-        "deprecated": true,
-        "description": "Deprecated, use getDocumentExport. Note: This API is an experimental and is going to change. Please, use it accordingly. After clients creates a POST export request, the processing of it will start shortly asynchronously. To retrieve the result, client has to check periodically for the result on this endpoint. In case the result isn't ready yet, the service returns 202. If the result is ready, it returns 200 and octet stream of the result file with provided filename.",
-        "operationId": "getReportExport",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "workspaceId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "exportId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/pdf": {
-                "schema": {
-                  "format": "binary",
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Binary export result.",
-            "headers": {
-              "Content-Disposition": {
-                "schema": {
-                  "example": "attachment; filename='result.pdf'",
-                  "pattern": "attachment; filename='[^']+'",
-                  "type": "string"
-                },
-                "style": "simple"
-              }
-            }
-          },
-          "202": {
-            "content": {
-              "application/pdf": {
-                "schema": {
-                  "items": {
-                    "properties": {
-                      "char": {
-                        "type": "string"
-                      },
-                      "direct": {
-                        "type": "boolean"
-                      },
-                      "double": {
-                        "format": "double",
-                        "type": "number"
-                      },
-                      "float": {
-                        "format": "float",
-                        "type": "number"
-                      },
-                      "int": {
-                        "format": "int32",
-                        "type": "integer"
-                      },
-                      "long": {
-                        "format": "int64",
-                        "type": "integer"
-                      },
-                      "readOnly": {
-                        "type": "boolean"
-                      },
-                      "short": {
-                        "format": "int32",
-                        "type": "integer"
-                      }
-                    },
-                    "type": "object"
-                  },
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Request is accepted, provided exportId exists, but export is not yet ready."
-          }
-        },
-        "summary": "(EXPERIMENTAL) Retrieve exported files",
-        "tags": [
-          "Report export",
-          "actions"
-        ],
-        "x-gdc-security-info": {
-          "description": "Minimal permission required to use this endpoint.",
-          "permissions": [
-            "EXPORT_PDF"
-          ]
-        }
-      }
-    },
-    "/api/v1/actions/workspaces/{workspaceId}/export/report/{exportId}/metadata": {
-      "get": {
-        "deprecated": true,
-        "description": "Deprecated, use getDocumentExportMetadata. Note: This API is an experimental and is going to change. Please, use it accordingly. This endpoint serves as a cache for user-defined metadata of the export for the front end UI to retrieve it, if one was created using the POST ../export/report endpoint. The metadata structure is not verified.",
-        "operationId": "getReportExportMetadata",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "workspaceId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "exportId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {}
-            },
-            "description": "Json metadata representation"
-          }
-        },
-        "summary": "(EXPERIMENTAL) Retrieve metadata context",
-        "tags": [
-          "Report export",
-          "actions"
-        ],
-        "x-gdc-security-info": {
-          "description": "Minimal permission required to use this endpoint.",
-          "permissions": [
-            "VIEW"
-          ]
-        }
-      }
-    },
     "/api/v1/actions/workspaces/{workspaceId}/export/slides": {
       "post": {
         "description": "Note: This API is an experimental and is going to change. Please, use it accordingly. A slides export job will be created based on the export request and put to queue to be executed. The result of the operation will be an exportResult identifier that will be assembled by the client into a url that can be polled.",
@@ -4930,6 +4739,11 @@
       }
     }
   },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
   "servers": [
     {
       "description": "GoodData.CN endpoint",

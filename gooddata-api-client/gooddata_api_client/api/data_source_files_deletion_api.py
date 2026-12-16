@@ -39,7 +39,9 @@ class DataSourceFilesDeletionApi(object):
         self.delete_files_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/dataSources/{dataSourceId}/deleteFiles',
                 'operation_id': 'delete_files',
                 'http_method': 'POST',

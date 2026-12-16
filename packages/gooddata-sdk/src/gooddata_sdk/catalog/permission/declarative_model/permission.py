@@ -8,6 +8,12 @@ from gooddata_api_client.model.declarative_analytical_dashboard_permission_for_a
 from gooddata_api_client.model.declarative_analytical_dashboard_permission_for_assignee_rule import (
     DeclarativeAnalyticalDashboardPermissionForAssigneeRule,
 )
+from gooddata_api_client.model.declarative_computed_attribute_permission_for_assignee import (
+    DeclarativeComputedAttributePermissionForAssignee,
+)
+from gooddata_api_client.model.declarative_computed_attribute_permission_for_assignee_rule import (
+    DeclarativeComputedAttributePermissionForAssigneeRule,
+)
 from gooddata_api_client.model.declarative_data_source_permission import DeclarativeDataSourcePermission
 from gooddata_api_client.model.declarative_metric_permission_for_assignee import (
     DeclarativeMetricPermissionForAssignee,
@@ -90,6 +96,26 @@ class CatalogDeclarativeDashboardPermissionsForAssigneeRule(Base):
     @staticmethod
     def client_class() -> type[DeclarativeAnalyticalDashboardPermissionForAssigneeRule]:
         return DeclarativeAnalyticalDashboardPermissionForAssigneeRule
+
+
+@define(kw_only=True)
+class CatalogDeclarativeComputedAttributePermissionsForAssignee(Base):
+    name: str = field(validator=value_in_allowed)
+    assignee: CatalogAssigneeIdentifier
+
+    @staticmethod
+    def client_class() -> type[DeclarativeComputedAttributePermissionForAssignee]:
+        return DeclarativeComputedAttributePermissionForAssignee
+
+
+@define(kw_only=True)
+class CatalogDeclarativeComputedAttributePermissionsForAssigneeRule(Base):
+    name: str = field(validator=value_in_allowed)
+    assignee_rule: CatalogAssigneeRule
+
+    @staticmethod
+    def client_class() -> type[DeclarativeComputedAttributePermissionForAssigneeRule]:
+        return DeclarativeComputedAttributePermissionForAssigneeRule
 
 
 @define(kw_only=True)

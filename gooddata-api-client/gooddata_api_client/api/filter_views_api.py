@@ -44,7 +44,9 @@ class FilterViewsApi(object):
         self.create_entity_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterViewOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews',
                 'operation_id': 'create_entity_filter_views',
                 'http_method': 'POST',
@@ -117,7 +119,9 @@ class FilterViewsApi(object):
         self.delete_entity_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews/{objectId}',
                 'operation_id': 'delete_entity_filter_views',
                 'http_method': 'DELETE',
@@ -170,7 +174,9 @@ class FilterViewsApi(object):
         self.get_all_entities_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterViewOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews',
                 'operation_id': 'get_all_entities_filter_views',
                 'http_method': 'GET',
@@ -290,7 +296,9 @@ class FilterViewsApi(object):
         self.get_entity_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterViewOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews/{objectId}',
                 'operation_id': 'get_entity_filter_views',
                 'http_method': 'GET',
@@ -371,7 +379,9 @@ class FilterViewsApi(object):
         self.get_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': ([DeclarativeFilterView],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/filterViews',
                 'operation_id': 'get_filter_views',
                 'http_method': 'GET',
@@ -431,7 +441,9 @@ class FilterViewsApi(object):
         self.patch_entity_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterViewOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews/{objectId}',
                 'operation_id': 'patch_entity_filter_views',
                 'http_method': 'PATCH',
@@ -515,7 +527,9 @@ class FilterViewsApi(object):
         self.search_entities_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterViewOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews/search',
                 'operation_id': 'search_entities_filter_views',
                 'http_method': 'POST',
@@ -589,7 +603,9 @@ class FilterViewsApi(object):
         self.set_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/filterViews',
                 'operation_id': 'set_filter_views',
                 'http_method': 'PUT',
@@ -643,7 +659,9 @@ class FilterViewsApi(object):
         self.update_entity_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterViewOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews/{objectId}',
                 'operation_id': 'update_entity_filter_views',
                 'http_method': 'PUT',

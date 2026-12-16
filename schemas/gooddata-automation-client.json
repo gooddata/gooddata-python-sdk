@@ -3428,19 +3428,16 @@
         "type": "object"
       },
       "PdfTableStyle": {
-        "deprecated": true,
         "description": "Custom CSS styles for the table. (PDF, HTML)",
-        "example": [
-          {
-            "properties": [
-              {
-                "key": "font-size",
-                "value": "30px"
-              }
-            ],
-            "selector": "th"
-          }
-        ],
+        "example": {
+          "properties": [
+            {
+              "key": "font-size",
+              "value": "30px"
+            }
+          ],
+          "selector": "th"
+        },
         "properties": {
           "properties": {
             "description": "List of CSS properties.",
@@ -4538,7 +4535,23 @@
           },
           "visualizationObjectCustomFilters": {
             "description": "Optional custom filters (as array of IFilter objects defined in UI SDK) to be applied when visualizationObject is given. Those filters override the original filters defined in the visualization.",
-            "example": "[{\"negativeAttributeFilter\":{\"displayForm\":{\"identifier\":{\"id\":\"products.category\",\"type\":\"label\"}},\"notIn\":{\"values\":[\"Books\"]}}}]",
+            "example": [
+              {
+                "negativeAttributeFilter": {
+                  "displayForm": {
+                    "identifier": {
+                      "id": "products.category",
+                      "type": "label"
+                    }
+                  },
+                  "notIn": {
+                    "values": [
+                      "Books"
+                    ]
+                  }
+                }
+              }
+            ],
             "items": {
               "type": "object"
             },
@@ -4682,7 +4695,7 @@
           },
           "metadata": {
             "description": "Metadata definition in free-form JSON format.",
-            "example": "{}",
+            "example": {},
             "type": "object"
           },
           "timezoneId": {
@@ -4895,6 +4908,13 @@
           "id"
         ],
         "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "description": "An API token, or a JWT signed with a key registered as the organization's JWK. Browser sessions use the OIDC login cookie instead; it is not meant for API clients.",
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -5225,6 +5245,11 @@
       }
     }
   },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
   "servers": [
     {
       "description": "GoodData.CN endpoint",

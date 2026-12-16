@@ -39,7 +39,9 @@ class LDMDeclarativeAPIsApi(object):
         self.get_logical_model_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeModel,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/logicalModel',
                 'operation_id': 'get_logical_model',
                 'http_method': 'GET',
@@ -93,7 +95,9 @@ class LDMDeclarativeAPIsApi(object):
         self.set_logical_model_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/logicalModel',
                 'operation_id': 'set_logical_model',
                 'http_method': 'PUT',

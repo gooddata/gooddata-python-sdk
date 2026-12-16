@@ -44,7 +44,9 @@ class UserDataFilterControllerApi(object):
         self.create_entity_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserDataFilterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters',
                 'operation_id': 'create_entity_user_data_filters',
                 'http_method': 'POST',
@@ -141,7 +143,9 @@ class UserDataFilterControllerApi(object):
         self.delete_entity_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters/{objectId}',
                 'operation_id': 'delete_entity_user_data_filters',
                 'http_method': 'DELETE',
@@ -194,7 +198,9 @@ class UserDataFilterControllerApi(object):
         self.get_all_entities_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserDataFilterOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters',
                 'operation_id': 'get_all_entities_user_data_filters',
                 'http_method': 'GET',
@@ -322,7 +328,9 @@ class UserDataFilterControllerApi(object):
         self.get_entity_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserDataFilterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters/{objectId}',
                 'operation_id': 'get_entity_user_data_filters',
                 'http_method': 'GET',
@@ -427,7 +435,9 @@ class UserDataFilterControllerApi(object):
         self.patch_entity_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserDataFilterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters/{objectId}',
                 'operation_id': 'patch_entity_user_data_filters',
                 'http_method': 'PATCH',
@@ -518,7 +528,9 @@ class UserDataFilterControllerApi(object):
         self.search_entities_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserDataFilterOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters/search',
                 'operation_id': 'search_entities_user_data_filters',
                 'http_method': 'POST',
@@ -592,7 +604,9 @@ class UserDataFilterControllerApi(object):
         self.update_entity_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserDataFilterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters/{objectId}',
                 'operation_id': 'update_entity_user_data_filters',
                 'http_method': 'PUT',

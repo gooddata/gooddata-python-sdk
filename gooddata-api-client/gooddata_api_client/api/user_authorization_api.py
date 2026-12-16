@@ -40,7 +40,9 @@ class UserAuthorizationApi(object):
         self.get_profile_endpoint = _Endpoint(
             settings={
                 'response_type': (Profile,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/profile',
                 'operation_id': 'get_profile',
                 'http_method': 'GET',
@@ -82,7 +84,9 @@ class UserAuthorizationApi(object):
         self.process_invitation_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/invite',
                 'operation_id': 'process_invitation',
                 'http_method': 'POST',

@@ -40,7 +40,9 @@ class ManagePermissionsApi(object):
         self.get_data_source_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeDataSourcePermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources/{dataSourceId}/permissions',
                 'operation_id': 'get_data_source_permissions',
                 'http_method': 'GET',
@@ -89,7 +91,9 @@ class ManagePermissionsApi(object):
         self.manage_data_source_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/managePermissions',
                 'operation_id': 'manage_data_source_permissions',
                 'http_method': 'POST',
@@ -143,7 +147,9 @@ class ManagePermissionsApi(object):
         self.set_data_source_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources/{dataSourceId}/permissions',
                 'operation_id': 'set_data_source_permissions',
                 'http_method': 'PUT',

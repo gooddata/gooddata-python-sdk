@@ -42,7 +42,9 @@ class ThemeControllerApi(object):
         self.create_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes',
                 'operation_id': 'create_entity_themes',
                 'http_method': 'POST',
@@ -94,7 +96,9 @@ class ThemeControllerApi(object):
         self.delete_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes/{id}',
                 'operation_id': 'delete_entity_themes',
                 'http_method': 'DELETE',
@@ -148,7 +152,9 @@ class ThemeControllerApi(object):
         self.get_all_entities_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes',
                 'operation_id': 'get_all_entities_themes',
                 'http_method': 'GET',
@@ -229,7 +235,9 @@ class ThemeControllerApi(object):
         self.get_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes/{id}',
                 'operation_id': 'get_entity_themes',
                 'http_method': 'GET',
@@ -291,7 +299,9 @@ class ThemeControllerApi(object):
         self.patch_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes/{id}',
                 'operation_id': 'patch_entity_themes',
                 'http_method': 'PATCH',
@@ -361,7 +371,9 @@ class ThemeControllerApi(object):
         self.update_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes/{id}',
                 'operation_id': 'update_entity_themes',
                 'http_method': 'PUT',

@@ -39,7 +39,9 @@ class DataSourceStagingLocationApi(object):
         self.staging_upload_endpoint = _Endpoint(
             settings={
                 'response_type': (UploadFileResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/staging/upload',
                 'operation_id': 'staging_upload',
                 'http_method': 'POST',

@@ -13,7 +13,7 @@ Name | Type | Description | Notes
 **description** | **str** |  | [optional] 
 **details** | **{str: (str,)}** | TODO | [optional] 
 **evaluation_mode** | **str** | Specify automation evaluation mode. | [optional]  if omitted the server will use the default value of "PER_RECIPIENT"
-**export_definitions** | [**[DeclarativeExportDefinitionIdentifier]**](DeclarativeExportDefinitionIdentifier.md) |  | [optional] 
+**export_definitions** | [**[DeclarativeExportDefinitionIdentifier]**](DeclarativeExportDefinitionIdentifier.md) | Deprecated. Define exports inline on the automation instead. | [optional] 
 **external_recipients** | [**[AutomationExternalRecipient]**](AutomationExternalRecipient.md) | External recipients of the automation action results. | [optional] 
 **image_exports** | [**[AutomationImageExport]**](AutomationImageExport.md) |  | [optional] 
 **metadata** | [**AutomationMetadata**](AutomationMetadata.md) |  | [optional] 

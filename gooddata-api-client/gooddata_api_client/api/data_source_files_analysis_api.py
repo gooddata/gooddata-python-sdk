@@ -42,7 +42,9 @@ class DataSourceFilesAnalysisApi(object):
         self.analyze_csv_endpoint = _Endpoint(
             settings={
                 'response_type': ([AnalyzeCsvResponse],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/staging/analyzeCsv',
                 'operation_id': 'analyze_csv',
                 'http_method': 'POST',
@@ -92,7 +94,9 @@ class DataSourceFilesAnalysisApi(object):
         self.analyze_sav_endpoint = _Endpoint(
             settings={
                 'response_type': ([AnalyzeSavResponse],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/staging/analyzeSav',
                 'operation_id': 'analyze_sav',
                 'http_method': 'POST',
