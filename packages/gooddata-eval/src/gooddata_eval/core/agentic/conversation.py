@@ -2053,8 +2053,21 @@ def _lost_run(
         total_clarification_turns=0,
         max_clarification_turns=max_clarification_turns,
         mode=mode,
-        lost=f"{type(exc).__name__}: {exc}",
+        lost=_lost_reason(exc),
     )
+
+
+def _lost_reason(exc: httpx.HTTPError | ValueError) -> str:
+    """Why a run could not start, without the request URL or response body the exception carries.
+
+    The reason goes into the run's failed checks, which a redacted report keeps: the URL names
+    the host and workspace, and the body can echo anything. The console line keeps the full text.
+    """
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"HTTPStatusError: HTTP {exc.response.status_code}"
+    if isinstance(exc, ValueError):
+        return "ValueError: the create response had no usable conversation id"
+    return type(exc).__name__
 
 
 def evaluate_agentic_conversation(

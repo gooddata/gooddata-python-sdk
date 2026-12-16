@@ -4330,7 +4330,8 @@ def test_a_later_run_that_cannot_start_keeps_the_runs_before_it() -> None:
     assert outcome.conversation_id == "conv-0"
     [record] = outcome.failed_runs
     assert (record["run_index"], record["exit_reason"]) == (2, "chat_error")
-    assert record["failed_checks"] == [{"name": "conversation", "actual": "HTTPStatusError: 503 after retries"}]
+    # Only the status: the exception's URL names the host and workspace, which a redacted report keeps out.
+    assert record["failed_checks"] == [{"name": "conversation", "actual": "HTTPStatusError: HTTP 503"}]
     assert len(outcome.run_latencies_s) == 1, "a run that never started has no latency sample"
     client.close.assert_called_once()
 
@@ -4343,7 +4344,7 @@ def test_a_lost_run_fails_the_power_gate_and_is_not_scored() -> None:
         exc, _, _ = _evaluate_k(
             [_passing_reply()],
             k=2,
-            creates=["conv-0", ValueError("response missing 'conversationId'")],
+            creates=["conv-0", ValueError("response has no usable 'conversationId': {'secret': 'body'}")],
             gate="power",
             langfuse=MagicMock(),
             dataset_item_id="item-1",
@@ -4351,6 +4352,10 @@ def test_a_lost_run_fails_the_power_gate_and_is_not_scored() -> None:
 
     assert isinstance(exc, ConversationAssertionError)
     assert "pass^2 failed: 1/2 runs passed" in str(exc)
+    # The response body the error quotes stays on the console, out of the reported checks.
+    assert exc.failed_runs[0]["failed_checks"] == [
+        {"name": "conversation", "actual": "ValueError: the create response had no usable conversation id"}
+    ]
     assert captured["conversation_ids"] == ["conv-0"]
     ctx = MagicMock()
     ctx.run_metadata = {}
