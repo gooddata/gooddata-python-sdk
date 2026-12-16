@@ -42,7 +42,9 @@ class AgentControllerApi(object):
         self.create_entity_agents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAgentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/agents',
                 'operation_id': 'create_entity_agents',
                 'http_method': 'POST',
@@ -109,7 +111,9 @@ class AgentControllerApi(object):
         self.delete_entity_agents_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/agents/{id}',
                 'operation_id': 'delete_entity_agents',
                 'http_method': 'DELETE',
@@ -163,7 +167,9 @@ class AgentControllerApi(object):
         self.get_all_entities_agents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAgentOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/agents',
                 'operation_id': 'get_all_entities_agents',
                 'http_method': 'GET',
@@ -259,7 +265,9 @@ class AgentControllerApi(object):
         self.get_entity_agents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAgentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/agents/{id}',
                 'operation_id': 'get_entity_agents',
                 'http_method': 'GET',
@@ -336,7 +344,9 @@ class AgentControllerApi(object):
         self.patch_entity_agents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAgentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/agents/{id}',
                 'operation_id': 'patch_entity_agents',
                 'http_method': 'PATCH',
@@ -421,7 +431,9 @@ class AgentControllerApi(object):
         self.update_entity_agents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAgentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/agents/{id}',
                 'operation_id': 'update_entity_agents',
                 'http_method': 'PUT',

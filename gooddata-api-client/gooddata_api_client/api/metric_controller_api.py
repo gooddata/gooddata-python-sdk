@@ -44,7 +44,9 @@ class MetricControllerApi(object):
         self.create_entity_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMetricOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics',
                 'operation_id': 'create_entity_metrics',
                 'http_method': 'POST',
@@ -142,7 +144,9 @@ class MetricControllerApi(object):
         self.delete_entity_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics/{objectId}',
                 'operation_id': 'delete_entity_metrics',
                 'http_method': 'DELETE',
@@ -195,7 +199,9 @@ class MetricControllerApi(object):
         self.get_all_entities_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMetricOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics',
                 'operation_id': 'get_all_entities_metrics',
                 'http_method': 'GET',
@@ -324,7 +330,9 @@ class MetricControllerApi(object):
         self.get_entity_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMetricOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics/{objectId}',
                 'operation_id': 'get_entity_metrics',
                 'http_method': 'GET',
@@ -430,7 +438,9 @@ class MetricControllerApi(object):
         self.patch_entity_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMetricOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics/{objectId}',
                 'operation_id': 'patch_entity_metrics',
                 'http_method': 'PATCH',
@@ -521,7 +531,9 @@ class MetricControllerApi(object):
         self.search_entities_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMetricOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics/search',
                 'operation_id': 'search_entities_metrics',
                 'http_method': 'POST',
@@ -595,7 +607,9 @@ class MetricControllerApi(object):
         self.update_entity_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMetricOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics/{objectId}',
                 'operation_id': 'update_entity_metrics',
                 'http_method': 'PUT',

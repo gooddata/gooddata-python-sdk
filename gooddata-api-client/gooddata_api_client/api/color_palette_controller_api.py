@@ -42,7 +42,9 @@ class ColorPaletteControllerApi(object):
         self.create_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes',
                 'operation_id': 'create_entity_color_palettes',
                 'http_method': 'POST',
@@ -94,7 +96,9 @@ class ColorPaletteControllerApi(object):
         self.delete_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes/{id}',
                 'operation_id': 'delete_entity_color_palettes',
                 'http_method': 'DELETE',
@@ -148,7 +152,9 @@ class ColorPaletteControllerApi(object):
         self.get_all_entities_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes',
                 'operation_id': 'get_all_entities_color_palettes',
                 'http_method': 'GET',
@@ -229,7 +235,9 @@ class ColorPaletteControllerApi(object):
         self.get_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes/{id}',
                 'operation_id': 'get_entity_color_palettes',
                 'http_method': 'GET',
@@ -291,7 +299,9 @@ class ColorPaletteControllerApi(object):
         self.patch_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes/{id}',
                 'operation_id': 'patch_entity_color_palettes',
                 'http_method': 'PATCH',
@@ -361,7 +371,9 @@ class ColorPaletteControllerApi(object):
         self.update_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes/{id}',
                 'operation_id': 'update_entity_color_palettes',
                 'http_method': 'PUT',

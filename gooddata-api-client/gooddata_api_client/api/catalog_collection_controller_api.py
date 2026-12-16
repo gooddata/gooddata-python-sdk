@@ -44,7 +44,9 @@ class CatalogCollectionControllerApi(object):
         self.create_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections',
                 'operation_id': 'create_entity_catalog_collections',
                 'http_method': 'POST',
@@ -132,7 +134,9 @@ class CatalogCollectionControllerApi(object):
         self.delete_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId}',
                 'operation_id': 'delete_entity_catalog_collections',
                 'http_method': 'DELETE',
@@ -185,7 +189,9 @@ class CatalogCollectionControllerApi(object):
         self.get_all_entities_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections',
                 'operation_id': 'get_all_entities_catalog_collections',
                 'http_method': 'GET',
@@ -304,7 +310,9 @@ class CatalogCollectionControllerApi(object):
         self.get_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId}',
                 'operation_id': 'get_entity_catalog_collections',
                 'http_method': 'GET',
@@ -400,7 +408,9 @@ class CatalogCollectionControllerApi(object):
         self.patch_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId}',
                 'operation_id': 'patch_entity_catalog_collections',
                 'http_method': 'PATCH',
@@ -482,7 +492,9 @@ class CatalogCollectionControllerApi(object):
         self.search_entities_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/search',
                 'operation_id': 'search_entities_catalog_collections',
                 'http_method': 'POST',
@@ -556,7 +568,9 @@ class CatalogCollectionControllerApi(object):
         self.update_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId}',
                 'operation_id': 'update_entity_catalog_collections',
                 'http_method': 'PUT',

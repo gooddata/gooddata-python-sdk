@@ -39,7 +39,9 @@ class DataSourceFilesListingApi(object):
         self.list_files_endpoint = _Endpoint(
             settings={
                 'response_type': ([GdStorageFile],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/dataSources/{dataSourceId}/listFiles',
                 'operation_id': 'list_files',
                 'http_method': 'POST',

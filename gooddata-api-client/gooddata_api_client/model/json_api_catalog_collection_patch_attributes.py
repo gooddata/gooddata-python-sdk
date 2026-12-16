@@ -166,9 +166,9 @@ class JsonApiCatalogCollectionPatchAttributes(ModelNormal):
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
             are_relations_valid (bool): [optional]  # noqa: E501
-            catch_all (bool): Whether the collection shows a catch-all folder with the objects that are placed nowhere in it. Only a top-level collection can set it to true.. [optional]  # noqa: E501
+            catch_all (bool): Whether the collection shows a catch-all folder with the objects that are placed nowhere in it. Only a top-level collection has it. When it is not set, it is true.. [optional]  # noqa: E501
             description (str): [optional]  # noqa: E501
-            object_types ([str]): The object types that the collection can hold. A top-level collection has at least one, a folder has none.. [optional]  # noqa: E501
+            object_types ([str]): The object types that the collection can hold. Only a top-level collection has it, with at least one type.. [optional]  # noqa: E501
             order_mode (str): How the content of the collection or folder is ordered.. [optional]  # noqa: E501
             tags ([str]): [optional]  # noqa: E501
             title (str): [optional]  # noqa: E501
@@ -258,9 +258,9 @@ class JsonApiCatalogCollectionPatchAttributes(ModelNormal):
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
             are_relations_valid (bool): [optional]  # noqa: E501
-            catch_all (bool): Whether the collection shows a catch-all folder with the objects that are placed nowhere in it. Only a top-level collection can set it to true.. [optional]  # noqa: E501
+            catch_all (bool): Whether the collection shows a catch-all folder with the objects that are placed nowhere in it. Only a top-level collection has it. When it is not set, it is true.. [optional]  # noqa: E501
             description (str): [optional]  # noqa: E501
-            object_types ([str]): The object types that the collection can hold. A top-level collection has at least one, a folder has none.. [optional]  # noqa: E501
+            object_types ([str]): The object types that the collection can hold. Only a top-level collection has it, with at least one type.. [optional]  # noqa: E501
             order_mode (str): How the content of the collection or folder is ordered.. [optional]  # noqa: E501
             tags ([str]): [optional]  # noqa: E501
             title (str): [optional]  # noqa: E501

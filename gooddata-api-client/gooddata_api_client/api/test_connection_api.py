@@ -41,7 +41,9 @@ class TestConnectionApi(object):
         self.test_data_source_endpoint = _Endpoint(
             settings={
                 'response_type': (TestResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/test',
                 'operation_id': 'test_data_source',
                 'http_method': 'POST',
@@ -104,7 +106,9 @@ class TestConnectionApi(object):
         self.test_data_source_definition_endpoint = _Endpoint(
             settings={
                 'response_type': (TestResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSource/test',
                 'operation_id': 'test_data_source_definition',
                 'http_method': 'POST',

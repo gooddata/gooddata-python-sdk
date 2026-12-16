@@ -43,7 +43,9 @@ class ReportTemplateControllerApi(object):
         self.create_entity_report_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportTemplates',
                 'operation_id': 'create_entity_report_templates',
                 'http_method': 'POST',
@@ -132,7 +134,9 @@ class ReportTemplateControllerApi(object):
         self.delete_entity_report_templates_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportTemplates/{objectId}',
                 'operation_id': 'delete_entity_report_templates',
                 'http_method': 'DELETE',
@@ -185,7 +189,9 @@ class ReportTemplateControllerApi(object):
         self.get_all_entities_report_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportTemplateOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportTemplates',
                 'operation_id': 'get_all_entities_report_templates',
                 'http_method': 'GET',
@@ -305,7 +311,9 @@ class ReportTemplateControllerApi(object):
         self.get_entity_report_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportTemplates/{objectId}',
                 'operation_id': 'get_entity_report_templates',
                 'http_method': 'GET',
@@ -402,7 +410,9 @@ class ReportTemplateControllerApi(object):
         self.patch_entity_report_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportTemplates/{objectId}',
                 'operation_id': 'patch_entity_report_templates',
                 'http_method': 'PATCH',
@@ -485,7 +495,9 @@ class ReportTemplateControllerApi(object):
         self.update_entity_report_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportTemplates/{objectId}',
                 'operation_id': 'update_entity_report_templates',
                 'http_method': 'PUT',

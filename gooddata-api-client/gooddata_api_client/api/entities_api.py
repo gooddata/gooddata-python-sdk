@@ -283,7 +283,9 @@ class EntitiesApi(object):
         self.create_entity_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmEndpoints',
                 'operation_id': 'create_entity',
                 'http_method': 'POST',
@@ -323,7 +325,9 @@ class EntitiesApi(object):
         self.create_entity_agents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAgentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/agents',
                 'operation_id': 'create_entity_agents',
                 'http_method': 'POST',
@@ -390,7 +394,9 @@ class EntitiesApi(object):
         self.create_entity_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAnalyticalDashboardOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards',
                 'operation_id': 'create_entity_analytical_dashboards',
                 'http_method': 'POST',
@@ -491,7 +497,9 @@ class EntitiesApi(object):
         self.create_entity_api_tokens_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiApiTokenOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/apiTokens',
                 'operation_id': 'create_entity_api_tokens',
                 'http_method': 'POST',
@@ -549,7 +557,9 @@ class EntitiesApi(object):
         self.create_entity_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeHierarchyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies',
                 'operation_id': 'create_entity_attribute_hierarchies',
                 'http_method': 'POST',
@@ -639,7 +649,9 @@ class EntitiesApi(object):
         self.create_entity_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations',
                 'operation_id': 'create_entity_automations',
                 'http_method': 'POST',
@@ -743,7 +755,9 @@ class EntitiesApi(object):
         self.create_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections',
                 'operation_id': 'create_entity_catalog_collections',
                 'http_method': 'POST',
@@ -831,7 +845,9 @@ class EntitiesApi(object):
         self.create_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes',
                 'operation_id': 'create_entity_color_palettes',
                 'http_method': 'POST',
@@ -883,7 +899,9 @@ class EntitiesApi(object):
         self.create_entity_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiComputedAttributeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes',
                 'operation_id': 'create_entity_computed_attributes',
                 'http_method': 'POST',
@@ -981,7 +999,9 @@ class EntitiesApi(object):
         self.create_entity_csp_directives_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCspDirectiveOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/cspDirectives',
                 'operation_id': 'create_entity_csp_directives',
                 'http_method': 'POST',
@@ -1033,7 +1053,9 @@ class EntitiesApi(object):
         self.create_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings',
                 'operation_id': 'create_entity_custom_application_settings',
                 'http_method': 'POST',
@@ -1108,7 +1130,9 @@ class EntitiesApi(object):
         self.create_entity_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomGeoCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/customGeoCollections',
                 'operation_id': 'create_entity_custom_geo_collections',
                 'http_method': 'POST',
@@ -1160,7 +1184,9 @@ class EntitiesApi(object):
         self.create_entity_custom_user_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomUserApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/customUserApplicationSettings',
                 'operation_id': 'create_entity_custom_user_application_settings',
                 'http_method': 'POST',
@@ -1218,7 +1244,9 @@ class EntitiesApi(object):
         self.create_entity_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDashboardPluginOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins',
                 'operation_id': 'create_entity_dashboard_plugins',
                 'http_method': 'POST',
@@ -1307,7 +1335,9 @@ class EntitiesApi(object):
         self.create_entity_data_sources_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSources',
                 'operation_id': 'create_entity_data_sources',
                 'http_method': 'POST',
@@ -1376,7 +1406,9 @@ class EntitiesApi(object):
         self.create_entity_document_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documentTemplates',
                 'operation_id': 'create_entity_document_templates',
                 'http_method': 'POST',
@@ -1470,7 +1502,9 @@ class EntitiesApi(object):
         self.create_entity_documents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents',
                 'operation_id': 'create_entity_documents',
                 'http_method': 'POST',
@@ -1564,7 +1598,9 @@ class EntitiesApi(object):
         self.create_entity_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportDefinitionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions',
                 'operation_id': 'create_entity_export_definitions',
                 'http_method': 'POST',
@@ -1659,7 +1695,9 @@ class EntitiesApi(object):
         self.create_entity_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/exportTemplates',
                 'operation_id': 'create_entity_export_templates',
                 'http_method': 'POST',
@@ -1711,7 +1749,9 @@ class EntitiesApi(object):
         self.create_entity_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterContextOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts',
                 'operation_id': 'create_entity_filter_contexts',
                 'http_method': 'POST',
@@ -1804,7 +1844,9 @@ class EntitiesApi(object):
         self.create_entity_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterViewOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews',
                 'operation_id': 'create_entity_filter_views',
                 'http_method': 'POST',
@@ -1877,7 +1919,9 @@ class EntitiesApi(object):
         self.create_entity_identity_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIdentityProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/identityProviders',
                 'operation_id': 'create_entity_identity_providers',
                 'http_method': 'POST',
@@ -1929,7 +1973,9 @@ class EntitiesApi(object):
         self.create_entity_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIpAllowlistPolicyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies',
                 'operation_id': 'create_entity_ip_allowlist_policies',
                 'http_method': 'POST',
@@ -1994,7 +2040,9 @@ class EntitiesApi(object):
         self.create_entity_jwks_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiJwkOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/jwks',
                 'operation_id': 'create_entity_jwks',
                 'http_method': 'POST',
@@ -2046,7 +2094,9 @@ class EntitiesApi(object):
         self.create_entity_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiKnowledgeRecommendationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations',
                 'operation_id': 'create_entity_knowledge_recommendations',
                 'http_method': 'POST',
@@ -2136,7 +2186,9 @@ class EntitiesApi(object):
         self.create_entity_llm_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLlmProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmProviders',
                 'operation_id': 'create_entity_llm_providers',
                 'http_method': 'POST',
@@ -2188,7 +2240,9 @@ class EntitiesApi(object):
         self.create_entity_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMemoryItemOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/memoryItems',
                 'operation_id': 'create_entity_memory_items',
                 'http_method': 'POST',
@@ -2277,7 +2331,9 @@ class EntitiesApi(object):
         self.create_entity_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMetricOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics',
                 'operation_id': 'create_entity_metrics',
                 'http_method': 'POST',
@@ -2375,7 +2431,9 @@ class EntitiesApi(object):
         self.create_entity_notification_channels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannels',
                 'operation_id': 'create_entity_notification_channels',
                 'http_method': 'POST',
@@ -2427,7 +2485,9 @@ class EntitiesApi(object):
         self.create_entity_org_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrgMemoryItemOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/orgMemoryItems',
                 'operation_id': 'create_entity_org_memory_items',
                 'http_method': 'POST',
@@ -2493,7 +2553,9 @@ class EntitiesApi(object):
         self.create_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings',
                 'operation_id': 'create_entity_organization_settings',
                 'http_method': 'POST',
@@ -2545,7 +2607,9 @@ class EntitiesApi(object):
         self.create_entity_page_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentPageTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/pageTemplates',
                 'operation_id': 'create_entity_page_templates',
                 'http_method': 'POST',
@@ -2639,7 +2703,9 @@ class EntitiesApi(object):
         self.create_entity_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiParameterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters',
                 'operation_id': 'create_entity_parameters',
                 'http_method': 'POST',
@@ -2728,7 +2794,9 @@ class EntitiesApi(object):
         self.create_entity_report_page_layouts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportPageLayoutOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportPageLayouts',
                 'operation_id': 'create_entity_report_page_layouts',
                 'http_method': 'POST',
@@ -2817,7 +2885,9 @@ class EntitiesApi(object):
         self.create_entity_report_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportTemplates',
                 'operation_id': 'create_entity_report_templates',
                 'http_method': 'POST',
@@ -2906,7 +2976,9 @@ class EntitiesApi(object):
         self.create_entity_reports_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reports',
                 'operation_id': 'create_entity_reports',
                 'http_method': 'POST',
@@ -2995,7 +3067,9 @@ class EntitiesApi(object):
         self.create_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes',
                 'operation_id': 'create_entity_themes',
                 'http_method': 'POST',
@@ -3047,7 +3121,9 @@ class EntitiesApi(object):
         self.create_entity_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserDataFilterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters',
                 'operation_id': 'create_entity_user_data_filters',
                 'http_method': 'POST',
@@ -3144,7 +3220,9 @@ class EntitiesApi(object):
         self.create_entity_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserGroupOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userGroups',
                 'operation_id': 'create_entity_user_groups',
                 'http_method': 'POST',
@@ -3209,7 +3287,9 @@ class EntitiesApi(object):
         self.create_entity_user_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/userSettings',
                 'operation_id': 'create_entity_user_settings',
                 'http_method': 'POST',
@@ -3267,7 +3347,9 @@ class EntitiesApi(object):
         self.create_entity_users_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users',
                 'operation_id': 'create_entity_users',
                 'http_method': 'POST',
@@ -3331,7 +3413,9 @@ class EntitiesApi(object):
         self.create_entity_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiVisualizationObjectOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects',
                 'operation_id': 'create_entity_visualization_objects',
                 'http_method': 'POST',
@@ -3429,7 +3513,9 @@ class EntitiesApi(object):
         self.create_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes',
                 'operation_id': 'create_entity_workspace_color_palettes',
                 'http_method': 'POST',
@@ -3504,7 +3590,9 @@ class EntitiesApi(object):
         self.create_entity_workspace_data_filter_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceDataFilterSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilterSettings',
                 'operation_id': 'create_entity_workspace_data_filter_settings',
                 'http_method': 'POST',
@@ -3592,7 +3680,9 @@ class EntitiesApi(object):
         self.create_entity_workspace_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceDataFilterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilters',
                 'operation_id': 'create_entity_workspace_data_filters',
                 'http_method': 'POST',
@@ -3680,7 +3770,9 @@ class EntitiesApi(object):
         self.create_entity_workspace_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceExportTemplates',
                 'operation_id': 'create_entity_workspace_export_templates',
                 'http_method': 'POST',
@@ -3755,7 +3847,9 @@ class EntitiesApi(object):
         self.create_entity_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings',
                 'operation_id': 'create_entity_workspace_settings',
                 'http_method': 'POST',
@@ -3830,7 +3924,9 @@ class EntitiesApi(object):
         self.create_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes',
                 'operation_id': 'create_entity_workspace_themes',
                 'http_method': 'POST',
@@ -3905,7 +4001,9 @@ class EntitiesApi(object):
         self.create_entity_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces',
                 'operation_id': 'create_entity_workspaces',
                 'http_method': 'POST',
@@ -3990,7 +4088,9 @@ class EntitiesApi(object):
         self.delete_entity_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmEndpoints/{id}',
                 'operation_id': 'delete_entity',
                 'http_method': 'DELETE',
@@ -4037,7 +4137,9 @@ class EntitiesApi(object):
         self.delete_entity_agents_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/agents/{id}',
                 'operation_id': 'delete_entity_agents',
                 'http_method': 'DELETE',
@@ -4091,7 +4193,9 @@ class EntitiesApi(object):
         self.delete_entity_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards/{objectId}',
                 'operation_id': 'delete_entity_analytical_dashboards',
                 'http_method': 'DELETE',
@@ -4144,7 +4248,9 @@ class EntitiesApi(object):
         self.delete_entity_api_tokens_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/apiTokens/{id}',
                 'operation_id': 'delete_entity_api_tokens',
                 'http_method': 'DELETE',
@@ -4204,7 +4310,9 @@ class EntitiesApi(object):
         self.delete_entity_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/{objectId}',
                 'operation_id': 'delete_entity_attribute_hierarchies',
                 'http_method': 'DELETE',
@@ -4257,7 +4365,9 @@ class EntitiesApi(object):
         self.delete_entity_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations/{objectId}',
                 'operation_id': 'delete_entity_automations',
                 'http_method': 'DELETE',
@@ -4310,7 +4420,9 @@ class EntitiesApi(object):
         self.delete_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId}',
                 'operation_id': 'delete_entity_catalog_collections',
                 'http_method': 'DELETE',
@@ -4363,7 +4475,9 @@ class EntitiesApi(object):
         self.delete_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes/{id}',
                 'operation_id': 'delete_entity_color_palettes',
                 'http_method': 'DELETE',
@@ -4417,7 +4531,9 @@ class EntitiesApi(object):
         self.delete_entity_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes/{objectId}',
                 'operation_id': 'delete_entity_computed_attributes',
                 'http_method': 'DELETE',
@@ -4470,7 +4586,9 @@ class EntitiesApi(object):
         self.delete_entity_csp_directives_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/cspDirectives/{id}',
                 'operation_id': 'delete_entity_csp_directives',
                 'http_method': 'DELETE',
@@ -4524,7 +4642,9 @@ class EntitiesApi(object):
         self.delete_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/{objectId}',
                 'operation_id': 'delete_entity_custom_application_settings',
                 'http_method': 'DELETE',
@@ -4577,7 +4697,9 @@ class EntitiesApi(object):
         self.delete_entity_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/customGeoCollections/{id}',
                 'operation_id': 'delete_entity_custom_geo_collections',
                 'http_method': 'DELETE',
@@ -4631,7 +4753,9 @@ class EntitiesApi(object):
         self.delete_entity_custom_user_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/customUserApplicationSettings/{id}',
                 'operation_id': 'delete_entity_custom_user_application_settings',
                 'http_method': 'DELETE',
@@ -4691,7 +4815,9 @@ class EntitiesApi(object):
         self.delete_entity_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins/{objectId}',
                 'operation_id': 'delete_entity_dashboard_plugins',
                 'http_method': 'DELETE',
@@ -4744,7 +4870,9 @@ class EntitiesApi(object):
         self.delete_entity_data_sources_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSources/{id}',
                 'operation_id': 'delete_entity_data_sources',
                 'http_method': 'DELETE',
@@ -4798,7 +4926,9 @@ class EntitiesApi(object):
         self.delete_entity_document_templates_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documentTemplates/{objectId}',
                 'operation_id': 'delete_entity_document_templates',
                 'http_method': 'DELETE',
@@ -4851,7 +4981,9 @@ class EntitiesApi(object):
         self.delete_entity_documents_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents/{objectId}',
                 'operation_id': 'delete_entity_documents',
                 'http_method': 'DELETE',
@@ -4904,7 +5036,9 @@ class EntitiesApi(object):
         self.delete_entity_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions/{objectId}',
                 'operation_id': 'delete_entity_export_definitions',
                 'http_method': 'DELETE',
@@ -4957,7 +5091,9 @@ class EntitiesApi(object):
         self.delete_entity_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/exportTemplates/{id}',
                 'operation_id': 'delete_entity_export_templates',
                 'http_method': 'DELETE',
@@ -5011,7 +5147,9 @@ class EntitiesApi(object):
         self.delete_entity_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts/{objectId}',
                 'operation_id': 'delete_entity_filter_contexts',
                 'http_method': 'DELETE',
@@ -5064,7 +5202,9 @@ class EntitiesApi(object):
         self.delete_entity_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews/{objectId}',
                 'operation_id': 'delete_entity_filter_views',
                 'http_method': 'DELETE',
@@ -5117,7 +5257,9 @@ class EntitiesApi(object):
         self.delete_entity_identity_providers_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/identityProviders/{id}',
                 'operation_id': 'delete_entity_identity_providers',
                 'http_method': 'DELETE',
@@ -5171,7 +5313,9 @@ class EntitiesApi(object):
         self.delete_entity_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies/{id}',
                 'operation_id': 'delete_entity_ip_allowlist_policies',
                 'http_method': 'DELETE',
@@ -5225,7 +5369,9 @@ class EntitiesApi(object):
         self.delete_entity_jwks_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/jwks/{id}',
                 'operation_id': 'delete_entity_jwks',
                 'http_method': 'DELETE',
@@ -5279,7 +5425,9 @@ class EntitiesApi(object):
         self.delete_entity_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations/{objectId}',
                 'operation_id': 'delete_entity_knowledge_recommendations',
                 'http_method': 'DELETE',
@@ -5332,7 +5480,9 @@ class EntitiesApi(object):
         self.delete_entity_llm_providers_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmProviders/{id}',
                 'operation_id': 'delete_entity_llm_providers',
                 'http_method': 'DELETE',
@@ -5386,7 +5536,9 @@ class EntitiesApi(object):
         self.delete_entity_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/memoryItems/{objectId}',
                 'operation_id': 'delete_entity_memory_items',
                 'http_method': 'DELETE',
@@ -5439,7 +5591,9 @@ class EntitiesApi(object):
         self.delete_entity_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics/{objectId}',
                 'operation_id': 'delete_entity_metrics',
                 'http_method': 'DELETE',
@@ -5492,7 +5646,9 @@ class EntitiesApi(object):
         self.delete_entity_notification_channels_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannels/{id}',
                 'operation_id': 'delete_entity_notification_channels',
                 'http_method': 'DELETE',
@@ -5546,7 +5702,9 @@ class EntitiesApi(object):
         self.delete_entity_org_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/orgMemoryItems/{id}',
                 'operation_id': 'delete_entity_org_memory_items',
                 'http_method': 'DELETE',
@@ -5600,7 +5758,9 @@ class EntitiesApi(object):
         self.delete_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings/{id}',
                 'operation_id': 'delete_entity_organization_settings',
                 'http_method': 'DELETE',
@@ -5654,7 +5814,9 @@ class EntitiesApi(object):
         self.delete_entity_page_templates_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/pageTemplates/{objectId}',
                 'operation_id': 'delete_entity_page_templates',
                 'http_method': 'DELETE',
@@ -5707,7 +5869,9 @@ class EntitiesApi(object):
         self.delete_entity_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters/{objectId}',
                 'operation_id': 'delete_entity_parameters',
                 'http_method': 'DELETE',
@@ -5760,7 +5924,9 @@ class EntitiesApi(object):
         self.delete_entity_report_page_layouts_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportPageLayouts/{objectId}',
                 'operation_id': 'delete_entity_report_page_layouts',
                 'http_method': 'DELETE',
@@ -5813,7 +5979,9 @@ class EntitiesApi(object):
         self.delete_entity_report_templates_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportTemplates/{objectId}',
                 'operation_id': 'delete_entity_report_templates',
                 'http_method': 'DELETE',
@@ -5866,7 +6034,9 @@ class EntitiesApi(object):
         self.delete_entity_reports_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reports/{objectId}',
                 'operation_id': 'delete_entity_reports',
                 'http_method': 'DELETE',
@@ -5919,7 +6089,9 @@ class EntitiesApi(object):
         self.delete_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes/{id}',
                 'operation_id': 'delete_entity_themes',
                 'http_method': 'DELETE',
@@ -5973,7 +6145,9 @@ class EntitiesApi(object):
         self.delete_entity_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters/{objectId}',
                 'operation_id': 'delete_entity_user_data_filters',
                 'http_method': 'DELETE',
@@ -6026,7 +6200,9 @@ class EntitiesApi(object):
         self.delete_entity_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userGroups/{id}',
                 'operation_id': 'delete_entity_user_groups',
                 'http_method': 'DELETE',
@@ -6080,7 +6256,9 @@ class EntitiesApi(object):
         self.delete_entity_user_settings_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/userSettings/{id}',
                 'operation_id': 'delete_entity_user_settings',
                 'http_method': 'DELETE',
@@ -6140,7 +6318,9 @@ class EntitiesApi(object):
         self.delete_entity_users_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{id}',
                 'operation_id': 'delete_entity_users',
                 'http_method': 'DELETE',
@@ -6194,7 +6374,9 @@ class EntitiesApi(object):
         self.delete_entity_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects/{objectId}',
                 'operation_id': 'delete_entity_visualization_objects',
                 'http_method': 'DELETE',
@@ -6247,7 +6429,9 @@ class EntitiesApi(object):
         self.delete_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes/{objectId}',
                 'operation_id': 'delete_entity_workspace_color_palettes',
                 'http_method': 'DELETE',
@@ -6300,7 +6484,9 @@ class EntitiesApi(object):
         self.delete_entity_workspace_data_filter_settings_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilterSettings/{objectId}',
                 'operation_id': 'delete_entity_workspace_data_filter_settings',
                 'http_method': 'DELETE',
@@ -6353,7 +6539,9 @@ class EntitiesApi(object):
         self.delete_entity_workspace_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilters/{objectId}',
                 'operation_id': 'delete_entity_workspace_data_filters',
                 'http_method': 'DELETE',
@@ -6406,7 +6594,9 @@ class EntitiesApi(object):
         self.delete_entity_workspace_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceExportTemplates/{objectId}',
                 'operation_id': 'delete_entity_workspace_export_templates',
                 'http_method': 'DELETE',
@@ -6459,7 +6649,9 @@ class EntitiesApi(object):
         self.delete_entity_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings/{objectId}',
                 'operation_id': 'delete_entity_workspace_settings',
                 'http_method': 'DELETE',
@@ -6512,7 +6704,9 @@ class EntitiesApi(object):
         self.delete_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes/{objectId}',
                 'operation_id': 'delete_entity_workspace_themes',
                 'http_method': 'DELETE',
@@ -6565,7 +6759,9 @@ class EntitiesApi(object):
         self.delete_entity_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{id}',
                 'operation_id': 'delete_entity_workspaces',
                 'http_method': 'DELETE',
@@ -6619,7 +6815,9 @@ class EntitiesApi(object):
         self.get_all_automations_workspace_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceAutomationOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organization/workspaceAutomations',
                 'operation_id': 'get_all_automations_workspace_automations',
                 'http_method': 'GET',
@@ -6724,7 +6922,9 @@ class EntitiesApi(object):
         self.get_all_entities_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmEndpoints',
                 'operation_id': 'get_all_entities',
                 'http_method': 'GET',
@@ -6764,7 +6964,9 @@ class EntitiesApi(object):
         self.get_all_entities_agents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAgentOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/agents',
                 'operation_id': 'get_all_entities_agents',
                 'http_method': 'GET',
@@ -6860,7 +7062,9 @@ class EntitiesApi(object):
         self.get_all_entities_aggregated_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAggregatedFactOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/aggregatedFacts',
                 'operation_id': 'get_all_entities_aggregated_facts',
                 'http_method': 'GET',
@@ -6983,7 +7187,9 @@ class EntitiesApi(object):
         self.get_all_entities_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAnalyticalDashboardOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards',
                 'operation_id': 'get_all_entities_analytical_dashboards',
                 'http_method': 'GET',
@@ -7115,7 +7321,9 @@ class EntitiesApi(object):
         self.get_all_entities_api_tokens_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiApiTokenOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/apiTokens',
                 'operation_id': 'get_all_entities_api_tokens',
                 'http_method': 'GET',
@@ -7203,7 +7411,9 @@ class EntitiesApi(object):
         self.get_all_entities_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeHierarchyOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies',
                 'operation_id': 'get_all_entities_attribute_hierarchies',
                 'http_method': 'GET',
@@ -7324,7 +7534,9 @@ class EntitiesApi(object):
         self.get_all_entities_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributes',
                 'operation_id': 'get_all_entities_attributes',
                 'http_method': 'GET',
@@ -7447,7 +7659,9 @@ class EntitiesApi(object):
         self.get_all_entities_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations',
                 'operation_id': 'get_all_entities_automations',
                 'http_method': 'GET',
@@ -7582,7 +7796,9 @@ class EntitiesApi(object):
         self.get_all_entities_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections',
                 'operation_id': 'get_all_entities_catalog_collections',
                 'http_method': 'GET',
@@ -7701,7 +7917,9 @@ class EntitiesApi(object):
         self.get_all_entities_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes',
                 'operation_id': 'get_all_entities_color_palettes',
                 'http_method': 'GET',
@@ -7782,7 +8000,9 @@ class EntitiesApi(object):
         self.get_all_entities_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiComputedAttributeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes',
                 'operation_id': 'get_all_entities_computed_attributes',
                 'http_method': 'GET',
@@ -7911,7 +8131,9 @@ class EntitiesApi(object):
         self.get_all_entities_csp_directives_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCspDirectiveOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/cspDirectives',
                 'operation_id': 'get_all_entities_csp_directives',
                 'http_method': 'GET',
@@ -7992,7 +8214,9 @@ class EntitiesApi(object):
         self.get_all_entities_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings',
                 'operation_id': 'get_all_entities_custom_application_settings',
                 'http_method': 'GET',
@@ -8098,7 +8322,9 @@ class EntitiesApi(object):
         self.get_all_entities_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomGeoCollectionOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/customGeoCollections',
                 'operation_id': 'get_all_entities_custom_geo_collections',
                 'http_method': 'GET',
@@ -8179,7 +8405,9 @@ class EntitiesApi(object):
         self.get_all_entities_custom_user_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomUserApplicationSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/customUserApplicationSettings',
                 'operation_id': 'get_all_entities_custom_user_application_settings',
                 'http_method': 'GET',
@@ -8267,7 +8495,9 @@ class EntitiesApi(object):
         self.get_all_entities_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDashboardPluginOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins',
                 'operation_id': 'get_all_entities_dashboard_plugins',
                 'http_method': 'GET',
@@ -8387,7 +8617,9 @@ class EntitiesApi(object):
         self.get_all_entities_data_source_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceIdentifierOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSourceIdentifiers',
                 'operation_id': 'get_all_entities_data_source_identifiers',
                 'http_method': 'GET',
@@ -8469,7 +8701,9 @@ class EntitiesApi(object):
         self.get_all_entities_data_sources_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSources',
                 'operation_id': 'get_all_entities_data_sources',
                 'http_method': 'GET',
@@ -8551,7 +8785,9 @@ class EntitiesApi(object):
         self.get_all_entities_datasets_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDatasetOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/datasets',
                 'operation_id': 'get_all_entities_datasets',
                 'http_method': 'GET',
@@ -8674,7 +8910,9 @@ class EntitiesApi(object):
         self.get_all_entities_document_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentTemplateOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documentTemplates',
                 'operation_id': 'get_all_entities_document_templates',
                 'http_method': 'GET',
@@ -8799,7 +9037,9 @@ class EntitiesApi(object):
         self.get_all_entities_documents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents',
                 'operation_id': 'get_all_entities_documents',
                 'http_method': 'GET',
@@ -8924,7 +9164,9 @@ class EntitiesApi(object):
         self.get_all_entities_entitlements_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiEntitlementOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/entitlements',
                 'operation_id': 'get_all_entities_entitlements',
                 'http_method': 'GET',
@@ -9005,7 +9247,9 @@ class EntitiesApi(object):
         self.get_all_entities_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportDefinitionOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions',
                 'operation_id': 'get_all_entities_export_definitions',
                 'http_method': 'GET',
@@ -9131,7 +9375,9 @@ class EntitiesApi(object):
         self.get_all_entities_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportTemplateOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/exportTemplates',
                 'operation_id': 'get_all_entities_export_templates',
                 'http_method': 'GET',
@@ -9212,7 +9458,9 @@ class EntitiesApi(object):
         self.get_all_entities_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFactOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/facts',
                 'operation_id': 'get_all_entities_facts',
                 'http_method': 'GET',
@@ -9332,7 +9580,9 @@ class EntitiesApi(object):
         self.get_all_entities_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterContextOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts',
                 'operation_id': 'get_all_entities_filter_contexts',
                 'http_method': 'GET',
@@ -9456,7 +9706,9 @@ class EntitiesApi(object):
         self.get_all_entities_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterViewOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews',
                 'operation_id': 'get_all_entities_filter_views',
                 'http_method': 'GET',
@@ -9576,7 +9828,9 @@ class EntitiesApi(object):
         self.get_all_entities_fiscal_calendars_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFiscalCalendarOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/fiscalCalendars',
                 'operation_id': 'get_all_entities_fiscal_calendars',
                 'http_method': 'GET',
@@ -9681,7 +9935,9 @@ class EntitiesApi(object):
         self.get_all_entities_identity_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIdentityProviderOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/identityProviders',
                 'operation_id': 'get_all_entities_identity_providers',
                 'http_method': 'GET',
@@ -9762,7 +10018,9 @@ class EntitiesApi(object):
         self.get_all_entities_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIpAllowlistPolicyOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies',
                 'operation_id': 'get_all_entities_ip_allowlist_policies',
                 'http_method': 'GET',
@@ -9856,7 +10114,9 @@ class EntitiesApi(object):
         self.get_all_entities_jwks_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiJwkOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/jwks',
                 'operation_id': 'get_all_entities_jwks',
                 'http_method': 'GET',
@@ -9937,7 +10197,9 @@ class EntitiesApi(object):
         self.get_all_entities_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiKnowledgeRecommendationOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations',
                 'operation_id': 'get_all_entities_knowledge_recommendations',
                 'http_method': 'GET',
@@ -10058,7 +10320,9 @@ class EntitiesApi(object):
         self.get_all_entities_labels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLabelOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/labels',
                 'operation_id': 'get_all_entities_labels',
                 'http_method': 'GET',
@@ -10178,7 +10442,9 @@ class EntitiesApi(object):
         self.get_all_entities_llm_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLlmProviderOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmProviders',
                 'operation_id': 'get_all_entities_llm_providers',
                 'http_method': 'GET',
@@ -10259,7 +10525,9 @@ class EntitiesApi(object):
         self.get_all_entities_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMemoryItemOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/memoryItems',
                 'operation_id': 'get_all_entities_memory_items',
                 'http_method': 'GET',
@@ -10379,7 +10647,9 @@ class EntitiesApi(object):
         self.get_all_entities_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMetricOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics',
                 'operation_id': 'get_all_entities_metrics',
                 'http_method': 'GET',
@@ -10508,7 +10778,9 @@ class EntitiesApi(object):
         self.get_all_entities_notification_channel_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelIdentifierOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannelIdentifiers',
                 'operation_id': 'get_all_entities_notification_channel_identifiers',
                 'http_method': 'GET',
@@ -10589,7 +10861,9 @@ class EntitiesApi(object):
         self.get_all_entities_notification_channels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannels',
                 'operation_id': 'get_all_entities_notification_channels',
                 'http_method': 'GET',
@@ -10670,7 +10944,9 @@ class EntitiesApi(object):
         self.get_all_entities_org_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrgMemoryItemOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/orgMemoryItems',
                 'operation_id': 'get_all_entities_org_memory_items',
                 'http_method': 'GET',
@@ -10765,7 +11041,9 @@ class EntitiesApi(object):
         self.get_all_entities_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings',
                 'operation_id': 'get_all_entities_organization_settings',
                 'http_method': 'GET',
@@ -10847,7 +11125,9 @@ class EntitiesApi(object):
         self.get_all_entities_page_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentPageTemplateOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/pageTemplates',
                 'operation_id': 'get_all_entities_page_templates',
                 'http_method': 'GET',
@@ -10972,7 +11252,9 @@ class EntitiesApi(object):
         self.get_all_entities_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiParameterOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters',
                 'operation_id': 'get_all_entities_parameters',
                 'http_method': 'GET',
@@ -11092,7 +11374,9 @@ class EntitiesApi(object):
         self.get_all_entities_report_page_layouts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportPageLayoutOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportPageLayouts',
                 'operation_id': 'get_all_entities_report_page_layouts',
                 'http_method': 'GET',
@@ -11212,7 +11496,9 @@ class EntitiesApi(object):
         self.get_all_entities_report_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportTemplateOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportTemplates',
                 'operation_id': 'get_all_entities_report_templates',
                 'http_method': 'GET',
@@ -11332,7 +11618,9 @@ class EntitiesApi(object):
         self.get_all_entities_reports_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reports',
                 'operation_id': 'get_all_entities_reports',
                 'http_method': 'GET',
@@ -11452,7 +11740,9 @@ class EntitiesApi(object):
         self.get_all_entities_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes',
                 'operation_id': 'get_all_entities_themes',
                 'http_method': 'GET',
@@ -11533,7 +11823,9 @@ class EntitiesApi(object):
         self.get_all_entities_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserDataFilterOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters',
                 'operation_id': 'get_all_entities_user_data_filters',
                 'http_method': 'GET',
@@ -11661,7 +11953,9 @@ class EntitiesApi(object):
         self.get_all_entities_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserGroupOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userGroups',
                 'operation_id': 'get_all_entities_user_groups',
                 'http_method': 'GET',
@@ -11755,7 +12049,9 @@ class EntitiesApi(object):
         self.get_all_entities_user_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserIdentifierOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userIdentifiers',
                 'operation_id': 'get_all_entities_user_identifiers',
                 'http_method': 'GET',
@@ -11836,7 +12132,9 @@ class EntitiesApi(object):
         self.get_all_entities_user_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/userSettings',
                 'operation_id': 'get_all_entities_user_settings',
                 'http_method': 'GET',
@@ -11924,7 +12222,9 @@ class EntitiesApi(object):
         self.get_all_entities_users_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users',
                 'operation_id': 'get_all_entities_users',
                 'http_method': 'GET',
@@ -12017,7 +12317,9 @@ class EntitiesApi(object):
         self.get_all_entities_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiVisualizationObjectOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects',
                 'operation_id': 'get_all_entities_visualization_objects',
                 'http_method': 'GET',
@@ -12146,7 +12448,9 @@ class EntitiesApi(object):
         self.get_all_entities_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes',
                 'operation_id': 'get_all_entities_workspace_color_palettes',
                 'http_method': 'GET',
@@ -12252,7 +12556,9 @@ class EntitiesApi(object):
         self.get_all_entities_workspace_data_filter_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceDataFilterSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilterSettings',
                 'operation_id': 'get_all_entities_workspace_data_filter_settings',
                 'http_method': 'GET',
@@ -12371,7 +12677,9 @@ class EntitiesApi(object):
         self.get_all_entities_workspace_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceDataFilterOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilters',
                 'operation_id': 'get_all_entities_workspace_data_filters',
                 'http_method': 'GET',
@@ -12490,7 +12798,9 @@ class EntitiesApi(object):
         self.get_all_entities_workspace_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceExportTemplateOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceExportTemplates',
                 'operation_id': 'get_all_entities_workspace_export_templates',
                 'http_method': 'GET',
@@ -12596,7 +12906,9 @@ class EntitiesApi(object):
         self.get_all_entities_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings',
                 'operation_id': 'get_all_entities_workspace_settings',
                 'http_method': 'GET',
@@ -12702,7 +13014,9 @@ class EntitiesApi(object):
         self.get_all_entities_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes',
                 'operation_id': 'get_all_entities_workspace_themes',
                 'http_method': 'GET',
@@ -12808,7 +13122,9 @@ class EntitiesApi(object):
         self.get_all_entities_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces',
                 'operation_id': 'get_all_entities_workspaces',
                 'http_method': 'GET',
@@ -12906,7 +13222,9 @@ class EntitiesApi(object):
         self.get_all_options_endpoint = _Endpoint(
             settings={
                 'response_type': ({str: (bool, date, datetime, dict, float, int, list, str, none_type)},),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/options',
                 'operation_id': 'get_all_options',
                 'http_method': 'GET',
@@ -12948,7 +13266,9 @@ class EntitiesApi(object):
         self.get_data_source_drivers_endpoint = _Endpoint(
             settings={
                 'response_type': ({str: (str,)},),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/options/availableDrivers',
                 'operation_id': 'get_data_source_drivers',
                 'http_method': 'GET',
@@ -12990,7 +13310,9 @@ class EntitiesApi(object):
         self.get_entity_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmEndpoints/{id}',
                 'operation_id': 'get_entity',
                 'http_method': 'GET',
@@ -13037,7 +13359,9 @@ class EntitiesApi(object):
         self.get_entity_agents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAgentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/agents/{id}',
                 'operation_id': 'get_entity_agents',
                 'http_method': 'GET',
@@ -13114,7 +13438,9 @@ class EntitiesApi(object):
         self.get_entity_aggregated_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAggregatedFactOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/aggregatedFacts/{objectId}',
                 'operation_id': 'get_entity_aggregated_facts',
                 'http_method': 'GET',
@@ -13214,7 +13540,9 @@ class EntitiesApi(object):
         self.get_entity_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAnalyticalDashboardOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards/{objectId}',
                 'operation_id': 'get_entity_analytical_dashboards',
                 'http_method': 'GET',
@@ -13323,7 +13651,9 @@ class EntitiesApi(object):
         self.get_entity_api_tokens_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiApiTokenOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/apiTokens/{id}',
                 'operation_id': 'get_entity_api_tokens',
                 'http_method': 'GET',
@@ -13391,7 +13721,9 @@ class EntitiesApi(object):
         self.get_entity_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeHierarchyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/{objectId}',
                 'operation_id': 'get_entity_attribute_hierarchies',
                 'http_method': 'GET',
@@ -13489,7 +13821,9 @@ class EntitiesApi(object):
         self.get_entity_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributes/{objectId}',
                 'operation_id': 'get_entity_attributes',
                 'http_method': 'GET',
@@ -13589,7 +13923,9 @@ class EntitiesApi(object):
         self.get_entity_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations/{objectId}',
                 'operation_id': 'get_entity_automations',
                 'http_method': 'GET',
@@ -13701,7 +14037,9 @@ class EntitiesApi(object):
         self.get_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId}',
                 'operation_id': 'get_entity_catalog_collections',
                 'http_method': 'GET',
@@ -13797,7 +14135,9 @@ class EntitiesApi(object):
         self.get_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes/{id}',
                 'operation_id': 'get_entity_color_palettes',
                 'http_method': 'GET',
@@ -13859,7 +14199,9 @@ class EntitiesApi(object):
         self.get_entity_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiComputedAttributeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes/{objectId}',
                 'operation_id': 'get_entity_computed_attributes',
                 'http_method': 'GET',
@@ -13965,7 +14307,9 @@ class EntitiesApi(object):
         self.get_entity_cookie_security_configurations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCookieSecurityConfigurationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/cookieSecurityConfigurations/{id}',
                 'operation_id': 'get_entity_cookie_security_configurations',
                 'http_method': 'GET',
@@ -14027,7 +14371,9 @@ class EntitiesApi(object):
         self.get_entity_csp_directives_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCspDirectiveOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/cspDirectives/{id}',
                 'operation_id': 'get_entity_csp_directives',
                 'http_method': 'GET',
@@ -14089,7 +14435,9 @@ class EntitiesApi(object):
         self.get_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/{objectId}',
                 'operation_id': 'get_entity_custom_application_settings',
                 'http_method': 'GET',
@@ -14172,7 +14520,9 @@ class EntitiesApi(object):
         self.get_entity_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomGeoCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/customGeoCollections/{id}',
                 'operation_id': 'get_entity_custom_geo_collections',
                 'http_method': 'GET',
@@ -14234,7 +14584,9 @@ class EntitiesApi(object):
         self.get_entity_custom_user_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomUserApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/customUserApplicationSettings/{id}',
                 'operation_id': 'get_entity_custom_user_application_settings',
                 'http_method': 'GET',
@@ -14302,7 +14654,9 @@ class EntitiesApi(object):
         self.get_entity_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDashboardPluginOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins/{objectId}',
                 'operation_id': 'get_entity_dashboard_plugins',
                 'http_method': 'GET',
@@ -14399,7 +14753,9 @@ class EntitiesApi(object):
         self.get_entity_data_source_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceIdentifierOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSourceIdentifiers/{id}',
                 'operation_id': 'get_entity_data_source_identifiers',
                 'http_method': 'GET',
@@ -14478,7 +14834,9 @@ class EntitiesApi(object):
         self.get_entity_data_sources_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSources/{id}',
                 'operation_id': 'get_entity_data_sources',
                 'http_method': 'GET',
@@ -14557,7 +14915,9 @@ class EntitiesApi(object):
         self.get_entity_datasets_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDatasetOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/datasets/{objectId}',
                 'operation_id': 'get_entity_datasets',
                 'http_method': 'GET',
@@ -14657,7 +15017,9 @@ class EntitiesApi(object):
         self.get_entity_document_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documentTemplates/{objectId}',
                 'operation_id': 'get_entity_document_templates',
                 'http_method': 'GET',
@@ -14759,7 +15121,9 @@ class EntitiesApi(object):
         self.get_entity_documents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents/{objectId}',
                 'operation_id': 'get_entity_documents',
                 'http_method': 'GET',
@@ -14861,7 +15225,9 @@ class EntitiesApi(object):
         self.get_entity_entitlements_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiEntitlementOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/entitlements/{id}',
                 'operation_id': 'get_entity_entitlements',
                 'http_method': 'GET',
@@ -14923,7 +15289,9 @@ class EntitiesApi(object):
         self.get_entity_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportDefinitionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions/{objectId}',
                 'operation_id': 'get_entity_export_definitions',
                 'http_method': 'GET',
@@ -15026,7 +15394,9 @@ class EntitiesApi(object):
         self.get_entity_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/exportTemplates/{id}',
                 'operation_id': 'get_entity_export_templates',
                 'http_method': 'GET',
@@ -15088,7 +15458,9 @@ class EntitiesApi(object):
         self.get_entity_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFactOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/facts/{objectId}',
                 'operation_id': 'get_entity_facts',
                 'http_method': 'GET',
@@ -15185,7 +15557,9 @@ class EntitiesApi(object):
         self.get_entity_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterContextOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts/{objectId}',
                 'operation_id': 'get_entity_filter_contexts',
                 'http_method': 'GET',
@@ -15286,7 +15660,9 @@ class EntitiesApi(object):
         self.get_entity_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterViewOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews/{objectId}',
                 'operation_id': 'get_entity_filter_views',
                 'http_method': 'GET',
@@ -15367,7 +15743,9 @@ class EntitiesApi(object):
         self.get_entity_fiscal_calendars_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFiscalCalendarOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/fiscalCalendars/{objectId}',
                 'operation_id': 'get_entity_fiscal_calendars',
                 'http_method': 'GET',
@@ -15433,7 +15811,9 @@ class EntitiesApi(object):
         self.get_entity_identity_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIdentityProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/identityProviders/{id}',
                 'operation_id': 'get_entity_identity_providers',
                 'http_method': 'GET',
@@ -15495,7 +15875,9 @@ class EntitiesApi(object):
         self.get_entity_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIpAllowlistPolicyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies/{id}',
                 'operation_id': 'get_entity_ip_allowlist_policies',
                 'http_method': 'GET',
@@ -15570,7 +15952,9 @@ class EntitiesApi(object):
         self.get_entity_jwks_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiJwkOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/jwks/{id}',
                 'operation_id': 'get_entity_jwks',
                 'http_method': 'GET',
@@ -15632,7 +16016,9 @@ class EntitiesApi(object):
         self.get_entity_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiKnowledgeRecommendationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations/{objectId}',
                 'operation_id': 'get_entity_knowledge_recommendations',
                 'http_method': 'GET',
@@ -15730,7 +16116,9 @@ class EntitiesApi(object):
         self.get_entity_labels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLabelOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/labels/{objectId}',
                 'operation_id': 'get_entity_labels',
                 'http_method': 'GET',
@@ -15827,7 +16215,9 @@ class EntitiesApi(object):
         self.get_entity_llm_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLlmProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmProviders/{id}',
                 'operation_id': 'get_entity_llm_providers',
                 'http_method': 'GET',
@@ -15889,7 +16279,9 @@ class EntitiesApi(object):
         self.get_entity_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMemoryItemOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/memoryItems/{objectId}',
                 'operation_id': 'get_entity_memory_items',
                 'http_method': 'GET',
@@ -15986,7 +16378,9 @@ class EntitiesApi(object):
         self.get_entity_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMetricOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics/{objectId}',
                 'operation_id': 'get_entity_metrics',
                 'http_method': 'GET',
@@ -16092,7 +16486,9 @@ class EntitiesApi(object):
         self.get_entity_notification_channel_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelIdentifierOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannelIdentifiers/{id}',
                 'operation_id': 'get_entity_notification_channel_identifiers',
                 'http_method': 'GET',
@@ -16154,7 +16550,9 @@ class EntitiesApi(object):
         self.get_entity_notification_channels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannels/{id}',
                 'operation_id': 'get_entity_notification_channels',
                 'http_method': 'GET',
@@ -16216,7 +16614,9 @@ class EntitiesApi(object):
         self.get_entity_org_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrgMemoryItemOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/orgMemoryItems/{id}',
                 'operation_id': 'get_entity_org_memory_items',
                 'http_method': 'GET',
@@ -16292,7 +16692,9 @@ class EntitiesApi(object):
         self.get_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings/{id}',
                 'operation_id': 'get_entity_organization_settings',
                 'http_method': 'GET',
@@ -16354,7 +16756,9 @@ class EntitiesApi(object):
         self.get_entity_organizations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/organizations/{id}',
                 'operation_id': 'get_entity_organizations',
                 'http_method': 'GET',
@@ -16450,7 +16854,9 @@ class EntitiesApi(object):
         self.get_entity_page_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentPageTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/pageTemplates/{objectId}',
                 'operation_id': 'get_entity_page_templates',
                 'http_method': 'GET',
@@ -16552,7 +16958,9 @@ class EntitiesApi(object):
         self.get_entity_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiParameterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters/{objectId}',
                 'operation_id': 'get_entity_parameters',
                 'http_method': 'GET',
@@ -16649,7 +17057,9 @@ class EntitiesApi(object):
         self.get_entity_report_page_layouts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportPageLayoutOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportPageLayouts/{objectId}',
                 'operation_id': 'get_entity_report_page_layouts',
                 'http_method': 'GET',
@@ -16746,7 +17156,9 @@ class EntitiesApi(object):
         self.get_entity_report_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportTemplates/{objectId}',
                 'operation_id': 'get_entity_report_templates',
                 'http_method': 'GET',
@@ -16843,7 +17255,9 @@ class EntitiesApi(object):
         self.get_entity_reports_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reports/{objectId}',
                 'operation_id': 'get_entity_reports',
                 'http_method': 'GET',
@@ -16940,7 +17354,9 @@ class EntitiesApi(object):
         self.get_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes/{id}',
                 'operation_id': 'get_entity_themes',
                 'http_method': 'GET',
@@ -17002,7 +17418,9 @@ class EntitiesApi(object):
         self.get_entity_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserDataFilterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters/{objectId}',
                 'operation_id': 'get_entity_user_data_filters',
                 'http_method': 'GET',
@@ -17107,7 +17525,9 @@ class EntitiesApi(object):
         self.get_entity_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserGroupOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userGroups/{id}',
                 'operation_id': 'get_entity_user_groups',
                 'http_method': 'GET',
@@ -17182,7 +17602,9 @@ class EntitiesApi(object):
         self.get_entity_user_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserIdentifierOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userIdentifiers/{id}',
                 'operation_id': 'get_entity_user_identifiers',
                 'http_method': 'GET',
@@ -17244,7 +17666,9 @@ class EntitiesApi(object):
         self.get_entity_user_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/userSettings/{id}',
                 'operation_id': 'get_entity_user_settings',
                 'http_method': 'GET',
@@ -17312,7 +17736,9 @@ class EntitiesApi(object):
         self.get_entity_users_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{id}',
                 'operation_id': 'get_entity_users',
                 'http_method': 'GET',
@@ -17386,7 +17812,9 @@ class EntitiesApi(object):
         self.get_entity_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiVisualizationObjectOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects/{objectId}',
                 'operation_id': 'get_entity_visualization_objects',
                 'http_method': 'GET',
@@ -17492,7 +17920,9 @@ class EntitiesApi(object):
         self.get_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes/{objectId}',
                 'operation_id': 'get_entity_workspace_color_palettes',
                 'http_method': 'GET',
@@ -17575,7 +18005,9 @@ class EntitiesApi(object):
         self.get_entity_workspace_data_filter_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceDataFilterSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilterSettings/{objectId}',
                 'operation_id': 'get_entity_workspace_data_filter_settings',
                 'http_method': 'GET',
@@ -17671,7 +18103,9 @@ class EntitiesApi(object):
         self.get_entity_workspace_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceDataFilterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilters/{objectId}',
                 'operation_id': 'get_entity_workspace_data_filters',
                 'http_method': 'GET',
@@ -17767,7 +18201,9 @@ class EntitiesApi(object):
         self.get_entity_workspace_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceExportTemplates/{objectId}',
                 'operation_id': 'get_entity_workspace_export_templates',
                 'http_method': 'GET',
@@ -17850,7 +18286,9 @@ class EntitiesApi(object):
         self.get_entity_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings/{objectId}',
                 'operation_id': 'get_entity_workspace_settings',
                 'http_method': 'GET',
@@ -17933,7 +18371,9 @@ class EntitiesApi(object):
         self.get_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes/{objectId}',
                 'operation_id': 'get_entity_workspace_themes',
                 'http_method': 'GET',
@@ -18016,7 +18456,9 @@ class EntitiesApi(object):
         self.get_entity_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{id}',
                 'operation_id': 'get_entity_workspaces',
                 'http_method': 'GET',
@@ -18111,7 +18553,9 @@ class EntitiesApi(object):
         self.get_organization_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organization',
                 'operation_id': 'get_organization',
                 'http_method': 'GET',
@@ -18167,7 +18611,9 @@ class EntitiesApi(object):
         self.patch_entity_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmEndpoints/{id}',
                 'operation_id': 'patch_entity',
                 'http_method': 'PATCH',
@@ -18214,7 +18660,9 @@ class EntitiesApi(object):
         self.patch_entity_agents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAgentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/agents/{id}',
                 'operation_id': 'patch_entity_agents',
                 'http_method': 'PATCH',
@@ -18299,7 +18747,9 @@ class EntitiesApi(object):
         self.patch_entity_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAnalyticalDashboardOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards/{objectId}',
                 'operation_id': 'patch_entity_analytical_dashboards',
                 'http_method': 'PATCH',
@@ -18392,7 +18842,9 @@ class EntitiesApi(object):
         self.patch_entity_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeHierarchyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/{objectId}',
                 'operation_id': 'patch_entity_attribute_hierarchies',
                 'http_method': 'PATCH',
@@ -18476,7 +18928,9 @@ class EntitiesApi(object):
         self.patch_entity_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributes/{objectId}',
                 'operation_id': 'patch_entity_attributes',
                 'http_method': 'PATCH',
@@ -18561,7 +19015,9 @@ class EntitiesApi(object):
         self.patch_entity_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations/{objectId}',
                 'operation_id': 'patch_entity_automations',
                 'http_method': 'PATCH',
@@ -18659,7 +19115,9 @@ class EntitiesApi(object):
         self.patch_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId}',
                 'operation_id': 'patch_entity_catalog_collections',
                 'http_method': 'PATCH',
@@ -18741,7 +19199,9 @@ class EntitiesApi(object):
         self.patch_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes/{id}',
                 'operation_id': 'patch_entity_color_palettes',
                 'http_method': 'PATCH',
@@ -18811,7 +19271,9 @@ class EntitiesApi(object):
         self.patch_entity_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiComputedAttributeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes/{objectId}',
                 'operation_id': 'patch_entity_computed_attributes',
                 'http_method': 'PATCH',
@@ -18902,7 +19364,9 @@ class EntitiesApi(object):
         self.patch_entity_cookie_security_configurations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCookieSecurityConfigurationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/cookieSecurityConfigurations/{id}',
                 'operation_id': 'patch_entity_cookie_security_configurations',
                 'http_method': 'PATCH',
@@ -18972,7 +19436,9 @@ class EntitiesApi(object):
         self.patch_entity_csp_directives_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCspDirectiveOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/cspDirectives/{id}',
                 'operation_id': 'patch_entity_csp_directives',
                 'http_method': 'PATCH',
@@ -19042,7 +19508,9 @@ class EntitiesApi(object):
         self.patch_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/{objectId}',
                 'operation_id': 'patch_entity_custom_application_settings',
                 'http_method': 'PATCH',
@@ -19111,7 +19579,9 @@ class EntitiesApi(object):
         self.patch_entity_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomGeoCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/customGeoCollections/{id}',
                 'operation_id': 'patch_entity_custom_geo_collections',
                 'http_method': 'PATCH',
@@ -19181,7 +19651,9 @@ class EntitiesApi(object):
         self.patch_entity_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDashboardPluginOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins/{objectId}',
                 'operation_id': 'patch_entity_dashboard_plugins',
                 'http_method': 'PATCH',
@@ -19264,7 +19736,9 @@ class EntitiesApi(object):
         self.patch_entity_data_sources_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSources/{id}',
                 'operation_id': 'patch_entity_data_sources',
                 'http_method': 'PATCH',
@@ -19334,7 +19808,9 @@ class EntitiesApi(object):
         self.patch_entity_datasets_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDatasetOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/datasets/{objectId}',
                 'operation_id': 'patch_entity_datasets',
                 'http_method': 'PATCH',
@@ -19420,7 +19896,9 @@ class EntitiesApi(object):
         self.patch_entity_document_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documentTemplates/{objectId}',
                 'operation_id': 'patch_entity_document_templates',
                 'http_method': 'PATCH',
@@ -19508,7 +19986,9 @@ class EntitiesApi(object):
         self.patch_entity_documents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents/{objectId}',
                 'operation_id': 'patch_entity_documents',
                 'http_method': 'PATCH',
@@ -19596,7 +20076,9 @@ class EntitiesApi(object):
         self.patch_entity_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportDefinitionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions/{objectId}',
                 'operation_id': 'patch_entity_export_definitions',
                 'http_method': 'PATCH',
@@ -19685,7 +20167,9 @@ class EntitiesApi(object):
         self.patch_entity_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/exportTemplates/{id}',
                 'operation_id': 'patch_entity_export_templates',
                 'http_method': 'PATCH',
@@ -19755,7 +20239,9 @@ class EntitiesApi(object):
         self.patch_entity_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFactOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/facts/{objectId}',
                 'operation_id': 'patch_entity_facts',
                 'http_method': 'PATCH',
@@ -19837,7 +20323,9 @@ class EntitiesApi(object):
         self.patch_entity_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterContextOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts/{objectId}',
                 'operation_id': 'patch_entity_filter_contexts',
                 'http_method': 'PATCH',
@@ -19924,7 +20412,9 @@ class EntitiesApi(object):
         self.patch_entity_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterViewOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews/{objectId}',
                 'operation_id': 'patch_entity_filter_views',
                 'http_method': 'PATCH',
@@ -20008,7 +20498,9 @@ class EntitiesApi(object):
         self.patch_entity_identity_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIdentityProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/identityProviders/{id}',
                 'operation_id': 'patch_entity_identity_providers',
                 'http_method': 'PATCH',
@@ -20078,7 +20570,9 @@ class EntitiesApi(object):
         self.patch_entity_jwks_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiJwkOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/jwks/{id}',
                 'operation_id': 'patch_entity_jwks',
                 'http_method': 'PATCH',
@@ -20148,7 +20642,9 @@ class EntitiesApi(object):
         self.patch_entity_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiKnowledgeRecommendationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations/{objectId}',
                 'operation_id': 'patch_entity_knowledge_recommendations',
                 'http_method': 'PATCH',
@@ -20232,7 +20728,9 @@ class EntitiesApi(object):
         self.patch_entity_labels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLabelOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/labels/{objectId}',
                 'operation_id': 'patch_entity_labels',
                 'http_method': 'PATCH',
@@ -20314,7 +20812,9 @@ class EntitiesApi(object):
         self.patch_entity_llm_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLlmProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmProviders/{id}',
                 'operation_id': 'patch_entity_llm_providers',
                 'http_method': 'PATCH',
@@ -20384,7 +20884,9 @@ class EntitiesApi(object):
         self.patch_entity_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMemoryItemOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/memoryItems/{objectId}',
                 'operation_id': 'patch_entity_memory_items',
                 'http_method': 'PATCH',
@@ -20467,7 +20969,9 @@ class EntitiesApi(object):
         self.patch_entity_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMetricOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics/{objectId}',
                 'operation_id': 'patch_entity_metrics',
                 'http_method': 'PATCH',
@@ -20558,7 +21062,9 @@ class EntitiesApi(object):
         self.patch_entity_notification_channels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannels/{id}',
                 'operation_id': 'patch_entity_notification_channels',
                 'http_method': 'PATCH',
@@ -20628,7 +21134,9 @@ class EntitiesApi(object):
         self.patch_entity_org_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrgMemoryItemOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/orgMemoryItems/{id}',
                 'operation_id': 'patch_entity_org_memory_items',
                 'http_method': 'PATCH',
@@ -20712,7 +21220,9 @@ class EntitiesApi(object):
         self.patch_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings/{id}',
                 'operation_id': 'patch_entity_organization_settings',
                 'http_method': 'PATCH',
@@ -20782,7 +21292,9 @@ class EntitiesApi(object):
         self.patch_entity_organizations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/organizations/{id}',
                 'operation_id': 'patch_entity_organizations',
                 'http_method': 'PATCH',
@@ -20869,7 +21381,9 @@ class EntitiesApi(object):
         self.patch_entity_page_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentPageTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/pageTemplates/{objectId}',
                 'operation_id': 'patch_entity_page_templates',
                 'http_method': 'PATCH',
@@ -20957,7 +21471,9 @@ class EntitiesApi(object):
         self.patch_entity_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiParameterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters/{objectId}',
                 'operation_id': 'patch_entity_parameters',
                 'http_method': 'PATCH',
@@ -21040,7 +21556,9 @@ class EntitiesApi(object):
         self.patch_entity_report_page_layouts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportPageLayoutOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportPageLayouts/{objectId}',
                 'operation_id': 'patch_entity_report_page_layouts',
                 'http_method': 'PATCH',
@@ -21123,7 +21641,9 @@ class EntitiesApi(object):
         self.patch_entity_report_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportTemplates/{objectId}',
                 'operation_id': 'patch_entity_report_templates',
                 'http_method': 'PATCH',
@@ -21206,7 +21726,9 @@ class EntitiesApi(object):
         self.patch_entity_reports_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reports/{objectId}',
                 'operation_id': 'patch_entity_reports',
                 'http_method': 'PATCH',
@@ -21289,7 +21811,9 @@ class EntitiesApi(object):
         self.patch_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes/{id}',
                 'operation_id': 'patch_entity_themes',
                 'http_method': 'PATCH',
@@ -21359,7 +21883,9 @@ class EntitiesApi(object):
         self.patch_entity_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserDataFilterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters/{objectId}',
                 'operation_id': 'patch_entity_user_data_filters',
                 'http_method': 'PATCH',
@@ -21450,7 +21976,9 @@ class EntitiesApi(object):
         self.patch_entity_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserGroupOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userGroups/{id}',
                 'operation_id': 'patch_entity_user_groups',
                 'http_method': 'PATCH',
@@ -21533,7 +22061,9 @@ class EntitiesApi(object):
         self.patch_entity_users_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{id}',
                 'operation_id': 'patch_entity_users',
                 'http_method': 'PATCH',
@@ -21615,7 +22145,9 @@ class EntitiesApi(object):
         self.patch_entity_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiVisualizationObjectOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects/{objectId}',
                 'operation_id': 'patch_entity_visualization_objects',
                 'http_method': 'PATCH',
@@ -21706,7 +22238,9 @@ class EntitiesApi(object):
         self.patch_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes/{objectId}',
                 'operation_id': 'patch_entity_workspace_color_palettes',
                 'http_method': 'PATCH',
@@ -21775,7 +22309,9 @@ class EntitiesApi(object):
         self.patch_entity_workspace_data_filter_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceDataFilterSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilterSettings/{objectId}',
                 'operation_id': 'patch_entity_workspace_data_filter_settings',
                 'http_method': 'PATCH',
@@ -21857,7 +22393,9 @@ class EntitiesApi(object):
         self.patch_entity_workspace_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceDataFilterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilters/{objectId}',
                 'operation_id': 'patch_entity_workspace_data_filters',
                 'http_method': 'PATCH',
@@ -21939,7 +22477,9 @@ class EntitiesApi(object):
         self.patch_entity_workspace_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceExportTemplates/{objectId}',
                 'operation_id': 'patch_entity_workspace_export_templates',
                 'http_method': 'PATCH',
@@ -22008,7 +22548,9 @@ class EntitiesApi(object):
         self.patch_entity_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings/{objectId}',
                 'operation_id': 'patch_entity_workspace_settings',
                 'http_method': 'PATCH',
@@ -22077,7 +22619,9 @@ class EntitiesApi(object):
         self.patch_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes/{objectId}',
                 'operation_id': 'patch_entity_workspace_themes',
                 'http_method': 'PATCH',
@@ -22146,7 +22690,9 @@ class EntitiesApi(object):
         self.patch_entity_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{id}',
                 'operation_id': 'patch_entity_workspaces',
                 'http_method': 'PATCH',
@@ -22229,7 +22775,9 @@ class EntitiesApi(object):
         self.search_entities_aggregated_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAggregatedFactOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/aggregatedFacts/search',
                 'operation_id': 'search_entities_aggregated_facts',
                 'http_method': 'POST',
@@ -22303,7 +22851,9 @@ class EntitiesApi(object):
         self.search_entities_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAnalyticalDashboardOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards/search',
                 'operation_id': 'search_entities_analytical_dashboards',
                 'http_method': 'POST',
@@ -22377,7 +22927,9 @@ class EntitiesApi(object):
         self.search_entities_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeHierarchyOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/search',
                 'operation_id': 'search_entities_attribute_hierarchies',
                 'http_method': 'POST',
@@ -22451,7 +23003,9 @@ class EntitiesApi(object):
         self.search_entities_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributes/search',
                 'operation_id': 'search_entities_attributes',
                 'http_method': 'POST',
@@ -22525,7 +23079,9 @@ class EntitiesApi(object):
         self.search_entities_automation_results_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationResultOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automationResults/search',
                 'operation_id': 'search_entities_automation_results',
                 'http_method': 'POST',
@@ -22599,7 +23155,9 @@ class EntitiesApi(object):
         self.search_entities_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations/search',
                 'operation_id': 'search_entities_automations',
                 'http_method': 'POST',
@@ -22673,7 +23231,9 @@ class EntitiesApi(object):
         self.search_entities_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/search',
                 'operation_id': 'search_entities_catalog_collections',
                 'http_method': 'POST',
@@ -22747,7 +23307,9 @@ class EntitiesApi(object):
         self.search_entities_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiComputedAttributeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes/search',
                 'operation_id': 'search_entities_computed_attributes',
                 'http_method': 'POST',
@@ -22821,7 +23383,9 @@ class EntitiesApi(object):
         self.search_entities_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/search',
                 'operation_id': 'search_entities_custom_application_settings',
                 'http_method': 'POST',
@@ -22895,7 +23459,9 @@ class EntitiesApi(object):
         self.search_entities_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDashboardPluginOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins/search',
                 'operation_id': 'search_entities_dashboard_plugins',
                 'http_method': 'POST',
@@ -22969,7 +23535,9 @@ class EntitiesApi(object):
         self.search_entities_datasets_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDatasetOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/datasets/search',
                 'operation_id': 'search_entities_datasets',
                 'http_method': 'POST',
@@ -23043,7 +23611,9 @@ class EntitiesApi(object):
         self.search_entities_documents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents/search',
                 'operation_id': 'search_entities_documents',
                 'http_method': 'POST',
@@ -23117,7 +23687,9 @@ class EntitiesApi(object):
         self.search_entities_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportDefinitionOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions/search',
                 'operation_id': 'search_entities_export_definitions',
                 'http_method': 'POST',
@@ -23191,7 +23763,9 @@ class EntitiesApi(object):
         self.search_entities_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFactOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/facts/search',
                 'operation_id': 'search_entities_facts',
                 'http_method': 'POST',
@@ -23265,7 +23839,9 @@ class EntitiesApi(object):
         self.search_entities_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterContextOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts/search',
                 'operation_id': 'search_entities_filter_contexts',
                 'http_method': 'POST',
@@ -23339,7 +23915,9 @@ class EntitiesApi(object):
         self.search_entities_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterViewOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews/search',
                 'operation_id': 'search_entities_filter_views',
                 'http_method': 'POST',
@@ -23413,7 +23991,9 @@ class EntitiesApi(object):
         self.search_entities_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiKnowledgeRecommendationOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations/search',
                 'operation_id': 'search_entities_knowledge_recommendations',
                 'http_method': 'POST',
@@ -23487,7 +24067,9 @@ class EntitiesApi(object):
         self.search_entities_labels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLabelOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/labels/search',
                 'operation_id': 'search_entities_labels',
                 'http_method': 'POST',
@@ -23561,7 +24143,9 @@ class EntitiesApi(object):
         self.search_entities_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMemoryItemOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/memoryItems/search',
                 'operation_id': 'search_entities_memory_items',
                 'http_method': 'POST',
@@ -23635,7 +24219,9 @@ class EntitiesApi(object):
         self.search_entities_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMetricOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics/search',
                 'operation_id': 'search_entities_metrics',
                 'http_method': 'POST',
@@ -23709,7 +24295,9 @@ class EntitiesApi(object):
         self.search_entities_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiParameterOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters/search',
                 'operation_id': 'search_entities_parameters',
                 'http_method': 'POST',
@@ -23783,7 +24371,9 @@ class EntitiesApi(object):
         self.search_entities_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserDataFilterOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters/search',
                 'operation_id': 'search_entities_user_data_filters',
                 'http_method': 'POST',
@@ -23857,7 +24447,9 @@ class EntitiesApi(object):
         self.search_entities_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiVisualizationObjectOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects/search',
                 'operation_id': 'search_entities_visualization_objects',
                 'http_method': 'POST',
@@ -23931,7 +24523,9 @@ class EntitiesApi(object):
         self.search_entities_workspace_data_filter_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceDataFilterSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilterSettings/search',
                 'operation_id': 'search_entities_workspace_data_filter_settings',
                 'http_method': 'POST',
@@ -24005,7 +24599,9 @@ class EntitiesApi(object):
         self.search_entities_workspace_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceDataFilterOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilters/search',
                 'operation_id': 'search_entities_workspace_data_filters',
                 'http_method': 'POST',
@@ -24079,7 +24675,9 @@ class EntitiesApi(object):
         self.search_entities_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings/search',
                 'operation_id': 'search_entities_workspace_settings',
                 'http_method': 'POST',
@@ -24153,7 +24751,9 @@ class EntitiesApi(object):
         self.update_entity_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmEndpoints/{id}',
                 'operation_id': 'update_entity',
                 'http_method': 'PUT',
@@ -24200,7 +24800,9 @@ class EntitiesApi(object):
         self.update_entity_agents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAgentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/agents/{id}',
                 'operation_id': 'update_entity_agents',
                 'http_method': 'PUT',
@@ -24285,7 +24887,9 @@ class EntitiesApi(object):
         self.update_entity_analytical_dashboards_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAnalyticalDashboardOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/analyticalDashboards/{objectId}',
                 'operation_id': 'update_entity_analytical_dashboards',
                 'http_method': 'PUT',
@@ -24378,7 +24982,9 @@ class EntitiesApi(object):
         self.update_entity_attribute_hierarchies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeHierarchyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributeHierarchies/{objectId}',
                 'operation_id': 'update_entity_attribute_hierarchies',
                 'http_method': 'PUT',
@@ -24462,7 +25068,9 @@ class EntitiesApi(object):
         self.update_entity_automations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAutomationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/automations/{objectId}',
                 'operation_id': 'update_entity_automations',
                 'http_method': 'PUT',
@@ -24560,7 +25168,9 @@ class EntitiesApi(object):
         self.update_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId}',
                 'operation_id': 'update_entity_catalog_collections',
                 'http_method': 'PUT',
@@ -24642,7 +25252,9 @@ class EntitiesApi(object):
         self.update_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes/{id}',
                 'operation_id': 'update_entity_color_palettes',
                 'http_method': 'PUT',
@@ -24712,7 +25324,9 @@ class EntitiesApi(object):
         self.update_entity_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiComputedAttributeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes/{objectId}',
                 'operation_id': 'update_entity_computed_attributes',
                 'http_method': 'PUT',
@@ -24803,7 +25417,9 @@ class EntitiesApi(object):
         self.update_entity_cookie_security_configurations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCookieSecurityConfigurationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/cookieSecurityConfigurations/{id}',
                 'operation_id': 'update_entity_cookie_security_configurations',
                 'http_method': 'PUT',
@@ -24873,7 +25489,9 @@ class EntitiesApi(object):
         self.update_entity_csp_directives_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCspDirectiveOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/cspDirectives/{id}',
                 'operation_id': 'update_entity_csp_directives',
                 'http_method': 'PUT',
@@ -24943,7 +25561,9 @@ class EntitiesApi(object):
         self.update_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/{objectId}',
                 'operation_id': 'update_entity_custom_application_settings',
                 'http_method': 'PUT',
@@ -25012,7 +25632,9 @@ class EntitiesApi(object):
         self.update_entity_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomGeoCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/customGeoCollections/{id}',
                 'operation_id': 'update_entity_custom_geo_collections',
                 'http_method': 'PUT',
@@ -25082,7 +25704,9 @@ class EntitiesApi(object):
         self.update_entity_custom_user_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomUserApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/customUserApplicationSettings/{id}',
                 'operation_id': 'update_entity_custom_user_application_settings',
                 'http_method': 'PUT',
@@ -25158,7 +25782,9 @@ class EntitiesApi(object):
         self.update_entity_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDashboardPluginOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins/{objectId}',
                 'operation_id': 'update_entity_dashboard_plugins',
                 'http_method': 'PUT',
@@ -25241,7 +25867,9 @@ class EntitiesApi(object):
         self.update_entity_data_sources_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDataSourceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/dataSources/{id}',
                 'operation_id': 'update_entity_data_sources',
                 'http_method': 'PUT',
@@ -25311,7 +25939,9 @@ class EntitiesApi(object):
         self.update_entity_document_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documentTemplates/{objectId}',
                 'operation_id': 'update_entity_document_templates',
                 'http_method': 'PUT',
@@ -25399,7 +26029,9 @@ class EntitiesApi(object):
         self.update_entity_documents_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documents/{objectId}',
                 'operation_id': 'update_entity_documents',
                 'http_method': 'PUT',
@@ -25487,7 +26119,9 @@ class EntitiesApi(object):
         self.update_entity_export_definitions_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportDefinitionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/exportDefinitions/{objectId}',
                 'operation_id': 'update_entity_export_definitions',
                 'http_method': 'PUT',
@@ -25576,7 +26210,9 @@ class EntitiesApi(object):
         self.update_entity_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/exportTemplates/{id}',
                 'operation_id': 'update_entity_export_templates',
                 'http_method': 'PUT',
@@ -25646,7 +26282,9 @@ class EntitiesApi(object):
         self.update_entity_filter_contexts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterContextOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterContexts/{objectId}',
                 'operation_id': 'update_entity_filter_contexts',
                 'http_method': 'PUT',
@@ -25733,7 +26371,9 @@ class EntitiesApi(object):
         self.update_entity_filter_views_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFilterViewOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/filterViews/{objectId}',
                 'operation_id': 'update_entity_filter_views',
                 'http_method': 'PUT',
@@ -25817,7 +26457,9 @@ class EntitiesApi(object):
         self.update_entity_identity_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIdentityProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/identityProviders/{id}',
                 'operation_id': 'update_entity_identity_providers',
                 'http_method': 'PUT',
@@ -25887,7 +26529,9 @@ class EntitiesApi(object):
         self.update_entity_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIpAllowlistPolicyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies/{id}',
                 'operation_id': 'update_entity_ip_allowlist_policies',
                 'http_method': 'PUT',
@@ -25970,7 +26614,9 @@ class EntitiesApi(object):
         self.update_entity_jwks_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiJwkOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/jwks/{id}',
                 'operation_id': 'update_entity_jwks',
                 'http_method': 'PUT',
@@ -26040,7 +26686,9 @@ class EntitiesApi(object):
         self.update_entity_knowledge_recommendations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiKnowledgeRecommendationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/knowledgeRecommendations/{objectId}',
                 'operation_id': 'update_entity_knowledge_recommendations',
                 'http_method': 'PUT',
@@ -26124,7 +26772,9 @@ class EntitiesApi(object):
         self.update_entity_llm_providers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiLlmProviderOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/llmProviders/{id}',
                 'operation_id': 'update_entity_llm_providers',
                 'http_method': 'PUT',
@@ -26194,7 +26844,9 @@ class EntitiesApi(object):
         self.update_entity_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMemoryItemOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/memoryItems/{objectId}',
                 'operation_id': 'update_entity_memory_items',
                 'http_method': 'PUT',
@@ -26277,7 +26929,9 @@ class EntitiesApi(object):
         self.update_entity_metrics_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiMetricOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/metrics/{objectId}',
                 'operation_id': 'update_entity_metrics',
                 'http_method': 'PUT',
@@ -26368,7 +27022,9 @@ class EntitiesApi(object):
         self.update_entity_notification_channels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannels/{id}',
                 'operation_id': 'update_entity_notification_channels',
                 'http_method': 'PUT',
@@ -26438,7 +27094,9 @@ class EntitiesApi(object):
         self.update_entity_org_memory_items_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrgMemoryItemOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/orgMemoryItems/{id}',
                 'operation_id': 'update_entity_org_memory_items',
                 'http_method': 'PUT',
@@ -26522,7 +27180,9 @@ class EntitiesApi(object):
         self.update_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings/{id}',
                 'operation_id': 'update_entity_organization_settings',
                 'http_method': 'PUT',
@@ -26592,7 +27252,9 @@ class EntitiesApi(object):
         self.update_entity_organizations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/organizations/{id}',
                 'operation_id': 'update_entity_organizations',
                 'http_method': 'PUT',
@@ -26679,7 +27341,9 @@ class EntitiesApi(object):
         self.update_entity_page_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentPageTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/pageTemplates/{objectId}',
                 'operation_id': 'update_entity_page_templates',
                 'http_method': 'PUT',
@@ -26767,7 +27431,9 @@ class EntitiesApi(object):
         self.update_entity_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiParameterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters/{objectId}',
                 'operation_id': 'update_entity_parameters',
                 'http_method': 'PUT',
@@ -26850,7 +27516,9 @@ class EntitiesApi(object):
         self.update_entity_report_page_layouts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportPageLayoutOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportPageLayouts/{objectId}',
                 'operation_id': 'update_entity_report_page_layouts',
                 'http_method': 'PUT',
@@ -26933,7 +27601,9 @@ class EntitiesApi(object):
         self.update_entity_report_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportTemplates/{objectId}',
                 'operation_id': 'update_entity_report_templates',
                 'http_method': 'PUT',
@@ -27016,7 +27686,9 @@ class EntitiesApi(object):
         self.update_entity_reports_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reports/{objectId}',
                 'operation_id': 'update_entity_reports',
                 'http_method': 'PUT',
@@ -27099,7 +27771,9 @@ class EntitiesApi(object):
         self.update_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes/{id}',
                 'operation_id': 'update_entity_themes',
                 'http_method': 'PUT',
@@ -27169,7 +27843,9 @@ class EntitiesApi(object):
         self.update_entity_user_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserDataFilterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/userDataFilters/{objectId}',
                 'operation_id': 'update_entity_user_data_filters',
                 'http_method': 'PUT',
@@ -27260,7 +27936,9 @@ class EntitiesApi(object):
         self.update_entity_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserGroupOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/userGroups/{id}',
                 'operation_id': 'update_entity_user_groups',
                 'http_method': 'PUT',
@@ -27343,7 +28021,9 @@ class EntitiesApi(object):
         self.update_entity_user_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/userSettings/{id}',
                 'operation_id': 'update_entity_user_settings',
                 'http_method': 'PUT',
@@ -27419,7 +28099,9 @@ class EntitiesApi(object):
         self.update_entity_users_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{id}',
                 'operation_id': 'update_entity_users',
                 'http_method': 'PUT',
@@ -27501,7 +28183,9 @@ class EntitiesApi(object):
         self.update_entity_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiVisualizationObjectOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects/{objectId}',
                 'operation_id': 'update_entity_visualization_objects',
                 'http_method': 'PUT',
@@ -27592,7 +28276,9 @@ class EntitiesApi(object):
         self.update_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes/{objectId}',
                 'operation_id': 'update_entity_workspace_color_palettes',
                 'http_method': 'PUT',
@@ -27661,7 +28347,9 @@ class EntitiesApi(object):
         self.update_entity_workspace_data_filter_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceDataFilterSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilterSettings/{objectId}',
                 'operation_id': 'update_entity_workspace_data_filter_settings',
                 'http_method': 'PUT',
@@ -27743,7 +28431,9 @@ class EntitiesApi(object):
         self.update_entity_workspace_data_filters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceDataFilterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceDataFilters/{objectId}',
                 'operation_id': 'update_entity_workspace_data_filters',
                 'http_method': 'PUT',
@@ -27825,7 +28515,9 @@ class EntitiesApi(object):
         self.update_entity_workspace_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceExportTemplates/{objectId}',
                 'operation_id': 'update_entity_workspace_export_templates',
                 'http_method': 'PUT',
@@ -27894,7 +28586,9 @@ class EntitiesApi(object):
         self.update_entity_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings/{objectId}',
                 'operation_id': 'update_entity_workspace_settings',
                 'http_method': 'PUT',
@@ -27963,7 +28657,9 @@ class EntitiesApi(object):
         self.update_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes/{objectId}',
                 'operation_id': 'update_entity_workspace_themes',
                 'http_method': 'PUT',
@@ -28032,7 +28728,9 @@ class EntitiesApi(object):
         self.update_entity_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{id}',
                 'operation_id': 'update_entity_workspaces',
                 'http_method': 'PUT',
@@ -29577,6 +30275,7 @@ class EntitiesApi(object):
     ):
         """Post Export Definitions  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -33767,6 +34466,7 @@ class EntitiesApi(object):
     ):
         """Delete an Export Definition  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -38466,6 +39166,7 @@ class EntitiesApi(object):
     ):
         """Get all Export Definitions  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -43850,6 +44551,7 @@ class EntitiesApi(object):
     ):
         """Get an Export Definition  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -48867,6 +49569,7 @@ class EntitiesApi(object):
     ):
         """Patch an Export Definition  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -52903,6 +53606,7 @@ class EntitiesApi(object):
     ):
         """The search endpoint  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -55662,6 +56366,7 @@ class EntitiesApi(object):
     ):
         """Put an Export Definition  # noqa: E501
 
+        Deprecated. Define exports inline on the automation instead.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 

@@ -39,7 +39,9 @@ class AuthenticationApi(object):
         self.get_profile_endpoint = _Endpoint(
             settings={
                 'response_type': (Profile,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/profile',
                 'operation_id': 'get_profile',
                 'http_method': 'GET',

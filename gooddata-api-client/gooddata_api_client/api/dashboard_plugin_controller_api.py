@@ -44,7 +44,9 @@ class DashboardPluginControllerApi(object):
         self.create_entity_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDashboardPluginOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins',
                 'operation_id': 'create_entity_dashboard_plugins',
                 'http_method': 'POST',
@@ -133,7 +135,9 @@ class DashboardPluginControllerApi(object):
         self.delete_entity_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins/{objectId}',
                 'operation_id': 'delete_entity_dashboard_plugins',
                 'http_method': 'DELETE',
@@ -186,7 +190,9 @@ class DashboardPluginControllerApi(object):
         self.get_all_entities_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDashboardPluginOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins',
                 'operation_id': 'get_all_entities_dashboard_plugins',
                 'http_method': 'GET',
@@ -306,7 +312,9 @@ class DashboardPluginControllerApi(object):
         self.get_entity_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDashboardPluginOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins/{objectId}',
                 'operation_id': 'get_entity_dashboard_plugins',
                 'http_method': 'GET',
@@ -403,7 +411,9 @@ class DashboardPluginControllerApi(object):
         self.patch_entity_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDashboardPluginOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins/{objectId}',
                 'operation_id': 'patch_entity_dashboard_plugins',
                 'http_method': 'PATCH',
@@ -486,7 +496,9 @@ class DashboardPluginControllerApi(object):
         self.search_entities_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDashboardPluginOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins/search',
                 'operation_id': 'search_entities_dashboard_plugins',
                 'http_method': 'POST',
@@ -560,7 +572,9 @@ class DashboardPluginControllerApi(object):
         self.update_entity_dashboard_plugins_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiDashboardPluginOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/dashboardPlugins/{objectId}',
                 'operation_id': 'update_entity_dashboard_plugins',
                 'http_method': 'PUT',

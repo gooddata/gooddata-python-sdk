@@ -5,9 +5,9 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **are_relations_valid** | **bool** |  | [optional] 
-**catch_all** | **bool** | Whether the collection shows a catch-all folder with the objects that are placed nowhere in it. Only a top-level collection can set it to true. | [optional] 
+**catch_all** | **bool** | Whether the collection shows a catch-all folder with the objects that are placed nowhere in it. Only a top-level collection has it. When it is not set, it is true. | [optional] 
 **description** | **str** |  | [optional] 
-**object_types** | **[str]** | The object types that the collection can hold. A top-level collection has at least one, a folder has none. | [optional] 
+**object_types** | **[str]** | The object types that the collection can hold. Only a top-level collection has it, with at least one type. | [optional] 
 **order_mode** | **str** | How the content of the collection or folder is ordered. | [optional] 
 **tags** | **[str]** |  | [optional] 
 **title** | **str** |  | [optional] 

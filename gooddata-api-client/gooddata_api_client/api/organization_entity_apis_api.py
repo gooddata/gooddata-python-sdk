@@ -49,7 +49,9 @@ class OrganizationEntityAPIsApi(object):
         self.add_targets_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ipAllowlistPolicies/{id}/addTargets',
                 'operation_id': 'add_targets',
                 'http_method': 'POST',
@@ -103,7 +105,9 @@ class OrganizationEntityAPIsApi(object):
         self.create_entity_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIpAllowlistPolicyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies',
                 'operation_id': 'create_entity_ip_allowlist_policies',
                 'http_method': 'POST',
@@ -168,7 +172,9 @@ class OrganizationEntityAPIsApi(object):
         self.create_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings',
                 'operation_id': 'create_entity_organization_settings',
                 'http_method': 'POST',
@@ -220,7 +226,9 @@ class OrganizationEntityAPIsApi(object):
         self.delete_entity_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies/{id}',
                 'operation_id': 'delete_entity_ip_allowlist_policies',
                 'http_method': 'DELETE',
@@ -274,7 +282,9 @@ class OrganizationEntityAPIsApi(object):
         self.delete_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings/{id}',
                 'operation_id': 'delete_entity_organization_settings',
                 'http_method': 'DELETE',
@@ -328,7 +338,9 @@ class OrganizationEntityAPIsApi(object):
         self.get_all_entities_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIpAllowlistPolicyOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies',
                 'operation_id': 'get_all_entities_ip_allowlist_policies',
                 'http_method': 'GET',
@@ -422,7 +434,9 @@ class OrganizationEntityAPIsApi(object):
         self.get_all_entities_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings',
                 'operation_id': 'get_all_entities_organization_settings',
                 'http_method': 'GET',
@@ -504,7 +518,9 @@ class OrganizationEntityAPIsApi(object):
         self.get_entity_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIpAllowlistPolicyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies/{id}',
                 'operation_id': 'get_entity_ip_allowlist_policies',
                 'http_method': 'GET',
@@ -579,7 +595,9 @@ class OrganizationEntityAPIsApi(object):
         self.get_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings/{id}',
                 'operation_id': 'get_entity_organization_settings',
                 'http_method': 'GET',
@@ -641,7 +659,9 @@ class OrganizationEntityAPIsApi(object):
         self.get_entity_organizations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/organizations/{id}',
                 'operation_id': 'get_entity_organizations',
                 'http_method': 'GET',
@@ -737,7 +757,9 @@ class OrganizationEntityAPIsApi(object):
         self.get_organization_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organization',
                 'operation_id': 'get_organization',
                 'http_method': 'GET',
@@ -793,7 +815,9 @@ class OrganizationEntityAPIsApi(object):
         self.patch_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings/{id}',
                 'operation_id': 'patch_entity_organization_settings',
                 'http_method': 'PATCH',
@@ -863,7 +887,9 @@ class OrganizationEntityAPIsApi(object):
         self.patch_entity_organizations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/organizations/{id}',
                 'operation_id': 'patch_entity_organizations',
                 'http_method': 'PATCH',
@@ -950,7 +976,9 @@ class OrganizationEntityAPIsApi(object):
         self.remove_targets_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ipAllowlistPolicies/{id}/removeTargets',
                 'operation_id': 'remove_targets',
                 'http_method': 'POST',
@@ -1004,7 +1032,9 @@ class OrganizationEntityAPIsApi(object):
         self.update_entity_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIpAllowlistPolicyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies/{id}',
                 'operation_id': 'update_entity_ip_allowlist_policies',
                 'http_method': 'PUT',
@@ -1087,7 +1117,9 @@ class OrganizationEntityAPIsApi(object):
         self.update_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings/{id}',
                 'operation_id': 'update_entity_organization_settings',
                 'http_method': 'PUT',
@@ -1157,7 +1189,9 @@ class OrganizationEntityAPIsApi(object):
         self.update_entity_organizations_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/admin/organizations/{id}',
                 'operation_id': 'update_entity_organizations',
                 'http_method': 'PUT',

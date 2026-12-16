@@ -42,7 +42,9 @@ class CspDirectiveControllerApi(object):
         self.create_entity_csp_directives_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCspDirectiveOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/cspDirectives',
                 'operation_id': 'create_entity_csp_directives',
                 'http_method': 'POST',
@@ -94,7 +96,9 @@ class CspDirectiveControllerApi(object):
         self.delete_entity_csp_directives_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/cspDirectives/{id}',
                 'operation_id': 'delete_entity_csp_directives',
                 'http_method': 'DELETE',
@@ -148,7 +152,9 @@ class CspDirectiveControllerApi(object):
         self.get_all_entities_csp_directives_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCspDirectiveOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/cspDirectives',
                 'operation_id': 'get_all_entities_csp_directives',
                 'http_method': 'GET',
@@ -229,7 +235,9 @@ class CspDirectiveControllerApi(object):
         self.get_entity_csp_directives_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCspDirectiveOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/cspDirectives/{id}',
                 'operation_id': 'get_entity_csp_directives',
                 'http_method': 'GET',
@@ -291,7 +299,9 @@ class CspDirectiveControllerApi(object):
         self.patch_entity_csp_directives_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCspDirectiveOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/cspDirectives/{id}',
                 'operation_id': 'patch_entity_csp_directives',
                 'http_method': 'PATCH',
@@ -361,7 +371,9 @@ class CspDirectiveControllerApi(object):
         self.update_entity_csp_directives_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCspDirectiveOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/cspDirectives/{id}',
                 'operation_id': 'update_entity_csp_directives',
                 'http_method': 'PUT',

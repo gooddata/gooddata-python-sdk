@@ -40,7 +40,9 @@ class WorkspacesDeclarativeAPIsApi(object):
         self.get_workspace_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeWorkspaceModel,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}',
                 'operation_id': 'get_workspace_layout',
                 'http_method': 'GET',
@@ -100,7 +102,9 @@ class WorkspacesDeclarativeAPIsApi(object):
         self.get_workspaces_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeWorkspaces,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces',
                 'operation_id': 'get_workspaces_layout',
                 'http_method': 'GET',
@@ -153,7 +157,9 @@ class WorkspacesDeclarativeAPIsApi(object):
         self.put_workspace_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}',
                 'operation_id': 'put_workspace_layout',
                 'http_method': 'PUT',
@@ -207,7 +213,9 @@ class WorkspacesDeclarativeAPIsApi(object):
         self.set_workspaces_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces',
                 'operation_id': 'set_workspaces_layout',
                 'http_method': 'PUT',

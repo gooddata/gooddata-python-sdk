@@ -41,6 +41,8 @@ from gooddata_api_client.model.api_entitlement import ApiEntitlement
 from gooddata_api_client.model.attribute_permissions import AttributePermissions
 from gooddata_api_client.model.available_assignees import AvailableAssignees
 from gooddata_api_client.model.cache_usage_data import CacheUsageData
+from gooddata_api_client.model.catalog_collection_defaults import CatalogCollectionDefaults
+from gooddata_api_client.model.catalog_collection_resolution import CatalogCollectionResolution
 from gooddata_api_client.model.change_analysis_request import ChangeAnalysisRequest
 from gooddata_api_client.model.change_analysis_response import ChangeAnalysisResponse
 from gooddata_api_client.model.change_analysis_result import ChangeAnalysisResult
@@ -133,6 +135,7 @@ from gooddata_api_client.model.scan_request import ScanRequest
 from gooddata_api_client.model.scan_result_pdm import ScanResultPdm
 from gooddata_api_client.model.scan_sql_request import ScanSqlRequest
 from gooddata_api_client.model.scan_sql_response import ScanSqlResponse
+from gooddata_api_client.model.set_catalog_collection_default_request import SetCatalogCollectionDefaultRequest
 from gooddata_api_client.model.set_certification_request import SetCertificationRequest
 from gooddata_api_client.model.slides_export_request import SlidesExportRequest
 from gooddata_api_client.model.smart_function_response import SmartFunctionResponse
@@ -147,6 +150,11 @@ from gooddata_api_client.model.test_llm_provider_definition_request import TestL
 from gooddata_api_client.model.test_llm_provider_response import TestLlmProviderResponse
 from gooddata_api_client.model.test_request import TestRequest
 from gooddata_api_client.model.test_response import TestResponse
+from gooddata_api_client.model.translation_job import TranslationJob
+from gooddata_api_client.model.translation_job_request import TranslationJobRequest
+from gooddata_api_client.model.translation_job_review import TranslationJobReview
+from gooddata_api_client.model.translation_job_text import TranslationJobText
+from gooddata_api_client.model.translation_job_text_update import TranslationJobTextUpdate
 from gooddata_api_client.model.trigger_automation_request import TriggerAutomationRequest
 from gooddata_api_client.model.trigger_quality_issues_calculation_response import TriggerQualityIssuesCalculationResponse
 from gooddata_api_client.model.upload_file_response import UploadFileResponse
@@ -178,7 +186,9 @@ class ActionsApi(object):
         self.add_targets_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ipAllowlistPolicies/{id}/addTargets',
                 'operation_id': 'add_targets',
                 'http_method': 'POST',
@@ -232,7 +242,9 @@ class ActionsApi(object):
         self.ai_chat_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/chat',
                 'operation_id': 'ai_chat',
                 'http_method': 'POST',
@@ -286,7 +298,9 @@ class ActionsApi(object):
         self.ai_chat_history_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/chatHistory',
                 'operation_id': 'ai_chat_history',
                 'http_method': 'POST',
@@ -340,7 +354,9 @@ class ActionsApi(object):
         self.ai_chat_stream_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/chatStream',
                 'operation_id': 'ai_chat_stream',
                 'http_method': 'POST',
@@ -394,7 +410,9 @@ class ActionsApi(object):
         self.ai_chat_usage_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/chatUsage',
                 'operation_id': 'ai_chat_usage',
                 'http_method': 'GET',
@@ -448,7 +466,9 @@ class ActionsApi(object):
         self.all_platform_usage_endpoint = _Endpoint(
             settings={
                 'response_type': ([PlatformUsage],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/collectUsage',
                 'operation_id': 'all_platform_usage',
                 'http_method': 'GET',
@@ -490,7 +510,9 @@ class ActionsApi(object):
         self.analyze_csv_endpoint = _Endpoint(
             settings={
                 'response_type': ([AnalyzeCsvResponse],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/staging/analyzeCsv',
                 'operation_id': 'analyze_csv',
                 'http_method': 'POST',
@@ -540,7 +562,9 @@ class ActionsApi(object):
         self.analyze_sav_endpoint = _Endpoint(
             settings={
                 'response_type': ([AnalyzeSavResponse],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/staging/analyzeSav',
                 'operation_id': 'analyze_sav',
                 'http_method': 'POST',
@@ -590,7 +614,9 @@ class ActionsApi(object):
         self.anomaly_detection_endpoint = _Endpoint(
             settings={
                 'response_type': (SmartFunctionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/functions/anomalyDetection/{resultId}',
                 'operation_id': 'anomaly_detection',
                 'http_method': 'POST',
@@ -664,7 +690,9 @@ class ActionsApi(object):
         self.anomaly_detection_result_endpoint = _Endpoint(
             settings={
                 'response_type': (AnomalyDetectionResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/functions/anomalyDetection/result/{resultId}',
                 'operation_id': 'anomaly_detection_result',
                 'http_method': 'GET',
@@ -736,7 +764,9 @@ class ActionsApi(object):
         self.attribute_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (AttributePermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/attributes/{attributeId}/permissions',
                 'operation_id': 'attribute_permissions',
                 'http_method': 'GET',
@@ -791,7 +821,9 @@ class ActionsApi(object):
         self.available_assignees_endpoint = _Endpoint(
             settings={
                 'response_type': (AvailableAssignees,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/analyticalDashboards/{dashboardId}/availableAssignees',
                 'operation_id': 'available_assignees',
                 'http_method': 'GET',
@@ -846,7 +878,9 @@ class ActionsApi(object):
         self.cancel_executions_endpoint = _Endpoint(
             settings={
                 'response_type': (AfmCancelTokens,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/cancel',
                 'operation_id': 'cancel_executions',
                 'http_method': 'POST',
@@ -909,7 +943,9 @@ class ActionsApi(object):
         self.cancel_flows_endpoint = _Endpoint(
             settings={
                 'response_type': (AfmCancelTokens,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/flow/cancel',
                 'operation_id': 'cancel_flows',
                 'http_method': 'POST',
@@ -969,10 +1005,69 @@ class ActionsApi(object):
             },
             api_client=api_client
         )
+        self.cancel_translation_job_endpoint = _Endpoint(
+            settings={
+                'response_type': (TranslationJob,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/cancel',
+                'operation_id': 'cancel_translation_job',
+                'http_method': 'POST',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
         self.change_analysis_endpoint = _Endpoint(
             settings={
                 'response_type': (ChangeAnalysisResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/computeChangeAnalysis',
                 'operation_id': 'change_analysis',
                 'http_method': 'POST',
@@ -1035,7 +1130,9 @@ class ActionsApi(object):
         self.change_analysis_result_endpoint = _Endpoint(
             settings={
                 'response_type': (ChangeAnalysisResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/computeChangeAnalysis/result/{resultId}',
                 'operation_id': 'change_analysis_result',
                 'http_method': 'GET',
@@ -1097,7 +1194,9 @@ class ActionsApi(object):
         self.check_entity_overrides_endpoint = _Endpoint(
             settings={
                 'response_type': ([IdentifierDuplications],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/checkEntityOverrides',
                 'operation_id': 'check_entity_overrides',
                 'http_method': 'POST',
@@ -1153,7 +1252,9 @@ class ActionsApi(object):
         self.clean_translations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/clean',
                 'operation_id': 'clean_translations',
                 'http_method': 'POST',
@@ -1207,7 +1308,9 @@ class ActionsApi(object):
         self.clustering_endpoint = _Endpoint(
             settings={
                 'response_type': (SmartFunctionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/functions/clustering/{resultId}',
                 'operation_id': 'clustering',
                 'http_method': 'POST',
@@ -1281,7 +1384,9 @@ class ActionsApi(object):
         self.clustering_result_endpoint = _Endpoint(
             settings={
                 'response_type': (ClusteringResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/functions/clustering/result/{resultId}',
                 'operation_id': 'clustering_result',
                 'http_method': 'GET',
@@ -1353,7 +1458,9 @@ class ActionsApi(object):
         self.collect_cache_usage_endpoint = _Endpoint(
             settings={
                 'response_type': (CacheUsageData,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/collectCacheUsage',
                 'operation_id': 'collect_cache_usage',
                 'http_method': 'GET',
@@ -1395,7 +1502,9 @@ class ActionsApi(object):
         self.column_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': (ColumnStatisticsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/computeColumnStatistics',
                 'operation_id': 'column_statistics',
                 'http_method': 'POST',
@@ -1451,7 +1560,9 @@ class ActionsApi(object):
         self.compute_label_elements_post_endpoint = _Endpoint(
             settings={
                 'response_type': (ElementsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/collectLabelElements',
                 'operation_id': 'compute_label_elements_post',
                 'http_method': 'POST',
@@ -1541,7 +1652,9 @@ class ActionsApi(object):
         self.compute_report_endpoint = _Endpoint(
             settings={
                 'response_type': (AfmExecutionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/execute',
                 'operation_id': 'compute_report',
                 'http_method': 'POST',
@@ -1614,7 +1727,9 @@ class ActionsApi(object):
         self.compute_report_for_visualization_object_endpoint = _Endpoint(
             settings={
                 'response_type': (AfmExecutionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/visualization/{visualizationObjectId}/execute',
                 'operation_id': 'compute_report_for_visualization_object',
                 'http_method': 'POST',
@@ -1687,7 +1802,9 @@ class ActionsApi(object):
         self.compute_valid_descendants_endpoint = _Endpoint(
             settings={
                 'response_type': (AfmValidDescendantsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/computeValidDescendants',
                 'operation_id': 'compute_valid_descendants',
                 'http_method': 'POST',
@@ -1750,7 +1867,9 @@ class ActionsApi(object):
         self.compute_valid_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (AfmValidObjectsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/computeValidObjects',
                 'operation_id': 'compute_valid_objects',
                 'http_method': 'POST',
@@ -1813,7 +1932,9 @@ class ActionsApi(object):
         self.computed_attribute_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (ComputedAttributePermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/computedAttributes/{computedAttributeId}/permissions',
                 'operation_id': 'computed_attribute_permissions',
                 'http_method': 'GET',
@@ -1868,7 +1989,9 @@ class ActionsApi(object):
         self.convert_geo_file_endpoint = _Endpoint(
             settings={
                 'response_type': (ConvertGeoFileResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/customGeoCollection/convert',
                 'operation_id': 'convert_geo_file',
                 'http_method': 'POST',
@@ -1918,7 +2041,9 @@ class ActionsApi(object):
         self.create_dashboard_export_request_endpoint = _Endpoint(
             settings={
                 'response_type': (ExportResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/analyticalDashboards/{dashboardId}/export/tabular',
                 'operation_id': 'create_dashboard_export_request',
                 'http_method': 'POST',
@@ -1980,7 +2105,9 @@ class ActionsApi(object):
         self.create_document_export_endpoint = _Endpoint(
             settings={
                 'response_type': (ExportResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/document',
                 'operation_id': 'create_document_export',
                 'http_method': 'POST',
@@ -2041,7 +2168,9 @@ class ActionsApi(object):
         self.create_image_export_endpoint = _Endpoint(
             settings={
                 'response_type': (ExportResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/image',
                 'operation_id': 'create_image_export',
                 'http_method': 'POST',
@@ -2102,7 +2231,9 @@ class ActionsApi(object):
         self.create_pdf_export_endpoint = _Endpoint(
             settings={
                 'response_type': (ExportResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/visual',
                 'operation_id': 'create_pdf_export',
                 'http_method': 'POST',
@@ -2163,7 +2294,9 @@ class ActionsApi(object):
         self.create_raw_export_endpoint = _Endpoint(
             settings={
                 'response_type': (ExportResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/raw',
                 'operation_id': 'create_raw_export',
                 'http_method': 'POST',
@@ -2216,71 +2349,12 @@ class ActionsApi(object):
             },
             api_client=api_client
         )
-        self.create_report_export_endpoint = _Endpoint(
-            settings={
-                'response_type': (ExportResponse,),
-                'auth': [],
-                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/report',
-                'operation_id': 'create_report_export',
-                'http_method': 'POST',
-                'servers': None,
-            },
-            params_map={
-                'all': [
-                    'workspace_id',
-                    'report_export_request',
-                    'x_gdc_debug',
-                ],
-                'required': [
-                    'workspace_id',
-                    'report_export_request',
-                ],
-                'nullable': [
-                ],
-                'enum': [
-                ],
-                'validation': [
-                ]
-            },
-            root_map={
-                'validations': {
-                },
-                'allowed_values': {
-                },
-                'openapi_types': {
-                    'workspace_id':
-                        (str,),
-                    'report_export_request':
-                        (ReportExportRequest,),
-                    'x_gdc_debug':
-                        (bool,),
-                },
-                'attribute_map': {
-                    'workspace_id': 'workspaceId',
-                    'x_gdc_debug': 'X-Gdc-Debug',
-                },
-                'location_map': {
-                    'workspace_id': 'path',
-                    'report_export_request': 'body',
-                    'x_gdc_debug': 'header',
-                },
-                'collection_format_map': {
-                }
-            },
-            headers_map={
-                'accept': [
-                    'application/json'
-                ],
-                'content_type': [
-                    'application/json'
-                ]
-            },
-            api_client=api_client
-        )
         self.create_slides_export_endpoint = _Endpoint(
             settings={
                 'response_type': (ExportResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/slides',
                 'operation_id': 'create_slides_export',
                 'http_method': 'POST',
@@ -2341,7 +2415,9 @@ class ActionsApi(object):
         self.create_tabular_export_endpoint = _Endpoint(
             settings={
                 'response_type': (ExportResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/tabular',
                 'operation_id': 'create_tabular_export',
                 'http_method': 'POST',
@@ -2394,10 +2470,70 @@ class ActionsApi(object):
             },
             api_client=api_client
         )
+        self.create_translation_jobs_endpoint = _Endpoint(
+            settings={
+                'response_type': ([TranslationJob],),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs',
+                'operation_id': 'create_translation_jobs',
+                'http_method': 'POST',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'translation_job_request',
+                ],
+                'required': [
+                    'workspace_id',
+                    'translation_job_request',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'translation_job_request':
+                        (TranslationJobRequest,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'translation_job_request': 'body',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [
+                    'application/json'
+                ]
+            },
+            api_client=api_client
+        )
         self.created_by_endpoint = _Endpoint(
             settings={
                 'response_type': (AnalyticsCatalogCreatedBy,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/createdBy',
                 'operation_id': 'created_by',
                 'http_method': 'GET',
@@ -2446,7 +2582,9 @@ class ActionsApi(object):
         self.custom_geo_collection_staging_upload_endpoint = _Endpoint(
             settings={
                 'response_type': (UploadGeoCollectionFileResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/customGeoCollection/staging/upload',
                 'operation_id': 'custom_geo_collection_staging_upload',
                 'http_method': 'POST',
@@ -2497,7 +2635,9 @@ class ActionsApi(object):
         self.dashboard_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (DashboardPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/analyticalDashboards/{dashboardId}/permissions',
                 'operation_id': 'dashboard_permissions',
                 'http_method': 'GET',
@@ -2552,7 +2692,9 @@ class ActionsApi(object):
         self.delete_files_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/dataSources/{dataSourceId}/deleteFiles',
                 'operation_id': 'delete_files',
                 'http_method': 'POST',
@@ -2606,7 +2748,9 @@ class ActionsApi(object):
         self.delete_organization_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/automations/delete',
                 'operation_id': 'delete_organization_automations',
                 'http_method': 'POST',
@@ -2654,7 +2798,9 @@ class ActionsApi(object):
         self.delete_workspace_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/delete',
                 'operation_id': 'delete_workspace_automations',
                 'http_method': 'POST',
@@ -2708,7 +2854,9 @@ class ActionsApi(object):
         self.execute_flow_endpoint = _Endpoint(
             settings={
                 'response_type': (FlowExecutionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/flow',
                 'operation_id': 'execute_flow',
                 'http_method': 'POST',
@@ -2771,7 +2919,9 @@ class ActionsApi(object):
         self.explain_afm_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/explain',
                 'operation_id': 'explain_afm',
                 'http_method': 'POST',
@@ -2860,7 +3010,9 @@ class ActionsApi(object):
         self.fact_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (FactPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/facts/{factId}/permissions',
                 'operation_id': 'fact_permissions',
                 'http_method': 'GET',
@@ -2915,7 +3067,9 @@ class ActionsApi(object):
         self.forecast_endpoint = _Endpoint(
             settings={
                 'response_type': (SmartFunctionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/functions/forecast/{resultId}',
                 'operation_id': 'forecast',
                 'http_method': 'POST',
@@ -2989,7 +3143,9 @@ class ActionsApi(object):
         self.forecast_result_endpoint = _Endpoint(
             settings={
                 'response_type': (ForecastResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/functions/forecast/result/{resultId}',
                 'operation_id': 'forecast_result',
                 'http_method': 'GET',
@@ -3061,7 +3217,9 @@ class ActionsApi(object):
         self.generate_description_endpoint = _Endpoint(
             settings={
                 'response_type': (GenerateDescriptionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/generateDescription',
                 'operation_id': 'generate_description',
                 'http_method': 'POST',
@@ -3124,7 +3282,9 @@ class ActionsApi(object):
         self.generate_logical_model_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeModel,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/generateLogicalModel',
                 'operation_id': 'generate_logical_model',
                 'http_method': 'POST',
@@ -3180,7 +3340,9 @@ class ActionsApi(object):
         self.generate_title_endpoint = _Endpoint(
             settings={
                 'response_type': (GenerateTitleResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/generateTitle',
                 'operation_id': 'generate_title',
                 'http_method': 'POST',
@@ -3240,10 +3402,75 @@ class ActionsApi(object):
             },
             api_client=api_client
         )
+        self.get_catalog_collection_defaults_endpoint = _Endpoint(
+            settings={
+                'response_type': (CatalogCollectionDefaults,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/catalogCollections/defaults',
+                'operation_id': 'get_catalog_collection_defaults',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'origin',
+                ],
+                'required': [
+                    'workspace_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                    'origin',
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                    ('origin',): {
+
+                        "NATIVE": "NATIVE",
+                        "PARENTS": "PARENTS",
+                        "ALL": "ALL"
+                    },
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'origin':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'origin': 'origin',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'origin': 'query',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
         self.get_data_source_schemata_endpoint = _Endpoint(
             settings={
                 'response_type': (DataSourceSchemata,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/scanSchemata',
                 'operation_id': 'get_data_source_schemata',
                 'http_method': 'GET',
@@ -3299,7 +3526,9 @@ class ActionsApi(object):
         self.get_dependent_entities_graph_endpoint = _Endpoint(
             settings={
                 'response_type': (DependentEntitiesResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/dependentEntitiesGraph',
                 'operation_id': 'get_dependent_entities_graph',
                 'http_method': 'GET',
@@ -3348,7 +3577,9 @@ class ActionsApi(object):
         self.get_dependent_entities_graph_from_entry_points_endpoint = _Endpoint(
             settings={
                 'response_type': (DependentEntitiesResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/dependentEntitiesGraph',
                 'operation_id': 'get_dependent_entities_graph_from_entry_points',
                 'http_method': 'POST',
@@ -3404,7 +3635,9 @@ class ActionsApi(object):
         self.get_document_export_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/document/{exportId}',
                 'operation_id': 'get_document_export',
                 'http_method': 'GET',
@@ -3459,7 +3692,9 @@ class ActionsApi(object):
         self.get_document_export_metadata_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/document/{exportId}/metadata',
                 'operation_id': 'get_document_export_metadata',
                 'http_method': 'GET',
@@ -3514,7 +3749,9 @@ class ActionsApi(object):
         self.get_exported_file_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/visual/{exportId}',
                 'operation_id': 'get_exported_file',
                 'http_method': 'GET',
@@ -3570,7 +3807,9 @@ class ActionsApi(object):
         self.get_image_export_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/image/{exportId}',
                 'operation_id': 'get_image_export',
                 'http_method': 'GET',
@@ -3625,7 +3864,9 @@ class ActionsApi(object):
         self.get_image_export_metadata_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/image/{exportId}/metadata',
                 'operation_id': 'get_image_export_metadata',
                 'http_method': 'GET',
@@ -3680,7 +3921,9 @@ class ActionsApi(object):
         self.get_metadata_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/visual/{exportId}/metadata',
                 'operation_id': 'get_metadata',
                 'http_method': 'GET',
@@ -3735,7 +3978,9 @@ class ActionsApi(object):
         self.get_notifications_endpoint = _Endpoint(
             settings={
                 'response_type': (Notifications,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/notifications',
                 'operation_id': 'get_notifications',
                 'http_method': 'GET',
@@ -3821,7 +4066,9 @@ class ActionsApi(object):
         self.get_quality_issues_endpoint = _Endpoint(
             settings={
                 'response_type': (GetQualityIssuesResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/issues',
                 'operation_id': 'get_quality_issues',
                 'http_method': 'GET',
@@ -3877,7 +4124,9 @@ class ActionsApi(object):
         self.get_quality_issues_calculation_status_endpoint = _Endpoint(
             settings={
                 'response_type': (QualityIssuesCalculationStatusResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/issues/status/{processId}',
                 'operation_id': 'get_quality_issues_calculation_status',
                 'http_method': 'GET',
@@ -3939,7 +4188,9 @@ class ActionsApi(object):
         self.get_raw_export_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/raw/{exportId}',
                 'operation_id': 'get_raw_export',
                 'http_method': 'GET',
@@ -3993,120 +4244,12 @@ class ActionsApi(object):
             },
             api_client=api_client
         )
-        self.get_report_export_endpoint = _Endpoint(
-            settings={
-                'response_type': (file_type,),
-                'auth': [],
-                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/report/{exportId}',
-                'operation_id': 'get_report_export',
-                'http_method': 'GET',
-                'servers': None,
-            },
-            params_map={
-                'all': [
-                    'workspace_id',
-                    'export_id',
-                ],
-                'required': [
-                    'workspace_id',
-                    'export_id',
-                ],
-                'nullable': [
-                ],
-                'enum': [
-                ],
-                'validation': [
-                ]
-            },
-            root_map={
-                'validations': {
-                },
-                'allowed_values': {
-                },
-                'openapi_types': {
-                    'workspace_id':
-                        (str,),
-                    'export_id':
-                        (str,),
-                },
-                'attribute_map': {
-                    'workspace_id': 'workspaceId',
-                    'export_id': 'exportId',
-                },
-                'location_map': {
-                    'workspace_id': 'path',
-                    'export_id': 'path',
-                },
-                'collection_format_map': {
-                }
-            },
-            headers_map={
-                'accept': [
-                    'application/pdf'
-                ],
-                'content_type': [],
-            },
-            api_client=api_client
-        )
-        self.get_report_export_metadata_endpoint = _Endpoint(
-            settings={
-                'response_type': None,
-                'auth': [],
-                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/report/{exportId}/metadata',
-                'operation_id': 'get_report_export_metadata',
-                'http_method': 'GET',
-                'servers': None,
-            },
-            params_map={
-                'all': [
-                    'workspace_id',
-                    'export_id',
-                ],
-                'required': [
-                    'workspace_id',
-                    'export_id',
-                ],
-                'nullable': [
-                ],
-                'enum': [
-                ],
-                'validation': [
-                ]
-            },
-            root_map={
-                'validations': {
-                },
-                'allowed_values': {
-                },
-                'openapi_types': {
-                    'workspace_id':
-                        (str,),
-                    'export_id':
-                        (str,),
-                },
-                'attribute_map': {
-                    'workspace_id': 'workspaceId',
-                    'export_id': 'exportId',
-                },
-                'location_map': {
-                    'workspace_id': 'path',
-                    'export_id': 'path',
-                },
-                'collection_format_map': {
-                }
-            },
-            headers_map={
-                'accept': [
-                    'application/json'
-                ],
-                'content_type': [],
-            },
-            api_client=api_client
-        )
         self.get_slides_export_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/slides/{exportId}',
                 'operation_id': 'get_slides_export',
                 'http_method': 'GET',
@@ -4163,7 +4306,9 @@ class ActionsApi(object):
         self.get_slides_export_metadata_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/slides/{exportId}/metadata',
                 'operation_id': 'get_slides_export_metadata',
                 'http_method': 'GET',
@@ -4218,7 +4363,9 @@ class ActionsApi(object):
         self.get_tabular_export_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/tabular/{exportId}',
                 'operation_id': 'get_tabular_export',
                 'http_method': 'GET',
@@ -4274,10 +4421,240 @@ class ActionsApi(object):
             },
             api_client=api_client
         )
+        self.get_translation_job_endpoint = _Endpoint(
+            settings={
+                'response_type': (TranslationJob,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}',
+                'operation_id': 'get_translation_job',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
+        self.get_translation_job_csv_endpoint = _Endpoint(
+            settings={
+                'response_type': (str,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/csv',
+                'operation_id': 'get_translation_job_csv',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'text/csv'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
+        self.get_translation_job_review_endpoint = _Endpoint(
+            settings={
+                'response_type': (TranslationJobReview,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/texts',
+                'operation_id': 'get_translation_job_review',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
+        self.get_translation_job_xliff_endpoint = _Endpoint(
+            settings={
+                'response_type': (Xliff,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/xliff',
+                'operation_id': 'get_translation_job_xliff',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/xml'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
         self.get_translation_tags_endpoint = _Endpoint(
             settings={
                 'response_type': ([str],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations',
                 'operation_id': 'get_translation_tags',
                 'http_method': 'GET',
@@ -4326,7 +4703,9 @@ class ActionsApi(object):
         self.import_csv_endpoint = _Endpoint(
             settings={
                 'response_type': ([ImportCsvResponse],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/dataSources/{dataSourceId}/importCsv',
                 'operation_id': 'import_csv',
                 'http_method': 'POST',
@@ -4382,7 +4761,9 @@ class ActionsApi(object):
         self.import_custom_geo_collection_endpoint = _Endpoint(
             settings={
                 'response_type': (ImportGeoCollectionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/customGeoCollection/{collectionId}/import',
                 'operation_id': 'import_custom_geo_collection',
                 'http_method': 'POST',
@@ -4438,7 +4819,9 @@ class ActionsApi(object):
         self.import_sav_endpoint = _Endpoint(
             settings={
                 'response_type': ([ImportSavResponse],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/dataSources/{dataSourceId}/importSav',
                 'operation_id': 'import_sav',
                 'http_method': 'POST',
@@ -4494,7 +4877,9 @@ class ActionsApi(object):
         self.inherited_entity_conflicts_endpoint = _Endpoint(
             settings={
                 'response_type': ([IdentifierDuplications],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/inheritedEntityConflicts',
                 'operation_id': 'inherited_entity_conflicts',
                 'http_method': 'GET',
@@ -4543,7 +4928,9 @@ class ActionsApi(object):
         self.inherited_entity_prefixes_endpoint = _Endpoint(
             settings={
                 'response_type': ([str],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/inheritedEntityPrefixes',
                 'operation_id': 'inherited_entity_prefixes',
                 'http_method': 'GET',
@@ -4592,7 +4979,9 @@ class ActionsApi(object):
         self.key_driver_analysis_endpoint = _Endpoint(
             settings={
                 'response_type': (KeyDriversResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/computeKeyDrivers',
                 'operation_id': 'key_driver_analysis',
                 'http_method': 'POST',
@@ -4660,7 +5049,9 @@ class ActionsApi(object):
         self.key_driver_analysis_result_endpoint = _Endpoint(
             settings={
                 'response_type': (KeyDriversResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/computeKeyDrivers/result/{resultId}',
                 'operation_id': 'key_driver_analysis_result',
                 'http_method': 'GET',
@@ -4732,7 +5123,9 @@ class ActionsApi(object):
         self.label_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (LabelPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/labels/{labelId}/permissions',
                 'operation_id': 'label_permissions',
                 'http_method': 'GET',
@@ -4787,7 +5180,9 @@ class ActionsApi(object):
         self.list_files_endpoint = _Endpoint(
             settings={
                 'response_type': ([GdStorageFile],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/dataSources/{dataSourceId}/listFiles',
                 'operation_id': 'list_files',
                 'http_method': 'POST',
@@ -4836,7 +5231,9 @@ class ActionsApi(object):
         self.list_flow_operations_endpoint = _Endpoint(
             settings={
                 'response_type': (FlowOperations,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/flow/operations',
                 'operation_id': 'list_flow_operations',
                 'http_method': 'GET',
@@ -4892,7 +5289,9 @@ class ActionsApi(object):
         self.list_llm_provider_models_endpoint = _Endpoint(
             settings={
                 'response_type': (ListLlmProviderModelsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ai/llmProvider/listModels',
                 'operation_id': 'list_llm_provider_models',
                 'http_method': 'POST',
@@ -4942,7 +5341,9 @@ class ActionsApi(object):
         self.list_llm_provider_models_by_id_endpoint = _Endpoint(
             settings={
                 'response_type': (ListLlmProviderModelsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ai/llmProvider/{llmProviderId}/listModels',
                 'operation_id': 'list_llm_provider_models_by_id',
                 'http_method': 'POST',
@@ -4988,10 +5389,63 @@ class ActionsApi(object):
             },
             api_client=api_client
         )
+        self.list_translation_jobs_endpoint = _Endpoint(
+            settings={
+                'response_type': ([TranslationJob],),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs',
+                'operation_id': 'list_translation_jobs',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                ],
+                'required': [
+                    'workspace_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
         self.list_workspace_user_groups_endpoint = _Endpoint(
             settings={
                 'response_type': (WorkspaceUserGroups,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/userGroups',
                 'operation_id': 'list_workspace_user_groups',
                 'http_method': 'GET',
@@ -5055,7 +5509,9 @@ class ActionsApi(object):
         self.list_workspace_users_endpoint = _Endpoint(
             settings={
                 'response_type': (WorkspaceUsers,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/users',
                 'operation_id': 'list_workspace_users',
                 'http_method': 'GET',
@@ -5119,7 +5575,9 @@ class ActionsApi(object):
         self.manage_attribute_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/attributes/{attributeId}/managePermissions',
                 'operation_id': 'manage_attribute_permissions',
                 'http_method': 'POST',
@@ -5179,7 +5637,9 @@ class ActionsApi(object):
         self.manage_computed_attribute_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/computedAttributes/{computedAttributeId}/managePermissions',
                 'operation_id': 'manage_computed_attribute_permissions',
                 'http_method': 'POST',
@@ -5239,7 +5699,9 @@ class ActionsApi(object):
         self.manage_dashboard_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/analyticalDashboards/{dashboardId}/managePermissions',
                 'operation_id': 'manage_dashboard_permissions',
                 'http_method': 'POST',
@@ -5299,7 +5761,9 @@ class ActionsApi(object):
         self.manage_data_source_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/managePermissions',
                 'operation_id': 'manage_data_source_permissions',
                 'http_method': 'POST',
@@ -5353,7 +5817,9 @@ class ActionsApi(object):
         self.manage_fact_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/facts/{factId}/managePermissions',
                 'operation_id': 'manage_fact_permissions',
                 'http_method': 'POST',
@@ -5413,7 +5879,9 @@ class ActionsApi(object):
         self.manage_label_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/labels/{labelId}/managePermissions',
                 'operation_id': 'manage_label_permissions',
                 'http_method': 'POST',
@@ -5473,7 +5941,9 @@ class ActionsApi(object):
         self.manage_metric_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/metrics/{metricId}/managePermissions',
                 'operation_id': 'manage_metric_permissions',
                 'http_method': 'POST',
@@ -5533,7 +6003,9 @@ class ActionsApi(object):
         self.manage_organization_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/managePermissions',
                 'operation_id': 'manage_organization_permissions',
                 'http_method': 'POST',
@@ -5581,7 +6053,9 @@ class ActionsApi(object):
         self.manage_visualization_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/visualizationObjects/{visualizationObjectId}/managePermissions',
                 'operation_id': 'manage_visualization_permissions',
                 'http_method': 'POST',
@@ -5641,7 +6115,9 @@ class ActionsApi(object):
         self.manage_workspace_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/managePermissions',
                 'operation_id': 'manage_workspace_permissions',
                 'http_method': 'POST',
@@ -5695,7 +6171,9 @@ class ActionsApi(object):
         self.mark_as_read_notification_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/notifications/{notificationId}/markAsRead',
                 'operation_id': 'mark_as_read_notification',
                 'http_method': 'POST',
@@ -5742,7 +6220,9 @@ class ActionsApi(object):
         self.mark_as_read_notification_all_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/notifications/markAsRead',
                 'operation_id': 'mark_as_read_notification_all',
                 'http_method': 'POST',
@@ -5787,7 +6267,9 @@ class ActionsApi(object):
         self.memory_created_by_users_endpoint = _Endpoint(
             settings={
                 'response_type': (MemoryItemCreatedByUsers,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/memory/createdBy',
                 'operation_id': 'memory_created_by_users',
                 'http_method': 'GET',
@@ -5843,7 +6325,9 @@ class ActionsApi(object):
         self.metric_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (MetricPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/metrics/{metricId}/permissions',
                 'operation_id': 'metric_permissions',
                 'http_method': 'GET',
@@ -5898,7 +6382,9 @@ class ActionsApi(object):
         self.organization_localization_issue_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationIssueWorkspaces,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/issues/workspaces',
                 'operation_id': 'organization_localization_issue_workspaces',
                 'http_method': 'GET',
@@ -5975,7 +6461,9 @@ class ActionsApi(object):
         self.organization_localization_issues_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationIssues,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/issues',
                 'operation_id': 'organization_localization_issues',
                 'http_method': 'GET',
@@ -6017,7 +6505,9 @@ class ActionsApi(object):
         self.organization_localization_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationStatistics,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/statistics',
                 'operation_id': 'organization_localization_statistics',
                 'http_method': 'GET',
@@ -6064,7 +6554,9 @@ class ActionsApi(object):
         self.organization_localization_statistics_incomplete_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationIssueWorkspaces,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/statistics/incompleteWorkspaces',
                 'operation_id': 'organization_localization_statistics_incomplete_workspaces',
                 'http_method': 'GET',
@@ -6128,7 +6620,9 @@ class ActionsApi(object):
         self.organization_localization_usage_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationUsage,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/usage',
                 'operation_id': 'organization_localization_usage',
                 'http_method': 'GET',
@@ -6170,7 +6664,9 @@ class ActionsApi(object):
         self.organization_localization_usage_users_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationUsageUsers,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/usage/users',
                 'operation_id': 'organization_localization_usage_users',
                 'http_method': 'GET',
@@ -6259,7 +6755,9 @@ class ActionsApi(object):
         self.organization_localization_usage_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationUsageWorkspaces,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/localization/usage/workspaces',
                 'operation_id': 'organization_localization_usage_workspaces',
                 'http_method': 'GET',
@@ -6348,7 +6846,9 @@ class ActionsApi(object):
         self.outlier_detection_endpoint = _Endpoint(
             settings={
                 'response_type': (OutlierDetectionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/detectOutliers',
                 'operation_id': 'outlier_detection',
                 'http_method': 'POST',
@@ -6416,7 +6916,9 @@ class ActionsApi(object):
         self.outlier_detection_result_endpoint = _Endpoint(
             settings={
                 'response_type': (OutlierDetectionResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/detectOutliers/result/{resultId}',
                 'operation_id': 'outlier_detection_result',
                 'http_method': 'GET',
@@ -6488,7 +6990,9 @@ class ActionsApi(object):
         self.overridden_child_entities_endpoint = _Endpoint(
             settings={
                 'response_type': ([IdentifierDuplications],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/overriddenChildEntities',
                 'operation_id': 'overridden_child_entities',
                 'http_method': 'GET',
@@ -6537,7 +7041,9 @@ class ActionsApi(object):
         self.particular_platform_usage_endpoint = _Endpoint(
             settings={
                 'response_type': ([PlatformUsage],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/collectUsage',
                 'operation_id': 'particular_platform_usage',
                 'http_method': 'POST',
@@ -6587,7 +7093,9 @@ class ActionsApi(object):
         self.pause_organization_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/automations/pause',
                 'operation_id': 'pause_organization_automations',
                 'http_method': 'POST',
@@ -6635,7 +7143,9 @@ class ActionsApi(object):
         self.pause_workspace_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/pause',
                 'operation_id': 'pause_workspace_automations',
                 'http_method': 'POST',
@@ -6689,7 +7199,9 @@ class ActionsApi(object):
         self.process_invitation_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/invite',
                 'operation_id': 'process_invitation',
                 'http_method': 'POST',
@@ -6737,7 +7249,9 @@ class ActionsApi(object):
         self.read_csv_file_manifests_endpoint = _Endpoint(
             settings={
                 'response_type': ([ReadCsvFileManifestsResponse],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/dataSources/{dataSourceId}/readCsvFileManifests',
                 'operation_id': 'read_csv_file_manifests',
                 'http_method': 'POST',
@@ -6793,7 +7307,9 @@ class ActionsApi(object):
         self.register_upload_notification_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/uploadNotification',
                 'operation_id': 'register_upload_notification',
                 'http_method': 'POST',
@@ -6840,7 +7356,9 @@ class ActionsApi(object):
         self.register_workspace_upload_notification_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/uploadNotification',
                 'operation_id': 'register_workspace_upload_notification',
                 'http_method': 'POST',
@@ -6887,7 +7405,9 @@ class ActionsApi(object):
         self.reload_observability_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/reloadObservabilityLayout',
                 'operation_id': 'reload_observability_layout',
                 'http_method': 'POST',
@@ -6927,7 +7447,9 @@ class ActionsApi(object):
         self.remove_targets_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ipAllowlistPolicies/{id}/removeTargets',
                 'operation_id': 'remove_targets',
                 'http_method': 'POST',
@@ -6981,7 +7503,9 @@ class ActionsApi(object):
         self.resolve_all_entitlements_endpoint = _Endpoint(
             settings={
                 'response_type': ([ApiEntitlement],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/resolveEntitlements',
                 'operation_id': 'resolve_all_entitlements',
                 'http_method': 'GET',
@@ -7023,7 +7547,9 @@ class ActionsApi(object):
         self.resolve_all_settings_without_workspace_endpoint = _Endpoint(
             settings={
                 'response_type': ([ResolvedSetting],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/resolveSettings',
                 'operation_id': 'resolve_all_settings_without_workspace',
                 'http_method': 'GET',
@@ -7067,10 +7593,93 @@ class ActionsApi(object):
             },
             api_client=api_client
         )
+        self.resolve_catalog_collection_endpoint = _Endpoint(
+            settings={
+                'response_type': (CatalogCollectionResolution,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/catalogCollections/resolve',
+                'operation_id': 'resolve_catalog_collection',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'object_types',
+                    'surface',
+                    'collection',
+                ],
+                'required': [
+                    'workspace_id',
+                    'object_types',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                    'object_types',
+                ],
+                'validation': [
+                    'object_types',
+                ]
+            },
+            root_map={
+                'validations': {
+                    ('object_types',): {
+
+                    },
+                },
+                'allowed_values': {
+                    ('object_types',): {
+
+                        "ATTRIBUTE": "attribute",
+                        "COMPUTEDATTRIBUTE": "computedAttribute",
+                        "FACT": "fact",
+                        "METRIC": "metric",
+                        "ANALYTICALDASHBOARD": "analyticalDashboard"
+                    },
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'object_types':
+                        ([str],),
+                    'surface':
+                        (str,),
+                    'collection':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'object_types': 'objectTypes',
+                    'surface': 'surface',
+                    'collection': 'collection',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'object_types': 'query',
+                    'surface': 'query',
+                    'collection': 'query',
+                },
+                'collection_format_map': {
+                    'object_types': 'csv',
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
         self.resolve_llm_endpoints_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/resolveLlmEndpoints',
                 'operation_id': 'resolve_llm_endpoints',
                 'http_method': 'GET',
@@ -7124,7 +7733,9 @@ class ActionsApi(object):
         self.resolve_requested_entitlements_endpoint = _Endpoint(
             settings={
                 'response_type': ([ApiEntitlement],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/resolveEntitlements',
                 'operation_id': 'resolve_requested_entitlements',
                 'http_method': 'POST',
@@ -7174,7 +7785,9 @@ class ActionsApi(object):
         self.resolve_settings_without_workspace_endpoint = _Endpoint(
             settings={
                 'response_type': ([ResolvedSetting],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/resolveSettings',
                 'operation_id': 'resolve_settings_without_workspace',
                 'http_method': 'POST',
@@ -7229,7 +7842,9 @@ class ActionsApi(object):
         self.retrieve_execution_metadata_endpoint = _Endpoint(
             settings={
                 'response_type': (ResultCacheMetadata,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/execute/result/{resultId}/metadata',
                 'operation_id': 'retrieve_execution_metadata',
                 'http_method': 'GET',
@@ -7291,7 +7906,9 @@ class ActionsApi(object):
         self.retrieve_flow_result_binary_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/flow/result/{resultId}/binary',
                 'operation_id': 'retrieve_flow_result_binary',
                 'http_method': 'GET',
@@ -7374,7 +7991,9 @@ class ActionsApi(object):
         self.retrieve_flow_result_metadata_endpoint = _Endpoint(
             settings={
                 'response_type': (FlowResultMetadata,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/flow/result/{resultId}/metadata',
                 'operation_id': 'retrieve_flow_result_metadata',
                 'http_method': 'GET',
@@ -7436,7 +8055,9 @@ class ActionsApi(object):
         self.retrieve_flow_result_table_endpoint = _Endpoint(
             settings={
                 'response_type': (FlowTableResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/flow/result/{resultId}/table',
                 'operation_id': 'retrieve_flow_result_table',
                 'http_method': 'GET',
@@ -7518,7 +8139,9 @@ class ActionsApi(object):
         self.retrieve_result_endpoint = _Endpoint(
             settings={
                 'response_type': (ExecutionResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/execute/result/{resultId}',
                 'operation_id': 'retrieve_result',
                 'http_method': 'GET',
@@ -7603,7 +8226,9 @@ class ActionsApi(object):
         self.retrieve_result_binary_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/execute/result/{resultId}/binary',
                 'operation_id': 'retrieve_result_binary',
                 'http_method': 'GET',
@@ -7671,7 +8296,9 @@ class ActionsApi(object):
         self.retrieve_translations_endpoint = _Endpoint(
             settings={
                 'response_type': (Xliff,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/retrieve',
                 'operation_id': 'retrieve_translations',
                 'http_method': 'POST',
@@ -7724,10 +8351,69 @@ class ActionsApi(object):
             },
             api_client=api_client
         )
+        self.save_translation_job_endpoint = _Endpoint(
+            settings={
+                'response_type': (TranslationJob,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/save',
+                'operation_id': 'save_translation_job',
+                'http_method': 'POST',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
         self.scan_data_source_endpoint = _Endpoint(
             settings={
                 'response_type': (ScanResultPdm,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/scan',
                 'operation_id': 'scan_data_source',
                 'http_method': 'POST',
@@ -7790,7 +8476,9 @@ class ActionsApi(object):
         self.scan_sql_endpoint = _Endpoint(
             settings={
                 'response_type': (ScanSqlResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/scanSql',
                 'operation_id': 'scan_sql',
                 'http_method': 'POST',
@@ -7853,7 +8541,9 @@ class ActionsApi(object):
         self.scan_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': (TableStatisticsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/scanStatistics',
                 'operation_id': 'scan_statistics',
                 'http_method': 'POST',
@@ -7906,10 +8596,68 @@ class ActionsApi(object):
             },
             api_client=api_client
         )
+        self.set_catalog_collection_default_endpoint = _Endpoint(
+            settings={
+                'response_type': None,
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/catalogCollections/setDefault',
+                'operation_id': 'set_catalog_collection_default',
+                'http_method': 'POST',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'set_catalog_collection_default_request',
+                ],
+                'required': [
+                    'workspace_id',
+                    'set_catalog_collection_default_request',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'set_catalog_collection_default_request':
+                        (SetCatalogCollectionDefaultRequest,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'set_catalog_collection_default_request': 'body',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [],
+                'content_type': [
+                    'application/json'
+                ]
+            },
+            api_client=api_client
+        )
         self.set_certification_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/setCertification',
                 'operation_id': 'set_certification',
                 'http_method': 'POST',
@@ -7963,7 +8711,9 @@ class ActionsApi(object):
         self.set_translations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/set',
                 'operation_id': 'set_translations',
                 'http_method': 'POST',
@@ -8017,7 +8767,9 @@ class ActionsApi(object):
         self.staging_upload_endpoint = _Endpoint(
             settings={
                 'response_type': (UploadFileResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/staging/upload',
                 'operation_id': 'staging_upload',
                 'http_method': 'POST',
@@ -8068,7 +8820,9 @@ class ActionsApi(object):
         self.stream_execution_progress_endpoint = _Endpoint(
             settings={
                 'response_type': ([dict],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/afm/execute/progress/{executionId}',
                 'operation_id': 'stream_execution_progress',
                 'http_method': 'GET',
@@ -8130,7 +8884,9 @@ class ActionsApi(object):
         self.switch_active_identity_provider_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/switchActiveIdentityProvider',
                 'operation_id': 'switch_active_identity_provider',
                 'http_method': 'POST',
@@ -8178,7 +8934,9 @@ class ActionsApi(object):
         self.sync_metadata_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/syncMetadata',
                 'operation_id': 'sync_metadata',
                 'http_method': 'POST',
@@ -8218,7 +8976,9 @@ class ActionsApi(object):
         self.tags_endpoint = _Endpoint(
             settings={
                 'response_type': (AnalyticsCatalogTags,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/tags',
                 'operation_id': 'tags',
                 'http_method': 'GET',
@@ -8267,7 +9027,9 @@ class ActionsApi(object):
         self.test_data_source_endpoint = _Endpoint(
             settings={
                 'response_type': (TestResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/test',
                 'operation_id': 'test_data_source',
                 'http_method': 'POST',
@@ -8330,7 +9092,9 @@ class ActionsApi(object):
         self.test_data_source_definition_endpoint = _Endpoint(
             settings={
                 'response_type': (TestResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSource/test',
                 'operation_id': 'test_data_source_definition',
                 'http_method': 'POST',
@@ -8380,7 +9144,9 @@ class ActionsApi(object):
         self.test_existing_notification_channel_endpoint = _Endpoint(
             settings={
                 'response_type': (TestResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/notificationChannels/{notificationChannelId}/test',
                 'operation_id': 'test_existing_notification_channel',
                 'http_method': 'POST',
@@ -8435,7 +9201,9 @@ class ActionsApi(object):
         self.test_llm_provider_endpoint = _Endpoint(
             settings={
                 'response_type': (TestLlmProviderResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ai/llmProvider/test',
                 'operation_id': 'test_llm_provider',
                 'http_method': 'POST',
@@ -8485,7 +9253,9 @@ class ActionsApi(object):
         self.test_llm_provider_by_id_endpoint = _Endpoint(
             settings={
                 'response_type': (TestLlmProviderResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ai/llmProvider/{llmProviderId}/test',
                 'operation_id': 'test_llm_provider_by_id',
                 'http_method': 'POST',
@@ -8540,7 +9310,9 @@ class ActionsApi(object):
         self.test_notification_channel_endpoint = _Endpoint(
             settings={
                 'response_type': (TestResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/notificationChannels/test',
                 'operation_id': 'test_notification_channel',
                 'http_method': 'POST',
@@ -8590,7 +9362,9 @@ class ActionsApi(object):
         self.trending_objects_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/analyticsCatalog/trendingObjects',
                 'operation_id': 'trending_objects',
                 'http_method': 'GET',
@@ -8644,7 +9418,9 @@ class ActionsApi(object):
         self.trigger_automation_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/trigger',
                 'operation_id': 'trigger_automation',
                 'http_method': 'POST',
@@ -8698,7 +9474,9 @@ class ActionsApi(object):
         self.trigger_existing_automation_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/{automationId}/trigger',
                 'operation_id': 'trigger_existing_automation',
                 'http_method': 'POST',
@@ -8751,7 +9529,9 @@ class ActionsApi(object):
         self.trigger_quality_issues_calculation_endpoint = _Endpoint(
             settings={
                 'response_type': (TriggerQualityIssuesCalculationResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/ai/issues/triggerCheck',
                 'operation_id': 'trigger_quality_issues_calculation',
                 'http_method': 'POST',
@@ -8807,7 +9587,9 @@ class ActionsApi(object):
         self.unpause_organization_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/automations/unpause',
                 'operation_id': 'unpause_organization_automations',
                 'http_method': 'POST',
@@ -8855,7 +9637,9 @@ class ActionsApi(object):
         self.unpause_workspace_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/unpause',
                 'operation_id': 'unpause_workspace_automations',
                 'http_method': 'POST',
@@ -8909,7 +9693,9 @@ class ActionsApi(object):
         self.unsubscribe_all_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/automations/unsubscribe',
                 'operation_id': 'unsubscribe_all_automations',
                 'http_method': 'DELETE',
@@ -8949,7 +9735,9 @@ class ActionsApi(object):
         self.unsubscribe_automation_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/{automationId}/unsubscribe',
                 'operation_id': 'unsubscribe_automation',
                 'http_method': 'DELETE',
@@ -9002,7 +9790,9 @@ class ActionsApi(object):
         self.unsubscribe_organization_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/automations/unsubscribe',
                 'operation_id': 'unsubscribe_organization_automations',
                 'http_method': 'POST',
@@ -9050,7 +9840,9 @@ class ActionsApi(object):
         self.unsubscribe_selected_workspace_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/unsubscribe',
                 'operation_id': 'unsubscribe_selected_workspace_automations',
                 'http_method': 'POST',
@@ -9104,7 +9896,9 @@ class ActionsApi(object):
         self.unsubscribe_workspace_automations_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/automations/unsubscribe',
                 'operation_id': 'unsubscribe_workspace_automations',
                 'http_method': 'DELETE',
@@ -9148,10 +9942,82 @@ class ActionsApi(object):
             },
             api_client=api_client
         )
+        self.update_translation_job_text_endpoint = _Endpoint(
+            settings={
+                'response_type': (TranslationJobText,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/translations/jobs/{jobId}/texts/{textId}',
+                'operation_id': 'update_translation_job_text',
+                'http_method': 'PUT',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'job_id',
+                    'text_id',
+                    'translation_job_text_update',
+                ],
+                'required': [
+                    'workspace_id',
+                    'job_id',
+                    'text_id',
+                    'translation_job_text_update',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'job_id':
+                        (str,),
+                    'text_id':
+                        (int,),
+                    'translation_job_text_update':
+                        (TranslationJobTextUpdate,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'job_id': 'jobId',
+                    'text_id': 'textId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'job_id': 'path',
+                    'text_id': 'path',
+                    'translation_job_text_update': 'body',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [
+                    'application/json'
+                ]
+            },
+            api_client=api_client
+        )
         self.validate_embedding_origin_endpoint = _Endpoint(
             settings={
                 'response_type': (ValidateEmbeddingOriginResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/validateEmbeddingOrigin',
                 'operation_id': 'validate_embedding_origin',
                 'http_method': 'POST',
@@ -9201,7 +10067,9 @@ class ActionsApi(object):
         self.validate_llm_endpoint_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ai/llmEndpoint/test',
                 'operation_id': 'validate_llm_endpoint',
                 'http_method': 'POST',
@@ -9241,7 +10109,9 @@ class ActionsApi(object):
         self.validate_llm_endpoint_by_id_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/ai/llmEndpoint/{llmEndpointId}/test',
                 'operation_id': 'validate_llm_endpoint_by_id',
                 'http_method': 'POST',
@@ -9288,7 +10158,9 @@ class ActionsApi(object):
         self.visualization_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (VisualizationPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/visualizationObjects/{visualizationObjectId}/permissions',
                 'operation_id': 'visualization_permissions',
                 'http_method': 'GET',
@@ -9343,7 +10215,9 @@ class ActionsApi(object):
         self.workspace_localization_issues_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationIssues,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/localization/issues',
                 'operation_id': 'workspace_localization_issues',
                 'http_method': 'GET',
@@ -9392,7 +10266,9 @@ class ActionsApi(object):
         self.workspace_localization_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationStatistics,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/localization/statistics',
                 'operation_id': 'workspace_localization_statistics',
                 'http_method': 'GET',
@@ -9446,7 +10322,9 @@ class ActionsApi(object):
         self.workspace_localization_statistics_incomplete_child_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationIssueWorkspaces,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/localization/statistics/incompleteChildWorkspaces',
                 'operation_id': 'workspace_localization_statistics_incomplete_child_workspaces',
                 'http_method': 'GET',
@@ -9516,7 +10394,9 @@ class ActionsApi(object):
         self.workspace_localization_usage_endpoint = _Endpoint(
             settings={
                 'response_type': (WorkspaceLocalizationUsage,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/localization/usage',
                 'operation_id': 'workspace_localization_usage',
                 'http_method': 'GET',
@@ -9565,7 +10445,9 @@ class ActionsApi(object):
         self.workspace_localization_usage_child_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationUsageWorkspaces,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/localization/usage/childWorkspaces',
                 'operation_id': 'workspace_localization_usage_child_workspaces',
                 'http_method': 'GET',
@@ -9661,7 +10543,9 @@ class ActionsApi(object):
         self.workspace_localization_usage_users_endpoint = _Endpoint(
             settings={
                 'response_type': (LocalizationUsageUsers,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/localization/usage/users',
                 'operation_id': 'workspace_localization_usage_users',
                 'http_method': 'GET',
@@ -9757,7 +10641,9 @@ class ActionsApi(object):
         self.workspace_resolve_all_settings_endpoint = _Endpoint(
             settings={
                 'response_type': ([ResolvedSetting],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/resolveSettings',
                 'operation_id': 'workspace_resolve_all_settings',
                 'http_method': 'GET',
@@ -9811,7 +10697,9 @@ class ActionsApi(object):
         self.workspace_resolve_settings_endpoint = _Endpoint(
             settings={
                 'response_type': ([ResolvedSetting],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/resolveSettings',
                 'operation_id': 'workspace_resolve_settings',
                 'http_method': 'POST',
@@ -11058,6 +11946,93 @@ class ActionsApi(object):
         kwargs['afm_cancel_tokens'] = \
             afm_cancel_tokens
         return self.cancel_flows_endpoint.call_with_http_info(**kwargs)
+
+    def cancel_translation_job(
+        self,
+        workspace_id,
+        job_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Cancel an AI translation job.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. Ends a queued, running or previewed job. Its drafts are not saved.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.cancel_translation_job(workspace_id, job_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            TranslationJob
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        return self.cancel_translation_job_endpoint.call_with_http_info(**kwargs)
 
     def change_analysis(
         self,
@@ -12806,94 +13781,6 @@ class ActionsApi(object):
             raw_export_request
         return self.create_raw_export_endpoint.call_with_http_info(**kwargs)
 
-    def create_report_export(
-        self,
-        workspace_id,
-        report_export_request,
-        **kwargs
-    ):
-        """(EXPERIMENTAL) Create report export request  # noqa: E501
-
-        Deprecated, use createDocumentExport. Note: This API is an experimental and is going to change. Please, use it accordingly. A report export job will be created based on the export request and put to queue to be executed. The result of the operation will be an exportResult identifier that will be assembled by the client into a url that can be polled.  # noqa: E501
-        This method makes a synchronous HTTP request by default. To make an
-        asynchronous HTTP request, please pass async_req=True
-
-        >>> thread = api.create_report_export(workspace_id, report_export_request, async_req=True)
-        >>> result = thread.get()
-
-        Args:
-            workspace_id (str):
-            report_export_request (ReportExportRequest):
-
-        Keyword Args:
-            x_gdc_debug (bool): [optional] if omitted the server will use the default value of False
-            _return_http_data_only (bool): response data without head status
-                code and headers. Default is True.
-            _preload_content (bool): if False, the urllib3.HTTPResponse object
-                will be returned without reading/decoding response data.
-                Default is True.
-            _request_timeout (int/float/tuple): timeout setting for this request. If
-                one number provided, it will be total request timeout. It can also
-                be a pair (tuple) of (connection, read) timeouts.
-                Default is None.
-            _check_input_type (bool): specifies if type checking
-                should be done one the data sent to the server.
-                Default is True.
-            _check_return_type (bool): specifies if type checking
-                should be done one the data received from the server.
-                Default is True.
-            _spec_property_naming (bool): True if the variable names in the input data
-                are serialized names, as specified in the OpenAPI document.
-                False if the variable names in the input data
-                are pythonic names, e.g. snake case (default)
-            _content_type (str/None): force body content-type.
-                Default is None and content-type will be predicted by allowed
-                content-types and body.
-            _host_index (int/None): specifies the index of the server
-                that we want to use.
-                Default is read from the configuration.
-            _request_auths (list): set to override the auth_settings for an a single
-                request; this effectively ignores the authentication
-                in the spec for a single request.
-                Default is None
-            async_req (bool): execute request asynchronously
-
-        Returns:
-            ExportResponse
-                If the method is called asynchronously, returns the request
-                thread.
-        """
-        kwargs['async_req'] = kwargs.get(
-            'async_req', False
-        )
-        kwargs['_return_http_data_only'] = kwargs.get(
-            '_return_http_data_only', True
-        )
-        kwargs['_preload_content'] = kwargs.get(
-            '_preload_content', True
-        )
-        kwargs['_request_timeout'] = kwargs.get(
-            '_request_timeout', None
-        )
-        kwargs['_check_input_type'] = kwargs.get(
-            '_check_input_type', True
-        )
-        kwargs['_check_return_type'] = kwargs.get(
-            '_check_return_type', True
-        )
-        kwargs['_spec_property_naming'] = kwargs.get(
-            '_spec_property_naming', False
-        )
-        kwargs['_content_type'] = kwargs.get(
-            '_content_type')
-        kwargs['_host_index'] = kwargs.get('_host_index')
-        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
-        kwargs['workspace_id'] = \
-            workspace_id
-        kwargs['report_export_request'] = \
-            report_export_request
-        return self.create_report_export_endpoint.call_with_http_info(**kwargs)
-
     def create_slides_export(
         self,
         workspace_id,
@@ -13068,6 +13955,93 @@ class ActionsApi(object):
         kwargs['tabular_export_request'] = \
             tabular_export_request
         return self.create_tabular_export_endpoint.call_with_http_info(**kwargs)
+
+    def create_translation_jobs(
+        self,
+        workspace_id,
+        translation_job_request,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Translate the workspace metadata with AI.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. Queues one job per language. A job translates the texts that the workspace owns and then waits in PREVIEW until an admin saves it. A language that already has an active job answers 409.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.create_translation_jobs(workspace_id, translation_job_request, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            translation_job_request (TranslationJobRequest):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            [TranslationJob]
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['translation_job_request'] = \
+            translation_job_request
+        return self.create_translation_jobs_endpoint.call_with_http_info(**kwargs)
 
     def created_by(
         self,
@@ -14279,6 +15253,90 @@ class ActionsApi(object):
             generate_title_request
         return self.generate_title_endpoint.call_with_http_info(**kwargs)
 
+    def get_catalog_collection_defaults(
+        self,
+        workspace_id,
+        **kwargs
+    ):
+        """Get the default catalog collections  # noqa: E501
+
+        Returns the stored default catalog collections of the workspace and of its parents. The defaults are ordered by surface. The first default of a surface is the one of the nearest workspace. The list is the stored configuration. The resolve operation can open a different collection. It ignores a default that is not available for the requested object types.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.get_catalog_collection_defaults(workspace_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+
+        Keyword Args:
+            origin (str): [optional] if omitted the server will use the default value of "ALL"
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            CatalogCollectionDefaults
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        return self.get_catalog_collection_defaults_endpoint.call_with_http_info(**kwargs)
+
     def get_data_source_schemata(
         self,
         data_source_id,
@@ -15394,180 +16452,6 @@ class ActionsApi(object):
             export_id
         return self.get_raw_export_endpoint.call_with_http_info(**kwargs)
 
-    def get_report_export(
-        self,
-        workspace_id,
-        export_id,
-        **kwargs
-    ):
-        """(EXPERIMENTAL) Retrieve exported files  # noqa: E501
-
-        Deprecated, use getDocumentExport. Note: This API is an experimental and is going to change. Please, use it accordingly. After clients creates a POST export request, the processing of it will start shortly asynchronously. To retrieve the result, client has to check periodically for the result on this endpoint. In case the result isn't ready yet, the service returns 202. If the result is ready, it returns 200 and octet stream of the result file with provided filename.  # noqa: E501
-        This method makes a synchronous HTTP request by default. To make an
-        asynchronous HTTP request, please pass async_req=True
-
-        >>> thread = api.get_report_export(workspace_id, export_id, async_req=True)
-        >>> result = thread.get()
-
-        Args:
-            workspace_id (str):
-            export_id (str):
-
-        Keyword Args:
-            _return_http_data_only (bool): response data without head status
-                code and headers. Default is True.
-            _preload_content (bool): if False, the urllib3.HTTPResponse object
-                will be returned without reading/decoding response data.
-                Default is True.
-            _request_timeout (int/float/tuple): timeout setting for this request. If
-                one number provided, it will be total request timeout. It can also
-                be a pair (tuple) of (connection, read) timeouts.
-                Default is None.
-            _check_input_type (bool): specifies if type checking
-                should be done one the data sent to the server.
-                Default is True.
-            _check_return_type (bool): specifies if type checking
-                should be done one the data received from the server.
-                Default is True.
-            _spec_property_naming (bool): True if the variable names in the input data
-                are serialized names, as specified in the OpenAPI document.
-                False if the variable names in the input data
-                are pythonic names, e.g. snake case (default)
-            _content_type (str/None): force body content-type.
-                Default is None and content-type will be predicted by allowed
-                content-types and body.
-            _host_index (int/None): specifies the index of the server
-                that we want to use.
-                Default is read from the configuration.
-            _request_auths (list): set to override the auth_settings for an a single
-                request; this effectively ignores the authentication
-                in the spec for a single request.
-                Default is None
-            async_req (bool): execute request asynchronously
-
-        Returns:
-            file_type
-                If the method is called asynchronously, returns the request
-                thread.
-        """
-        kwargs['async_req'] = kwargs.get(
-            'async_req', False
-        )
-        kwargs['_return_http_data_only'] = kwargs.get(
-            '_return_http_data_only', True
-        )
-        kwargs['_preload_content'] = kwargs.get(
-            '_preload_content', True
-        )
-        kwargs['_request_timeout'] = kwargs.get(
-            '_request_timeout', None
-        )
-        kwargs['_check_input_type'] = kwargs.get(
-            '_check_input_type', True
-        )
-        kwargs['_check_return_type'] = kwargs.get(
-            '_check_return_type', True
-        )
-        kwargs['_spec_property_naming'] = kwargs.get(
-            '_spec_property_naming', False
-        )
-        kwargs['_content_type'] = kwargs.get(
-            '_content_type')
-        kwargs['_host_index'] = kwargs.get('_host_index')
-        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
-        kwargs['workspace_id'] = \
-            workspace_id
-        kwargs['export_id'] = \
-            export_id
-        return self.get_report_export_endpoint.call_with_http_info(**kwargs)
-
-    def get_report_export_metadata(
-        self,
-        workspace_id,
-        export_id,
-        **kwargs
-    ):
-        """(EXPERIMENTAL) Retrieve metadata context  # noqa: E501
-
-        Deprecated, use getDocumentExportMetadata. Note: This API is an experimental and is going to change. Please, use it accordingly. This endpoint serves as a cache for user-defined metadata of the export for the front end UI to retrieve it, if one was created using the POST ../export/report endpoint. The metadata structure is not verified.  # noqa: E501
-        This method makes a synchronous HTTP request by default. To make an
-        asynchronous HTTP request, please pass async_req=True
-
-        >>> thread = api.get_report_export_metadata(workspace_id, export_id, async_req=True)
-        >>> result = thread.get()
-
-        Args:
-            workspace_id (str):
-            export_id (str):
-
-        Keyword Args:
-            _return_http_data_only (bool): response data without head status
-                code and headers. Default is True.
-            _preload_content (bool): if False, the urllib3.HTTPResponse object
-                will be returned without reading/decoding response data.
-                Default is True.
-            _request_timeout (int/float/tuple): timeout setting for this request. If
-                one number provided, it will be total request timeout. It can also
-                be a pair (tuple) of (connection, read) timeouts.
-                Default is None.
-            _check_input_type (bool): specifies if type checking
-                should be done one the data sent to the server.
-                Default is True.
-            _check_return_type (bool): specifies if type checking
-                should be done one the data received from the server.
-                Default is True.
-            _spec_property_naming (bool): True if the variable names in the input data
-                are serialized names, as specified in the OpenAPI document.
-                False if the variable names in the input data
-                are pythonic names, e.g. snake case (default)
-            _content_type (str/None): force body content-type.
-                Default is None and content-type will be predicted by allowed
-                content-types and body.
-            _host_index (int/None): specifies the index of the server
-                that we want to use.
-                Default is read from the configuration.
-            _request_auths (list): set to override the auth_settings for an a single
-                request; this effectively ignores the authentication
-                in the spec for a single request.
-                Default is None
-            async_req (bool): execute request asynchronously
-
-        Returns:
-            None
-                If the method is called asynchronously, returns the request
-                thread.
-        """
-        kwargs['async_req'] = kwargs.get(
-            'async_req', False
-        )
-        kwargs['_return_http_data_only'] = kwargs.get(
-            '_return_http_data_only', True
-        )
-        kwargs['_preload_content'] = kwargs.get(
-            '_preload_content', True
-        )
-        kwargs['_request_timeout'] = kwargs.get(
-            '_request_timeout', None
-        )
-        kwargs['_check_input_type'] = kwargs.get(
-            '_check_input_type', True
-        )
-        kwargs['_check_return_type'] = kwargs.get(
-            '_check_return_type', True
-        )
-        kwargs['_spec_property_naming'] = kwargs.get(
-            '_spec_property_naming', False
-        )
-        kwargs['_content_type'] = kwargs.get(
-            '_content_type')
-        kwargs['_host_index'] = kwargs.get('_host_index')
-        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
-        kwargs['workspace_id'] = \
-            workspace_id
-        kwargs['export_id'] = \
-            export_id
-        return self.get_report_export_metadata_endpoint.call_with_http_info(**kwargs)
-
     def get_slides_export(
         self,
         workspace_id,
@@ -15828,6 +16712,354 @@ class ActionsApi(object):
         kwargs['export_id'] = \
             export_id
         return self.get_tabular_export_endpoint.call_with_http_info(**kwargs)
+
+    def get_translation_job(
+        self,
+        workspace_id,
+        job_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Get an AI translation job.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. Returns the status and the progress of the job.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.get_translation_job(workspace_id, job_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            TranslationJob
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        return self.get_translation_job_endpoint.call_with_http_info(**kwargs)
+
+    def get_translation_job_csv(
+        self,
+        workspace_id,
+        job_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Download the texts of an AI translation job as CSV.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW. One row per text: the object, the field, the source, the draft, its status and the review notes. UTF-8 with a byte-order mark; a cell that a spreadsheet would run as a formula starts with an apostrophe.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.get_translation_job_csv(workspace_id, job_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            str
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        return self.get_translation_job_csv_endpoint.call_with_http_info(**kwargs)
+
+    def get_translation_job_review(
+        self,
+        workspace_id,
+        job_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) List the texts of an AI translation job for its review.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW, where every job ends: its texts with their drafts. The ambiguous and the skipped texts come first, then the changed ones, then the clean ones.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.get_translation_job_review(workspace_id, job_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            TranslationJobReview
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        return self.get_translation_job_review_endpoint.call_with_http_info(**kwargs)
+
+    def get_translation_job_xliff(
+        self,
+        workspace_id,
+        job_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Download the drafts of an AI translation job as XLIFF.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW. Returns the translations of the language with the drafts of the job in place, in the format that the translations upload accepts.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.get_translation_job_xliff(workspace_id, job_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            Xliff
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        return self.get_translation_job_xliff_endpoint.call_with_http_info(**kwargs)
 
     def get_translation_tags(
         self,
@@ -16933,6 +18165,89 @@ class ActionsApi(object):
         kwargs['llm_provider_id'] = \
             llm_provider_id
         return self.list_llm_provider_models_by_id_endpoint.call_with_http_info(**kwargs)
+
+    def list_translation_jobs(
+        self,
+        workspace_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) List the AI translation jobs of the workspace.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. Returns the newest jobs first.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.list_translation_jobs(workspace_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            [TranslationJob]
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        return self.list_translation_jobs_endpoint.call_with_http_info(**kwargs)
 
     def list_workspace_user_groups(
         self,
@@ -20069,6 +21384,95 @@ class ActionsApi(object):
         kwargs['_request_auths'] = kwargs.get('_request_auths', None)
         return self.resolve_all_settings_without_workspace_endpoint.call_with_http_info(**kwargs)
 
+    def resolve_catalog_collection(
+        self,
+        workspace_id,
+        object_types,
+        **kwargs
+    ):
+        """Resolve the catalog collection to open  # noqa: E501
+
+        Returns the catalog collection that opens for the requested object types. The collection is a tree of folders and of references to the objects that the user can see. Also returns the collections that the user can switch to. The collection that opens is the first available one in this order. First, the collection named in `collection`. Second, the default of `surface` in the workspace. Third, the default of `surface` in the nearest parent workspace that has one. Last, the first collection by title. A `collection` or a default that is not available for the requested object types is ignored without an error.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.resolve_catalog_collection(workspace_id, object_types, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            object_types ([str]): The object types that the surface shows.
+
+        Keyword Args:
+            surface (str): The key of the surface. It selects the default collection.. [optional]
+            collection (str): The ID of the collection that the user or the host picked.. [optional]
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            CatalogCollectionResolution
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['object_types'] = \
+            object_types
+        return self.resolve_catalog_collection_endpoint.call_with_http_info(**kwargs)
+
     def resolve_llm_endpoints(
         self,
         workspace_id,
@@ -20941,6 +22345,93 @@ class ActionsApi(object):
             locale_request
         return self.retrieve_translations_endpoint.call_with_http_info(**kwargs)
 
+    def save_translation_job(
+        self,
+        workspace_id,
+        job_id,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Save the drafts of an AI translation job.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW. Writes the translated and the ambiguous texts into the translations of the language and completes the job. A text whose source changed is skipped. When the job was started with this language as metadataLocale, the workspace's metadata language switches to it.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.save_translation_job(workspace_id, job_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            TranslationJob
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        return self.save_translation_job_endpoint.call_with_http_info(**kwargs)
+
     def scan_data_source(
         self,
         data_source_id,
@@ -21201,6 +22692,93 @@ class ActionsApi(object):
         kwargs['table_statistics_request'] = \
             table_statistics_request
         return self.scan_statistics_endpoint.call_with_http_info(**kwargs)
+
+    def set_catalog_collection_default(
+        self,
+        workspace_id,
+        set_catalog_collection_default_request,
+        **kwargs
+    ):
+        """Set or remove the default catalog collection of a surface  # noqa: E501
+
+        Sets the catalog collection that the surface opens for the users of the workspace and of its child workspaces. It replaces the default that the workspace had for the surface. A null `collection` removes the default that the workspace sets; an inherited default stays.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.set_catalog_collection_default(workspace_id, set_catalog_collection_default_request, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            set_catalog_collection_default_request (SetCatalogCollectionDefaultRequest):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            None
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['set_catalog_collection_default_request'] = \
+            set_catalog_collection_default_request
+        return self.set_catalog_collection_default_endpoint.call_with_http_info(**kwargs)
 
     def set_certification(
         self,
@@ -23214,6 +24792,101 @@ class ActionsApi(object):
         kwargs['workspace_id'] = \
             workspace_id
         return self.unsubscribe_workspace_automations_endpoint.call_with_http_info(**kwargs)
+
+    def update_translation_job_text(
+        self,
+        workspace_id,
+        job_id,
+        text_id,
+        translation_job_text_update,
+        **kwargs
+    ):
+        """(EXPERIMENTAL) Set the translation of one text of an AI translation job.  # noqa: E501
+
+        (EXPERIMENTAL) Available behind the enableAiMetadataTranslation feature flag. For a job in PREVIEW. A null translation skips the text: the save keeps its stored translation, if it has one. Save writes the change.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.update_translation_job_text(workspace_id, job_id, text_id, translation_job_text_update, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            job_id (str):
+            text_id (int):
+            translation_job_text_update (TranslationJobTextUpdate):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            TranslationJobText
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['job_id'] = \
+            job_id
+        kwargs['text_id'] = \
+            text_id
+        kwargs['translation_job_text_update'] = \
+            translation_job_text_update
+        return self.update_translation_job_text_endpoint.call_with_http_info(**kwargs)
 
     def validate_embedding_origin(
         self,

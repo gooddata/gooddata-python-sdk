@@ -1,6 +1,6 @@
 # DeclarativeExportDefinitionIdentifier
 
-An export definition identifier.
+Deprecated. Define exports inline on the automation instead.
 
 ## Properties
 Name | Type | Description | Notes

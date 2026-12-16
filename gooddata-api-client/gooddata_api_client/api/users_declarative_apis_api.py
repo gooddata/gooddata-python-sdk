@@ -39,7 +39,9 @@ class UsersDeclarativeAPIsApi(object):
         self.get_users_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeUsers,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/users',
                 'operation_id': 'get_users_layout',
                 'http_method': 'GET',
@@ -81,7 +83,9 @@ class UsersDeclarativeAPIsApi(object):
         self.put_users_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/users',
                 'operation_id': 'put_users_layout',
                 'http_method': 'PUT',

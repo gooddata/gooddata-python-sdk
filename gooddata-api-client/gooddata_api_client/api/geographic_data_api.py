@@ -42,7 +42,9 @@ class GeographicDataApi(object):
         self.create_entity_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomGeoCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/customGeoCollections',
                 'operation_id': 'create_entity_custom_geo_collections',
                 'http_method': 'POST',
@@ -94,7 +96,9 @@ class GeographicDataApi(object):
         self.delete_entity_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/customGeoCollections/{id}',
                 'operation_id': 'delete_entity_custom_geo_collections',
                 'http_method': 'DELETE',
@@ -148,7 +152,9 @@ class GeographicDataApi(object):
         self.get_all_entities_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomGeoCollectionOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/customGeoCollections',
                 'operation_id': 'get_all_entities_custom_geo_collections',
                 'http_method': 'GET',
@@ -229,7 +235,9 @@ class GeographicDataApi(object):
         self.get_entity_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomGeoCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/customGeoCollections/{id}',
                 'operation_id': 'get_entity_custom_geo_collections',
                 'http_method': 'GET',
@@ -291,7 +299,9 @@ class GeographicDataApi(object):
         self.patch_entity_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomGeoCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/customGeoCollections/{id}',
                 'operation_id': 'patch_entity_custom_geo_collections',
                 'http_method': 'PATCH',
@@ -361,7 +371,9 @@ class GeographicDataApi(object):
         self.update_entity_custom_geo_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomGeoCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/customGeoCollections/{id}',
                 'operation_id': 'update_entity_custom_geo_collections',
                 'http_method': 'PUT',

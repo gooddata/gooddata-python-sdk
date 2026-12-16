@@ -17,6 +17,7 @@ from gooddata_api_client.model.declarative_analytics_layer import DeclarativeAna
 from gooddata_api_client.model.declarative_attribute_hierarchy import DeclarativeAttributeHierarchy
 from gooddata_api_client.model.declarative_computed_attribute import DeclarativeComputedAttribute
 from gooddata_api_client.model.declarative_computed_attribute_content import DeclarativeComputedAttributeContent
+from gooddata_api_client.model.declarative_computed_attribute_extension import DeclarativeComputedAttributeExtension
 from gooddata_api_client.model.declarative_dashboard_plugin import DeclarativeDashboardPlugin
 from gooddata_api_client.model.declarative_filter_context import DeclarativeFilterContext
 from gooddata_api_client.model.declarative_memory_item import DeclarativeMemoryItem
@@ -36,6 +37,8 @@ from gooddata_api_client.model.relative_publisher_document_period import Relativ
 
 from gooddata_sdk.catalog.base import Base
 from gooddata_sdk.catalog.permission.declarative_model.permission import (
+    CatalogDeclarativeComputedAttributePermissionsForAssignee,
+    CatalogDeclarativeComputedAttributePermissionsForAssigneeRule,
     CatalogDeclarativeDashboardPermissionsForAssignee,
     CatalogDeclarativeDashboardPermissionsForAssigneeRule,
     CatalogDeclarativeMetricPermissionsForAssignee,
@@ -74,6 +77,7 @@ LAYOUT_VISUALIZATION_OBJECTS_DIR = "visualization_objects"
 LAYOUT_VISUALIZATION_OBJECT_EXTENSIONS_DIR = "visualization_object_extensions"
 ATTRIBUTE_HIERARCHY_OBJECTS_DIR = "attribute_hierarchy_objects"
 COMPUTED_ATTRIBUTES_DIR = "computed_attributes"
+COMPUTED_ATTRIBUTE_EXTENSIONS_DIR = "computed_attribute_extensions"
 EXPORT_DEFINITION_DIR = "export_definitions"
 MEMORY_ITEMS_DIR = "memory_items"
 PARAMETERS_DIR = "parameters"
@@ -82,6 +86,10 @@ LAYOUT_DOCUMENT_TEMPLATES_DIR = "document_templates"
 LAYOUT_PAGE_TEMPLATES_DIR = "page_templates"
 EMPTY_FOLDER_KEEP_FILE = ".gitkeep"
 
+CatalogDeclarativeComputedAttributePermission = Union[
+    CatalogDeclarativeComputedAttributePermissionsForAssignee,
+    CatalogDeclarativeComputedAttributePermissionsForAssigneeRule,
+]
 CatalogDeclarativeMetricPermission = Union[
     CatalogDeclarativeMetricPermissionsForAssignee, CatalogDeclarativeMetricPermissionsForAssigneeRule
 ]
@@ -118,6 +126,7 @@ class CatalogDeclarativeAnalyticsLayer(Base):
     # entirely when a workspace has none (it returns `[]` for attributeHierarchies and the
     # rest). Defaulting to an empty list would make the SDK emit a key the API never sent.
     computed_attributes: list[CatalogDeclarativeComputedAttribute] | None = None
+    computed_attribute_extensions: list[CatalogDeclarativeComputedAttributeExtension] | None = None
     dashboard_plugins: list[CatalogDeclarativeDashboardPlugin] = field(factory=list)
     filter_contexts: list[CatalogDeclarativeFilterContext] = field(factory=list)
     metrics: list[CatalogDeclarativeMetric] = field(factory=list)
@@ -300,6 +309,10 @@ class CatalogDeclarativeAnalyticsLayer(Base):
         for computed_attribute in self.computed_attributes or []:
             computed_attribute.store_to_disk(computed_attributes_folder, sort=sort)
 
+        self._store_extensions(
+            analytics_model_folder / COMPUTED_ATTRIBUTE_EXTENSIONS_DIR, self.computed_attribute_extensions, sort
+        )
+
         for export_definition in self.export_definitions:
             export_definition.store_to_disk(export_definition_folder, sort=sort)
 
@@ -371,6 +384,9 @@ class CatalogDeclarativeAnalyticsLayer(Base):
         metric_extensions = cls._load_extensions(
             analytics_model_folder / LAYOUT_METRIC_EXTENSIONS_DIR, CatalogDeclarativeMetricExtension
         )
+        computed_attribute_extensions = cls._load_extensions(
+            analytics_model_folder / COMPUTED_ATTRIBUTE_EXTENSIONS_DIR, CatalogDeclarativeComputedAttributeExtension
+        )
         visualization_object_extensions = cls._load_extensions(
             analytics_model_folder / LAYOUT_VISUALIZATION_OBJECT_EXTENSIONS_DIR,
             CatalogDeclarativeVisualizationObjectExtension,
@@ -411,6 +427,7 @@ class CatalogDeclarativeAnalyticsLayer(Base):
             analytical_dashboard_extensions=analytical_dashboard_extensions,
             attribute_hierarchies=attribute_hierarchy_objects,
             computed_attributes=computed_attributes or None,
+            computed_attribute_extensions=computed_attribute_extensions,
             dashboard_plugins=dashboard_plugins,
             filter_contexts=filter_contexts,
             metrics=metrics,
@@ -579,10 +596,34 @@ class CatalogDeclarativeComputedAttribute(CatalogAnalyticsBaseMeta):
     is_hidden: bool | None = None
     is_nullable: bool | None = None
     null_value: str | None = None
+    # None and an empty list are different requests; the default must stay None.
+    permissions: list[CatalogDeclarativeComputedAttributePermission] | None = None
 
     @staticmethod
     def client_class() -> type[DeclarativeComputedAttribute]:
         return DeclarativeComputedAttribute
+
+    @staticmethod
+    def structure_permissions(v: dict[str, Any], _: Any) -> CatalogDeclarativeComputedAttributePermission:
+        if v.get("assignee") is not None:
+            return structure(v, CatalogDeclarativeComputedAttributePermissionsForAssignee)
+        else:
+            return structure(v, CatalogDeclarativeComputedAttributePermissionsForAssigneeRule)
+
+
+global_converter.register_structure_hook(
+    CatalogDeclarativeComputedAttributePermission,
+    CatalogDeclarativeComputedAttribute.structure_permissions,
+)
+
+
+@define(kw_only=True)
+class CatalogDeclarativeComputedAttributeExtension(CatalogAnalyticsObjectBase):
+    permissions: list[CatalogDeclarativeComputedAttributePermission]
+
+    @staticmethod
+    def client_class() -> type[DeclarativeComputedAttributeExtension]:
+        return DeclarativeComputedAttributeExtension
 
 
 @define(kw_only=True)

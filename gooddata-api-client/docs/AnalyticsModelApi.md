@@ -17,6 +17,7 @@ Retrieve current analytics model of the workspace.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -30,9 +31,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = analytics_model_api.AnalyticsModelApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -72,7 +82,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -97,6 +107,7 @@ Set effective analytics model of the workspace.
 
 ### Example
 
+* Bearer Authentication (bearerAuth):
 
 ```python
 import time
@@ -110,9 +121,18 @@ configuration = gooddata_api_client.Configuration(
     host = "http://localhost"
 )
 
+# The client must configure the authentication and authorization parameters
+# in accordance with the API server security policy.
+# Examples for each auth method are provided below, use the example that
+# satisfies your auth use case.
+
+# Configure Bearer authorization: bearerAuth
+configuration = gooddata_api_client.Configuration(
+    access_token = 'YOUR_BEARER_TOKEN'
+)
 
 # Enter a context with an instance of the API client
-with gooddata_api_client.ApiClient() as api_client:
+with gooddata_api_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = analytics_model_api.AnalyticsModelApi(api_client)
     workspace_id = "workspaceId_example" # str | 
@@ -175,11 +195,26 @@ with gooddata_api_client.ApiClient() as api_client:
                     title="Count of goods",
                 ),
             ],
+            catalog_collection_defaults=[
+                DeclarativeCatalogCollectionDefault(
+                    collection=DeclarativeCatalogCollectionIdentifier(
+                        id="sales",
+                        type="catalogCollection",
+                    ),
+                    surface="dashboardNavigation",
+                ),
+            ],
             catalog_collections=[
                 DeclarativeCatalogCollection(
                     catch_all=True,
                     description="description_example",
                     id="sales",
+                    items=[
+                        DeclarativeCatalogCollectionItem(
+                            id="revenue",
+                            type="attribute",
+                        ),
+                    ],
                     object_types=[
                         "attribute",
                     ],
@@ -190,6 +225,14 @@ with gooddata_api_client.ApiClient() as api_client:
                     ),
                     tags=["Sales"],
                     title="Sales",
+                ),
+            ],
+            computed_attribute_extensions=[
+                DeclarativeComputedAttributeExtension(
+                    id="customer-segment",
+                    permissions=[
+                        DeclarativeComputedAttributePermissionsInner(None),
+                    ],
                 ),
             ],
             computed_attributes=[
@@ -223,6 +266,9 @@ with gooddata_api_client.ApiClient() as api_client:
                         type="user",
                     ),
                     null_value="empty_value",
+                    permissions=[
+                        DeclarativeComputedAttributePermissionsInner(None),
+                    ],
                     tags=["Revenues"],
                     title="Total sales",
                     value_type="TEXT",
@@ -567,7 +613,7 @@ void (empty response body)
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 

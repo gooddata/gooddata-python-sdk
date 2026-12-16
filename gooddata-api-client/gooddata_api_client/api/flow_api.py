@@ -44,7 +44,9 @@ class FlowApi(object):
         self.cancel_flows_endpoint = _Endpoint(
             settings={
                 'response_type': (AfmCancelTokens,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/flow/cancel',
                 'operation_id': 'cancel_flows',
                 'http_method': 'POST',
@@ -107,7 +109,9 @@ class FlowApi(object):
         self.execute_flow_endpoint = _Endpoint(
             settings={
                 'response_type': (FlowExecutionResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/flow',
                 'operation_id': 'execute_flow',
                 'http_method': 'POST',
@@ -170,7 +174,9 @@ class FlowApi(object):
         self.list_flow_operations_endpoint = _Endpoint(
             settings={
                 'response_type': (FlowOperations,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/flow/operations',
                 'operation_id': 'list_flow_operations',
                 'http_method': 'GET',
@@ -226,7 +232,9 @@ class FlowApi(object):
         self.retrieve_flow_result_binary_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/flow/result/{resultId}/binary',
                 'operation_id': 'retrieve_flow_result_binary',
                 'http_method': 'GET',
@@ -309,7 +317,9 @@ class FlowApi(object):
         self.retrieve_flow_result_metadata_endpoint = _Endpoint(
             settings={
                 'response_type': (FlowResultMetadata,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/flow/result/{resultId}/metadata',
                 'operation_id': 'retrieve_flow_result_metadata',
                 'http_method': 'GET',
@@ -371,7 +381,9 @@ class FlowApi(object):
         self.retrieve_flow_result_table_endpoint = _Endpoint(
             settings={
                 'response_type': (FlowTableResult,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/execution/flow/result/{resultId}/table',
                 'operation_id': 'retrieve_flow_result_table',
                 'http_method': 'GET',

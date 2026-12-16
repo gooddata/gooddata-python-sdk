@@ -44,7 +44,9 @@ class VisualizationObjectControllerApi(object):
         self.create_entity_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiVisualizationObjectOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects',
                 'operation_id': 'create_entity_visualization_objects',
                 'http_method': 'POST',
@@ -142,7 +144,9 @@ class VisualizationObjectControllerApi(object):
         self.delete_entity_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects/{objectId}',
                 'operation_id': 'delete_entity_visualization_objects',
                 'http_method': 'DELETE',
@@ -195,7 +199,9 @@ class VisualizationObjectControllerApi(object):
         self.get_all_entities_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiVisualizationObjectOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects',
                 'operation_id': 'get_all_entities_visualization_objects',
                 'http_method': 'GET',
@@ -324,7 +330,9 @@ class VisualizationObjectControllerApi(object):
         self.get_entity_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiVisualizationObjectOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects/{objectId}',
                 'operation_id': 'get_entity_visualization_objects',
                 'http_method': 'GET',
@@ -430,7 +438,9 @@ class VisualizationObjectControllerApi(object):
         self.patch_entity_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiVisualizationObjectOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects/{objectId}',
                 'operation_id': 'patch_entity_visualization_objects',
                 'http_method': 'PATCH',
@@ -521,7 +531,9 @@ class VisualizationObjectControllerApi(object):
         self.search_entities_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiVisualizationObjectOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects/search',
                 'operation_id': 'search_entities_visualization_objects',
                 'http_method': 'POST',
@@ -595,7 +607,9 @@ class VisualizationObjectControllerApi(object):
         self.update_entity_visualization_objects_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiVisualizationObjectOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/visualizationObjects/{objectId}',
                 'operation_id': 'update_entity_visualization_objects',
                 'http_method': 'PUT',

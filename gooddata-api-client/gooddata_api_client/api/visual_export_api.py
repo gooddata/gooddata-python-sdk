@@ -40,7 +40,9 @@ class VisualExportApi(object):
         self.create_pdf_export_endpoint = _Endpoint(
             settings={
                 'response_type': (ExportResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/visual',
                 'operation_id': 'create_pdf_export',
                 'http_method': 'POST',
@@ -101,7 +103,9 @@ class VisualExportApi(object):
         self.get_exported_file_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/visual/{exportId}',
                 'operation_id': 'get_exported_file',
                 'http_method': 'GET',
@@ -157,7 +161,9 @@ class VisualExportApi(object):
         self.get_metadata_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/visual/{exportId}/metadata',
                 'operation_id': 'get_metadata',
                 'http_method': 'GET',

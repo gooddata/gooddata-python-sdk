@@ -22,12 +22,15 @@ from gooddata_api_client.model_utils import (  # noqa: F401
     none_type,
     validate_and_convert_types
 )
+from gooddata_api_client.model.catalog_collection_defaults import CatalogCollectionDefaults
+from gooddata_api_client.model.catalog_collection_resolution import CatalogCollectionResolution
 from gooddata_api_client.model.entity_search_body import EntitySearchBody
 from gooddata_api_client.model.json_api_catalog_collection_in_document import JsonApiCatalogCollectionInDocument
 from gooddata_api_client.model.json_api_catalog_collection_out_document import JsonApiCatalogCollectionOutDocument
 from gooddata_api_client.model.json_api_catalog_collection_out_list import JsonApiCatalogCollectionOutList
 from gooddata_api_client.model.json_api_catalog_collection_patch_document import JsonApiCatalogCollectionPatchDocument
 from gooddata_api_client.model.json_api_catalog_collection_post_optional_id_document import JsonApiCatalogCollectionPostOptionalIdDocument
+from gooddata_api_client.model.set_catalog_collection_default_request import SetCatalogCollectionDefaultRequest
 
 
 class CatalogCollectionsApi(object):
@@ -44,7 +47,9 @@ class CatalogCollectionsApi(object):
         self.create_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections',
                 'operation_id': 'create_entity_catalog_collections',
                 'http_method': 'POST',
@@ -132,7 +137,9 @@ class CatalogCollectionsApi(object):
         self.delete_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId}',
                 'operation_id': 'delete_entity_catalog_collections',
                 'http_method': 'DELETE',
@@ -185,7 +192,9 @@ class CatalogCollectionsApi(object):
         self.get_all_entities_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections',
                 'operation_id': 'get_all_entities_catalog_collections',
                 'http_method': 'GET',
@@ -301,10 +310,75 @@ class CatalogCollectionsApi(object):
             },
             api_client=api_client
         )
+        self.get_catalog_collection_defaults_endpoint = _Endpoint(
+            settings={
+                'response_type': (CatalogCollectionDefaults,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/catalogCollections/defaults',
+                'operation_id': 'get_catalog_collection_defaults',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'origin',
+                ],
+                'required': [
+                    'workspace_id',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                    'origin',
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                    ('origin',): {
+
+                        "NATIVE": "NATIVE",
+                        "PARENTS": "PARENTS",
+                        "ALL": "ALL"
+                    },
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'origin':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'origin': 'origin',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'origin': 'query',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
         self.get_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId}',
                 'operation_id': 'get_entity_catalog_collections',
                 'http_method': 'GET',
@@ -400,7 +474,9 @@ class CatalogCollectionsApi(object):
         self.patch_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId}',
                 'operation_id': 'patch_entity_catalog_collections',
                 'http_method': 'PATCH',
@@ -479,10 +555,93 @@ class CatalogCollectionsApi(object):
             },
             api_client=api_client
         )
+        self.resolve_catalog_collection_endpoint = _Endpoint(
+            settings={
+                'response_type': (CatalogCollectionResolution,),
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/catalogCollections/resolve',
+                'operation_id': 'resolve_catalog_collection',
+                'http_method': 'GET',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'object_types',
+                    'surface',
+                    'collection',
+                ],
+                'required': [
+                    'workspace_id',
+                    'object_types',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                    'object_types',
+                ],
+                'validation': [
+                    'object_types',
+                ]
+            },
+            root_map={
+                'validations': {
+                    ('object_types',): {
+
+                    },
+                },
+                'allowed_values': {
+                    ('object_types',): {
+
+                        "ATTRIBUTE": "attribute",
+                        "COMPUTEDATTRIBUTE": "computedAttribute",
+                        "FACT": "fact",
+                        "METRIC": "metric",
+                        "ANALYTICALDASHBOARD": "analyticalDashboard"
+                    },
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'object_types':
+                        ([str],),
+                    'surface':
+                        (str,),
+                    'collection':
+                        (str,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                    'object_types': 'objectTypes',
+                    'surface': 'surface',
+                    'collection': 'collection',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'object_types': 'query',
+                    'surface': 'query',
+                    'collection': 'query',
+                },
+                'collection_format_map': {
+                    'object_types': 'csv',
+                }
+            },
+            headers_map={
+                'accept': [
+                    'application/json'
+                ],
+                'content_type': [],
+            },
+            api_client=api_client
+        )
         self.search_entities_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/search',
                 'operation_id': 'search_entities_catalog_collections',
                 'http_method': 'POST',
@@ -553,10 +712,68 @@ class CatalogCollectionsApi(object):
             },
             api_client=api_client
         )
+        self.set_catalog_collection_default_endpoint = _Endpoint(
+            settings={
+                'response_type': None,
+                'auth': [
+                    'bearerAuth'
+                ],
+                'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/catalogCollections/setDefault',
+                'operation_id': 'set_catalog_collection_default',
+                'http_method': 'POST',
+                'servers': None,
+            },
+            params_map={
+                'all': [
+                    'workspace_id',
+                    'set_catalog_collection_default_request',
+                ],
+                'required': [
+                    'workspace_id',
+                    'set_catalog_collection_default_request',
+                ],
+                'nullable': [
+                ],
+                'enum': [
+                ],
+                'validation': [
+                ]
+            },
+            root_map={
+                'validations': {
+                },
+                'allowed_values': {
+                },
+                'openapi_types': {
+                    'workspace_id':
+                        (str,),
+                    'set_catalog_collection_default_request':
+                        (SetCatalogCollectionDefaultRequest,),
+                },
+                'attribute_map': {
+                    'workspace_id': 'workspaceId',
+                },
+                'location_map': {
+                    'workspace_id': 'path',
+                    'set_catalog_collection_default_request': 'body',
+                },
+                'collection_format_map': {
+                }
+            },
+            headers_map={
+                'accept': [],
+                'content_type': [
+                    'application/json'
+                ]
+            },
+            api_client=api_client
+        )
         self.update_entity_catalog_collections_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCatalogCollectionOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/catalogCollections/{objectId}',
                 'operation_id': 'update_entity_catalog_collections',
                 'http_method': 'PUT',
@@ -900,6 +1117,90 @@ class CatalogCollectionsApi(object):
             workspace_id
         return self.get_all_entities_catalog_collections_endpoint.call_with_http_info(**kwargs)
 
+    def get_catalog_collection_defaults(
+        self,
+        workspace_id,
+        **kwargs
+    ):
+        """Get the default catalog collections  # noqa: E501
+
+        Returns the stored default catalog collections of the workspace and of its parents. The defaults are ordered by surface. The first default of a surface is the one of the nearest workspace. The list is the stored configuration. The resolve operation can open a different collection. It ignores a default that is not available for the requested object types.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.get_catalog_collection_defaults(workspace_id, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+
+        Keyword Args:
+            origin (str): [optional] if omitted the server will use the default value of "ALL"
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            CatalogCollectionDefaults
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        return self.get_catalog_collection_defaults_endpoint.call_with_http_info(**kwargs)
+
     def get_entity_catalog_collections(
         self,
         workspace_id,
@@ -1082,6 +1383,95 @@ class CatalogCollectionsApi(object):
             json_api_catalog_collection_patch_document
         return self.patch_entity_catalog_collections_endpoint.call_with_http_info(**kwargs)
 
+    def resolve_catalog_collection(
+        self,
+        workspace_id,
+        object_types,
+        **kwargs
+    ):
+        """Resolve the catalog collection to open  # noqa: E501
+
+        Returns the catalog collection that opens for the requested object types. The collection is a tree of folders and of references to the objects that the user can see. Also returns the collections that the user can switch to. The collection that opens is the first available one in this order. First, the collection named in `collection`. Second, the default of `surface` in the workspace. Third, the default of `surface` in the nearest parent workspace that has one. Last, the first collection by title. A `collection` or a default that is not available for the requested object types is ignored without an error.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.resolve_catalog_collection(workspace_id, object_types, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            object_types ([str]): The object types that the surface shows.
+
+        Keyword Args:
+            surface (str): The key of the surface. It selects the default collection.. [optional]
+            collection (str): The ID of the collection that the user or the host picked.. [optional]
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            CatalogCollectionResolution
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['object_types'] = \
+            object_types
+        return self.resolve_catalog_collection_endpoint.call_with_http_info(**kwargs)
+
     def search_entities_catalog_collections(
         self,
         workspace_id,
@@ -1169,6 +1559,93 @@ class CatalogCollectionsApi(object):
         kwargs['entity_search_body'] = \
             entity_search_body
         return self.search_entities_catalog_collections_endpoint.call_with_http_info(**kwargs)
+
+    def set_catalog_collection_default(
+        self,
+        workspace_id,
+        set_catalog_collection_default_request,
+        **kwargs
+    ):
+        """Set or remove the default catalog collection of a surface  # noqa: E501
+
+        Sets the catalog collection that the surface opens for the users of the workspace and of its child workspaces. It replaces the default that the workspace had for the surface. A null `collection` removes the default that the workspace sets; an inherited default stays.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.set_catalog_collection_default(workspace_id, set_catalog_collection_default_request, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            workspace_id (str):
+            set_catalog_collection_default_request (SetCatalogCollectionDefaultRequest):
+
+        Keyword Args:
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            _request_auths (list): set to override the auth_settings for an a single
+                request; this effectively ignores the authentication
+                in the spec for a single request.
+                Default is None
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            None
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs['async_req'] = kwargs.get(
+            'async_req', False
+        )
+        kwargs['_return_http_data_only'] = kwargs.get(
+            '_return_http_data_only', True
+        )
+        kwargs['_preload_content'] = kwargs.get(
+            '_preload_content', True
+        )
+        kwargs['_request_timeout'] = kwargs.get(
+            '_request_timeout', None
+        )
+        kwargs['_check_input_type'] = kwargs.get(
+            '_check_input_type', True
+        )
+        kwargs['_check_return_type'] = kwargs.get(
+            '_check_return_type', True
+        )
+        kwargs['_spec_property_naming'] = kwargs.get(
+            '_spec_property_naming', False
+        )
+        kwargs['_content_type'] = kwargs.get(
+            '_content_type')
+        kwargs['_host_index'] = kwargs.get('_host_index')
+        kwargs['_request_auths'] = kwargs.get('_request_auths', None)
+        kwargs['workspace_id'] = \
+            workspace_id
+        kwargs['set_catalog_collection_default_request'] = \
+            set_catalog_collection_default_request
+        return self.set_catalog_collection_default_endpoint.call_with_http_info(**kwargs)
 
     def update_entity_catalog_collections(
         self,

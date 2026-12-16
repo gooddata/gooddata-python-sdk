@@ -40,7 +40,9 @@ class UserGroupsDeclarativeAPIsApi(object):
         self.get_user_groups_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeUserGroups,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/userGroups',
                 'operation_id': 'get_user_groups_layout',
                 'http_method': 'GET',
@@ -82,7 +84,9 @@ class UserGroupsDeclarativeAPIsApi(object):
         self.get_users_user_groups_layout_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeUsersUserGroups,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/usersAndUserGroups',
                 'operation_id': 'get_users_user_groups_layout',
                 'http_method': 'GET',
@@ -124,7 +128,9 @@ class UserGroupsDeclarativeAPIsApi(object):
         self.put_user_groups_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/userGroups',
                 'operation_id': 'put_user_groups_layout',
                 'http_method': 'PUT',
@@ -172,7 +178,9 @@ class UserGroupsDeclarativeAPIsApi(object):
         self.put_users_user_groups_layout_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/usersAndUserGroups',
                 'operation_id': 'put_users_user_groups_layout',
                 'http_method': 'PUT',

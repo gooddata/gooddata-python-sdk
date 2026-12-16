@@ -40,7 +40,9 @@ class EntitlementEntityControllerApi(object):
         self.get_all_entities_entitlements_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiEntitlementOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/entitlements',
                 'operation_id': 'get_all_entities_entitlements',
                 'http_method': 'GET',
@@ -121,7 +123,9 @@ class EntitlementEntityControllerApi(object):
         self.get_entity_entitlements_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiEntitlementOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/entitlements/{id}',
                 'operation_id': 'get_entity_entitlements',
                 'http_method': 'GET',

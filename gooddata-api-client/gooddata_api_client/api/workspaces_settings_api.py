@@ -51,7 +51,9 @@ class WorkspacesSettingsApi(object):
         self.create_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings',
                 'operation_id': 'create_entity_custom_application_settings',
                 'http_method': 'POST',
@@ -126,7 +128,9 @@ class WorkspacesSettingsApi(object):
         self.create_entity_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings',
                 'operation_id': 'create_entity_workspace_settings',
                 'http_method': 'POST',
@@ -201,7 +205,9 @@ class WorkspacesSettingsApi(object):
         self.delete_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/{objectId}',
                 'operation_id': 'delete_entity_custom_application_settings',
                 'http_method': 'DELETE',
@@ -254,7 +260,9 @@ class WorkspacesSettingsApi(object):
         self.delete_entity_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings/{objectId}',
                 'operation_id': 'delete_entity_workspace_settings',
                 'http_method': 'DELETE',
@@ -307,7 +315,9 @@ class WorkspacesSettingsApi(object):
         self.get_all_entities_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings',
                 'operation_id': 'get_all_entities_custom_application_settings',
                 'http_method': 'GET',
@@ -413,7 +423,9 @@ class WorkspacesSettingsApi(object):
         self.get_all_entities_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings',
                 'operation_id': 'get_all_entities_workspace_settings',
                 'http_method': 'GET',
@@ -519,7 +531,9 @@ class WorkspacesSettingsApi(object):
         self.get_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/{objectId}',
                 'operation_id': 'get_entity_custom_application_settings',
                 'http_method': 'GET',
@@ -602,7 +616,9 @@ class WorkspacesSettingsApi(object):
         self.get_entity_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings/{objectId}',
                 'operation_id': 'get_entity_workspace_settings',
                 'http_method': 'GET',
@@ -685,7 +701,9 @@ class WorkspacesSettingsApi(object):
         self.patch_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/{objectId}',
                 'operation_id': 'patch_entity_custom_application_settings',
                 'http_method': 'PATCH',
@@ -754,7 +772,9 @@ class WorkspacesSettingsApi(object):
         self.patch_entity_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings/{objectId}',
                 'operation_id': 'patch_entity_workspace_settings',
                 'http_method': 'PATCH',
@@ -823,7 +843,9 @@ class WorkspacesSettingsApi(object):
         self.search_entities_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/search',
                 'operation_id': 'search_entities_custom_application_settings',
                 'http_method': 'POST',
@@ -897,7 +919,9 @@ class WorkspacesSettingsApi(object):
         self.search_entities_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings/search',
                 'operation_id': 'search_entities_workspace_settings',
                 'http_method': 'POST',
@@ -971,7 +995,9 @@ class WorkspacesSettingsApi(object):
         self.update_entity_custom_application_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiCustomApplicationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/customApplicationSettings/{objectId}',
                 'operation_id': 'update_entity_custom_application_settings',
                 'http_method': 'PUT',
@@ -1040,7 +1066,9 @@ class WorkspacesSettingsApi(object):
         self.update_entity_workspace_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceSettings/{objectId}',
                 'operation_id': 'update_entity_workspace_settings',
                 'http_method': 'PUT',
@@ -1109,7 +1137,9 @@ class WorkspacesSettingsApi(object):
         self.workspace_resolve_all_settings_endpoint = _Endpoint(
             settings={
                 'response_type': ([ResolvedSetting],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/resolveSettings',
                 'operation_id': 'workspace_resolve_all_settings',
                 'http_method': 'GET',
@@ -1163,7 +1193,9 @@ class WorkspacesSettingsApi(object):
         self.workspace_resolve_settings_endpoint = _Endpoint(
             settings={
                 'response_type': ([ResolvedSetting],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/resolveSettings',
                 'operation_id': 'workspace_resolve_settings',
                 'http_method': 'POST',

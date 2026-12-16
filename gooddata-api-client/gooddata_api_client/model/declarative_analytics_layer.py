@@ -35,7 +35,9 @@ def lazy_import():
     from gooddata_api_client.model.declarative_analytical_dashboard_extension import DeclarativeAnalyticalDashboardExtension
     from gooddata_api_client.model.declarative_attribute_hierarchy import DeclarativeAttributeHierarchy
     from gooddata_api_client.model.declarative_catalog_collection import DeclarativeCatalogCollection
+    from gooddata_api_client.model.declarative_catalog_collection_default import DeclarativeCatalogCollectionDefault
     from gooddata_api_client.model.declarative_computed_attribute import DeclarativeComputedAttribute
+    from gooddata_api_client.model.declarative_computed_attribute_extension import DeclarativeComputedAttributeExtension
     from gooddata_api_client.model.declarative_dashboard_plugin import DeclarativeDashboardPlugin
     from gooddata_api_client.model.declarative_export_definition import DeclarativeExportDefinition
     from gooddata_api_client.model.declarative_filter_context import DeclarativeFilterContext
@@ -55,7 +57,9 @@ def lazy_import():
     globals()['DeclarativeAnalyticalDashboardExtension'] = DeclarativeAnalyticalDashboardExtension
     globals()['DeclarativeAttributeHierarchy'] = DeclarativeAttributeHierarchy
     globals()['DeclarativeCatalogCollection'] = DeclarativeCatalogCollection
+    globals()['DeclarativeCatalogCollectionDefault'] = DeclarativeCatalogCollectionDefault
     globals()['DeclarativeComputedAttribute'] = DeclarativeComputedAttribute
+    globals()['DeclarativeComputedAttributeExtension'] = DeclarativeComputedAttributeExtension
     globals()['DeclarativeDashboardPlugin'] = DeclarativeDashboardPlugin
     globals()['DeclarativeExportDefinition'] = DeclarativeExportDefinition
     globals()['DeclarativeFilterContext'] = DeclarativeFilterContext
@@ -129,7 +133,9 @@ class DeclarativeAnalyticsLayer(ModelNormal):
             'analytical_dashboard_extensions': ([DeclarativeAnalyticalDashboardExtension],),  # noqa: E501
             'analytical_dashboards': ([DeclarativeAnalyticalDashboard],),  # noqa: E501
             'attribute_hierarchies': ([DeclarativeAttributeHierarchy],),  # noqa: E501
+            'catalog_collection_defaults': ([DeclarativeCatalogCollectionDefault],),  # noqa: E501
             'catalog_collections': ([DeclarativeCatalogCollection],),  # noqa: E501
+            'computed_attribute_extensions': ([DeclarativeComputedAttributeExtension],),  # noqa: E501
             'computed_attributes': ([DeclarativeComputedAttribute],),  # noqa: E501
             'dashboard_plugins': ([DeclarativeDashboardPlugin],),  # noqa: E501
             'document_templates': ([DeclarativePublisherDocumentTemplate],),  # noqa: E501
@@ -157,7 +163,9 @@ class DeclarativeAnalyticsLayer(ModelNormal):
         'analytical_dashboard_extensions': 'analyticalDashboardExtensions',  # noqa: E501
         'analytical_dashboards': 'analyticalDashboards',  # noqa: E501
         'attribute_hierarchies': 'attributeHierarchies',  # noqa: E501
+        'catalog_collection_defaults': 'catalogCollectionDefaults',  # noqa: E501
         'catalog_collections': 'catalogCollections',  # noqa: E501
+        'computed_attribute_extensions': 'computedAttributeExtensions',  # noqa: E501
         'computed_attributes': 'computedAttributes',  # noqa: E501
         'dashboard_plugins': 'dashboardPlugins',  # noqa: E501
         'document_templates': 'documentTemplates',  # noqa: E501
@@ -220,12 +228,14 @@ class DeclarativeAnalyticsLayer(ModelNormal):
             analytical_dashboard_extensions ([DeclarativeAnalyticalDashboardExtension]): A list of dashboard permissions assigned to a related dashboard.. [optional]  # noqa: E501
             analytical_dashboards ([DeclarativeAnalyticalDashboard]): A list of analytical dashboards available in the model.. [optional]  # noqa: E501
             attribute_hierarchies ([DeclarativeAttributeHierarchy]): A list of attribute hierarchies.. [optional]  # noqa: E501
+            catalog_collection_defaults ([DeclarativeCatalogCollectionDefault]): The default catalog collections that the workspace sets, one for each surface.. [optional]  # noqa: E501
             catalog_collections ([DeclarativeCatalogCollection]): A list of catalog collections and their folders available in the model.. [optional]  # noqa: E501
+            computed_attribute_extensions ([DeclarativeComputedAttributeExtension]): A list of computed attribute permissions assigned to a related computed attribute.. [optional]  # noqa: E501
             computed_attributes ([DeclarativeComputedAttribute]): A list of computed attributes available in the model.. [optional]  # noqa: E501
             dashboard_plugins ([DeclarativeDashboardPlugin]): A list of dashboard plugins available in the model.. [optional]  # noqa: E501
             document_templates ([DeclarativePublisherDocumentTemplate]): A list of document templates available in the model.. [optional]  # noqa: E501
             documents ([DeclarativePublisherDocument]): A list of documents available in the model.. [optional]  # noqa: E501
-            export_definitions ([DeclarativeExportDefinition]): A list of export definitions.. [optional]  # noqa: E501
+            export_definitions ([DeclarativeExportDefinition]): A list of export definitions. Deprecated. Define exports inline on the automation instead.. [optional]  # noqa: E501
             filter_contexts ([DeclarativeFilterContext]): A list of filter contexts available in the model.. [optional]  # noqa: E501
             memory_items ([DeclarativeMemoryItem]): A list of AI memory items available in the workspace.. [optional]  # noqa: E501
             metric_extensions ([DeclarativeMetricExtension]): A list of metric permissions assigned to a related metric.. [optional]  # noqa: E501
@@ -325,12 +335,14 @@ class DeclarativeAnalyticsLayer(ModelNormal):
             analytical_dashboard_extensions ([DeclarativeAnalyticalDashboardExtension]): A list of dashboard permissions assigned to a related dashboard.. [optional]  # noqa: E501
             analytical_dashboards ([DeclarativeAnalyticalDashboard]): A list of analytical dashboards available in the model.. [optional]  # noqa: E501
             attribute_hierarchies ([DeclarativeAttributeHierarchy]): A list of attribute hierarchies.. [optional]  # noqa: E501
+            catalog_collection_defaults ([DeclarativeCatalogCollectionDefault]): The default catalog collections that the workspace sets, one for each surface.. [optional]  # noqa: E501
             catalog_collections ([DeclarativeCatalogCollection]): A list of catalog collections and their folders available in the model.. [optional]  # noqa: E501
+            computed_attribute_extensions ([DeclarativeComputedAttributeExtension]): A list of computed attribute permissions assigned to a related computed attribute.. [optional]  # noqa: E501
             computed_attributes ([DeclarativeComputedAttribute]): A list of computed attributes available in the model.. [optional]  # noqa: E501
             dashboard_plugins ([DeclarativeDashboardPlugin]): A list of dashboard plugins available in the model.. [optional]  # noqa: E501
             document_templates ([DeclarativePublisherDocumentTemplate]): A list of document templates available in the model.. [optional]  # noqa: E501
             documents ([DeclarativePublisherDocument]): A list of documents available in the model.. [optional]  # noqa: E501
-            export_definitions ([DeclarativeExportDefinition]): A list of export definitions.. [optional]  # noqa: E501
+            export_definitions ([DeclarativeExportDefinition]): A list of export definitions. Deprecated. Define exports inline on the automation instead.. [optional]  # noqa: E501
             filter_contexts ([DeclarativeFilterContext]): A list of filter contexts available in the model.. [optional]  # noqa: E501
             memory_items ([DeclarativeMemoryItem]): A list of AI memory items available in the workspace.. [optional]  # noqa: E501
             metric_extensions ([DeclarativeMetricExtension]): A list of metric permissions assigned to a related metric.. [optional]  # noqa: E501

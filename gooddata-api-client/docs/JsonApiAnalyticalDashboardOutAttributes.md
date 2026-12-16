@@ -8,10 +8,10 @@ Name | Type | Description | Notes
 **are_relations_valid** | **bool** |  | [optional] 
 **certification** | **str** | Certification status of the entity. | [optional]  if omitted the server will use the default value of "CERTIFIED"
 **certification_message** | **str, none_type** | Optional message associated with the certification. | [optional] 
-**certified_at** | **datetime, none_type** | Time when the certification was set. | [optional] 
-**created_at** | **datetime, none_type** | Time of the entity creation. | [optional] 
+**certified_at** | **str, none_type** | Time when the certification was set. | [optional] 
+**created_at** | **str, none_type** | Time of the entity creation. | [optional] 
 **description** | **str** |  | [optional] 
-**modified_at** | **datetime, none_type** | Time of the last entity modification. | [optional] 
+**modified_at** | **str, none_type** | Time of the last entity modification. | [optional] 
 **summary** | **str** | AI-generated summary of the dashboard content | [optional] 
 **tags** | **[str]** |  | [optional] 
 **title** | **str** |  | [optional] 

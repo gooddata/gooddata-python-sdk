@@ -1,5 +1,5 @@
 # (C) 2026 GoodData Corporation
-"""Unit test: metric and visualization object permissions survive the declarative round trip."""
+"""Unit test: metric, visualization object and computed attribute permissions survive the declarative round trip."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ from typing import Any
 import pytest
 from gooddata_sdk.catalog.identifier import CatalogAssigneeIdentifier
 from gooddata_sdk.catalog.permission.declarative_model.permission import (
+    CatalogDeclarativeComputedAttributePermissionsForAssignee,
+    CatalogDeclarativeComputedAttributePermissionsForAssigneeRule,
     CatalogDeclarativeMetricPermissionsForAssignee,
     CatalogDeclarativeMetricPermissionsForAssigneeRule,
     CatalogDeclarativeVisualizationObjectPermissionsForAssignee,
@@ -16,6 +18,7 @@ from gooddata_sdk.catalog.permission.declarative_model.permission import (
 )
 from gooddata_sdk.catalog.rule import CatalogAssigneeRule
 from gooddata_sdk.catalog.workspace.declarative_model.workspace.analytics_model.analytics_model import (
+    COMPUTED_ATTRIBUTE_EXTENSIONS_DIR,
     EMPTY_FOLDER_KEEP_FILE,
     LAYOUT_ANALYTICS_MODEL_DIR,
     LAYOUT_METRIC_EXTENSIONS_DIR,
@@ -26,6 +29,11 @@ from gooddata_sdk.catalog.workspace.declarative_model.workspace.workspace import
 
 _METRIC: dict[str, Any] = {"id": "restricted_metric", "title": "Restricted", "content": {"maql": "SELECT 1"}}
 _VISUALIZATION_OBJECT: dict[str, Any] = {"id": "restricted_insight", "title": "Restricted", "content": {"buckets": []}}
+_COMPUTED_ATTRIBUTE: dict[str, Any] = {
+    "id": "restricted_segment",
+    "title": "Restricted",
+    "content": {"maql": "SELECT 1"},
+}
 
 _FOR_USER: dict[str, Any] = {"name": "VIEW", "assignee": {"id": "demo2", "type": "user"}}
 _FOR_GROUP: dict[str, Any] = {"name": "EDIT", "assignee": {"id": "demoGroup", "type": "userGroup"}}
@@ -47,25 +55,40 @@ _OBJECTS = pytest.mark.parametrize(
             CatalogDeclarativeVisualizationObjectPermissionsForAssignee,
             CatalogDeclarativeVisualizationObjectPermissionsForAssigneeRule,
         ),
+        (
+            "computedAttributes",
+            _COMPUTED_ATTRIBUTE,
+            CatalogDeclarativeComputedAttributePermissionsForAssignee,
+            CatalogDeclarativeComputedAttributePermissionsForAssigneeRule,
+        ),
     ],
-    ids=["metric", "visualization-object"],
+    ids=["metric", "visualization-object", "computed-attribute"],
 )
 _EXTENSIONS = pytest.mark.parametrize(
     ("layer_key", "folder"),
     [
         ("metricExtensions", LAYOUT_METRIC_EXTENSIONS_DIR),
         ("visualizationObjectExtensions", LAYOUT_VISUALIZATION_OBJECT_EXTENSIONS_DIR),
+        ("computedAttributeExtensions", COMPUTED_ATTRIBUTE_EXTENSIONS_DIR),
     ],
-    ids=["metric", "visualization-object"],
+    ids=["metric", "visualization-object", "computed-attribute"],
 )
 
 
 def _objects(layer: CatalogDeclarativeAnalyticsLayer, layer_key: str) -> list[Any]:
-    return layer.metrics if layer_key == "metrics" else layer.visualization_objects
+    return {
+        "metrics": layer.metrics,
+        "visualizationObjects": layer.visualization_objects,
+        "computedAttributes": layer.computed_attributes,
+    }[layer_key]
 
 
 def _extensions(layer: CatalogDeclarativeAnalyticsLayer, layer_key: str) -> list[Any] | None:
-    return layer.metric_extensions if layer_key == "metricExtensions" else layer.visualization_object_extensions
+    return {
+        "metricExtensions": layer.metric_extensions,
+        "visualizationObjectExtensions": layer.visualization_object_extensions,
+        "computedAttributeExtensions": layer.computed_attribute_extensions,
+    }[layer_key]
 
 
 @_OBJECTS

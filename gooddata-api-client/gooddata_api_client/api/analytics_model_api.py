@@ -39,7 +39,9 @@ class AnalyticsModelApi(object):
         self.get_analytics_model_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeAnalytics,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/analyticsModel',
                 'operation_id': 'get_analytics_model',
                 'http_method': 'GET',
@@ -99,7 +101,9 @@ class AnalyticsModelApi(object):
         self.set_analytics_model_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/analyticsModel',
                 'operation_id': 'set_analytics_model',
                 'http_method': 'PUT',

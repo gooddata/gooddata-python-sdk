@@ -41,7 +41,9 @@ class ApiTokenControllerApi(object):
         self.create_entity_api_tokens_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiApiTokenOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/apiTokens',
                 'operation_id': 'create_entity_api_tokens',
                 'http_method': 'POST',
@@ -99,7 +101,9 @@ class ApiTokenControllerApi(object):
         self.delete_entity_api_tokens_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/apiTokens/{id}',
                 'operation_id': 'delete_entity_api_tokens',
                 'http_method': 'DELETE',
@@ -159,7 +163,9 @@ class ApiTokenControllerApi(object):
         self.get_all_entities_api_tokens_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiApiTokenOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/apiTokens',
                 'operation_id': 'get_all_entities_api_tokens',
                 'http_method': 'GET',
@@ -247,7 +253,9 @@ class ApiTokenControllerApi(object):
         self.get_entity_api_tokens_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiApiTokenOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{userId}/apiTokens/{id}',
                 'operation_id': 'get_entity_api_tokens',
                 'http_method': 'GET',

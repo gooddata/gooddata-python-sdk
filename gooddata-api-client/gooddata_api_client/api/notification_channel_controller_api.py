@@ -43,7 +43,9 @@ class NotificationChannelControllerApi(object):
         self.create_entity_notification_channels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannels',
                 'operation_id': 'create_entity_notification_channels',
                 'http_method': 'POST',
@@ -95,7 +97,9 @@ class NotificationChannelControllerApi(object):
         self.delete_entity_notification_channels_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannels/{id}',
                 'operation_id': 'delete_entity_notification_channels',
                 'http_method': 'DELETE',
@@ -149,7 +153,9 @@ class NotificationChannelControllerApi(object):
         self.get_all_entities_notification_channels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannels',
                 'operation_id': 'get_all_entities_notification_channels',
                 'http_method': 'GET',
@@ -230,7 +236,9 @@ class NotificationChannelControllerApi(object):
         self.get_entity_notification_channels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannels/{id}',
                 'operation_id': 'get_entity_notification_channels',
                 'http_method': 'GET',
@@ -292,7 +300,9 @@ class NotificationChannelControllerApi(object):
         self.patch_entity_notification_channels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannels/{id}',
                 'operation_id': 'patch_entity_notification_channels',
                 'http_method': 'PATCH',
@@ -362,7 +372,9 @@ class NotificationChannelControllerApi(object):
         self.update_entity_notification_channels_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannels/{id}',
                 'operation_id': 'update_entity_notification_channels',
                 'http_method': 'PUT',

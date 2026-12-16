@@ -44,7 +44,9 @@ class ComputedAttributeControllerApi(object):
         self.create_entity_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiComputedAttributeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes',
                 'operation_id': 'create_entity_computed_attributes',
                 'http_method': 'POST',
@@ -142,7 +144,9 @@ class ComputedAttributeControllerApi(object):
         self.delete_entity_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes/{objectId}',
                 'operation_id': 'delete_entity_computed_attributes',
                 'http_method': 'DELETE',
@@ -195,7 +199,9 @@ class ComputedAttributeControllerApi(object):
         self.get_all_entities_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiComputedAttributeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes',
                 'operation_id': 'get_all_entities_computed_attributes',
                 'http_method': 'GET',
@@ -324,7 +330,9 @@ class ComputedAttributeControllerApi(object):
         self.get_entity_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiComputedAttributeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes/{objectId}',
                 'operation_id': 'get_entity_computed_attributes',
                 'http_method': 'GET',
@@ -430,7 +438,9 @@ class ComputedAttributeControllerApi(object):
         self.patch_entity_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiComputedAttributeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes/{objectId}',
                 'operation_id': 'patch_entity_computed_attributes',
                 'http_method': 'PATCH',
@@ -521,7 +531,9 @@ class ComputedAttributeControllerApi(object):
         self.search_entities_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiComputedAttributeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes/search',
                 'operation_id': 'search_entities_computed_attributes',
                 'http_method': 'POST',
@@ -595,7 +607,9 @@ class ComputedAttributeControllerApi(object):
         self.update_entity_computed_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiComputedAttributeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/computedAttributes/{objectId}',
                 'operation_id': 'update_entity_computed_attributes',
                 'http_method': 'PUT',

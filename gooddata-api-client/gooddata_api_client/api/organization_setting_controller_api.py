@@ -42,7 +42,9 @@ class OrganizationSettingControllerApi(object):
         self.create_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings',
                 'operation_id': 'create_entity_organization_settings',
                 'http_method': 'POST',
@@ -94,7 +96,9 @@ class OrganizationSettingControllerApi(object):
         self.delete_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings/{id}',
                 'operation_id': 'delete_entity_organization_settings',
                 'http_method': 'DELETE',
@@ -148,7 +152,9 @@ class OrganizationSettingControllerApi(object):
         self.get_all_entities_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings',
                 'operation_id': 'get_all_entities_organization_settings',
                 'http_method': 'GET',
@@ -230,7 +236,9 @@ class OrganizationSettingControllerApi(object):
         self.get_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings/{id}',
                 'operation_id': 'get_entity_organization_settings',
                 'http_method': 'GET',
@@ -292,7 +300,9 @@ class OrganizationSettingControllerApi(object):
         self.patch_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings/{id}',
                 'operation_id': 'patch_entity_organization_settings',
                 'http_method': 'PATCH',
@@ -362,7 +372,9 @@ class OrganizationSettingControllerApi(object):
         self.update_entity_organization_settings_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiOrganizationSettingOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/organizationSettings/{id}',
                 'operation_id': 'update_entity_organization_settings',
                 'http_method': 'PUT',

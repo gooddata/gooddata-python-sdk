@@ -40,7 +40,9 @@ class GenerateLogicalDataModelApi(object):
         self.generate_logical_model_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeModel,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/generateLogicalModel',
                 'operation_id': 'generate_logical_model',
                 'http_method': 'POST',

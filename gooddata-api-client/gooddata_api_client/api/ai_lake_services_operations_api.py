@@ -42,7 +42,9 @@ class AILakeServicesOperationsApi(object):
         self.get_ai_lake_operation_endpoint = _Endpoint(
             settings={
                 'response_type': (GetAiLakeOperation200Response,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/operations/{operationId}',
                 'operation_id': 'get_ai_lake_operation',
                 'http_method': 'GET',
@@ -91,7 +93,9 @@ class AILakeServicesOperationsApi(object):
         self.get_ai_lake_service_status_endpoint = _Endpoint(
             settings={
                 'response_type': (GetServiceStatusResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/services/{serviceId}/status',
                 'operation_id': 'get_ai_lake_service_status',
                 'http_method': 'GET',
@@ -140,7 +144,9 @@ class AILakeServicesOperationsApi(object):
         self.list_ai_lake_services_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiListDocumentServiceInfo,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/services',
                 'operation_id': 'list_ai_lake_services',
                 'http_method': 'GET',
@@ -213,7 +219,9 @@ class AILakeServicesOperationsApi(object):
         self.run_ai_lake_service_command_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/ailake/services/{serviceId}/commands/{commandName}/run',
                 'operation_id': 'run_ai_lake_service_command',
                 'http_method': 'POST',
@@ -281,9 +289,9 @@ class AILakeServicesOperationsApi(object):
         operation_id,
         **kwargs
     ):
-        """(BETA) Get Long Running Operation details  # noqa: E501
+        """Get Long Running Operation details  # noqa: E501
 
-        (BETA) Retrieves details of a Long Running Operation specified by the operation-id.  # noqa: E501
+        Retrieves details of a Long Running Operation specified by the operation-id.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -364,9 +372,9 @@ class AILakeServicesOperationsApi(object):
         service_id,
         **kwargs
     ):
-        """(BETA) Get AI Lake service status  # noqa: E501
+        """Get AI Lake service status  # noqa: E501
 
-        (BETA) Returns the status of a service in the organization's AI Lake. The status is controller-specific (e.g., available commands, readiness).  # noqa: E501
+        Returns the status of a service in the organization's AI Lake. The status is controller-specific (e.g., available commands, readiness).  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -446,9 +454,9 @@ class AILakeServicesOperationsApi(object):
         self,
         **kwargs
     ):
-        """(BETA) List AI Lake services  # noqa: E501
+        """List AI Lake services  # noqa: E501
 
-        (BETA) Lists services configured for the organization's AI Lake. Returns only non-sensitive fields (id, name).  # noqa: E501
+        Lists services configured for the organization's AI Lake. Returns only non-sensitive fields (id, name).  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
@@ -530,9 +538,9 @@ class AILakeServicesOperationsApi(object):
         run_service_command_request,
         **kwargs
     ):
-        """(BETA) Run an AI Lake services command  # noqa: E501
+        """Run an AI Lake services command  # noqa: E501
 
-        (BETA) Runs a specific AI Lake service command.  # noqa: E501
+        Runs a specific AI Lake service command.  # noqa: E501
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 

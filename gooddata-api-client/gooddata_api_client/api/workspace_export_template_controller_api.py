@@ -43,7 +43,9 @@ class WorkspaceExportTemplateControllerApi(object):
         self.create_entity_workspace_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceExportTemplates',
                 'operation_id': 'create_entity_workspace_export_templates',
                 'http_method': 'POST',
@@ -118,7 +120,9 @@ class WorkspaceExportTemplateControllerApi(object):
         self.delete_entity_workspace_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceExportTemplates/{objectId}',
                 'operation_id': 'delete_entity_workspace_export_templates',
                 'http_method': 'DELETE',
@@ -171,7 +175,9 @@ class WorkspaceExportTemplateControllerApi(object):
         self.get_all_entities_workspace_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceExportTemplateOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceExportTemplates',
                 'operation_id': 'get_all_entities_workspace_export_templates',
                 'http_method': 'GET',
@@ -277,7 +283,9 @@ class WorkspaceExportTemplateControllerApi(object):
         self.get_entity_workspace_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceExportTemplates/{objectId}',
                 'operation_id': 'get_entity_workspace_export_templates',
                 'http_method': 'GET',
@@ -360,7 +368,9 @@ class WorkspaceExportTemplateControllerApi(object):
         self.patch_entity_workspace_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceExportTemplates/{objectId}',
                 'operation_id': 'patch_entity_workspace_export_templates',
                 'http_method': 'PATCH',
@@ -429,7 +439,9 @@ class WorkspaceExportTemplateControllerApi(object):
         self.update_entity_workspace_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceExportTemplates/{objectId}',
                 'operation_id': 'update_entity_workspace_export_templates',
                 'http_method': 'PUT',

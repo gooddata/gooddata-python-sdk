@@ -60,7 +60,9 @@ class PermissionsApi(object):
         self.attribute_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (AttributePermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/attributes/{attributeId}/permissions',
                 'operation_id': 'attribute_permissions',
                 'http_method': 'GET',
@@ -115,7 +117,9 @@ class PermissionsApi(object):
         self.available_assignees_endpoint = _Endpoint(
             settings={
                 'response_type': (AvailableAssignees,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/analyticalDashboards/{dashboardId}/availableAssignees',
                 'operation_id': 'available_assignees',
                 'http_method': 'GET',
@@ -170,7 +174,9 @@ class PermissionsApi(object):
         self.computed_attribute_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (ComputedAttributePermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/computedAttributes/{computedAttributeId}/permissions',
                 'operation_id': 'computed_attribute_permissions',
                 'http_method': 'GET',
@@ -225,7 +231,9 @@ class PermissionsApi(object):
         self.dashboard_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (DashboardPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/analyticalDashboards/{dashboardId}/permissions',
                 'operation_id': 'dashboard_permissions',
                 'http_method': 'GET',
@@ -280,7 +288,9 @@ class PermissionsApi(object):
         self.fact_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (FactPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/facts/{factId}/permissions',
                 'operation_id': 'fact_permissions',
                 'http_method': 'GET',
@@ -335,7 +345,9 @@ class PermissionsApi(object):
         self.get_organization_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': ([DeclarativeOrganizationPermission],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/organization/permissions',
                 'operation_id': 'get_organization_permissions',
                 'http_method': 'GET',
@@ -377,7 +389,9 @@ class PermissionsApi(object):
         self.get_user_group_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeUserGroupPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/userGroups/{userGroupId}/permissions',
                 'operation_id': 'get_user_group_permissions',
                 'http_method': 'GET',
@@ -426,7 +440,9 @@ class PermissionsApi(object):
         self.get_user_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeUserPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/users/{userId}/permissions',
                 'operation_id': 'get_user_permissions',
                 'http_method': 'GET',
@@ -475,7 +491,9 @@ class PermissionsApi(object):
         self.get_workspace_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (DeclarativeWorkspacePermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/permissions',
                 'operation_id': 'get_workspace_permissions',
                 'http_method': 'GET',
@@ -524,7 +542,9 @@ class PermissionsApi(object):
         self.label_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (LabelPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/labels/{labelId}/permissions',
                 'operation_id': 'label_permissions',
                 'http_method': 'GET',
@@ -579,7 +599,9 @@ class PermissionsApi(object):
         self.manage_attribute_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/attributes/{attributeId}/managePermissions',
                 'operation_id': 'manage_attribute_permissions',
                 'http_method': 'POST',
@@ -639,7 +661,9 @@ class PermissionsApi(object):
         self.manage_computed_attribute_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/computedAttributes/{computedAttributeId}/managePermissions',
                 'operation_id': 'manage_computed_attribute_permissions',
                 'http_method': 'POST',
@@ -699,7 +723,9 @@ class PermissionsApi(object):
         self.manage_dashboard_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/analyticalDashboards/{dashboardId}/managePermissions',
                 'operation_id': 'manage_dashboard_permissions',
                 'http_method': 'POST',
@@ -759,7 +785,9 @@ class PermissionsApi(object):
         self.manage_data_source_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/managePermissions',
                 'operation_id': 'manage_data_source_permissions',
                 'http_method': 'POST',
@@ -813,7 +841,9 @@ class PermissionsApi(object):
         self.manage_fact_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/facts/{factId}/managePermissions',
                 'operation_id': 'manage_fact_permissions',
                 'http_method': 'POST',
@@ -873,7 +903,9 @@ class PermissionsApi(object):
         self.manage_label_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/labels/{labelId}/managePermissions',
                 'operation_id': 'manage_label_permissions',
                 'http_method': 'POST',
@@ -933,7 +965,9 @@ class PermissionsApi(object):
         self.manage_metric_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/metrics/{metricId}/managePermissions',
                 'operation_id': 'manage_metric_permissions',
                 'http_method': 'POST',
@@ -993,7 +1027,9 @@ class PermissionsApi(object):
         self.manage_organization_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/organization/managePermissions',
                 'operation_id': 'manage_organization_permissions',
                 'http_method': 'POST',
@@ -1041,7 +1077,9 @@ class PermissionsApi(object):
         self.manage_visualization_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/visualizationObjects/{visualizationObjectId}/managePermissions',
                 'operation_id': 'manage_visualization_permissions',
                 'http_method': 'POST',
@@ -1101,7 +1139,9 @@ class PermissionsApi(object):
         self.manage_workspace_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/managePermissions',
                 'operation_id': 'manage_workspace_permissions',
                 'http_method': 'POST',
@@ -1155,7 +1195,9 @@ class PermissionsApi(object):
         self.metric_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (MetricPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/metrics/{metricId}/permissions',
                 'operation_id': 'metric_permissions',
                 'http_method': 'GET',
@@ -1210,7 +1252,9 @@ class PermissionsApi(object):
         self.set_organization_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/organization/permissions',
                 'operation_id': 'set_organization_permissions',
                 'http_method': 'PUT',
@@ -1258,7 +1302,9 @@ class PermissionsApi(object):
         self.set_user_group_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/userGroups/{userGroupId}/permissions',
                 'operation_id': 'set_user_group_permissions',
                 'http_method': 'PUT',
@@ -1312,7 +1358,9 @@ class PermissionsApi(object):
         self.set_user_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/users/{userId}/permissions',
                 'operation_id': 'set_user_permissions',
                 'http_method': 'PUT',
@@ -1366,7 +1414,9 @@ class PermissionsApi(object):
         self.set_workspace_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/workspaces/{workspaceId}/permissions',
                 'operation_id': 'set_workspace_permissions',
                 'http_method': 'PUT',
@@ -1420,7 +1470,9 @@ class PermissionsApi(object):
         self.visualization_permissions_endpoint = _Endpoint(
             settings={
                 'response_type': (VisualizationPermissions,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/visualizationObjects/{visualizationObjectId}/permissions',
                 'operation_id': 'visualization_permissions',
                 'http_method': 'GET',

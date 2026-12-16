@@ -43,7 +43,9 @@ class ReportPageLayoutControllerApi(object):
         self.create_entity_report_page_layouts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportPageLayoutOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportPageLayouts',
                 'operation_id': 'create_entity_report_page_layouts',
                 'http_method': 'POST',
@@ -132,7 +134,9 @@ class ReportPageLayoutControllerApi(object):
         self.delete_entity_report_page_layouts_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportPageLayouts/{objectId}',
                 'operation_id': 'delete_entity_report_page_layouts',
                 'http_method': 'DELETE',
@@ -185,7 +189,9 @@ class ReportPageLayoutControllerApi(object):
         self.get_all_entities_report_page_layouts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportPageLayoutOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportPageLayouts',
                 'operation_id': 'get_all_entities_report_page_layouts',
                 'http_method': 'GET',
@@ -305,7 +311,9 @@ class ReportPageLayoutControllerApi(object):
         self.get_entity_report_page_layouts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportPageLayoutOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportPageLayouts/{objectId}',
                 'operation_id': 'get_entity_report_page_layouts',
                 'http_method': 'GET',
@@ -402,7 +410,9 @@ class ReportPageLayoutControllerApi(object):
         self.patch_entity_report_page_layouts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportPageLayoutOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportPageLayouts/{objectId}',
                 'operation_id': 'patch_entity_report_page_layouts',
                 'http_method': 'PATCH',
@@ -485,7 +495,9 @@ class ReportPageLayoutControllerApi(object):
         self.update_entity_report_page_layouts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiReportPageLayoutOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/reportPageLayouts/{objectId}',
                 'operation_id': 'update_entity_report_page_layouts',
                 'http_method': 'PUT',

@@ -42,7 +42,9 @@ class DataSourceStatisticsApi(object):
         self.delete_data_source_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources/{dataSourceId}/statistics',
                 'operation_id': 'delete_data_source_statistics',
                 'http_method': 'DELETE',
@@ -89,7 +91,9 @@ class DataSourceStatisticsApi(object):
         self.get_data_source_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': (DataSourceStatisticsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources/{dataSourceId}/statistics',
                 'operation_id': 'get_data_source_statistics',
                 'http_method': 'GET',
@@ -148,7 +152,9 @@ class DataSourceStatisticsApi(object):
         self.put_data_source_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/layout/dataSources/{dataSourceId}/statistics',
                 'operation_id': 'put_data_source_statistics',
                 'http_method': 'PUT',
@@ -202,7 +208,9 @@ class DataSourceStatisticsApi(object):
         self.scan_statistics_endpoint = _Endpoint(
             settings={
                 'response_type': (TableStatisticsResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/dataSources/{dataSourceId}/scanStatistics',
                 'operation_id': 'scan_statistics',
                 'http_method': 'POST',

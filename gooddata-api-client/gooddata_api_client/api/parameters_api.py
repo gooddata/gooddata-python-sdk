@@ -44,7 +44,9 @@ class ParametersApi(object):
         self.create_entity_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiParameterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters',
                 'operation_id': 'create_entity_parameters',
                 'http_method': 'POST',
@@ -133,7 +135,9 @@ class ParametersApi(object):
         self.delete_entity_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters/{objectId}',
                 'operation_id': 'delete_entity_parameters',
                 'http_method': 'DELETE',
@@ -186,7 +190,9 @@ class ParametersApi(object):
         self.get_all_entities_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiParameterOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters',
                 'operation_id': 'get_all_entities_parameters',
                 'http_method': 'GET',
@@ -306,7 +312,9 @@ class ParametersApi(object):
         self.get_entity_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiParameterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters/{objectId}',
                 'operation_id': 'get_entity_parameters',
                 'http_method': 'GET',
@@ -403,7 +411,9 @@ class ParametersApi(object):
         self.patch_entity_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiParameterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters/{objectId}',
                 'operation_id': 'patch_entity_parameters',
                 'http_method': 'PATCH',
@@ -486,7 +496,9 @@ class ParametersApi(object):
         self.search_entities_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiParameterOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters/search',
                 'operation_id': 'search_entities_parameters',
                 'http_method': 'POST',
@@ -560,7 +572,9 @@ class ParametersApi(object):
         self.update_entity_parameters_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiParameterOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/parameters/{objectId}',
                 'operation_id': 'update_entity_parameters',
                 'http_method': 'PUT',

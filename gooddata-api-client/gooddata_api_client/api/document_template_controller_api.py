@@ -43,7 +43,9 @@ class DocumentTemplateControllerApi(object):
         self.create_entity_document_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documentTemplates',
                 'operation_id': 'create_entity_document_templates',
                 'http_method': 'POST',
@@ -137,7 +139,9 @@ class DocumentTemplateControllerApi(object):
         self.delete_entity_document_templates_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documentTemplates/{objectId}',
                 'operation_id': 'delete_entity_document_templates',
                 'http_method': 'DELETE',
@@ -190,7 +194,9 @@ class DocumentTemplateControllerApi(object):
         self.get_all_entities_document_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentTemplateOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documentTemplates',
                 'operation_id': 'get_all_entities_document_templates',
                 'http_method': 'GET',
@@ -315,7 +321,9 @@ class DocumentTemplateControllerApi(object):
         self.get_entity_document_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documentTemplates/{objectId}',
                 'operation_id': 'get_entity_document_templates',
                 'http_method': 'GET',
@@ -417,7 +425,9 @@ class DocumentTemplateControllerApi(object):
         self.patch_entity_document_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documentTemplates/{objectId}',
                 'operation_id': 'patch_entity_document_templates',
                 'http_method': 'PATCH',
@@ -505,7 +515,9 @@ class DocumentTemplateControllerApi(object):
         self.update_entity_document_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiPublisherDocumentTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/documentTemplates/{objectId}',
                 'operation_id': 'update_entity_document_templates',
                 'http_method': 'PUT',

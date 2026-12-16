@@ -54,7 +54,9 @@ class AppearanceApi(object):
         self.create_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes',
                 'operation_id': 'create_entity_color_palettes',
                 'http_method': 'POST',
@@ -106,7 +108,9 @@ class AppearanceApi(object):
         self.create_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes',
                 'operation_id': 'create_entity_themes',
                 'http_method': 'POST',
@@ -158,7 +162,9 @@ class AppearanceApi(object):
         self.create_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes',
                 'operation_id': 'create_entity_workspace_color_palettes',
                 'http_method': 'POST',
@@ -233,7 +239,9 @@ class AppearanceApi(object):
         self.create_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes',
                 'operation_id': 'create_entity_workspace_themes',
                 'http_method': 'POST',
@@ -308,7 +316,9 @@ class AppearanceApi(object):
         self.delete_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes/{id}',
                 'operation_id': 'delete_entity_color_palettes',
                 'http_method': 'DELETE',
@@ -362,7 +372,9 @@ class AppearanceApi(object):
         self.delete_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes/{id}',
                 'operation_id': 'delete_entity_themes',
                 'http_method': 'DELETE',
@@ -416,7 +428,9 @@ class AppearanceApi(object):
         self.delete_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes/{objectId}',
                 'operation_id': 'delete_entity_workspace_color_palettes',
                 'http_method': 'DELETE',
@@ -469,7 +483,9 @@ class AppearanceApi(object):
         self.delete_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes/{objectId}',
                 'operation_id': 'delete_entity_workspace_themes',
                 'http_method': 'DELETE',
@@ -522,7 +538,9 @@ class AppearanceApi(object):
         self.get_all_entities_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes',
                 'operation_id': 'get_all_entities_color_palettes',
                 'http_method': 'GET',
@@ -603,7 +621,9 @@ class AppearanceApi(object):
         self.get_all_entities_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes',
                 'operation_id': 'get_all_entities_themes',
                 'http_method': 'GET',
@@ -684,7 +704,9 @@ class AppearanceApi(object):
         self.get_all_entities_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes',
                 'operation_id': 'get_all_entities_workspace_color_palettes',
                 'http_method': 'GET',
@@ -790,7 +812,9 @@ class AppearanceApi(object):
         self.get_all_entities_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes',
                 'operation_id': 'get_all_entities_workspace_themes',
                 'http_method': 'GET',
@@ -896,7 +920,9 @@ class AppearanceApi(object):
         self.get_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes/{id}',
                 'operation_id': 'get_entity_color_palettes',
                 'http_method': 'GET',
@@ -958,7 +984,9 @@ class AppearanceApi(object):
         self.get_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes/{id}',
                 'operation_id': 'get_entity_themes',
                 'http_method': 'GET',
@@ -1020,7 +1048,9 @@ class AppearanceApi(object):
         self.get_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes/{objectId}',
                 'operation_id': 'get_entity_workspace_color_palettes',
                 'http_method': 'GET',
@@ -1103,7 +1133,9 @@ class AppearanceApi(object):
         self.get_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes/{objectId}',
                 'operation_id': 'get_entity_workspace_themes',
                 'http_method': 'GET',
@@ -1186,7 +1218,9 @@ class AppearanceApi(object):
         self.patch_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes/{id}',
                 'operation_id': 'patch_entity_color_palettes',
                 'http_method': 'PATCH',
@@ -1256,7 +1290,9 @@ class AppearanceApi(object):
         self.patch_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes/{id}',
                 'operation_id': 'patch_entity_themes',
                 'http_method': 'PATCH',
@@ -1326,7 +1362,9 @@ class AppearanceApi(object):
         self.patch_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes/{objectId}',
                 'operation_id': 'patch_entity_workspace_color_palettes',
                 'http_method': 'PATCH',
@@ -1395,7 +1433,9 @@ class AppearanceApi(object):
         self.patch_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes/{objectId}',
                 'operation_id': 'patch_entity_workspace_themes',
                 'http_method': 'PATCH',
@@ -1464,7 +1504,9 @@ class AppearanceApi(object):
         self.update_entity_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/colorPalettes/{id}',
                 'operation_id': 'update_entity_color_palettes',
                 'http_method': 'PUT',
@@ -1534,7 +1576,9 @@ class AppearanceApi(object):
         self.update_entity_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/themes/{id}',
                 'operation_id': 'update_entity_themes',
                 'http_method': 'PUT',
@@ -1604,7 +1648,9 @@ class AppearanceApi(object):
         self.update_entity_workspace_color_palettes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceColorPaletteOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceColorPalettes/{objectId}',
                 'operation_id': 'update_entity_workspace_color_palettes',
                 'http_method': 'PUT',
@@ -1673,7 +1719,9 @@ class AppearanceApi(object):
         self.update_entity_workspace_themes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceThemeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/workspaceThemes/{objectId}',
                 'operation_id': 'update_entity_workspace_themes',
                 'http_method': 'PUT',

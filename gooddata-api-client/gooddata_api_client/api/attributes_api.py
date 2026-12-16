@@ -42,7 +42,9 @@ class AttributesApi(object):
         self.get_all_entities_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributes',
                 'operation_id': 'get_all_entities_attributes',
                 'http_method': 'GET',
@@ -165,7 +167,9 @@ class AttributesApi(object):
         self.get_entity_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributes/{objectId}',
                 'operation_id': 'get_entity_attributes',
                 'http_method': 'GET',
@@ -265,7 +269,9 @@ class AttributesApi(object):
         self.patch_entity_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributes/{objectId}',
                 'operation_id': 'patch_entity_attributes',
                 'http_method': 'PATCH',
@@ -350,7 +356,9 @@ class AttributesApi(object):
         self.search_entities_attributes_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAttributeOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/attributes/search',
                 'operation_id': 'search_entities_attributes',
                 'http_method': 'POST',

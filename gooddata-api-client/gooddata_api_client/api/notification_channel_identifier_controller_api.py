@@ -40,7 +40,9 @@ class NotificationChannelIdentifierControllerApi(object):
         self.get_all_entities_notification_channel_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelIdentifierOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannelIdentifiers',
                 'operation_id': 'get_all_entities_notification_channel_identifiers',
                 'http_method': 'GET',
@@ -121,7 +123,9 @@ class NotificationChannelIdentifierControllerApi(object):
         self.get_entity_notification_channel_identifiers_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiNotificationChannelIdentifierOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/notificationChannelIdentifiers/{id}',
                 'operation_id': 'get_entity_notification_channel_identifiers',
                 'http_method': 'GET',

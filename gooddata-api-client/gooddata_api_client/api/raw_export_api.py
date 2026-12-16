@@ -40,7 +40,9 @@ class RawExportApi(object):
         self.create_raw_export_endpoint = _Endpoint(
             settings={
                 'response_type': (ExportResponse,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/raw',
                 'operation_id': 'create_raw_export',
                 'http_method': 'POST',
@@ -96,7 +98,9 @@ class RawExportApi(object):
         self.get_raw_export_endpoint = _Endpoint(
             settings={
                 'response_type': (file_type,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/workspaces/{workspaceId}/export/raw/{exportId}',
                 'operation_id': 'get_raw_export',
                 'http_method': 'GET',

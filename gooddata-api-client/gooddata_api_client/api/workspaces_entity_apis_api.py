@@ -42,7 +42,9 @@ class WorkspacesEntityAPIsApi(object):
         self.create_entity_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces',
                 'operation_id': 'create_entity_workspaces',
                 'http_method': 'POST',
@@ -127,7 +129,9 @@ class WorkspacesEntityAPIsApi(object):
         self.delete_entity_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{id}',
                 'operation_id': 'delete_entity_workspaces',
                 'http_method': 'DELETE',
@@ -181,7 +185,9 @@ class WorkspacesEntityAPIsApi(object):
         self.get_all_entities_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces',
                 'operation_id': 'get_all_entities_workspaces',
                 'http_method': 'GET',
@@ -279,7 +285,9 @@ class WorkspacesEntityAPIsApi(object):
         self.get_entity_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{id}',
                 'operation_id': 'get_entity_workspaces',
                 'http_method': 'GET',
@@ -374,7 +382,9 @@ class WorkspacesEntityAPIsApi(object):
         self.patch_entity_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{id}',
                 'operation_id': 'patch_entity_workspaces',
                 'http_method': 'PATCH',
@@ -457,7 +467,9 @@ class WorkspacesEntityAPIsApi(object):
         self.update_entity_workspaces_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiWorkspaceOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{id}',
                 'operation_id': 'update_entity_workspaces',
                 'http_method': 'PUT',

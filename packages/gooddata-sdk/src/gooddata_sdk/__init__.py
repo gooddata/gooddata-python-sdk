@@ -178,6 +178,8 @@ if TYPE_CHECKING:
         CatalogPermissionsForAssigneeRule,
     )
     from gooddata_sdk.catalog.permission.declarative_model.permission import (
+        CatalogDeclarativeComputedAttributePermissionsForAssignee,
+        CatalogDeclarativeComputedAttributePermissionsForAssigneeRule,
         CatalogDeclarativeDashboardPermissionsForAssignee,
         CatalogDeclarativeDashboardPermissionsForAssigneeRule,
         CatalogDeclarativeDataSourcePermission,
@@ -466,6 +468,8 @@ _LAZY_IMPORTS: dict[str, str] = {
     "CatalogDeclarativeColumn": "gooddata_sdk.catalog.data_source.declarative_model.physical_model.table",
     "CatalogDeclarativeComputedAttribute": "gooddata_sdk.catalog.workspace.declarative_model.workspace.analytics_model.analytics_model",
     "CatalogDeclarativeComputedAttributeContent": "gooddata_sdk.catalog.workspace.declarative_model.workspace.analytics_model.analytics_model",
+    "CatalogDeclarativeComputedAttributePermissionsForAssignee": "gooddata_sdk.catalog.permission.declarative_model.permission",
+    "CatalogDeclarativeComputedAttributePermissionsForAssigneeRule": "gooddata_sdk.catalog.permission.declarative_model.permission",
     "CatalogDeclarativeDashboardPermissionsForAssignee": "gooddata_sdk.catalog.permission.declarative_model.permission",
     "CatalogDeclarativeDashboardPermissionsForAssigneeRule": "gooddata_sdk.catalog.permission.declarative_model.permission",
     "CatalogDeclarativeDataSource": "gooddata_sdk.catalog.data_source.declarative_model.data_source",
@@ -755,6 +759,8 @@ __all__ = [
     "CatalogDeclarativeColumn",
     "CatalogDeclarativeComputedAttribute",
     "CatalogDeclarativeComputedAttributeContent",
+    "CatalogDeclarativeComputedAttributePermissionsForAssignee",
+    "CatalogDeclarativeComputedAttributePermissionsForAssigneeRule",
     "CatalogDeclarativeDashboardPermissionsForAssignee",
     "CatalogDeclarativeDashboardPermissionsForAssigneeRule",
     "CatalogDeclarativeDataSource",

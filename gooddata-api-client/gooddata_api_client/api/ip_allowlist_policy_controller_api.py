@@ -41,7 +41,9 @@ class IpAllowlistPolicyControllerApi(object):
         self.create_entity_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIpAllowlistPolicyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies',
                 'operation_id': 'create_entity_ip_allowlist_policies',
                 'http_method': 'POST',
@@ -106,7 +108,9 @@ class IpAllowlistPolicyControllerApi(object):
         self.delete_entity_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies/{id}',
                 'operation_id': 'delete_entity_ip_allowlist_policies',
                 'http_method': 'DELETE',
@@ -160,7 +164,9 @@ class IpAllowlistPolicyControllerApi(object):
         self.get_all_entities_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIpAllowlistPolicyOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies',
                 'operation_id': 'get_all_entities_ip_allowlist_policies',
                 'http_method': 'GET',
@@ -254,7 +260,9 @@ class IpAllowlistPolicyControllerApi(object):
         self.get_entity_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIpAllowlistPolicyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies/{id}',
                 'operation_id': 'get_entity_ip_allowlist_policies',
                 'http_method': 'GET',
@@ -329,7 +337,9 @@ class IpAllowlistPolicyControllerApi(object):
         self.update_entity_ip_allowlist_policies_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiIpAllowlistPolicyOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/ipAllowlistPolicies/{id}',
                 'operation_id': 'update_entity_ip_allowlist_policies',
                 'http_method': 'PUT',

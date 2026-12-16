@@ -42,7 +42,9 @@ class DataSourceFilesImportApi(object):
         self.import_csv_endpoint = _Endpoint(
             settings={
                 'response_type': ([ImportCsvResponse],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/dataSources/{dataSourceId}/importCsv',
                 'operation_id': 'import_csv',
                 'http_method': 'POST',
@@ -98,7 +100,9 @@ class DataSourceFilesImportApi(object):
         self.import_sav_endpoint = _Endpoint(
             settings={
                 'response_type': ([ImportSavResponse],),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/actions/fileStorage/dataSources/{dataSourceId}/importSav',
                 'operation_id': 'import_sav',
                 'http_method': 'POST',

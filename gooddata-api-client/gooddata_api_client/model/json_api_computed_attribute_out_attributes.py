@@ -137,14 +137,14 @@ class JsonApiComputedAttributeOutAttributes(ModelNormal):
             'are_relations_valid': (bool,),  # noqa: E501
             'certification': (str,),  # noqa: E501
             'certification_message': (str, none_type,),  # noqa: E501
-            'certified_at': (datetime, none_type,),  # noqa: E501
-            'created_at': (datetime, none_type,),  # noqa: E501
+            'certified_at': (str, none_type,),  # noqa: E501
+            'created_at': (str, none_type,),  # noqa: E501
             'data_type': (str,),  # noqa: E501
             'description': (str,),  # noqa: E501
             'is_hidden': (bool,),  # noqa: E501
             'is_nullable': (bool,),  # noqa: E501
             'locale': (str,),  # noqa: E501
-            'modified_at': (datetime, none_type,),  # noqa: E501
+            'modified_at': (str, none_type,),  # noqa: E501
             'null_value': (str,),  # noqa: E501
             'tags': ([str],),  # noqa: E501
             'title': (str,),  # noqa: E501
@@ -222,14 +222,14 @@ class JsonApiComputedAttributeOutAttributes(ModelNormal):
             are_relations_valid (bool): [optional]  # noqa: E501
             certification (str): Certification status of the entity.. [optional] if omitted the server will use the default value of "CERTIFIED"  # noqa: E501
             certification_message (str, none_type): Optional message associated with the certification.. [optional]  # noqa: E501
-            certified_at (datetime, none_type): Time when the certification was set.. [optional]  # noqa: E501
-            created_at (datetime, none_type): Time of the entity creation.. [optional]  # noqa: E501
+            certified_at (str, none_type): Time when the certification was set.. [optional]  # noqa: E501
+            created_at (str, none_type): Time of the entity creation.. [optional]  # noqa: E501
             data_type (str): [optional]  # noqa: E501
             description (str): [optional]  # noqa: E501
             is_hidden (bool): [optional]  # noqa: E501
             is_nullable (bool): [optional]  # noqa: E501
             locale (str): [optional]  # noqa: E501
-            modified_at (datetime, none_type): Time of the last entity modification.. [optional]  # noqa: E501
+            modified_at (str, none_type): Time of the last entity modification.. [optional]  # noqa: E501
             null_value (str): [optional]  # noqa: E501
             tags ([str]): [optional]  # noqa: E501
             title (str): [optional]  # noqa: E501
@@ -326,14 +326,14 @@ class JsonApiComputedAttributeOutAttributes(ModelNormal):
             are_relations_valid (bool): [optional]  # noqa: E501
             certification (str): Certification status of the entity.. [optional] if omitted the server will use the default value of "CERTIFIED"  # noqa: E501
             certification_message (str, none_type): Optional message associated with the certification.. [optional]  # noqa: E501
-            certified_at (datetime, none_type): Time when the certification was set.. [optional]  # noqa: E501
-            created_at (datetime, none_type): Time of the entity creation.. [optional]  # noqa: E501
+            certified_at (str, none_type): Time when the certification was set.. [optional]  # noqa: E501
+            created_at (str, none_type): Time of the entity creation.. [optional]  # noqa: E501
             data_type (str): [optional]  # noqa: E501
             description (str): [optional]  # noqa: E501
             is_hidden (bool): [optional]  # noqa: E501
             is_nullable (bool): [optional]  # noqa: E501
             locale (str): [optional]  # noqa: E501
-            modified_at (datetime, none_type): Time of the last entity modification.. [optional]  # noqa: E501
+            modified_at (str, none_type): Time of the last entity modification.. [optional]  # noqa: E501
             null_value (str): [optional]  # noqa: E501
             tags ([str]): [optional]  # noqa: E501
             title (str): [optional]  # noqa: E501

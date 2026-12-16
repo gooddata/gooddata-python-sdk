@@ -42,7 +42,9 @@ class UsersEntityAPIsApi(object):
         self.create_entity_users_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users',
                 'operation_id': 'create_entity_users',
                 'http_method': 'POST',
@@ -106,7 +108,9 @@ class UsersEntityAPIsApi(object):
         self.delete_entity_users_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{id}',
                 'operation_id': 'delete_entity_users',
                 'http_method': 'DELETE',
@@ -160,7 +164,9 @@ class UsersEntityAPIsApi(object):
         self.get_all_entities_users_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users',
                 'operation_id': 'get_all_entities_users',
                 'http_method': 'GET',
@@ -253,7 +259,9 @@ class UsersEntityAPIsApi(object):
         self.get_entity_users_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{id}',
                 'operation_id': 'get_entity_users',
                 'http_method': 'GET',
@@ -327,7 +335,9 @@ class UsersEntityAPIsApi(object):
         self.patch_entity_users_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{id}',
                 'operation_id': 'patch_entity_users',
                 'http_method': 'PATCH',
@@ -409,7 +419,9 @@ class UsersEntityAPIsApi(object):
         self.update_entity_users_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiUserOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/users/{id}',
                 'operation_id': 'update_entity_users',
                 'http_method': 'PUT',

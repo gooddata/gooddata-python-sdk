@@ -44,7 +44,9 @@ class FactsApi(object):
         self.get_all_entities_aggregated_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAggregatedFactOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/aggregatedFacts',
                 'operation_id': 'get_all_entities_aggregated_facts',
                 'http_method': 'GET',
@@ -167,7 +169,9 @@ class FactsApi(object):
         self.get_all_entities_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFactOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/facts',
                 'operation_id': 'get_all_entities_facts',
                 'http_method': 'GET',
@@ -287,7 +291,9 @@ class FactsApi(object):
         self.get_entity_aggregated_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAggregatedFactOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/aggregatedFacts/{objectId}',
                 'operation_id': 'get_entity_aggregated_facts',
                 'http_method': 'GET',
@@ -387,7 +393,9 @@ class FactsApi(object):
         self.get_entity_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFactOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/facts/{objectId}',
                 'operation_id': 'get_entity_facts',
                 'http_method': 'GET',
@@ -484,7 +492,9 @@ class FactsApi(object):
         self.patch_entity_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFactOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/facts/{objectId}',
                 'operation_id': 'patch_entity_facts',
                 'http_method': 'PATCH',
@@ -566,7 +576,9 @@ class FactsApi(object):
         self.search_entities_aggregated_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiAggregatedFactOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/aggregatedFacts/search',
                 'operation_id': 'search_entities_aggregated_facts',
                 'http_method': 'POST',
@@ -640,7 +652,9 @@ class FactsApi(object):
         self.search_entities_facts_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiFactOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/workspaces/{workspaceId}/facts/search',
                 'operation_id': 'search_entities_facts',
                 'http_method': 'POST',

@@ -43,7 +43,9 @@ class ExportTemplateControllerApi(object):
         self.create_entity_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/exportTemplates',
                 'operation_id': 'create_entity_export_templates',
                 'http_method': 'POST',
@@ -95,7 +97,9 @@ class ExportTemplateControllerApi(object):
         self.delete_entity_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': None,
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/exportTemplates/{id}',
                 'operation_id': 'delete_entity_export_templates',
                 'http_method': 'DELETE',
@@ -149,7 +153,9 @@ class ExportTemplateControllerApi(object):
         self.get_all_entities_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportTemplateOutList,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/exportTemplates',
                 'operation_id': 'get_all_entities_export_templates',
                 'http_method': 'GET',
@@ -230,7 +236,9 @@ class ExportTemplateControllerApi(object):
         self.get_entity_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/exportTemplates/{id}',
                 'operation_id': 'get_entity_export_templates',
                 'http_method': 'GET',
@@ -292,7 +300,9 @@ class ExportTemplateControllerApi(object):
         self.patch_entity_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/exportTemplates/{id}',
                 'operation_id': 'patch_entity_export_templates',
                 'http_method': 'PATCH',
@@ -362,7 +372,9 @@ class ExportTemplateControllerApi(object):
         self.update_entity_export_templates_endpoint = _Endpoint(
             settings={
                 'response_type': (JsonApiExportTemplateOutDocument,),
-                'auth': [],
+                'auth': [
+                    'bearerAuth'
+                ],
                 'endpoint_path': '/api/v1/entities/exportTemplates/{id}',
                 'operation_id': 'update_entity_export_templates',
                 'http_method': 'PUT',
