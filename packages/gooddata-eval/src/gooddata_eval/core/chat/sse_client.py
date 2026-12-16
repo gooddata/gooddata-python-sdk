@@ -681,9 +681,10 @@ class ChatClient:
             resp = self._client.post(self._base, headers={**self._auth, "Content-Type": "application/json"}, json=body)
             resp.raise_for_status()
             created = resp.json()
-            if "conversationId" not in created:
-                raise ValueError(f"GoodData /chat/conversations response missing 'conversationId': {created}")
-            return created["conversationId"]
+            conversation_id = created.get("conversationId") if isinstance(created, dict) else None
+            if not isinstance(conversation_id, str) or not conversation_id:
+                raise ValueError(f"GoodData /chat/conversations response has no usable 'conversationId': {created}")
+            return conversation_id
 
         # NOTE: retrying create is not idempotent — a created-then-503 can leak an
         # orphaned (ephemeral) conversation. Acceptable for eval; do not reuse blindly.

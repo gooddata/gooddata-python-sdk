@@ -1037,9 +1037,16 @@ def test_create_conversation_sends_agent_id_when_given():
     assert seen["body"] == {"mode": "EVAL", "agentId": "agent-123"}
 
 
+@pytest.mark.parametrize("payload", [{"conversationId": None}, {"conversationId": ""}, {"conversationId": 7}, ["abc"]])
+def test_create_conversation_rejects_a_response_without_a_usable_id(payload: object) -> None:
+    client = _client_with_handler(lambda request: httpx.Response(200, json=payload))
+    with pytest.raises(ValueError, match="no usable 'conversationId'"):
+        client.create_conversation()
+
+
 def test_create_conversation_rejects_a_response_without_conversation_id():
     client = _client_with_handler(lambda request: httpx.Response(200, json={"mode": "EVAL"}))
-    with pytest.raises(ValueError, match="missing 'conversationId'"):
+    with pytest.raises(ValueError, match="no usable 'conversationId'"):
         client.create_conversation()
 
 
