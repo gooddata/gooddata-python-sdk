@@ -1,0 +1,25 @@
+packages/gooddata-sdk/src/gooddata_sdk/__init__.py
+  s_9e06e04de7e75d::t_910225b34873b9 181-182,471-472,762-763
+packages/gooddata-sdk/src/gooddata_sdk/catalog/permission/declarative_model/permission.py
+  s_9e06e04de7e75d::t_a66e2ffaf65640 11-16,101-120
+packages/gooddata-sdk/src/gooddata_sdk/catalog/workspace/declarative_model/workspace/analytics_model/analytics_model.py
+  s_9e06e04de7e75d::t_4a7da8e0d6b730 20,40-41,80,89-92,129,312-315,387-389,430,599-600,606-627
+packages/gooddata-sdk/tests/catalog/unit_tests/test_declarative_analytics_permissions.py
+  s_9e06e04de7e75d::t_bd12b9f58185c3 2,12-13,21,32-36,58-63,65,72,74,79-83,87-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "694f3bed4b69c80c8562524f1f38b751cc3e9879",
+  "prompts": {},
+  "sessions": {
+    "s_9e06e04de7e75d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "479af34a-e095-41c1-aa78-e04e877fd9f9",
+        "model": "unknown"
+      },
+      "human_author": "Petr Ješke <petr.jeske@gooddata.com>"
+    }
+  }
+}
