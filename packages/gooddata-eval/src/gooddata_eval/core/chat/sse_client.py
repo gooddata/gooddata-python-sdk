@@ -891,7 +891,15 @@ class ChatClient:
         scope = current_scope()
         if scope is None:
             return {}, None
-        run_idx = self._run_index.setdefault(conversation_id, len(self._run_index))
+        run_idx = self._run_index.get(conversation_id)
+        if run_idx is None:
+            # The next index in first-send order, past any a named run already holds: after
+            # run 0 and a run named 2, an unnamed conversation is run 3, not a second run 2.
+            taken = set(self._run_index.values())
+            run_idx = len(self._run_index)
+            while run_idx in taken:
+                run_idx += 1
+            self._run_index[conversation_id] = run_idx
         run_name = scope.run_name(run_idx)
         labels = [self._auth["baggage"]] if self._auth.get("baggage") else []
         baggage = ",".join([*labels, *baggage_entries(scope, run_name, conversation_id)])
