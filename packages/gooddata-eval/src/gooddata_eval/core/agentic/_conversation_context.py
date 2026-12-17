@@ -323,11 +323,68 @@ _CONFIRM_WHAT_RE = re.compile(
     re.IGNORECASE,
 )
 _PLACE_VALUES = r"size|section|tab|width|height|position|row|column|spot"
+# The same wait in the passive voice, as one clause that says it all: "the chart will be placed at the end and the date
+# filter switched to last quarter after you confirm".
+_USER_GO_AHEAD = rf"(?:{_APPROVAL}|(?:after|with|on|upon)\s+your\s+(?:ok|okay|go-ahead|confirmation|approval))"
+_WILL_BE_PLACED = r"(?:\s+will|['’]ll|\s+is\s+going\s+to)\s+(?:only\s+)?be\s+(?:placed|added|put|inserted|moved)\b"
+# A title as dashboards write them: "Order Status", "Orders over time", "the KPIs". A lower-case word that is not listed
+# here ends it, so "Finance approves" or "the widget you choose" is none.
+_TITLE_WORD = r"(?-i:[A-Z0-9“\"][\w&%’'”\"-]*)"
+_NAME = rf"(?:the\s+)?{_TITLE_WORD}(?:\s+(?:(?:over|of|by|per)\s+)?(?:time|{_TITLE_WORD})){{0,4}}"
+_EDGE = r"the\s+(?:top|bottom|end|start|beginning)"
+# A place on this dashboard, or a choice of two: "at the end of the Sales tab", "below Order Status or Revenue".
+_DASHBOARD_PART = (
+    r"(?:(?:the|this|your)\s+(?:current\s+)?dashboard"
+    rf"|the\s+{_NAME}(?:\s+or\s+{_NAME})?\s+(?:tab|section))"
+)
+_DASHBOARD_PLACE = (
+    rf"\s+(?:(?:at|to)\s+{_EDGE}(?:\s+of\s+{_DASHBOARD_PART})?"
+    rf"|(?:above|below|beside|next\s+to)\s+{_NAME}|(?:on|to|in)\s+{_DASHBOARD_PART})"
+    rf"(?:\s+or\s+(?:(?:at|after|before|above|below)\s+)?(?:{_EDGE}|{_NAME}))?"
+)
+_PERIOD = rf"(?:(?:last|this|previous)\s+(?:\d+\s+)?(?:day|week|month|quarter|year)s?|{_TITLE_WORD}(?:\s+\d{{4}})?)"
+_FILTER_SWITCHED = (
+    rf"the\s+(?:date|time)\s+(?:filter|range)\s+(?:will\s+be\s+)?(?:switched|set|changed|updated)\s+to\s+{_PERIOD}"
+)
+_NOTHING_CHANGED = (
+    r"(?:the|your)\s+dashboard\s+(?:(?:is|remains|stays)\s+(?:still\s+)?unchanged"
+    r"|(?:hasn['’]t|has\s+not)\s+(?:been\s+)?changed(?:\s+yet)?)"
+)
+_THE_SHOWN_CHART = r"(?:it|this|(?:the|this)\s+(?:chart|visualization))"
+_PASSIVE_WAIT_RE = re.compile(
+    rf"(?:{_NOTHING_CHANGED},\s+(?:and|so)\s+)?"
+    rf"(?:{_THE_SHOWN_CHART}{_WILL_BE_PLACED}{_DASHBOARD_PLACE}(?:,?\s+and\s+{_FILTER_SWITCHED})?,?\s+{_USER_GO_AHEAD}"
+    rf"|{_USER_GO_AHEAD},?\s+(?:{_FILTER_SWITCHED},?\s+and\s+)?"
+    rf"{_THE_SHOWN_CHART}{_WILL_BE_PLACED}{_DASHBOARD_PLACE}(?:,?\s+and\s+{_FILTER_SWITCHED})?)\s*[.;!]?",
+    re.IGNORECASE,
+)
+# What may stand beside that clause: the chart presented, the data it shows ("It shows Net Sales alongside its previous
+# period", "It shows North or South regions by month"), and a dashboard nothing has changed on.
+_DATA_SHOWN = (
+    rf"(?:it|{_NAME}(?:\s+(?:or|and)\s+{_NAME})?"
+    r"\s+(?:regions?|products?|categories|customers?|orders?|values?|data))"
+    r"(?:\s+(?:by\s+[\w-]+|(?:and|alongside|with|for|over|compared\s+(?:to|with)|with\s+a\s+comparison\s+to)"
+    r"\s+(?:(?:its|the)\s+)?(?:(?:previous|prior|last|this)\s+)?(?:period|year|quarter|month|week|day|time))){0,3}"
+)
+_BESIDE_THE_WAIT_RE = re.compile(
+    rf"(?:(?:here(?:['’]s|\s+is)|this\s+is|i(?:['’]ve|\s+have)?\s+(?:found|created|made|built|prepared|previewed))"
+    rf"\s+{_THE_SHOWN_CHART}(?:\s+(?:above|below))?"
+    rf"|{_THE_SHOWN_CHART}\s+(?:shows|displays|compares)\s+{_DATA_SHOWN}"
+    rf"|{_NOTHING_CHANGED})\s*[.;:!]?",
+    re.IGNORECASE,
+)
+_CLAUSE_END_RE = re.compile(r"(?<=[.?!;])\s+|\s*\n\s*")
 _REQUEST_VERBS = r"select|choose|pick|specify|provide|clarify|share"
 _PLACE_REQUEST_RE = re.compile(
     rf"\bplease\s+(?:{_REQUEST_VERBS})\s+(?:\S+\s+){{0,2}}?(?:which|where|(?:{_PLACE_VALUES})s?)\b"
     rf"|\b(?:let\s+me\s+know|tell\s+me)\s+(?:which|where|(?:what|the)\s+(?:\w+\s+)?(?:{_PLACE_VALUES})s?\b"
     r"|how\s+(?:wide|tall|big|large|many)\b)",
+    re.IGNORECASE,
+)
+# A sentence that only asks for a place: "Let me know the section.", "Please specify which tab you want."
+_ASKS_FOR_A_PLACE_RE = re.compile(
+    rf"(?:please\s+(?:{_REQUEST_VERBS})|(?:please\s+)?(?:let\s+me\s+know|tell\s+me))"
+    rf"\s+(?:the|which|what)\s+(?:{_PLACE_VALUES})s?(?:\s+(?:you\s+(?:want|prefer)|to\s+use))?\s*[.!]?",
     re.IGNORECASE,
 )
 # A reply that places nothing yet asks where the chart should go ("tell me where to place it", "let me
@@ -417,6 +474,16 @@ _NOT_A_PLAIN_PREVIEW_RE = re.compile(
     re.IGNORECASE,
 )
 _FOLLOW_UP_ASK = r"(?:(?:(?:would|do)\s+you\s+)?(?:like|want)(?:\s+me)?\s+to|(?:should|shall|can|may)\s+i)"
+# The one follow-up question a passive wait may carry: the same go-ahead asked again.
+_ASKS_THE_SAME_GO_AHEAD_RE = re.compile(
+    rf"{_FOLLOW_UP_ASK}\s+(?:(?:place|add|put|insert)\s+{_THE_SHOWN_CHART}(?P<place>{_DASHBOARD_PLACE})?"
+    r"(?:\s+and\s+(?:switch|set|change)\s+the\s+(?:dashboard|(?:date|time)\s+(?:filter|range))"
+    rf"\s+to\s+(?P<period>{_PERIOD}))?"
+    r"|apply\s+(?:this|these|the)\s+(?:dashboard\s+)?changes?)\s*\?",
+    re.IGNORECASE,
+)
+_PLACE_NAMED_RE = re.compile(rf"(?P<place>{_DASHBOARD_PLACE})(?!\w)", re.IGNORECASE)
+_PERIOD_NAMED_RE = re.compile(rf"\bto\s+(?P<period>{_PERIOD})(?!\w)", re.IGNORECASE)
 # A name in a follow-up question's destination: up to a few words, none of them "or" (a choice: "on the Sales or
 # Finance tab") nor an "and" before a lowercase word (a second edit: "on the Sales tab and add a filter to the Ops
 # tab"); an "and" inside a title ("Customers by Country and State") is part of the name. None of them a lowercase
@@ -500,7 +567,51 @@ def _numbered_placements(text: str) -> int:
     return sum(bool(_ITEM_PLACEMENT_RE.search(i) or _ITEM_OPENS_WITH_PLACE_RE.match(i)) for i in items)
 
 
-def _preview_stop_kind(sentences: list[str], plain: str, titles: list[str]) -> ReplyKind | None:
+def _shown_title_re(titles: list[str]) -> re.Pattern[str] | None:
+    """The shown chart named by its title, quoted or not, with the article and the "chart" around it."""
+    if not titles:
+        return None
+    names = "|".join(map(re.escape, titles))
+    return re.compile(rf"(?<!\w)(?:(?:the|a|this)\s+)?[\"“‘]?(?:{names})[\"”’]?(?:\s+chart)?(?!\w)", re.I)
+
+
+def _passive_stop_kind(said: str, titles: list[str], follow_up: str | None) -> ReplyKind | None:
+    """How to read a reply that waits in the passive voice to place the one chart it shows, or None if it does not.
+
+    Exactly one clause must be such a wait (``_PASSIVE_WAIT_RE``), and every other one must present the chart, its
+    data or an unchanged dashboard (``_BESIDE_THE_WAIT_RE``) or ask for a place (``_ASKS_FOR_A_PLACE_RE``). A
+    follow-up question sent beside the text must ask for the same go-ahead (``_ASKS_THE_SAME_GO_AHEAD_RE``) and name
+    no other place or period than the wait. Then the reply is a ``question`` if its text asks for a place or the wait
+    offers a choice with an "or", and a ``confirmation`` otherwise.
+    """
+    shown_re = _shown_title_re(titles)
+    quoted: dict[str, str] = {}
+
+    def named_it(text: str) -> str:
+        # Each quoted name becomes a token of its own, so the follow-up's "Finance" is not the wait's "Sales".
+        text = _EMPHASIS_RE.sub("", text)
+        text = shown_re.sub("it", text) if shown_re else text
+        return _FORMULA_SPAN_RE.sub(lambda m: quoted.setdefault(m[0], f'"Q{len(quoted)}"'), text)
+
+    clauses = [c.strip() for c in _CLAUSE_END_RE.split(named_it(said)) if c.strip()]
+    waits = [c for c in clauses if _PASSIVE_WAIT_RE.fullmatch(c)]
+    asks = [c for c in clauses if _ASKS_FOR_A_PLACE_RE.fullmatch(c)]
+    others = [c for c in clauses if c not in waits and c not in asks]
+    if len(waits) != 1 or not all(_BESIDE_THE_WAIT_RE.fullmatch(c) for c in others):
+        return None
+    if follow_up := named_it(follow_up or "").strip():
+        same = _ASKS_THE_SAME_GO_AHEAD_RE.fullmatch(follow_up)
+        if not same or not all(
+            same[part] is None or same[part].lower() in [m[part].lower() for m in named_re.finditer(waits[0])]
+            for part, named_re in (("place", _PLACE_NAMED_RE), ("period", _PERIOD_NAMED_RE))
+        ):
+            return None
+    return "question" if asks or _OR_WORD_RE.search(waits[0]) else "confirmation"
+
+
+def _preview_stop_kind(
+    sentences: list[str], plain: str, said: str, titles: list[str], shown_count: int, follow_up: str | None
+) -> ReplyKind | None:
     """How to read a reply beside a chart it shows that waits to place that chart, or None if it does not.
 
     A waiting sentence (``_PREVIEW_STOP_RE``) makes the reply a ``confirmation``, unless that sentence
@@ -509,18 +620,10 @@ def _preview_stop_kind(sentences: list[str], plain: str, titles: list[str]) -> R
     then it is no wait. A waiting reply that offers a choice of place ("I'll place it in Sales or Finance
     when you're ready", a numbered list of places) or asks for one without a question mark ("Tell me the
     size and I'll place it when you're ready") is a ``question``, by the checks the placing path runs.
+
+    A reply that shows one chart and has no such sentence may wait in the passive voice (``_passive_stop_kind``).
     """
     waiting = [s for s in sentences if _PREVIEW_STOP_RE.search(s)]
-    # The shown chart's title is the chart itself, so "I'll replace Order Breakdown with Top 10 Buyers" is no
-    # replace with something else.
-    names = "|".join(map(re.escape, titles))
-    shown_re = (
-        re.compile(rf"(?<!\w)(?:(?:the|a|this)\s+)?[\"“‘]?(?:{names})[\"”’]?(?:\s+chart)?(?!\w)", re.I)
-        if titles
-        else None
-    )
-    if not waiting or any(_PREVIEW_VETO_RE.search(shown_re.sub("it", s) if shown_re else s) for s in waiting):
-        return None
     if any(
         _CLAIMS_PLACED_RE.search(s)
         or _ALREADY_PLACED_RE.search(s)
@@ -528,6 +631,13 @@ def _preview_stop_kind(sentences: list[str], plain: str, titles: list[str]) -> R
         or _PATCH_FAILED_RE.search(s)
         for s in sentences
     ):
+        return None
+    if not waiting:
+        return _passive_stop_kind(said, titles, follow_up) if shown_count == 1 else None
+    # The shown chart's title is the chart itself, so "I'll replace Order Breakdown with Top 10 Buyers" is no
+    # replace with something else.
+    shown_re = _shown_title_re(titles)
+    if any(_PREVIEW_VETO_RE.search(shown_re.sub("it", s) if shown_re else s) for s in waiting):
         return None
     if (
         _numbered_placements(plain) >= 2
@@ -689,7 +799,16 @@ def _classify_edit_text(chat_result: ChatResult, rendered_text: str, *, shown_ea
         ):
             return "question"
         titles = [title for viz in shown if (title := " ".join((viz.title or "").split()))]
-        if kind == "no_action" and shown and (preview := _preview_stop_kind(sentences, plain, titles)) is not None:
+        if (
+            kind == "no_action"
+            and shown
+            and (
+                preview := _preview_stop_kind(
+                    sentences, plain, said, titles, len(shown), chat_result.follow_up_question
+                )
+            )
+            is not None
+        ):
             return preview
         return kind
     # A shown chart's title is a name, so an "or" inside one ("Orders or Returns") is no choice. Only a
