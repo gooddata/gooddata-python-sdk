@@ -41,7 +41,7 @@ experiment. The newest and most actively developed package in the repo.
 `gooddata-code-convertors` is pinned to one minor release by hand, not by `tbump`: bump it with the
 one gen-ai executes charts with, since `core/agentic/_chart_values.py` converts a chart to its
 execution with it to show the judge the values the user sees. The LLM-judge
-evaluator is an optional extra (`llm-judge`, pulling `openai>=1.45,<2.0`); every `openai`
+evaluator is an optional extra (`llm-judge`, pulling `openai>=1.45,<4.0`); every `openai`
 import site is guarded or deferred so the base install stays usable without it — keep it
 that way.
 

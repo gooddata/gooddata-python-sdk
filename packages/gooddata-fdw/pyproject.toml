@@ -49,10 +49,10 @@ Source = "https://github.com/gooddata/gooddata-python-sdk"
 
 [dependency-groups]
 test = [
-    "pytest~=9.1.1",
+    "pytest~=9.2.0",
     "pytest-cov~=7.1.0",
     "pytest-json-report==1.5.0",
-    "vcrpy~=8.3.0",
+    "vcrpy~=9.4.2",
     # TODO - Bump the version together with bumping the version of openapi generator
     "urllib3~=2.8",
     "pyyaml",

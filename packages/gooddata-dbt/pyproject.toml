@@ -13,7 +13,7 @@ dependencies = [
     "gooddata-sdk~=1.83.1",
     "pyyaml>=6.0",
     "attrs>=21.4.0,<=26.1.0",
-    "cattrs>=22.1.0,<=26.1.0",
+    "cattrs>=22.1.0,<27",
     "requests>=2.33.0,<3.0.0",
     "tabulate>=0.8.10,<1.0.0",
 ]
@@ -36,7 +36,7 @@ gooddata-dbt = "gooddata_dbt.dbt_plugin:main"
 
 [dependency-groups]
 test = [
-    "pytest~=9.1.1",
+    "pytest~=9.2.0",
     "pytest-cov~=7.1.0",
     "pytest-json-report==1.5.0",
 ]
