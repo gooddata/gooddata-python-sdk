@@ -24,9 +24,6 @@ package = false
 # So a bare `uv sync` can run every make target (ruff, ty, pytest, tox). Not "all":
 # `release` would then be installed by every CI `uv sync --group ...` too.
 default-groups = ["dev", "lint", "type", "test", "tox"]
-# deepdiff (sdk test group) caps cachebox <6, but only cachebox 6+ ships
-# CPython 3.15 wheels. Drop once deepdiff allows cachebox 6.
-override-dependencies = ["cachebox>=6"]
 # orjson has unpatched CVEs; meteorjson[orjson] (patched fork) provides the `orjson` module instead.
 exclude-dependencies = ["orjson"]
 
@@ -65,14 +62,14 @@ dev = [
     "gitlint-core~=0.19.1",
 ]
 lint = [
-    "ruff~=0.16.6",
+    "ruff~=0.17.7",
 ]
 type = [
     "ty>=1.0,<2.0",
 ]
 test = [
     # Declared only here: consumed by the scripts/docs/ tests (`make test-docs-scripts`).
-    "pytest~=9.1.1",
+    "pytest~=9.2.0",
     "toml~=0.10.2",
     "griffe>=1.0",
     "docstring_parser~=0.15",
@@ -100,11 +97,11 @@ release = [
     "tomlkit>=0.11"
 ]
 tox = [
-    "tox~=4.67.19",
+    "tox~=4.69.1",
     # tox-uv-bare carries the actual plugin; the `tox-uv` wrapper only adds a dependency on
     # the 58MB `uv` PyPI package, which the image already has as a binary and the host has
     # on PATH. Requires `uv` to be on PATH, which holds in both places.
-    "tox-uv-bare~=1.37.10",
+    "tox-uv-bare~=1.39.3",
 ]
 
 [tool.ruff]
