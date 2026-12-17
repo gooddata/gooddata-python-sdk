@@ -12,10 +12,10 @@ resolution-markers = [
     "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'win32'",
-    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
-    "python_full_version < '3.12' and sys_platform == 'emscripten'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'emscripten'",
     "python_full_version < '3.12' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
@@ -865,7 +865,7 @@ requires-dist = [
 
 [[package]]
 name = "gooddata-code-convertors"
-version = "11.71.0"
+version = "11.72.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
@@ -873,7 +873,7 @@ dependencies = [
     { name = "wasmtime" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ba/67/e6ee203c565ac7223f0ecdab964ca34ff29d0c998034f3877b706d271af2/gooddata_code_convertors-11.71.0-py3-none-any.whl", hash = "sha256:35fae76b266734f0ba12dd0b9c8a0d7c185f96be3fa6d4df2d1001c086768928", size = 1417956, upload-time = "2026-12-03T08:36:21.675Z" },
+    { url = "https://files.pythonhosted.org/packages/96/db/cd48674206a608987ad37e8de438b7cd00355fd7263648396b1aca5a4c2e/gooddata_code_convertors-11.72.0-py3-none-any.whl", hash = "sha256:7f722199d9727fe226856875ee6e0c0375b96b19dad62ce1b81d95d03f22bbf8", size = 1137526, upload-time = "2026-12-10T12:41:09.771Z" },
 ]
 
 [[package]]
@@ -946,7 +946,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "gooddata-code-convertors", specifier = ">=11.71.0,<11.72" },
+    { name = "gooddata-code-convertors", specifier = ">=11.72.0,<11.73" },
     { name = "gooddata-sdk", editable = "packages/gooddata-sdk" },
     { name = "httpx", specifier = ">=0.27,<1.0" },
     { name = "jsonpatch", specifier = ">=1.33,<2.0" },
@@ -1334,7 +1334,7 @@ requires-dist = [
     { name = "brotli", specifier = "==1.2.1" },
     { name = "cattrs", specifier = ">=22.1.0,<27" },
     { name = "gooddata-api-client", editable = "gooddata-api-client" },
-    { name = "gooddata-code-convertors", specifier = ">=11.71.0,<11.72" },
+    { name = "gooddata-code-convertors", specifier = ">=11.72.0,<11.73" },
     { name = "pyarrow", marker = "extra == 'arrow'", specifier = ">=23.0.1" },
     { name = "python-dateutil", specifier = ">=2.5.3" },
     { name = "python-dotenv", specifier = ">=1.2.2,<2.0.0" },
