@@ -1,0 +1,479 @@
+{
+ "protocol": "1.0",
+ "source": "recorded 2026-12-05, GoodData Cloud, ecommerce demo workspace",
+ "turns": [
+  {
+   "question": "Show net sales (metric net_sales) for the top 5 products as a bar chart.",
+   "events": [
+    {
+     "task": {
+      "id": "a0441a6c-43f6-40df-8168-25181c521fa9",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "status": {
+       "state": "TASK_STATE_SUBMITTED"
+      },
+      "history": [
+       {
+        "messageId": "99b41faa29994459b4dcde3e2c0faa2e",
+        "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+        "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+        "role": "ROLE_USER",
+        "parts": [
+         {
+          "text": "Show net sales (metric net_sales) for the top 5 products as a bar chart."
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "status": {
+       "state": "TASK_STATE_WORKING",
+       "message": {
+        "messageId": "fec92065-6e34-4302-9a6d-d6e9ceeaaead",
+        "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+        "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "Using skills: Object search, Data visualization"
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "status": {
+       "state": "TASK_STATE_WORKING",
+       "message": {
+        "messageId": "ff3259fb-6be1-4625-88e4-6f7863cc5b9c",
+        "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+        "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "**Searching for product attributes**\n\nI’ve identified the metric for net sales, and now I need to find a compatible product attribute. My plan is to use search_objects with the compatible_with_afm function, focusing on the net_sales measure. I’ll perform a keyword search for “product,” while including the object_types for both the attribute and date_attribute. It seems I’m on the right track to gather the necessary information!"
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "status": {
+       "state": "TASK_STATE_WORKING",
+       "message": {
+        "messageId": "c242a3c9-ef97-4f6c-b2ac-a9b46fc43841",
+        "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+        "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "**Searching for product details**\n\nThe user asked for the top 5 products, and I need to consider both the product name and product ID. I’ve got the product_id attribute, but I might not have the product_name due to the keyword issue. I could search again focusing on “name.” However, looking at all attributes might be overwhelming since there are too many. It seems better to filter with keywords like [\"product name\", \"name\"] to get compatible results."
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "status": {
+       "state": "TASK_STATE_WORKING",
+       "message": {
+        "messageId": "394809e6-fae6-42f2-a728-f3d6346510af",
+        "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+        "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "**Crafting visual suggestions**\n\nI’m putting together a final multipart that will include both text and visualization elements. I think it’s a good idea to include some thoughtful suggestions. Maybe I can suggest filtering by product category or comparing to a previous period to provide a deeper breakdown. For instance, I could say, \"Show top 5 product brands by net sales,\" or \"Show net sales trend over time for these top products.” I just need to ensure that the necessary fields exist. I could also suggest a table format for net sales of the top products.\n\n**Responding to follow-up questions**\n\nI’m thinking I should ask a follow-up question that aligns with the user's initial action. Something like, \"Do you want to see the top 5 product brands by net sales as well?\" feels appropriate. It’s a simple yes-or-no question that keeps the conversation flowing. I want to ensure I provide the user with valuable insights, so this response could lead to useful information based on their interest in net sales! I’ll go ahead and respond with that."
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "artifactUpdate": {
+      "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "artifact": {
+       "artifactId": "16d5d535-1b6a-4b99-9896-2e2c89a65ae2",
+       "name": "visualization",
+       "description": "Analytics visualization",
+       "parts": [
+        {
+         "data": {
+          "view_by": [
+           "d_product"
+          ],
+          "query": {
+           "sort_by": [
+            {
+             "direction": "DESC",
+             "type": "metric_sort",
+             "metrics": [
+              "m_net_sales"
+             ]
+            }
+           ],
+           "fields": {
+            "m_net_sales": {
+             "using": "metric/net_sales"
+            },
+            "d_product": {
+             "using": "label/product_id"
+            }
+           },
+           "filter_by": {
+            "f_top5": {
+             "using": "m_net_sales",
+             "top": 5,
+             "type": "ranking_filter",
+             "attribute": "d_product"
+            }
+           }
+          },
+          "id": "top_5_products_by_net_sales_38c81854",
+          "type": "bar_chart",
+          "metrics": [
+           "m_net_sales"
+          ],
+          "title": "Top 5 Products by Net Sales"
+         },
+         "metadata": {
+          "artifact_name": "visualization"
+         }
+        }
+       ]
+      },
+      "lastChunk": true
+     }
+    },
+    {
+     "artifactUpdate": {
+      "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "artifact": {
+       "artifactId": "a14e862e-592b-4535-9b8b-7735239e324b",
+       "name": "visualization-data",
+       "description": "Query result rows",
+       "parts": [
+        {
+         "data": {
+          "visualizationId": "top_5_products_by_net_sales_38c81854",
+          "rowCount": 5,
+          "rows": [
+           {
+            "Net Sales": 8298158.0200000005,
+            "Product id": "P-14Z846TC"
+           },
+           {
+            "Net Sales": 8169438.640000001,
+            "Product id": "P-Y2RWSLCK"
+           },
+           {
+            "Net Sales": 8103502.130000001,
+            "Product id": "P-WEHJV5MG"
+           },
+           {
+            "Net Sales": 8055954.48,
+            "Product id": "P-8BHI76F5"
+           },
+           {
+            "Net Sales": 8008026.07,
+            "Product id": "P-ARA49TZS"
+           }
+          ],
+          "formattedRows": [
+           {
+            "Net Sales": "$8.3 M",
+            "Product id": "P-14Z846TC"
+           },
+           {
+            "Net Sales": "$8.2 M",
+            "Product id": "P-Y2RWSLCK"
+           },
+           {
+            "Net Sales": "$8.1 M",
+            "Product id": "P-WEHJV5MG"
+           },
+           {
+            "Net Sales": "$8.1 M",
+            "Product id": "P-8BHI76F5"
+           },
+           {
+            "Net Sales": "$8.0 M",
+            "Product id": "P-ARA49TZS"
+           }
+          ],
+          "columns": [
+           {
+            "type": "attribute",
+            "name": "Product id"
+           },
+           {
+            "format": "[>=1000000000000]$#,,,,.0 T;\n[>=1000000000]$#,,,.0 B;\n[>=1000000]$#,,.0 M;\n[>=1000]$#,.0 K;\n[>=0]$#,##0;\n[<=-1000000000000]-$#,,,,.0 T;\n[<=-1000000000]-$#,,,.0 B;\n[<=-1000000]-$#,,.0 M;\n[<=-1000]-$#,.0 K;\n[<0]-$#,##0",
+            "type": "metric",
+            "name": "Net Sales"
+           }
+          ],
+          "truncated": false
+         },
+         "metadata": {
+          "artifact_name": "visualization-data"
+         }
+        }
+       ]
+      },
+      "lastChunk": true
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "status": {
+       "state": "TASK_STATE_COMPLETED",
+       "message": {
+        "messageId": "3a24192e-6bd3-4315-98cc-6d4e2ac4bffb",
+        "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+        "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "Here’s a bar chart of {metric/net_sales} for the **top 5 products** (ranked by net sales)."
+         }
+        ]
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "question": "Now show the same metric by month for the last 6 months as a line chart.",
+   "events": [
+    {
+     "task": {
+      "id": "fed42b5f-4c22-48ce-938f-160c81ac19b3",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "status": {
+       "state": "TASK_STATE_SUBMITTED"
+      },
+      "history": [
+       {
+        "messageId": "6dc3535e5fa24fc5807c2b6a0125e5c6",
+        "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+        "taskId": "fed42b5f-4c22-48ce-938f-160c81ac19b3",
+        "role": "ROLE_USER",
+        "parts": [
+         {
+          "text": "Now show the same metric by month for the last 6 months as a line chart."
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "fed42b5f-4c22-48ce-938f-160c81ac19b3",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "status": {
+       "state": "TASK_STATE_WORKING",
+       "message": {
+        "messageId": "ec925feb-be93-4933-a138-e264debc7f82",
+        "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+        "taskId": "fed42b5f-4c22-48ce-938f-160c81ac19b3",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "Using skills: Object search"
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "artifactUpdate": {
+      "taskId": "fed42b5f-4c22-48ce-938f-160c81ac19b3",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "artifact": {
+       "artifactId": "5cff53cf-fc64-4b8e-aed9-15972fe70bef",
+       "name": "visualization",
+       "description": "Analytics visualization",
+       "parts": [
+        {
+         "data": {
+          "view_by": [
+           "d_month"
+          ],
+          "query": {
+           "sort_by": [
+            {
+             "by": "d_month",
+             "direction": "ASC",
+             "type": "attribute_sort"
+            }
+           ],
+           "fields": {
+            "m_net_sales": {
+             "using": "metric/net_sales"
+            },
+            "d_month": {
+             "using": "label/date.month"
+            }
+           },
+           "filter_by": {
+            "f_last6mo": {
+             "from": -5,
+             "granularity": "MONTH",
+             "to": 0,
+             "using": "dataset/date",
+             "type": "date_filter"
+            }
+           }
+          },
+          "id": "net_sales_by_month_last_6_months_8a46da80",
+          "type": "line_chart",
+          "metrics": [
+           "m_net_sales"
+          ],
+          "title": "Net Sales by Month (Last 6 Months)"
+         },
+         "metadata": {
+          "artifact_name": "visualization"
+         }
+        }
+       ]
+      },
+      "lastChunk": true
+     }
+    },
+    {
+     "artifactUpdate": {
+      "taskId": "fed42b5f-4c22-48ce-938f-160c81ac19b3",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "artifact": {
+       "artifactId": "85bca8ae-6011-4af6-80c0-1cdf2f687108",
+       "name": "visualization-data",
+       "description": "Query result rows",
+       "parts": [
+        {
+         "data": {
+          "visualizationId": "net_sales_by_month_last_6_months_8a46da80",
+          "rowCount": 6,
+          "rows": [
+           {
+            "Date - Month/Year": "2026-07",
+            "Net Sales": 8011249.600000001
+           },
+           {
+            "Date - Month/Year": "2026-08",
+            "Net Sales": 7374422.550000001
+           },
+           {
+            "Date - Month/Year": "2026-09",
+            "Net Sales": 8904156.75
+           },
+           {
+            "Date - Month/Year": "2026-10",
+            "Net Sales": 9499051.4
+           },
+           {
+            "Date - Month/Year": "2026-11",
+            "Net Sales": 15688818.8
+           },
+           {
+            "Date - Month/Year": "2026-12",
+            "Net Sales": 1411178.35
+           }
+          ],
+          "formattedRows": [
+           {
+            "Date - Month/Year": "2026-07",
+            "Net Sales": "$8.0 M"
+           },
+           {
+            "Date - Month/Year": "2026-08",
+            "Net Sales": "$7.4 M"
+           },
+           {
+            "Date - Month/Year": "2026-09",
+            "Net Sales": "$8.9 M"
+           },
+           {
+            "Date - Month/Year": "2026-10",
+            "Net Sales": "$9.5 M"
+           },
+           {
+            "Date - Month/Year": "2026-11",
+            "Net Sales": "$15.7 M"
+           },
+           {
+            "Date - Month/Year": "2026-12",
+            "Net Sales": "$1.4 M"
+           }
+          ],
+          "columns": [
+           {
+            "type": "attribute",
+            "name": "Date - Month/Year"
+           },
+           {
+            "format": "[>=1000000000000]$#,,,,.0 T;\n[>=1000000000]$#,,,.0 B;\n[>=1000000]$#,,.0 M;\n[>=1000]$#,.0 K;\n[>=0]$#,##0;\n[<=-1000000000000]-$#,,,,.0 T;\n[<=-1000000000]-$#,,,.0 B;\n[<=-1000000]-$#,,.0 M;\n[<=-1000]-$#,.0 K;\n[<0]-$#,##0",
+            "type": "metric",
+            "name": "Net Sales"
+           }
+          ],
+          "truncated": false
+         },
+         "metadata": {
+          "artifact_name": "visualization-data"
+         }
+        }
+       ]
+      },
+      "lastChunk": true
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "fed42b5f-4c22-48ce-938f-160c81ac19b3",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "status": {
+       "state": "TASK_STATE_COMPLETED",
+       "message": {
+        "messageId": "d6d31f9e-6bb4-4bfd-898d-2e09fa34d7a3",
+        "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+        "taskId": "fed42b5f-4c22-48ce-938f-160c81ac19b3",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "Here’s a line chart of {metric/net_sales} by month for the **last 6 months**."
+         }
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,287 @@
+{
+ "capabilities": {
+  "streaming": true
+ },
+ "defaultInputModes": [
+  "text/plain"
+ ],
+ "defaultOutputModes": [
+  "text/plain",
+  "application/json"
+ ],
+ "description": "GoodData Analytics AI Agent. Resolves to the latest-modified agent you can access; address a specific agent at {endpoint}/agents/{agentId}.",
+ "name": "GoodData AI Agent",
+ "preferredTransport": "JSONRPC",
+ "protocolVersion": "0.3.0",
+ "security": [
+  {
+   "oauth2": []
+  },
+  {
+   "bearerAuth": []
+  }
+ ],
+ "securitySchemes": {
+  "bearerAuth": {
+   "description": "A GoodData API token, created by the user in advance.",
+   "scheme": "bearer",
+   "type": "http"
+  },
+  "oauth2": {
+   "description": "OAuth 2.1 authorization code flow with PKCE against the GoodData organization.",
+   "flows": {
+    "authorizationCode": {
+     "authorizationUrl": "{host}/oauth2/authorize",
+     "refreshUrl": "{host}/oauth2/token",
+     "scopes": {},
+     "tokenUrl": "{host}/oauth2/token"
+    }
+   },
+   "oauth2MetadataUrl": "{host}/.well-known/oauth-authorization-server",
+   "type": "oauth2"
+  }
+ },
+ "skills": [
+  {
+   "description": "Create charts, tables, and visualizations from metrics and dimensions. Analyze data visually and find insights.",
+   "examples": [
+    "Show me revenue by region as a bar chart",
+    "Create a table of top 10 products by sales",
+    "Visualize monthly revenue trends over the last year"
+   ],
+   "id": "visualization",
+   "name": "Data visualization",
+   "tags": [
+    "analytics",
+    "visualization",
+    "charts",
+    "data-analysis"
+   ]
+  },
+  {
+   "description": "Create and manage metric alerts with automated notifications. Use this skill when users want to SET UP recurring monitoring: be alerted, notified, emailed, or warned about future metric changes. Supports threshold alerts (notify when a metric goes above or below a value) and anomaly-based alerts (set up ongoing monitoring for unusual patterns). Can create alerts from scratch or based on an existing visualization in the conversation. Handles notification channels (email, webhook), alert recipients, and attribute filters. Common triggers: 'alert me when', 'notify me if', 'email me when', 'warn me if', 'let me know when', 'send notification', 'monitor this metric'.",
+   "examples": [
+    "Alert me when revenue drops below $1M",
+    "Notify me if the conversion rate changes significantly",
+    "Set up a weekly email alert for sales performance"
+   ],
+   "id": "alert",
+   "name": "Alert creation",
+   "tags": [
+    "analytics",
+    "alerts",
+    "notifications",
+    "monitoring"
+   ]
+  },
+  {
+   "description": "Scenario Comparison: Analyze projected metric values under different business assumptions. Model alternative MAQL calculations for measures and compare results across scenarios side by side.",
+   "examples": [
+    "What happens to profit if we increase prices by 10%?",
+    "Compare revenue under optimistic vs pessimistic growth scenarios",
+    "Model the impact of reducing marketing spend by 20%"
+   ],
+   "id": "what_if_analysis",
+   "name": "What-if analysis",
+   "tags": [
+    "analytics",
+    "scenario-analysis",
+    "forecasting",
+    "modeling"
+   ]
+  },
+  {
+   "description": "Key Driver Analysis: Use this when the user asks what drove a change or why a metric changed, dropped, or grew in a period or in the latest chart. For questions like 'why did it drop in June?' or 'why did revenue drop?', activate this skill and follow its full instructions before asking any clarification questions. Do not guess periods or comparison baselines before this skill is active.",
+   "examples": [
+    "Why did it drop in June?",
+    "Why did revenue drop?",
+    "Why did revenue drop last quarter compared to the previous one?",
+    "What drove the increase in customer churn this month?",
+    "Which regions contributed most to sales growth year over year?"
+   ],
+   "id": "key_driver_analysis",
+   "name": "Key driver analysis",
+   "tags": [
+    "analytics",
+    "root-cause-analysis",
+    "drivers",
+    "comparison",
+    "why-did-it-change"
+   ]
+  },
+  {
+   "description": "Search the organization's knowledge base for ingested knowledge sources (policies, reports, strategies, guides, FAQs, and other reference material). Use this skill when the user's question may be answered by the organization's knowledge sources rather than analytics objects alone. Common triggers: 'what does our policy say about', 'find documentation on', 'what is our process for', 'search for information about', or any question that analytics tools alone cannot fully answer.",
+   "examples": [
+    "What does our company policy say about data retention?",
+    "Find documentation about the Q4 sales strategy",
+    "Search for information about our pricing model"
+   ],
+   "id": "knowledge",
+   "name": "Knowledge search",
+   "tags": [
+    "knowledge-base",
+    "documents",
+    "search",
+    "rag"
+   ]
+  },
+  {
+   "description": "Forecast future metric values based on historical data",
+   "examples": [
+    "Forecast revenue for the next 6 months",
+    "Predict customer growth trends for next quarter",
+    "What will our sales look like in the next 3 months?"
+   ],
+   "id": "forecasting",
+   "name": "Forecasting",
+   "tags": [
+    "analytics",
+    "forecasting",
+    "prediction",
+    "time-series"
+   ]
+  },
+  {
+   "description": "Summarize existing visualizations into concise business insights. Use this skill to produce a summary of a visualization created earlier in this chat or relayed from the user context. A follow-up about a summary already given in this conversation needs no skill. Do not use this to describe or look up a visualization by name that hasn't appeared in this conversation yet \u2014 use `search` for that.",
+   "examples": [
+    "Summarize the key takeaways from this chart",
+    "What are the main insights from the visualization above?",
+    "Give me a business summary of these results"
+   ],
+   "id": "visualization_summary",
+   "name": "Visualization summary",
+   "tags": [
+    "analytics",
+    "summary",
+    "insights",
+    "visualization"
+   ]
+  },
+  {
+   "description": "Summarize dashboard visualizations into concise business insights. Use this skill for analyzing dashboard from user context. Do not use this to describe or look up a dashboard by name that hasn't appeared in this conversation yet \u2014 use `search` for that.",
+   "examples": [
+    "Summarize the key takeaways from this dashboard",
+    "What are the main insights from the dashboard?",
+    "Give me a business summary of the dashboard"
+   ],
+   "id": "dashboard_summary",
+   "name": "Dashboard summary",
+   "tags": [
+    "analytics",
+    "summary",
+    "insights",
+    "dashboard"
+   ]
+  },
+  {
+   "description": "Create MAQL metrics (measures, KPIs, calculated fields). Use this skill when users want to define new metrics, write MAQL expressions, create calculated measures, or build business KPIs. MAQL is a proprietary query language different from SQL. Common triggers: 'create a metric', 'define a KPI', 'calculate X', 'new measure for', 'metric that shows', 'MAQL expression'.",
+   "examples": [
+    "Create a metric for average order value",
+    "Define a KPI that calculates year-over-year revenue growth",
+    "Build a metric that shows conversion rate by channel"
+   ],
+   "id": "metric",
+   "name": "Metric creation",
+   "tags": [
+    "analytics",
+    "metrics",
+    "maql",
+    "kpi"
+   ]
+  },
+  {
+   "description": "Analyze data to find anomalies, outliers, and unusual patterns right now. Use this skill when users ask questions like 'are there any unusual patterns', 'find anomalies in my data', 'what looks abnormal', or 'detect outliers'. This is for immediate, ad-hoc analysis - not for setting up recurring alerts or notifications.",
+   "examples": [
+    "Are there any unusual patterns in our revenue data?",
+    "Find anomalies in last month's sales numbers",
+    "Detect outliers in customer acquisition costs"
+   ],
+   "id": "anomaly_detection",
+   "name": "Anomaly detection",
+   "tags": [
+    "analytics",
+    "anomaly-detection",
+    "outliers",
+    "data-quality"
+   ]
+  },
+  {
+   "description": "Group data points into clusters based on similarity",
+   "examples": [
+    "Segment our customers into groups based on purchasing behavior",
+    "Cluster products by sales performance and margin",
+    "Group regions with similar revenue patterns"
+   ],
+   "id": "clustering",
+   "name": "Clustering",
+   "tags": [
+    "analytics",
+    "clustering",
+    "segmentation",
+    "data-analysis"
+   ]
+  },
+  {
+   "description": "Build a whole dashboard draft from a plain-language description: pick existing workspace visualizations, create any the workspace is missing, group them into sections, put two charts in one switchable widget, keep widgets side by side or stacked in one group, add dashboard filters, and assemble a dashboard the user can review and save. A change to a dashboard the user has open, including one they saved from a draft, is dashboard editing, not creation.",
+   "examples": [
+    "Build a sales performance dashboard with MRR, churn rate and new ARR by region",
+    "Create a dashboard summarizing our marketing funnel",
+    "Assemble a dashboard from my revenue visualizations",
+    "Build a pipeline dashboard for the last 6 months with a region filter",
+    "Build a sales dashboard with revenue and margin in one widget I can switch between",
+    "Build a sales dashboard with the revenue and margin charts stacked in one group"
+   ],
+   "id": "dashboard_builder",
+   "name": "Dashboard creation",
+   "tags": [
+    "analytics",
+    "dashboard",
+    "visualization",
+    "authoring"
+   ]
+  },
+  {
+   "description": "Change a dashboard the user has open or names: find an existing visualization that answers their question, or create one the workspace is missing, and propose where it goes; add a note; put two charts in one switchable widget; group widgets side by side or stacked, or stack, line up or reorder the widgets of a group; take a widget off it, move it, rename it, or give it a new size; retitle and describe its sections; rename or describe the dashboard itself; add, change and remove its filters, such as switching the date range; or add, remove, rename or reorder its tabs.",
+   "examples": [
+    "Show me win rate broken down by deal size",
+    "Put that chart on this dashboard under the revenue section",
+    "Add the pipeline funnel next to the revenue chart",
+    "Add a note above the revenue chart",
+    "Stack the two product charts in their group",
+    "Put the revenue and margin charts in one widget I can switch between",
+    "Remove the campaign spend chart from this dashboard",
+    "Move the revenue chart to the top and make it full width",
+    "Rename this section to Revenue overview and give it a description",
+    "Rename this dashboard to Q3 sales review",
+    "On the Revenue Performance dashboard, remove the Total Sales widget",
+    "Add a region filter to this dashboard",
+    "Switch the date filter to this quarter",
+    "Add a Marketing tab to this dashboard",
+    "Move the Detail tab first"
+   ],
+   "id": "dashboard_editor",
+   "name": "Dashboard editing",
+   "tags": [
+    "analytics",
+    "dashboard",
+    "visualization",
+    "authoring"
+   ]
+  }
+ ],
+ "supportsAuthenticatedExtendedCard": false,
+ "url": "{endpoint}",
+ "version": "0.0.1",
+ "supportedInterfaces": [
+  {
+   "url": "{endpoint}",
+   "protocolBinding": "JSONRPC",
+   "protocolVersion": "0.3.0"
+  },
+  {
+   "url": "{endpoint}",
+   "protocolBinding": "JSONRPC",
+   "protocolVersion": "1.0"
+  }
+ ]
+}

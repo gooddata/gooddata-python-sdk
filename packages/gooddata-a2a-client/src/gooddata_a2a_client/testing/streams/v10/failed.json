@@ -1,0 +1,93 @@
+{
+ "protocol": "1.0",
+ "source": "derived from chart_follow_up turn 1 (terminal state replaced by failed), 2026-12-05, GoodData Cloud, ecommerce demo workspace",
+ "turns": [
+  {
+   "question": "Show net sales (metric net_sales) for the top 5 products as a bar chart.",
+   "events": [
+    {
+     "task": {
+      "id": "a0441a6c-43f6-40df-8168-25181c521fa9",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "status": {
+       "state": "TASK_STATE_SUBMITTED"
+      },
+      "history": [
+       {
+        "messageId": "99b41faa29994459b4dcde3e2c0faa2e",
+        "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+        "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+        "role": "ROLE_USER",
+        "parts": [
+         {
+          "text": "Show net sales (metric net_sales) for the top 5 products as a bar chart."
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "status": {
+       "state": "TASK_STATE_WORKING",
+       "message": {
+        "messageId": "fec92065-6e34-4302-9a6d-d6e9ceeaaead",
+        "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+        "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "Using skills: Object search, Data visualization"
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "status": {
+       "state": "TASK_STATE_WORKING",
+       "message": {
+        "messageId": "ff3259fb-6be1-4625-88e4-6f7863cc5b9c",
+        "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+        "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "**Searching for product attributes**\n\nI’ve identified the metric for net sales, and now I need to find a compatible product attribute. My plan is to use search_objects with the compatible_with_afm function, focusing on the net_sales measure. I’ll perform a keyword search for “product,” while including the object_types for both the attribute and date_attribute. It seems I’m on the right track to gather the necessary information!"
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "statusUpdate": {
+      "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+      "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+      "status": {
+       "state": "TASK_STATE_FAILED",
+       "message": {
+        "messageId": "3a24192e-6bd3-4315-98cc-6d4e2ac4bffb",
+        "contextId": "591d0272-1d5e-4ab6-9992-2c69db7f806b",
+        "taskId": "a0441a6c-43f6-40df-8168-25181c521fa9",
+        "role": "ROLE_AGENT",
+        "parts": [
+         {
+          "text": "I could not run the query for this question."
+         }
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
