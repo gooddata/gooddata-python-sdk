@@ -14,6 +14,7 @@ Name | Type | Description | Notes
 **is_nullable** | **bool** | Flag indicating whether the associated source column allows null values. | [optional] 
 **locale** | **str** | Default label locale. | [optional] 
 **null_value** | **str** | Value used in coalesce during joins instead of null. | [optional] 
+**permissions** | [**[DeclarativeLabelPermissionsInner], none_type**](DeclarativeLabelPermissionsInner.md) | A list of permissions. A PUT without this property keeps the existing permissions. An empty list removes all of them. A primary label takes the permissions of its attribute. A PUT rejects this property on a primary label. | [optional] 
 **source_column** | **str** | A name of the source column in the table. | [optional] 
 **source_column_data_type** | **str** | A type of the source column | [optional] 
 **tags** | **[str]** | A list of tags. | [optional] 
