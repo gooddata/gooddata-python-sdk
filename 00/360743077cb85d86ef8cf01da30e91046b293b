@@ -1,0 +1,64 @@
+packages/gooddata-eval/tests/test_langfuse_source.py
+  s_191056a39addd3::t_b44a80c0625d98 71-81
+packages/gooddata-eval/tests/test_agentic_runner.py
+  s_191056a39addd3::t_af4522fa7b808e 1002-1039
+packages/gooddata-eval/tests/test_summary_evaluator.py
+  s_191056a39addd3::t_565d79db1793c4 10,473-475,477,479,481,483,485
+  s_191056a39addd3::t_f0c055409319b0 2,5,8,197-472,476,478,480,482,484
+  s_22fd5fea75407c::t_37f1bb15be0c59 9
+packages/gooddata-eval/tests/test_summary_evaluate.py
+  s_191056a39addd3::t_f954780d6753bc 1-253,261
+  s_191056a39addd3::t_c2b72b8d97fcf5 254-260,262
+packages/gooddata-eval/src/gooddata_eval/core/summary/http_client.py
+  s_191056a39addd3::t_fa89b85f1ab4d9 8-9,14-17,22,26-27,32-71,82-90,94-107,109-113
+packages/gooddata-eval/tests/fixtures/summary_responses.json
+  s_191056a39addd3::t_6c8fc487f0e50d 1-104
+packages/gooddata-eval/src/gooddata_eval/cli/agentic_runner.py
+  s_191056a39addd3::t_8359fd187412b8 384-393
+packages/gooddata-eval/tests/conftest.py
+  s_191056a39addd3::t_96ec967751565d 5,16-23
+packages/gooddata-eval/src/gooddata_eval/core/evaluators/summary.py
+  s_191056a39addd3::t_b87fe8f881e4c4 24-46,51,57,79-85,93-149,153-155,162-195,198-205,215-216
+packages/gooddata-eval/AGENTS.md
+  s_191056a39addd3::t_c7ad54b1f7649c 29,181,212-213,218-222
+packages/gooddata-eval/src/gooddata_eval/core/summary/evaluate.py
+  s_191056a39addd3::t_951ee404ecf97f 1-280
+packages/gooddata-eval/tests/test_summary_client.py
+  s_191056a39addd3::t_008e796d36ba87 3-4,8,12,98-262
+  s_22fd5fea75407c::t_eb6c73b2b43453 13
+  s_191056a39addd3::t_9066a2ae959d7d 14
+packages/gooddata-eval/src/gooddata_eval/core/dataset/langfuse_source.py
+  s_191056a39addd3::t_2cbc52324ed54d 80-84,86-91
+packages/gooddata-eval/src/gooddata_eval/core/models.py
+  s_191056a39addd3::t_14d0706c7e9358 542-545,552-553,556,560,564
+packages/gooddata-eval/src/gooddata_eval/core/_retry.py
+  s_191056a39addd3::t_10ca55cfa5b80f 4-5
+packages/gooddata-eval/README.md
+  s_191056a39addd3::t_573c9f9f3b36f4 816-820,831-876
+packages/gooddata-eval/tests/_summary_responses.py
+  s_191056a39addd3::t_186d7eb6d031b1 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "00360743077cb85d86ef8cf01da30e91046b293b",
+  "prompts": {},
+  "sessions": {
+    "s_191056a39addd3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cce9c67d-21c9-408d-893f-22dd49591e93",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_22fd5fea75407c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d24a9eb5-c031-4c30-a864-ae48fd8fcc20",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "Roman Rakus <roman.rakus@gooddata.com>"
+    }
+  }
+}
