@@ -36,7 +36,7 @@ def test_dispatch_agentic_passes_agent_id_through_to_alert_skill():
         id="q1",
         dataset_name="ds",
         test_kind="agentic_alert_skill",
-        question="Alert me when spend exceeds 100",
+        question="Alert me when cost exceeds 100",
         expected_output={"Operator": "GREATER_THAN", "Threshold": 100},
     )
     with patch("gooddata_eval.cli.agentic_runner.evaluate_agentic_alert_skill") as mock_eval:
@@ -59,8 +59,8 @@ def test_dispatch_agentic_omits_agent_id_by_default():
         id="q1",
         dataset_name="ds",
         test_kind="agentic_metric_skill",
-        question="Create a metric for total spend",
-        expected_output={"maql": "SELECT {metric/spend}"},
+        question="Create a metric for total cost",
+        expected_output={"maql": "SELECT {metric/cost}"},
     )
     with patch("gooddata_eval.cli.agentic_runner.evaluate_agentic_metric_skill") as mock_eval:
         _dispatch_agentic(
@@ -90,7 +90,7 @@ _MIN_CONVERSATION_FIXTURE = {
 _ALL_AGENTIC_KIND_CASES = [
     ("vis_agentic", {"visualization": _MIN_VIZ}, "evaluate_agentic_visualization"),
     ("agentic_visualization", {"visualization": _MIN_VIZ}, "evaluate_agentic_visualization"),
-    ("agentic_metric_skill", {"maql": "SELECT {metric/spend}"}, "evaluate_agentic_metric_skill"),
+    ("agentic_metric_skill", {"maql": "SELECT {metric/cost}"}, "evaluate_agentic_metric_skill"),
     ("agentic_alert_skill", {"Operator": "GREATER_THAN", "Threshold": 100}, "evaluate_agentic_alert_skill"),
     (
         "agentic_dashboard_skill",
@@ -109,8 +109,8 @@ _ALL_AGENTIC_KIND_CASES = [
         {"must_include": ["States the overall trend."]},
         "evaluate_agentic_dashboard_summary",
     ),
-    ("agentic_anomaly_detection", {"metric": "metric/spend"}, "evaluate_agentic_anomaly_detection"),
-    ("agentic_what_if", {"metric_id": "spend"}, "evaluate_agentic_what_if"),
+    ("agentic_anomaly_detection", {"metric": "metric/cost"}, "evaluate_agentic_anomaly_detection"),
+    ("agentic_what_if", {"metric_id": "cost"}, "evaluate_agentic_what_if"),
     ("agentic_agent_switcher", {}, "evaluate_agentic_agent_switcher"),
     ("agentic_knowledge", {"expected_documents": ["Discount Policy"]}, "evaluate_agentic_knowledge"),
     ("agentic_memory", "Ends with the help line.", "evaluate_agentic_memory"),
@@ -681,7 +681,7 @@ def test_run_agentic_items_reports_what_the_trace_link_batch_cost(capsys):
 def _kind_item(kind: str, item_id: str) -> DatasetItem:
     expected: object = "an answer"
     if kind in ("agentic_metric_skill",):
-        expected = {"maql": "SELECT {metric/spend}"}
+        expected = {"maql": "SELECT {metric/cost}"}
     elif kind in ("agentic_alert_skill", "agentic_kda_skill"):
         expected = {"Operator": "GREATER_THAN", "Threshold": 1}
     elif kind == "agentic_conversation":
@@ -1040,7 +1040,7 @@ _CLIENT_CONTEXT_KINDS = [
     ("guardrail", "run_agentic_guardrail", "evaluate_agentic_guardrail", "Refuses."),
     ("general_question", "run_agentic_general_question", "evaluate_agentic_general_question", "Describes it."),
     ("kda_skill", "run_agentic_kda_skill", "evaluate_agentic_kda_skill", {}),
-    ("what_if", "run_agentic_what_if", "evaluate_agentic_what_if", {"metric_id": "spend"}),
+    ("what_if", "run_agentic_what_if", "evaluate_agentic_what_if", {"metric_id": "cost"}),
     ("anomaly_detection", "run_agentic_anomaly_detection", "evaluate_agentic_anomaly_detection", {}),
     ("document_skill", "run_agentic_document_skill", "evaluate_agentic_document_skill", {}),
     ("knowledge", "run_agentic_knowledge", "evaluate_agentic_knowledge", {}),

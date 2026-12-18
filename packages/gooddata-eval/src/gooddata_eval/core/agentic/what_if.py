@@ -78,7 +78,7 @@ _log = logging.getLogger(__name__)
 
 _DEFAULT_K = 1
 # The agent asks which measure to adjust before building anything (observed live: "I need
-# to confirm which 'Spend' calculation you want to adjust"), so the budget covers a couple
+# to confirm which 'Cost' calculation you want to adjust"), so the budget covers a couple
 # of disambiguation rounds plus slack.
 _DEFAULT_MAX_ITERATIONS = 4
 

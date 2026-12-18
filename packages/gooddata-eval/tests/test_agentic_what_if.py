@@ -272,8 +272,8 @@ def test_a_single_turn_scenario_passes():
 
 
 def test_a_clarifying_question_is_answered_and_the_run_continues():
-    """Observed live: 'I need to confirm which Spend calculation you want to adjust'."""
-    summary = _run([_chat([], text="Which Spend metric did you mean?"), _chat(_pair())])
+    """Observed live: 'I need to confirm which Cost calculation you want to adjust'."""
+    summary = _run([_chat([], text="Which Cost metric did you mean?"), _chat(_pair())])
     assert summary.pass_at_k is True
     assert summary.best.evaluation.disambiguated is True
     assert summary.best.exit_reason is LoopExit.SUCCESS

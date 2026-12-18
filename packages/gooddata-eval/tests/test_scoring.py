@@ -250,7 +250,7 @@ def test_normalized_filters_groups_by_scored_category():
             "id": "x",
             "type": "bar_chart",
             "query": {
-                "fields": {"m": {"using": "metric/spend"}, "d": {"using": "label/merchant.name"}},
+                "fields": {"m": {"using": "metric/cost"}, "d": {"using": "label/vendor.name"}},
                 "filter_by": {
                     "f0": {
                         "type": "date_filter",
@@ -271,7 +271,7 @@ def test_normalized_filters_groups_by_scored_category():
     assert set(grouped) == {"date", "ranking", "attribute"}
     assert all(len(v) == 1 for v in grouped.values())
     # The ranking entry carries the substituted sole dimension, matching what equality sees.
-    assert '"dim_uri": "label/merchant.name"' in grouped["ranking"][0]
+    assert '"dim_uri": "label/vendor.name"' in grouped["ranking"][0]
 
 
 def test_normalized_filters_is_empty_per_category_when_unfiltered():
@@ -279,7 +279,7 @@ def test_normalized_filters_is_empty_per_category_when_unfiltered():
         {
             "id": "x",
             "type": "headline",
-            "query": {"fields": {"m": {"using": "metric/spend"}}, "filter_by": {}},
+            "query": {"fields": {"m": {"using": "metric/cost"}}, "filter_by": {}},
             "metrics": ["m"],
         }
     )

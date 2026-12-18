@@ -150,7 +150,7 @@ def id_problem(text: str) -> str | None:
 def figures(text: str, known_text: Iterable[str] = ()) -> list[str]:
     """The amounts, shares and counts an answer states, read as `figures_grounded` reads them.
 
-    A year is a date, and digits of `known_text` (a widget title such as "Top 10 Spenders") are no figure.
+    A year is a date, and digits of `known_text` (a widget title such as "Top 10 Shoppers") are no figure.
     """
     return [f.raw for f in extract_figures(text, known_text) if f.kind != "year"]
 

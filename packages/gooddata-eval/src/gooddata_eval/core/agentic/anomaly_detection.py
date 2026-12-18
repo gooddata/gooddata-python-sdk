@@ -81,7 +81,7 @@ _DEFAULT_K = 1
 _DEFAULT_MAX_ITERATIONS = 4
 
 # Copied verbatim from gen-ai's own token map, so a chart this scores as monthly is the one
-# the tool analysed monthly. Note there is deliberately no "date" key: `label/process_date`
+# the tool analysed monthly. Note there is deliberately no "date" key: `label/sale_date`
 # with no granularity suffix matches nothing, and the tool then refuses the call rather than
 # guessing daily -- an evaluator that guessed instead would score a granularity the service
 # never used. "week_us" is unreachable through tokenization (it splits into "week" and "us")

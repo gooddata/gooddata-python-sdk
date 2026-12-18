@@ -71,8 +71,8 @@ def test_is_case_insensitive_for_keywords():
     'FOR Previous(...)' scored as a mismatch even though MAQL keywords are
     case-insensitive -- a semantically identical agent answer failed the eval
     purely on keyword casing."""
-    actual = "SELECT {metric/active_card_count_-_txn_-_cutcgco} FOR PREVIOUS({label/process_date.year})"
-    expected = "SELECT {metric/active_card_count_-_txn_-_cutcgco}\n  FOR Previous({label/process_date.year})"
+    actual = "SELECT {metric/active_customer_count} FOR PREVIOUS({label/sale_date.year})"
+    expected = "SELECT {metric/active_customer_count}\n  FOR Previous({label/sale_date.year})"
     assert normalize_maql(actual) == normalize_maql(expected)
 
 

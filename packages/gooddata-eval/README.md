@@ -689,7 +689,7 @@ reported:
   single number"). Without it the agent reads a bare "Show me Gross Revenue" as a metric
   lookup, activates only its search skill and builds nothing.
 
-Everything the writer sees is a display name (`Spend Amount`, `Merchant Name`), never a
+Everything the writer sees is a display name (`Cost Amount`, `Vendor Name`), never a
 raw URI, so questions read like a person wrote them.
 
 **What it won't do.** Insights it can't express without guessing are skipped with a
