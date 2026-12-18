@@ -1,0 +1,31 @@
+packages/gooddata-sdk/src/gooddata_sdk/catalog/workspace/declarative_model/workspace/logical_model/object_extensions/__init__.py
+  s_e9687fbf060dcd::t_555278c8bb3817 1
+packages/gooddata-sdk/src/gooddata_sdk/catalog/workspace/declarative_model/workspace/logical_model/object_extensions/object_extension.py
+  s_e9687fbf060dcd::t_4fe731be5ec913 1-66
+packages/gooddata-sdk/tests/catalog/unit_tests/test_declarative_ldm_permissions.py
+  s_e9687fbf060dcd::t_2b27c10e66f010 1-212
+packages/gooddata-sdk/src/gooddata_sdk/__init__.py
+  s_e9687fbf060dcd::t_e2105445399d74 181-182,188-191,296-300,478-480,500-502,505-507,778-780,800-802,805-807
+packages/gooddata-sdk/src/gooddata_sdk/catalog/permission/declarative_model/permission.py
+  s_e9687fbf060dcd::t_b6372718e96ab7 11-16,24-35,139-198
+packages/gooddata-sdk/src/gooddata_sdk/catalog/workspace/declarative_model/workspace/logical_model/dataset/dataset.py
+  s_e9687fbf060dcd::t_3ca4bb94368115 6,9,32-39,47-80,148-149,169-170,254-255
+packages/gooddata-sdk/src/gooddata_sdk/catalog/workspace/declarative_model/workspace/logical_model/ldm.py
+  s_e9687fbf060dcd::t_2c64601598271e 4,6,25-34,38,72-75,125-151,166-168,194-207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9f54d0a72dda5cea37646374db87680b14102dea",
+  "prompts": {},
+  "sessions": {
+    "s_e9687fbf060dcd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e3ba8a4b-cd1f-47f9-871c-f9c522af3399",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Petr Ješke <petr.jeske@gooddata.com>"
+    }
+  }
+}
