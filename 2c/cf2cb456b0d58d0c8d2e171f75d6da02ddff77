@@ -1,0 +1,123 @@
+gooddata-api-client/.openapi-generator/FILES
+  s_e9687fbf060dcd::t_11fd2bcf8cb310 312,314-317,351-355,364-368,2257,2259-2262,2296-2300,2309-2313
+gooddata-api-client/README.md
+  s_e9687fbf060dcd::t_b4f522d38bc194 1903,1905-1908,1942-1946,1955-1959
+gooddata-api-client/docs/DashboardTabularExportRequest.md
+  s_e9687fbf060dcd::t_af833ccc4b0be5 16
+gooddata-api-client/docs/DashboardTabularExportRequestV2.md
+  s_e9687fbf060dcd::t_9b6ff5732e1377 17
+gooddata-api-client/docs/DeclarativeAttribute.md
+  s_e9687fbf060dcd::t_294c2392b9ab07 18
+gooddata-api-client/docs/DeclarativeAttributeExtension.md
+  s_e9687fbf060dcd::t_bccedf6de431b5 1-13
+gooddata-api-client/docs/DeclarativeAttributePermissionAssignment.md
+  s_e9687fbf060dcd::t_a56bc37934858f 1-13
+gooddata-api-client/docs/DeclarativeAttributePermissionForAssignee.md
+  s_e9687fbf060dcd::t_a6d81e16c5a763 1-14
+gooddata-api-client/docs/DeclarativeAttributePermissionForAssigneeRule.md
+  s_e9687fbf060dcd::t_96b705c33eaeb3 1-14
+gooddata-api-client/docs/DeclarativeAttributePermissionsInner.md
+  s_e9687fbf060dcd::t_0c1d3a444cf904 1-14
+gooddata-api-client/docs/DeclarativeFact.md
+  s_e9687fbf060dcd::t_295f8e8158d753 14
+gooddata-api-client/docs/DeclarativeFactExtension.md
+  s_e9687fbf060dcd::t_1dc47de49088aa 1-13
+gooddata-api-client/docs/DeclarativeFactPermissionAssignment.md
+  s_e9687fbf060dcd::t_bb5d80ae0c7347 1-13
+gooddata-api-client/docs/DeclarativeFactPermissionForAssignee.md
+  s_e9687fbf060dcd::t_9c662d5ff7e68b 1-14
+gooddata-api-client/docs/DeclarativeFactPermissionForAssigneeRule.md
+  s_e9687fbf060dcd::t_b2323fb4534763 1-14
+gooddata-api-client/docs/DeclarativeFactPermissionsInner.md
+  s_e9687fbf060dcd::t_af314c44611880 1-14
+gooddata-api-client/docs/DeclarativeLabel.md
+  s_e9687fbf060dcd::t_d3b8f94a5f0409 17
+gooddata-api-client/docs/DeclarativeLabelExtension.md
+  s_e9687fbf060dcd::t_1dbc08da781d78 1-13
+gooddata-api-client/docs/DeclarativeLabelPermissionAssignment.md
+  s_e9687fbf060dcd::t_201468bc395e52 1-13
+gooddata-api-client/docs/DeclarativeLabelPermissionForAssignee.md
+  s_e9687fbf060dcd::t_67a9c1fb396904 1-14
+gooddata-api-client/docs/DeclarativeLabelPermissionForAssigneeRule.md
+  s_e9687fbf060dcd::t_858944adff2dab 1-14
+gooddata-api-client/docs/DeclarativeLabelPermissionsInner.md
+  s_e9687fbf060dcd::t_aaac178d720209 1-14
+gooddata-api-client/docs/DeclarativeLdm.md
+  s_e9687fbf060dcd::t_7cc039e277e621 8,13-14
+gooddata-api-client/docs/LDMDeclarativeAPIsApi.md
+  s_e9687fbf060dcd::t_f0f78ee810af74 139-146,249-251,267-269,292-294,389-404
+gooddata-api-client/docs/LayoutApi.md
+  s_e9687fbf060dcd::t_8f914026893628 3066-3073,3176-3178,3194-3196,3219-3221,3316-3331,5003-5010,5113-5115,5131-5133,5156-5158,5253-5268,6726-6733,6836-6838,6854-6856,6879-6881,6976-6991,8632-8639,8742-8744,8760-8762,8785-8787,8882-8897
+gooddata-api-client/docs/OrganizationDeclarativeAPIsApi.md
+  s_e9687fbf060dcd::t_11efbbb9841990 1767-1774,1877-1879,1895-1897,1920-1922,2016-2031
+gooddata-api-client/docs/WorkspacesDeclarativeAPIsApi.md
+  s_e9687fbf060dcd::t_139243222c1fc0 675-682,785-787,803-805,828-830,925-940,1979-1986,2089-2091,2107-2109,2132-2134,2228-2243
+gooddata-api-client/gooddata_api_client/model/dashboard_tabular_export_request.py
+  s_e9687fbf060dcd::t_9dc0c4c7778d11 77,183,281
+gooddata-api-client/gooddata_api_client/model/dashboard_tabular_export_request_v2.py
+  s_e9687fbf060dcd::t_8be0dd4913301c 77,186,286
+gooddata-api-client/gooddata_api_client/model/declarative_attribute.py
+  s_e9687fbf060dcd::t_7bdf5b02cbcaa6 34,38,143,167,228,334
+gooddata-api-client/gooddata_api_client/model/declarative_attribute_extension.py
+  s_e9687fbf060dcd::t_5ca56a1b9c0a51 1-287
+gooddata-api-client/gooddata_api_client/model/declarative_attribute_permission_assignment.py
+  s_e9687fbf060dcd::t_df947963b56edf 1-275
+gooddata-api-client/gooddata_api_client/model/declarative_attribute_permission_for_assignee.py
+  s_e9687fbf060dcd::t_200ba5781769c2 1-334
+gooddata-api-client/gooddata_api_client/model/declarative_attribute_permission_for_assignee_rule.py
+  s_e9687fbf060dcd::t_1096a9d78ccaa6 1-334
+gooddata-api-client/gooddata_api_client/model/declarative_attribute_permissions_inner.py
+  s_e9687fbf060dcd::t_b4770573aa80a6 1-340
+gooddata-api-client/gooddata_api_client/model/declarative_fact.py
+  s_e9687fbf060dcd::t_22c9f009216efc 33-36,103,118,126,144,199,298
+gooddata-api-client/gooddata_api_client/model/declarative_fact_extension.py
+  s_e9687fbf060dcd::t_ecf3d16d107fd1 1-287
+gooddata-api-client/gooddata_api_client/model/declarative_fact_permission_assignment.py
+  s_e9687fbf060dcd::t_0ab3c298498346 1-275
+gooddata-api-client/gooddata_api_client/model/declarative_fact_permission_for_assignee.py
+  s_e9687fbf060dcd::t_7d24433acce091 1-334
+gooddata-api-client/gooddata_api_client/model/declarative_fact_permission_for_assignee_rule.py
+  s_e9687fbf060dcd::t_33ecdf78f4fb24 1-334
+gooddata-api-client/gooddata_api_client/model/declarative_fact_permissions_inner.py
+  s_e9687fbf060dcd::t_80adc6f5938b04 1-340
+gooddata-api-client/gooddata_api_client/model/declarative_label.py
+  s_e9687fbf060dcd::t_3b190f1f285b40 34,38,146,169,229,333
+gooddata-api-client/gooddata_api_client/model/declarative_label_extension.py
+  s_e9687fbf060dcd::t_57bd7e1d91e51a 1-287
+gooddata-api-client/gooddata_api_client/model/declarative_label_permission_assignment.py
+  s_e9687fbf060dcd::t_96207aa0699e4e 1-275
+gooddata-api-client/gooddata_api_client/model/declarative_label_permission_for_assignee.py
+  s_e9687fbf060dcd::t_950dc2496749cd 1-334
+gooddata-api-client/gooddata_api_client/model/declarative_label_permission_for_assignee_rule.py
+  s_e9687fbf060dcd::t_4066e702b20751 1-334
+gooddata-api-client/gooddata_api_client/model/declarative_label_permissions_inner.py
+  s_e9687fbf060dcd::t_e69e7ccb4de445 1-340
+gooddata-api-client/gooddata_api_client/model/declarative_ldm.py
+  s_e9687fbf060dcd::t_765842a213dae3 34,39-41,46-47,103,108-109,118,123-124,168,173-174,260,265-266
+gooddata-api-client/gooddata_api_client/models/__init__.py
+  s_e9687fbf060dcd::t_2893109c1c8e75 268,270-273,307-311,320-324
+schemas/gooddata-api-client.json
+  s_e9687fbf060dcd::t_83ca50740de725 5412,5416-5417,5489,5493-5494,6532-6546,6611-6639,6704-6763,8262-8276,8325-8413,8735-8749,8820-8908,8932-8938,8966-8979
+schemas/gooddata-automation-client.json
+  s_e9687fbf060dcd::t_d0fe2b1f47fd91 2500,2504-2505
+schemas/gooddata-export-client.json
+  s_e9687fbf060dcd::t_724e5927897104 1952,1956-1957
+schemas/gooddata-metadata-client.json
+  s_e9687fbf060dcd::t_9b1ae8bf42bcec 3671,3675-3676,4579-4593,4658-4686,4751-4810,6309-6323,6372-6460,6782-6796,6867-6955,6979-6985,7013-7026
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2ccf2cb456b0d58d0c8d2e171f75d6da02ddff77",
+  "prompts": {},
+  "sessions": {
+    "s_e9687fbf060dcd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e3ba8a4b-cd1f-47f9-871c-f9c522af3399",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Petr Ješke <petr.jeske@gooddata.com>"
+    }
+  }
+}
