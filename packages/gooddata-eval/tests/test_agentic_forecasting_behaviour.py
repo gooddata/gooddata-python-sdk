@@ -5,6 +5,7 @@ rubric and check_answer, and the answer reading behind check_answer."""
 
 import copy
 import json
+from collections.abc import Iterator
 from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 
@@ -816,7 +817,9 @@ class _FakeCtx:
         return None
 
     @contextmanager
-    def observe(self, _trace, _run_idx):
+    def observe(
+        self, _trace: object, _run_idx: int, *, conversation_id: str | None = None, output: object = None
+    ) -> Iterator[str]:
         yield "trace-id"
 
     def score(self, _tid, *, name, value, data_type, comment=None):

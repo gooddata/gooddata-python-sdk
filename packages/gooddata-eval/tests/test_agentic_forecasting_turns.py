@@ -410,7 +410,9 @@ class _Ctx:
         return None
 
     @contextmanager
-    def observe(self, _trace: object, _run_idx: int) -> Iterator[str]:
+    def observe(
+        self, _trace: object, _run_idx: int, *, conversation_id: str | None = None, output: object = None
+    ) -> Iterator[str]:
         yield "trace-id"
 
     def score(self, _tid: str, *, name: str, value: float, data_type: str, comment: str | None = None) -> None:
