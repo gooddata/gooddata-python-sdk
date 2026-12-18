@@ -74,7 +74,7 @@ class DashboardTabularExportRequestV2(ModelNormal):
 
     validations = {
         ('widget_ids',): {
-            'max_items': 1,
+            'max_items': 100,
         },
     }
 
@@ -183,7 +183,7 @@ class DashboardTabularExportRequestV2(ModelNormal):
             dashboard_tabs_parameters_overrides ({str: ([ParameterValue],)}): Map of tab-specific parameter overrides. Key is tabId, value is a list of (id, value, title) entries that override the dashboard-level parameters for that tab only. Mirrors dashboardTabsFiltersOverrides. When a tab is present in this map, its entries take precedence over dashboardParametersOverride for that tab's executions and info-sheet display.. [optional]  # noqa: E501
             execution_settings (ExecutionSettings): [optional]  # noqa: E501
             settings (DashboardExportSettings): [optional]  # noqa: E501
-            widget_ids ([str]): List of widget identifiers to be exported. Note that only one widget is currently supported.. [optional]  # noqa: E501
+            widget_ids ([str]): List of widget identifiers to be exported. An empty list exports the whole dashboard. Duplicate identifiers are ignored. PDF format supports one widget only.. [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)
@@ -283,7 +283,7 @@ class DashboardTabularExportRequestV2(ModelNormal):
             dashboard_tabs_parameters_overrides ({str: ([ParameterValue],)}): Map of tab-specific parameter overrides. Key is tabId, value is a list of (id, value, title) entries that override the dashboard-level parameters for that tab only. Mirrors dashboardTabsFiltersOverrides. When a tab is present in this map, its entries take precedence over dashboardParametersOverride for that tab's executions and info-sheet display.. [optional]  # noqa: E501
             execution_settings (ExecutionSettings): [optional]  # noqa: E501
             settings (DashboardExportSettings): [optional]  # noqa: E501
-            widget_ids ([str]): List of widget identifiers to be exported. Note that only one widget is currently supported.. [optional]  # noqa: E501
+            widget_ids ([str]): List of widget identifiers to be exported. An empty list exports the whole dashboard. Duplicate identifiers are ignored. PDF format supports one widget only.. [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)

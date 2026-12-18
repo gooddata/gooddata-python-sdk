@@ -15,6 +15,7 @@ Name | Type | Description | Notes
 **is_nullable** | **bool** | Flag indicating whether the associated source column allows null values. | [optional] 
 **locale** | **str** | Default locale for primary label. | [optional] 
 **null_value** | **str** | Value used in coalesce during joins instead of null. | [optional] 
+**permissions** | [**[DeclarativeAttributePermissionsInner], none_type**](DeclarativeAttributePermissionsInner.md) | A list of permissions. A PUT without this property keeps the existing permissions. An empty list removes all of them. | [optional] 
 **sort_column** | **str** | Attribute sort column. | [optional] 
 **sort_direction** | **str** | Attribute sort direction. | [optional] 
 **source_column** | **str** | A name of the source column that is the primary label | [optional] 

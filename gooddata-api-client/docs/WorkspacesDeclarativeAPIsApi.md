@@ -672,6 +672,14 @@ with gooddata_api_client.ApiClient(configuration) as api_client:
             ],
         ),
         ldm=DeclarativeLdm(
+            attribute_extensions=[
+                DeclarativeAttributeExtension(
+                    id="customer_name",
+                    permissions=[
+                        DeclarativeAttributePermissionsInner(None),
+                    ],
+                ),
+            ],
             calendars={
                 "key": DeclarativeCalendar(
                     definition=CalendarDefinition(),
@@ -774,6 +782,9 @@ with gooddata_api_client.ApiClient(configuration) as api_client:
                                     is_nullable=False,
                                     locale="en-US",
                                     null_value="empty_value",
+                                    permissions=[
+                                        DeclarativeLabelPermissionsInner(None),
+                                    ],
                                     source_column="customer_name",
                                     source_column_data_type="STRING",
                                     tags=["Customers"],
@@ -789,6 +800,9 @@ with gooddata_api_client.ApiClient(configuration) as api_client:
                             ],
                             locale="en-US",
                             null_value="empty_value",
+                            permissions=[
+                                DeclarativeAttributePermissionsInner(None),
+                            ],
                             sort_column="customer_name",
                             sort_direction="ASC",
                             source_column="customer_name",
@@ -811,6 +825,9 @@ with gooddata_api_client.ApiClient(configuration) as api_client:
                             is_hidden=False,
                             is_nullable=False,
                             null_value="0",
+                            permissions=[
+                                DeclarativeFactPermissionsInner(None),
+                            ],
                             source_column="customer_order_count",
                             source_column_data_type="NUMERIC",
                             tags=["Customers"],
@@ -903,6 +920,22 @@ with gooddata_api_client.ApiClient(configuration) as api_client:
                     id="date",
                     tags=["Customer dates"],
                     title="Date",
+                ),
+            ],
+            fact_extensions=[
+                DeclarativeFactExtension(
+                    id="order_amount",
+                    permissions=[
+                        DeclarativeFactPermissionsInner(None),
+                    ],
+                ),
+            ],
+            label_extensions=[
+                DeclarativeLabelExtension(
+                    id="customer_email",
+                    permissions=[
+                        DeclarativeLabelPermissionsInner(None),
+                    ],
                 ),
             ],
         ),
@@ -1943,6 +1976,14 @@ with gooddata_api_client.ApiClient(configuration) as api_client:
                         ],
                     ),
                     ldm=DeclarativeLdm(
+                        attribute_extensions=[
+                            DeclarativeAttributeExtension(
+                                id="customer_name",
+                                permissions=[
+                                    DeclarativeAttributePermissionsInner(None),
+                                ],
+                            ),
+                        ],
                         calendars={
                             "key": DeclarativeCalendar(
                                 definition=CalendarDefinition(),
@@ -2045,6 +2086,9 @@ with gooddata_api_client.ApiClient(configuration) as api_client:
                                                 is_nullable=False,
                                                 locale="en-US",
                                                 null_value="empty_value",
+                                                permissions=[
+                                                    DeclarativeLabelPermissionsInner(None),
+                                                ],
                                                 source_column="customer_name",
                                                 source_column_data_type="STRING",
                                                 tags=["Customers"],
@@ -2060,6 +2104,9 @@ with gooddata_api_client.ApiClient(configuration) as api_client:
                                         ],
                                         locale="en-US",
                                         null_value="empty_value",
+                                        permissions=[
+                                            DeclarativeAttributePermissionsInner(None),
+                                        ],
                                         sort_column="customer_name",
                                         sort_direction="ASC",
                                         source_column="customer_name",
@@ -2082,6 +2129,9 @@ with gooddata_api_client.ApiClient(configuration) as api_client:
                                         is_hidden=False,
                                         is_nullable=False,
                                         null_value="0",
+                                        permissions=[
+                                            DeclarativeFactPermissionsInner(None),
+                                        ],
                                         source_column="customer_order_count",
                                         source_column_data_type="NUMERIC",
                                         tags=["Customers"],
@@ -2174,6 +2224,22 @@ with gooddata_api_client.ApiClient(configuration) as api_client:
                                 id="date",
                                 tags=["Customer dates"],
                                 title="Date",
+                            ),
+                        ],
+                        fact_extensions=[
+                            DeclarativeFactExtension(
+                                id="order_amount",
+                                permissions=[
+                                    DeclarativeFactPermissionsInner(None),
+                                ],
+                            ),
+                        ],
+                        label_extensions=[
+                            DeclarativeLabelExtension(
+                                id="customer_email",
+                                permissions=[
+                                    DeclarativeLabelPermissionsInner(None),
+                                ],
                             ),
                         ],
                     ),

@@ -31,14 +31,20 @@ from gooddata_api_client.exceptions import ApiAttributeError
 
 
 def lazy_import():
+    from gooddata_api_client.model.declarative_attribute_extension import DeclarativeAttributeExtension
     from gooddata_api_client.model.declarative_calendar import DeclarativeCalendar
     from gooddata_api_client.model.declarative_dataset import DeclarativeDataset
     from gooddata_api_client.model.declarative_dataset_extension import DeclarativeDatasetExtension
     from gooddata_api_client.model.declarative_date_dataset import DeclarativeDateDataset
+    from gooddata_api_client.model.declarative_fact_extension import DeclarativeFactExtension
+    from gooddata_api_client.model.declarative_label_extension import DeclarativeLabelExtension
+    globals()['DeclarativeAttributeExtension'] = DeclarativeAttributeExtension
     globals()['DeclarativeCalendar'] = DeclarativeCalendar
     globals()['DeclarativeDataset'] = DeclarativeDataset
     globals()['DeclarativeDatasetExtension'] = DeclarativeDatasetExtension
     globals()['DeclarativeDateDataset'] = DeclarativeDateDataset
+    globals()['DeclarativeFactExtension'] = DeclarativeFactExtension
+    globals()['DeclarativeLabelExtension'] = DeclarativeLabelExtension
 
 
 class DeclarativeLdm(ModelNormal):
@@ -94,10 +100,13 @@ class DeclarativeLdm(ModelNormal):
         """
         lazy_import()
         return {
+            'attribute_extensions': ([DeclarativeAttributeExtension],),  # noqa: E501
             'calendars': ({str: (DeclarativeCalendar,)},),  # noqa: E501
             'dataset_extensions': ([DeclarativeDatasetExtension],),  # noqa: E501
             'datasets': ([DeclarativeDataset],),  # noqa: E501
             'date_instances': ([DeclarativeDateDataset],),  # noqa: E501
+            'fact_extensions': ([DeclarativeFactExtension],),  # noqa: E501
+            'label_extensions': ([DeclarativeLabelExtension],),  # noqa: E501
         }
 
     @cached_property
@@ -106,10 +115,13 @@ class DeclarativeLdm(ModelNormal):
 
 
     attribute_map = {
+        'attribute_extensions': 'attributeExtensions',  # noqa: E501
         'calendars': 'calendars',  # noqa: E501
         'dataset_extensions': 'datasetExtensions',  # noqa: E501
         'datasets': 'datasets',  # noqa: E501
         'date_instances': 'dateInstances',  # noqa: E501
+        'fact_extensions': 'factExtensions',  # noqa: E501
+        'label_extensions': 'labelExtensions',  # noqa: E501
     }
 
     read_only_vars = {
@@ -153,10 +165,13 @@ class DeclarativeLdm(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
+            attribute_extensions ([DeclarativeAttributeExtension]): The permissions assigned to attributes defined in a parent workspace.. [optional]  # noqa: E501
             calendars ({str: (DeclarativeCalendar,)}): Custom fiscal calendars keyed by calendar ID. Can be defined only in the root workspace.. [optional]  # noqa: E501
             dataset_extensions ([DeclarativeDatasetExtension]): An array containing extensions for datasets defined in parent workspaces.. [optional]  # noqa: E501
             datasets ([DeclarativeDataset]): An array containing datasets.. [optional]  # noqa: E501
             date_instances ([DeclarativeDateDataset]): An array containing date-related datasets.. [optional]  # noqa: E501
+            fact_extensions ([DeclarativeFactExtension]): The permissions assigned to facts defined in a parent workspace.. [optional]  # noqa: E501
+            label_extensions ([DeclarativeLabelExtension]): The permissions assigned to labels defined in a parent workspace.. [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)
@@ -242,10 +257,13 @@ class DeclarativeLdm(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
+            attribute_extensions ([DeclarativeAttributeExtension]): The permissions assigned to attributes defined in a parent workspace.. [optional]  # noqa: E501
             calendars ({str: (DeclarativeCalendar,)}): Custom fiscal calendars keyed by calendar ID. Can be defined only in the root workspace.. [optional]  # noqa: E501
             dataset_extensions ([DeclarativeDatasetExtension]): An array containing extensions for datasets defined in parent workspaces.. [optional]  # noqa: E501
             datasets ([DeclarativeDataset]): An array containing datasets.. [optional]  # noqa: E501
             date_instances ([DeclarativeDateDataset]): An array containing date-related datasets.. [optional]  # noqa: E501
+            fact_extensions ([DeclarativeFactExtension]): The permissions assigned to facts defined in a parent workspace.. [optional]  # noqa: E501
+            label_extensions ([DeclarativeLabelExtension]): The permissions assigned to labels defined in a parent workspace.. [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)

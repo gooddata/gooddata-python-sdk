@@ -31,9 +31,11 @@ from gooddata_api_client.exceptions import ApiAttributeError
 
 
 def lazy_import():
+    from gooddata_api_client.model.declarative_attribute_permissions_inner import DeclarativeAttributePermissionsInner
     from gooddata_api_client.model.declarative_label import DeclarativeLabel
     from gooddata_api_client.model.label_identifier import LabelIdentifier
     from gooddata_api_client.model.object_conditional_formatting import ObjectConditionalFormatting
+    globals()['DeclarativeAttributePermissionsInner'] = DeclarativeAttributePermissionsInner
     globals()['DeclarativeLabel'] = DeclarativeLabel
     globals()['LabelIdentifier'] = LabelIdentifier
     globals()['ObjectConditionalFormatting'] = ObjectConditionalFormatting
@@ -138,6 +140,7 @@ class DeclarativeAttribute(ModelNormal):
             'is_nullable': (bool,),  # noqa: E501
             'locale': (str,),  # noqa: E501
             'null_value': (str,),  # noqa: E501
+            'permissions': ([DeclarativeAttributePermissionsInner], none_type,),  # noqa: E501
             'sort_column': (str,),  # noqa: E501
             'sort_direction': (str,),  # noqa: E501
             'source_column': (str,),  # noqa: E501
@@ -161,6 +164,7 @@ class DeclarativeAttribute(ModelNormal):
         'is_nullable': 'isNullable',  # noqa: E501
         'locale': 'locale',  # noqa: E501
         'null_value': 'nullValue',  # noqa: E501
+        'permissions': 'permissions',  # noqa: E501
         'sort_column': 'sortColumn',  # noqa: E501
         'sort_direction': 'sortDirection',  # noqa: E501
         'source_column': 'sourceColumn',  # noqa: E501
@@ -221,6 +225,7 @@ class DeclarativeAttribute(ModelNormal):
             is_nullable (bool): Flag indicating whether the associated source column allows null values.. [optional]  # noqa: E501
             locale (str): Default locale for primary label.. [optional]  # noqa: E501
             null_value (str): Value used in coalesce during joins instead of null.. [optional]  # noqa: E501
+            permissions ([DeclarativeAttributePermissionsInner], none_type): A list of permissions. A PUT without this property keeps the existing permissions. An empty list removes all of them.. [optional]  # noqa: E501
             sort_column (str): Attribute sort column.. [optional]  # noqa: E501
             sort_direction (str): Attribute sort direction.. [optional]  # noqa: E501
             source_column (str): A name of the source column that is the primary label. [optional]  # noqa: E501
@@ -326,6 +331,7 @@ class DeclarativeAttribute(ModelNormal):
             is_nullable (bool): Flag indicating whether the associated source column allows null values.. [optional]  # noqa: E501
             locale (str): Default locale for primary label.. [optional]  # noqa: E501
             null_value (str): Value used in coalesce during joins instead of null.. [optional]  # noqa: E501
+            permissions ([DeclarativeAttributePermissionsInner], none_type): A list of permissions. A PUT without this property keeps the existing permissions. An empty list removes all of them.. [optional]  # noqa: E501
             sort_column (str): Attribute sort column.. [optional]  # noqa: E501
             sort_direction (str): Attribute sort direction.. [optional]  # noqa: E501
             source_column (str): A name of the source column that is the primary label. [optional]  # noqa: E501
