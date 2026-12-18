@@ -1,0 +1,29 @@
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_langfuse.py
+  s_92e09603bcbee0::t_dffc18285092fb 12,398,560
+packages/gooddata-eval/src/gooddata_eval/core/langfuse/item_scope.py
+  s_92e09603bcbee0::t_dffc18285092fb 20,80
+packages/gooddata-pandas/src/gooddata_pandas/arrow_convertor.py
+  s_92e09603bcbee0::t_dffc18285092fb 453,458,705-706
+packages/gooddata-sdk/pyproject.toml
+  s_92e09603bcbee0::t_4a1f546a7f2aa2 81-89
+packages/gooddata-sdk/src/gooddata_sdk/compute/model/execution.py
+  s_92e09603bcbee0::t_dffc18285092fb 23
+packages/gooddata-sdk/src/gooddata_sdk/catalog/data_source/entity_model/data_source.py
+  s_92e09603bcbee0::t_4a1f546a7f2aa2 65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2a885736808296508c4c0abaa48537fab7ea02b2",
+  "prompts": {},
+  "sessions": {
+    "s_92e09603bcbee0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f671e2e4-9f41-4354-adf9-f98fce3314fe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Kadlec <jan.kadlec@gooddata.com>"
+    }
+  }
+}

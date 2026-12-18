@@ -1,0 +1,25 @@
+AGENTS.md
+  s_92e09603bcbee0::t_e40b3727c4a2f5 9
+.pre-commit-config.yaml
+  s_92e09603bcbee0::t_e40b3727c4a2f5 52
+Dockerfile
+  s_92e09603bcbee0::t_e40b3727c4a2f5 3
+pyproject.toml
+  s_92e09603bcbee0::t_e40b3727c4a2f5 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d70cd351494280e8832276f7da67329dae44c3c1",
+  "prompts": {},
+  "sessions": {
+    "s_92e09603bcbee0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f671e2e4-9f41-4354-adf9-f98fce3314fe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Kadlec <jan.kadlec@gooddata.com>"
+    }
+  }
+}

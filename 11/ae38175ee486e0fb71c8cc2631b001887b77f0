@@ -1,0 +1,21 @@
+packages/gooddata-eval/tests/test_agentic_document_skill.py
+  s_8b544ed7b15981::t_b8a552d9d5617b 3627-3631
+packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
+  s_8b544ed7b15981::t_b8a552d9d5617b 1812-1820,2056
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "11ae38175ee486e0fb71c8cc2631b001887b77f0",
+  "prompts": {},
+  "sessions": {
+    "s_8b544ed7b15981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b640fc3d-e3e0-4896-8d94-d49ee64bd491",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "duongthimy <my.duong@gooddata.com>"
+    }
+  }
+}
