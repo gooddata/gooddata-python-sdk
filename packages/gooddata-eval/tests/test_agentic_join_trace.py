@@ -33,6 +33,7 @@ from gooddata_eval.core.langfuse.experiment import ScoreTarget, experiment_id_fo
 from gooddata_eval.core.langfuse.item_scope import (
     ItemTraceScope,
     JoinedRun,
+    item_scope,
     joined_run,
     mark_joined,
     release_joined,
@@ -200,6 +201,120 @@ def test_the_scope_is_resolved_before_the_run_when_the_switch_is_on(monkeypatch)
         _, _, scope = open_item_trace(rec.client, _IDENTITY, "item-1", suffix_runs=True)
     assert scope == ItemTraceScope("ds_ts", True, "ds-1", "item-1")
     assert scope.run_metadata == {"model_version": "m"}
+
+
+def _joining_scope(monkeypatch: pytest.MonkeyPatch, rec: _Recorder) -> ItemTraceScope:
+    monkeypatch.setenv("GOODDATA_EVAL_JOIN_GENAI_TRACE", "1")
+    with patch.object(_langfuse, "build_run_context", return_value=("ds_ts", {"model_version": "m"})):
+        _, _, scope = open_item_trace(rec.client, _IDENTITY, "item-1", suffix_runs=True)
+    assert scope is not None
+    return scope
+
+
+def test_an_item_that_raises_exports_the_roots_its_conversations_joined(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The scoring task that exports joined roots never runs for an item that raised."""
+    rec = _Recorder()
+    scope = _joining_scope(monkeypatch, rec)
+    with pytest.raises(RuntimeError, match="run 2 failed"), item_scope(scope):
+        mark_joined("conv-abort-0", JoinedRun(scope.run_name(0), scope.dataset_id))
+        raise RuntimeError("run 2 failed")
+
+    (span,) = rec.spans()
+    assert (span["traceId"], span["spanId"]) == trace_ids_for("conv-abort-0")
+    assert _attrs(span)["langfuse.experiment.id"] == experiment_id_for("ds_ts_run0")
+    assert joined_run("conv-abort-0") is None
+    assert not [r for r in rec.requests if r.url.path == "/api/public/scores"]
+
+
+def test_an_item_that_finishes_leaves_its_joins_to_the_scoring_task(monkeypatch: pytest.MonkeyPatch) -> None:
+    rec = _Recorder()
+    scope = _joining_scope(monkeypatch, rec)
+    with item_scope(scope):
+        mark_joined("conv-finish-0", JoinedRun(scope.run_name(0), scope.dataset_id))
+
+    assert rec.spans() == []
+    assert joined_run("conv-finish-0") is not None
+    release_joined("conv-finish-0")
+
+
+def test_only_the_conversations_joined_inside_the_item_are_exported(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Another item's join, recorded outside this block, is that item's scoring task's to export."""
+    rec = _Recorder()
+    scope = _joining_scope(monkeypatch, rec)
+    mark_joined("conv-other-item", JoinedRun("ds_ts_run0", "ds-1"))
+    with pytest.raises(RuntimeError), item_scope(scope):
+        mark_joined("conv-mine-0", JoinedRun(scope.run_name(0), scope.dataset_id))
+        raise RuntimeError("boom")
+
+    assert [span["traceId"] for span in rec.spans()] == [trace_ids_for("conv-mine-0")[0]]
+    assert joined_run("conv-other-item") is not None
+    release_joined("conv-other-item")
+
+
+def test_a_join_whose_root_export_fails_is_still_released(monkeypatch: pytest.MonkeyPatch) -> None:
+    rec = _Recorder()
+    scope = _joining_scope(monkeypatch, rec)
+    with (
+        patch.object(rec.client, "export_spans", side_effect=httpx.ConnectError("down")),
+        pytest.raises(RuntimeError),
+        item_scope(scope),
+    ):
+        mark_joined("conv-export-fails", JoinedRun(scope.run_name(0), scope.dataset_id))
+        raise RuntimeError("boom")
+
+    assert joined_run("conv-export-fails") is None
+
+
+def test_the_roots_of_an_aborted_item_go_out_in_one_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The export runs on the failing item's thread, so it costs one round trip, not one per run."""
+    rec = _Recorder()
+    scope = _joining_scope(monkeypatch, rec)
+    with pytest.raises(RuntimeError), item_scope(scope):
+        mark_joined("conv-batch-0", JoinedRun(scope.run_name(0), scope.dataset_id))
+        mark_joined("conv-batch-1", JoinedRun(scope.run_name(1), scope.dataset_id))
+        raise RuntimeError("run 3 failed")
+
+    exports = [r for r in rec.requests if r.url.path == _OTLP_PATH]
+    assert len(exports) == 1
+    assert [span["traceId"] for span in rec.spans()] == [
+        trace_ids_for("conv-batch-0")[0],
+        trace_ids_for("conv-batch-1")[0],
+    ]
+
+
+def test_a_root_that_cannot_be_built_costs_the_others_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    rec = _Recorder()
+    scope = _joining_scope(monkeypatch, rec)
+    real = _langfuse._experiment_root_span
+
+    def _first_fails(*args: Any, **kwargs: Any) -> Any:
+        if kwargs["conversation_id"] == "conv-bad-root":
+            raise ValueError("bad metadata")
+        return real(*args, **kwargs)
+
+    with (
+        patch.object(_langfuse, "_experiment_root_span", side_effect=_first_fails),
+        pytest.raises(RuntimeError),
+        item_scope(scope),
+    ):
+        mark_joined("conv-bad-root", JoinedRun(scope.run_name(0), scope.dataset_id))
+        mark_joined("conv-good-root", JoinedRun(scope.run_name(1), scope.dataset_id))
+        raise RuntimeError("boom")
+
+    assert [span["traceId"] for span in rec.spans()] == [trace_ids_for("conv-good-root")[0]]
+    assert joined_run("conv-bad-root") is None
+    assert joined_run("conv-good-root") is None
+
+
+def test_a_failing_abort_hook_does_not_hide_the_items_own_error() -> None:
+    def _broken(_conversation_ids: list[str]) -> None:
+        raise ValueError("langfuse down")
+
+    scope = ItemTraceScope("ds", False, "ds-1", "item-1", on_abort=_broken)
+    with pytest.raises(RuntimeError, match="the item's own error"), item_scope(scope):
+        mark_joined("conv-hook-fails", JoinedRun("ds", "ds-1"))
+        raise RuntimeError("the item's own error")
+    release_joined("conv-hook-fails")
 
 
 @pytest.mark.parametrize("blocker", ["skip", "unknown_item", "foreign_client"])

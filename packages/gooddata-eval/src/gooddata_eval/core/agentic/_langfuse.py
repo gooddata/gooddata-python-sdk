@@ -550,6 +550,57 @@ def _export_joined_root(
     return ScoreTarget(experiment_trace_id=trace_id, experiment_span_id=span_id)
 
 
+def export_aborted_roots(
+    langfuse: Any,
+    dataset_item_id: str,
+    run_metadata: dict[str, Any],
+    window: tuple[datetime, datetime],
+    conversation_ids: list[str],
+) -> None:
+    """Export the root of each conversation that joined before its item raised, and release its join.
+
+    An item that raises never reaches its scoring task, which is what exports joined roots
+    otherwise. Without this, gen-ai's turns sit under a root that never arrives and the join
+    stays recorded for the rest of the process. The roots go out unscored, in one request:
+    this runs on the failing item's own thread, so it costs one round trip, not one per run.
+    A root that cannot be built is skipped; every join is released whatever happens.
+    """
+    try:
+        if not isinstance(langfuse, HttpxLangfuseClient) or env_flag(SKIP_ENV_VAR) or _drain_is_cancelled():
+            return
+        spans: list[Span] = []
+        for conversation_id in conversation_ids:
+            joined = joined_run(conversation_id)
+            if joined is None:
+                continue
+            try:
+                spans.append(
+                    _experiment_root_span(
+                        trace_ids_for(conversation_id)[0],
+                        dataset_item_id,
+                        joined.dataset_id,
+                        joined.run_name,
+                        run_metadata,
+                        trace=None,
+                        window=window,
+                        conversation_id=conversation_id,
+                        item_input=None,
+                        output=None,
+                        joined_ids=trace_ids_for(conversation_id),
+                    )
+                )
+            except Exception as exc:  # noqa: BLE001 -- one bad root must not cost the others theirs
+                _log.warning("Failed to build the root of aborted conversation %s: %s", conversation_id, exc)
+        if spans:
+            try:
+                langfuse.export_spans(spans)
+            except Exception as exc:  # noqa: BLE001 -- the item's own error is the one to raise
+                _log.warning("Failed to export %d root(s) of aborted item %s: %s", len(spans), dataset_item_id, exc)
+    finally:
+        for conversation_id in conversation_ids:
+            release_joined(conversation_id)
+
+
 # Scores held by an open ``collect_scores`` block on this thread, sent together when it ends.
 _PENDING_SCORES: contextvars.ContextVar[list[dict[str, Any]] | None] = contextvars.ContextVar(
     "gd_eval_pending_scores", default=None

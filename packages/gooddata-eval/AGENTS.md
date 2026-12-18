@@ -228,8 +228,10 @@ making trace scoring synchronous again.
 but cannot join.** The trace and root ids are derived from the conversation id, and a conversation
 counts as joined only when gen-ai reports that trace id on `response_started`. A gen-ai that
 reads the baggage without that support tags its own traces with experiment ids under a root
-gd-eval never exports. The same orphan is left when an item raises before its deferred
-scoring runs: its turns sit in environment `sdk-experiment` without a root or scores.
+gd-eval never exports. An item that raises inside its `item_scope` block does not leave one:
+the conversations that joined inside it go to the scope's `on_abort`, which exports their
+roots unscored in one request and releases the joins. A Ctrl-C, or a root export that fails,
+still leaves the orphan.
 
 **A generated item's `expected_output` is copied, never invented — keep it that way.**
 `core/dataset/from_insights.py` converts each insight with the platform's own
