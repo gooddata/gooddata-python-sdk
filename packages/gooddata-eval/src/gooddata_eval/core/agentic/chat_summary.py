@@ -66,7 +66,7 @@ from gooddata_eval.core.evaluators.chat_summary import (
     make_judges,
     validate_expected,
 )
-from gooddata_eval.core.evaluators.chat_summary_figures import Table, tables_from_tool_calls
+from gooddata_eval.core.evaluators.chat_summary_figures import RankedValue, Table, tables_from_tool_calls
 from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
@@ -253,15 +253,20 @@ def is_kpi(execution: WidgetExecution) -> bool:
     return len(dims) == 1 and isinstance(dims[0], dict) and dims[0].get("itemIdentifiers") == ["measureGroup"]
 
 
+def scope_widget_ids(summary_input: AgenticSummaryInput, user_context: dict[str, Any]) -> list[str]:
+    """The summarized widgets that have a stored execution: the referenced ones, or all for a dashboard."""
+    # a dashboard summary covers the widgets the agent was sent, not every stored execution
+    context_widgets = [str(w.get("widgetId")) for w in _widgets(user_context)]
+    in_scope = referenced_widget_ids(user_context) if summary_input.scope == "widget" else context_widgets
+    return [w for w in in_scope if w in summary_input.executions]
+
+
 def summary_scope(
     summary_input: AgenticSummaryInput, user_context: dict[str, Any], with_data: set[str]
 ) -> SummaryScope:
     """What the summarized widgets are: the referenced ones for a widget summary, all for a dashboard."""
     executions = summary_input.executions
-    # a dashboard summary covers the widgets the agent was sent, not every stored execution
-    context_widgets = [str(w.get("widgetId")) for w in _widgets(user_context)]
-    in_scope = referenced_widget_ids(user_context) if summary_input.scope == "widget" else context_widgets
-    in_scope = [w for w in in_scope if w in executions]
+    in_scope = scope_widget_ids(summary_input, user_context)
     kpi_only = bool(in_scope) and all(is_kpi(executions[w]) for w in in_scope)
     return SummaryScope(
         scope=summary_input.scope,
@@ -340,6 +345,7 @@ class SummaryConversation:
     scope: SummaryScope | None = None
     filter_years: set[int] = field(default_factory=set)
     known_text: list[str] = field(default_factory=list)
+    filter_values: set[RankedValue] = field(default_factory=set)
     # One verdict per answered turn, set by evaluate_chat_summary.
     evaluations: list[ItemEvaluation] = field(default_factory=list)
     judge_s: float = 0.0
@@ -451,6 +457,8 @@ def run_chat_summary(
             )
     first = question or default_question(summary_input, user_context)
     questions = [first] + [f.question for f in summary_input.follow_ups]
+    # the filters a summarized widget saves itself: the agent may name them, as it names the ones on screen
+    summarized = {w: summary_input.executions[w] for w in scope_widget_ids(summary_input, user_context)}
     client = ChatClient(
         host=host, token=token, workspace_id=workspace_id, reasoning_effort=reasoning_effort, agent_id=agent_id
     )
@@ -491,8 +499,9 @@ def run_chat_summary(
                     widgets_total=len(result_ids),
                     widgets_executed=sum(1 for r in result_ids.values() if r),
                     scope=scope,
-                    filter_years=filter_years(user_context),
+                    filter_years=filter_years(user_context, summarized),
                     known_text=known_text(user_context),
+                    filter_values=filter_values(summarized),
                 )
             )
     finally:
@@ -504,8 +513,15 @@ def _tool_names(result: ChatResult | None) -> list[str]:
     return [e.function_name for e in (result.tool_call_events if result else [])]
 
 
-def filter_years(user_context: dict[str, Any]) -> set[int]:
-    """Years of the absolute date filters on screen: the filter bar and each widget's filters."""
+def filter_years(user_context: dict[str, Any], executions: dict[str, WidgetExecution] | None = None) -> set[int]:
+    """Years of the absolute date filters: the filter bar, each widget's filters, and each stored execution's own.
+
+    An item stores a widget's own period as an absolute filter in its execution (a widget off the
+    dashboard date filter showing "last year" stored as 2025), so the agent may name that year
+    although no filter on screen holds it. A relative date filter still in an execution adds no year:
+    its period moves with the calendar. Once any year is known, every other year of an answer is
+    checked against them; with none known, no year is checked.
+    """
     view = user_context.get("view")
     dashboard = view.get("dashboard") if isinstance(view, dict) else None
     found: list[dict[str, Any]] = []
@@ -513,6 +529,10 @@ def filter_years(user_context: dict[str, Any]) -> set[int]:
         found += [vf.get("filter") for vf in dashboard.get("viewFilters") or [] if isinstance(vf, dict)]
     for widget in _widgets(user_context):
         found += [f for f in widget.get("filters") or [] if isinstance(f, dict)]
+    for afm_filter in _execution_filters(executions or {}):
+        absolute = afm_filter.get("absoluteDateFilter")
+        if isinstance(absolute, dict):
+            found.append(absolute)
     years: set[int] = set()
     for f in found:
         if not isinstance(f, dict):
@@ -521,6 +541,32 @@ def filter_years(user_context: dict[str, Any]) -> set[int]:
         if all(b.isdigit() for b in bounds):
             years |= set(range(int(bounds[0]), int(bounds[1]) + 1))
     return years
+
+
+def filter_values(executions: dict[str, WidgetExecution]) -> set[RankedValue]:
+    """Direction and value of each stored execution's ranking filter: ("top", 10.0) for a top-10 filter."""
+    values: set[RankedValue] = set()
+    for afm_filter in _execution_filters(executions):
+        ranking = afm_filter.get("rankingFilter")
+        if not isinstance(ranking, dict):
+            continue
+        value, operator = ranking.get("value"), ranking.get("operator")
+        if isinstance(value, int | float) and not isinstance(value, bool) and operator in ("TOP", "BOTTOM"):
+            values.add((str(operator).lower(), float(value)))
+    return values
+
+
+def _execution_filters(executions: dict[str, WidgetExecution]) -> list[dict[str, Any]]:
+    """Every AFM filter of the stored executions: the result's own and each measure's."""
+    found: list[dict[str, Any]] = []
+    for execution in executions.values():
+        found += [f for f in execution.afm.get("filters") or [] if isinstance(f, dict)]
+        for measure in execution.afm.get("measures") or []:
+            definition = measure.get("definition") if isinstance(measure, dict) else None
+            inner = definition.get("measure") if isinstance(definition, dict) else None
+            if isinstance(inner, dict):
+                found += [f for f in inner.get("filters") or [] if isinstance(f, dict)]
+    return found
 
 
 def known_text(user_context: dict[str, Any]) -> list[str]:
@@ -589,6 +635,7 @@ def grade_conversation(
                 tables=tables,
                 filter_years=run.filter_years,
                 known_text=run.known_text,
+                filter_values=run.filter_values,
             )
         )
     run.judge_s = time.monotonic() - started
