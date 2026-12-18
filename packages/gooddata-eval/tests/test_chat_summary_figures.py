@@ -12,7 +12,7 @@ from gooddata_eval.core.evaluators.chat_summary_figures import (
     tables_from_tool_calls,
     tables_from_tool_result,
 )
-from gooddata_eval.core.models import ChatResult, ToolCallEvent
+from gooddata_eval.core.models import ChatResult, ToolCallEvent, WidgetExecution
 
 MONEY = "[>=1000000]$#,,.0 M;[>=1000]$#,.0 K;$#,##0"
 
@@ -527,3 +527,115 @@ def test_a_share_is_inferred_only_from_an_unformatted_cell() -> None:
     row = tables_from_tool_result(_xtab([("Margin", "metric"), ("Cost", "metric")], [], [[0.65, 0.2]]))
     row[0].formats[:] = ["#,##0.0%", "$#,##0.00"]
     assert not check_figures("The margin is 45 percentage points above the cost.", row).passed
+
+
+# Sentences gpt-5.6-luna wrote for "[dashboard] 2. Sales" (date range 2024, Q4 2024, and all time asked in
+# Czech): the Seasonality widget keeps its own 2025 period in its stored execution. Each runs on a 2024 screen.
+_OWN_YEAR_SENTENCES = (
+    "- Category concentration: The 2025 view is led consistently by Audio & Video Accessories.",
+    "- The product seasonality chart is scoped to 2025, independently of the dashboard\u2019s 2024 date range.",
+    "- V grafu sezónnosti za rok 2025 mají nejvyšší čisté tržby kategorie Audio & Video Accessories.",
+)
+_SCREEN_2024 = {
+    "view": {
+        "dashboard": {
+            "viewFilters": [{"filter": {"from": "2024-01-01 00:00", "to": "2024-12-31 23:59", "type": "date_filter"}}],
+            "widgets": [{"widgetId": "seasonality", "title": "Net Sales by Product Category - Seasonality"}],
+        }
+    }
+}
+_SEASONALITY_2025 = {
+    "seasonality": WidgetExecution(
+        afm={
+            "attributes": [],
+            "measures": [],
+            "filters": [
+                {
+                    "absoluteDateFilter": {
+                        "from": "2025-01-01 00:00",
+                        "to": "2025-12-31 23:59",
+                        "dataset": {"identifier": {"id": "date", "type": "dataset"}},
+                    }
+                }
+            ],
+        }
+    )
+}
+
+
+@pytest.mark.parametrize("sentence", _OWN_YEAR_SENTENCES)
+def test_a_year_a_widget_s_stored_execution_saves_is_grounded(sentence: str) -> None:
+    assert check_figures(sentence, BREAKDOWN, filter_years=kind.filter_years(_SCREEN_2024, _SEASONALITY_2025)).passed
+    assert not check_figures(sentence, BREAKDOWN, filter_years=kind.filter_years(_SCREEN_2024)).passed
+
+
+def test_a_year_outside_the_screen_and_the_widget_periods_still_fails() -> None:
+    years = kind.filter_years(_SCREEN_2024, _SEASONALITY_2025)
+    result = check_figures("- The 2021 view is led by Audio & Video Accessories.", BREAKDOWN, filter_years=years)
+    assert [f.raw for f in result.ungrounded] == ["2021"]
+
+
+@pytest.mark.parametrize(
+    ("answer", "value"),
+    [
+        ("The top 10 spenders are led by Michael Baker at $76.9 K.", ("top", 10.0)),
+        ("Top 10 spenders: Michael Baker leads at $76.9 K.", ("top", 10.0)),
+        ("Among the bottom 5 spenders, Michael Baker spent $76.9 K.", ("bottom", 5.0)),
+    ],
+)
+def test_a_ranking_value_named_as_one_is_grounded_beside_the_data(answer: str, value: tuple[str, float]) -> None:
+    assert check_figures(answer, SPENDERS, filter_values={value}).passed
+    assert [f.raw for f in check_figures(answer, SPENDERS).ungrounded] == [str(int(value[1]))]
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "Michael Baker led in 10 regions with $76.9 K.",
+        "Michael Baker spent $76.9 K across top categories, 10 of them.",
+        "The bottom 10 spenders include Michael Baker at $76.9 K.",
+    ],
+)
+def test_the_ranking_value_outside_its_own_ranking_phrase_stays_a_figure(answer: str) -> None:
+    assert [f.raw for f in check_figures(answer, SPENDERS, filter_values={("top", 10.0)}).ungrounded] == ["10"]
+
+
+def test_a_saved_period_makes_the_years_checked_where_none_were_known() -> None:
+    answer = "Michael Baker has led since 2019 with $76.9 K."
+    assert check_figures(answer, SPENDERS, filter_years=kind.filter_years({})).passed
+    years = kind.filter_years({}, _SEASONALITY_2025)
+    assert [f.raw for f in check_figures(answer, SPENDERS, filter_years=years).ungrounded] == ["2019"]
+
+
+def _top_10_run(*answers: str, tool_result: str | None, values: set[tuple[str, float]]) -> kind.SummaryConversation:
+    events = (
+        [{"functionName": "execute_existing_visualizations", "functionArguments": "{}", "result": tool_result}]
+        if tool_result
+        else []
+    )
+    turns = [
+        kind.SummaryTurn(
+            f"q{i}", result=ChatResult.model_validate({"textResponse": a, "toolCallEvents": events if not i else []})
+        )
+        for i, a in enumerate(answers)
+    ]
+    return kind.SummaryConversation("c", turns=turns, scope=None, filter_values=values)
+
+
+@pytest.mark.parametrize(("values", "grounded"), [({("top", 10.0)}, True), (set(), False)])
+def test_a_run_grounds_its_ranking_value_beside_the_data_and_without_any(
+    monkeypatch: pytest.MonkeyPatch, values: set[tuple[str, float]], grounded: bool
+) -> None:
+    monkeypatch.setattr(kind, "make_judges", lambda model=None, needed=True: (_Judge(), _Judge()))
+    table = _xtab([("Customer name", "attribute"), ("Net Sales", "metric")], [["Michael Baker"]], [[76900.0]])
+    with_data = _top_10_run(
+        "The top 10 spenders are led by Michael Baker at $76.9 K.",
+        "Top 10 is the cut-off of the chart.",
+        tool_result=table,
+        values=values,
+    )
+    kind.grade_conversation(with_data, scenario="[widget] Top 10 Spenders", expected_outputs=[{}, {}])
+    no_table = _top_10_run("The chart keeps the top 10 spenders only.", tool_result=None, values=values)
+    kind.grade_conversation(no_table, scenario="[widget] Top 10 Spenders", expected_outputs=[{}])
+    verdicts = [e.detail["figures_grounded"] for run in (with_data, no_table) for e in run.evaluations]
+    assert verdicts == [grounded, grounded, grounded]

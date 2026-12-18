@@ -557,3 +557,123 @@ def test_the_run_detail_reports_what_a_failed_turn_streamed(monkeypatch: pytest.
     )
     chat_summary._run_detail(run)
     assert [e.function_name for e in seen] == ["execute_existing_visualizations"]
+
+
+# Stored executions and the screen as the "[dashboard] 2. Sales · Date range 2024" and
+# "[widget] 4. Products · Money Makers" items hold them: a widget off the dashboard date filter
+# keeps its own year, another keeps a top-10 ranking filter.
+_SCREEN_2024 = {
+    "view": {
+        "dashboard": {
+            "viewFilters": [
+                {
+                    "key": "0_dateFilter",
+                    "filter": {"to": "2024-12-31 23:59", "from": "2024-01-01 00:00", "type": "date_filter"},
+                }
+            ],
+            "widgets": [
+                {"widgetId": "seasonality", "title": "Net Sales by Product Category - Seasonality", "filters": None}
+            ],
+        }
+    }
+}
+_OWN_2025 = {
+    "absoluteDateFilter": {
+        "to": "2025-12-31 23:59",
+        "from": "2025-01-01 00:00",
+        "dataset": {"identifier": {"id": "date", "type": "dataset"}},
+    }
+}
+_LAST_20_YEARS = {
+    "relativeDateFilter": {
+        "to": 0,
+        "from": -20,
+        "dataset": {"identifier": {"id": "date", "type": "dataset"}},
+        "granularity": "YEAR",
+        "emptyValueHandling": "EXCLUDE",
+    }
+}
+_TOP_10 = {
+    "rankingFilter": {
+        "value": 10,
+        "measures": [{"localIdentifier": "m_net_orders"}],
+        "operator": "TOP",
+        "strictLimitOfRows": False,
+    }
+}
+
+
+def _with_filters(*filters: dict[str, Any], measure_filters: list[dict[str, Any]] | None = None) -> WidgetExecution:
+    measure: dict[str, Any] = {"item": {}}
+    if measure_filters is not None:
+        measure["filters"] = measure_filters
+    afm = {
+        "attributes": [],
+        "measures": [{"localIdentifier": "m", "definition": {"measure": measure}}],
+        "filters": list(filters),
+    }
+    return WidgetExecution(afm=afm, result_spec=_SPEC)
+
+
+def test_a_stored_execution_adds_the_years_of_its_own_absolute_period() -> None:
+    assert chat_summary.filter_years(_SCREEN_2024) == {2024}
+    executions = {"seasonality": _with_filters(_OWN_2025)}
+    assert chat_summary.filter_years(_SCREEN_2024, executions) == {2024, 2025}
+
+
+def test_a_measure_s_own_absolute_period_adds_its_years() -> None:
+    executions = {"seasonality": _with_filters(measure_filters=[_OWN_2025])}
+    assert chat_summary.filter_years(_SCREEN_2024, executions) == {2024, 2025}
+
+
+def test_a_relative_date_filter_adds_no_year() -> None:
+    executions = {"money_makers": _with_filters(_LAST_20_YEARS, measure_filters=[_LAST_20_YEARS])}
+    assert chat_summary.filter_years(_SCREEN_2024, executions) == {2024}
+
+
+def test_filter_values_are_the_values_of_the_stored_ranking_filters() -> None:
+    executions = {"money_makers": _with_filters(_OWN_2025, _TOP_10), "seasonality": _with_filters(_OWN_2025)}
+    assert chat_summary.filter_values(executions) == {("top", 10.0)}
+    assert chat_summary.filter_values({"seasonality": _with_filters(_OWN_2025, _LAST_20_YEARS)}) == set()
+
+
+def test_a_ranking_filter_without_a_number_or_a_direction_sets_no_value() -> None:
+    odd = [{"rankingFilter": {"value": v, "operator": "TOP"}} for v in (True, "10", None)]
+    odd += [{"rankingFilter": {"value": 10, "operator": op}} for op in ("top", "MOST", None)]
+    assert chat_summary.filter_values({"w": _with_filters(*odd)}) == set()
+    bottom = {"rankingFilter": {"value": 5, "operator": "BOTTOM"}}
+    assert chat_summary.filter_values({"w": _with_filters(bottom)}) == {("bottom", 5.0)}
+
+
+@pytest.mark.parametrize(
+    ("scope", "referenced", "years", "values"),
+    [("dashboard", None, {2025}, {("top", 10.0)}), ("widget", ["kpi"], set(), set())],
+)
+def test_only_a_summarized_widget_s_own_filters_count(
+    monkeypatch: pytest.MonkeyPatch,
+    scope: str,
+    referenced: list[str] | None,
+    years: set[int],
+    values: set[tuple[str, float]],
+) -> None:
+    class _Client:
+        def __init__(self, **_kwargs: Any) -> None:
+            pass
+
+        def create_conversation(self) -> str:
+            return "c1"
+
+        def delete_conversation(self, _conversation_id: str) -> None:
+            pass
+
+        def close(self) -> None:
+            pass
+
+    executions = {"kpi": _with_filters(), "seasonality": _with_filters(_OWN_2025, _TOP_10)}
+    inp = AgenticSummaryInput(scope=scope, executions=executions)
+    monkeypatch.setattr(chat_summary, "ChatClient", _Client)
+    monkeypatch.setattr(chat_summary, "execute_widgets", lambda *_a, **_k: {"kpi": "r1", "seasonality": "r2"})
+    monkeypatch.setattr(chat_summary, "fetch_results", lambda *_a, **_k: {w: _result([[1.0]], 1) for w in executions})
+    monkeypatch.setattr(chat_summary, "run_summary_conversation", lambda *_a, **_k: [])
+    runs = chat_summary.run_chat_summary("h", "t", "ws", inp, _context("kpi", "seasonality", referenced=referenced))
+    assert (runs[0].filter_years, runs[0].filter_values) == (years, values)

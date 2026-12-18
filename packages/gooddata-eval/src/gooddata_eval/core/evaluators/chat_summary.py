@@ -46,7 +46,14 @@ from gooddata_eval.core.evaluators._llm_judge import LLMJudge
 from gooddata_eval.core.evaluators._rubric import Criterion, grade_rubric, rubric_judges, validation_problems
 from gooddata_eval.core.evaluators._text_utils import count_sentences as count_text_sentences
 from gooddata_eval.core.evaluators.base import ItemEvaluation
-from gooddata_eval.core.evaluators.chat_summary_figures import Table, check_figures, extract_figures
+from gooddata_eval.core.evaluators.chat_summary_figures import (
+    RankedValue,
+    Table,
+    answer_text,
+    check_figures,
+    extract_figures,
+    is_filter_value,
+)
 
 CHART_HEADINGS = ("Summary", "Key Findings", "Trends", "Areas to Watch")
 DASHBOARD_HEADINGS = ("Summary", "Key Insights", "Areas to Watch")
@@ -147,12 +154,16 @@ def id_problem(text: str) -> str | None:
     return f"raw id {raw.group(0)!r} in the answer" if raw else None
 
 
-def figures(text: str, known_text: Iterable[str] = ()) -> list[str]:
+def figures(text: str, known_text: Iterable[str] = (), filter_values: Iterable[RankedValue] = ()) -> list[str]:
     """The amounts, shares and counts an answer states, read as `figures_grounded` reads them.
 
-    A year is a date, and digits of `known_text` (a widget title such as "Top 10 Spenders") are no figure.
+    A year is a date, digits of `known_text` (a widget title such as "Top 10 Spenders") are no figure, and
+    neither is a widget's own ranking value named with its direction (the 10 of "top 10", one of `filter_values`).
     """
-    return [f.raw for f in extract_figures(text, known_text) if f.kind != "year"]
+    values, plain = set(filter_values), answer_text(text)
+    return [
+        f.raw for f in extract_figures(text, known_text) if f.kind != "year" and not is_filter_value(f, values, plain)
+    ]
 
 
 def answer_tools(tool_names: Sequence[str]) -> list[str]:
@@ -243,6 +254,7 @@ def evaluate_turn(
     tables: Sequence[Table] | None = None,
     filter_years: Iterable[int] = (),
     known_text: Iterable[str] = (),
+    filter_values: Iterable[RankedValue] = (),
 ) -> ItemEvaluation:
     """Grade one turn. `scope` is None for a follow-up: only the summary turn has a shape and the no-ids rule."""
     detail: dict[str, Any] = {"actual_output": answer}
@@ -267,17 +279,19 @@ def evaluate_turn(
             passed = False
 
     if scope is not None and scope.all_empty:
-        quoted = figures(answer, known_text)
+        quoted = figures(answer, known_text, filter_values)
         detail["no_figures_on_no_data"] = not quoted
         if quoted:
             detail["figures_on_no_data"] = quoted[:5]
             passed = False
 
     if tables is not None:
-        grounding = check_figures(answer, tables, filter_years=filter_years, known_text=known_text)
+        grounding = check_figures(
+            answer, tables, filter_years=filter_years, known_text=known_text, filter_values=filter_values
+        )
         # figures when the conversation read no data at all: nothing they could come from. A turn that
         # only searched the workspace has run a tool and read no table. A follow-up has no scope.
-        stated = figures(answer, known_text)
+        stated = figures(answer, known_text, filter_values)
         unread = not tables and bool(stated) and (scope is None or not scope.all_empty)
         detail["figures_grounded"] = grounding.passed and not unread
         detail["figures_grounded_reason"] = (
