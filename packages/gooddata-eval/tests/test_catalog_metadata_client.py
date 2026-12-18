@@ -4,7 +4,6 @@ from collections.abc import Callable
 
 import httpx
 import pytest
-from gooddata_eval.core import _retry as retry_mod
 from gooddata_eval.core.catalog.http_client import CatalogMetadataClient, is_unusable
 from gooddata_eval.core.models import CatalogInput, DatasetItem
 
@@ -123,20 +122,6 @@ def test_a_placeholder_note_is_dropped() -> None:
     assert result.text_response == ""
     assert result.raw_response is not None
     assert result.raw_response["note"] is None
-
-
-@pytest.fixture
-def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
-    for name in (
-        "GOODDATA_EVAL_CHAT_MAX_RETRIES",
-        "GOODDATA_EVAL_CHAT_INITIAL_BACKOFF_S",
-        "GOODDATA_EVAL_CHAT_BACKOFF_FACTOR",
-        "GOODDATA_EVAL_CHAT_MAX_BACKOFF_S",
-    ):
-        monkeypatch.delenv(name, raising=False)
-    recorded: list[float] = []
-    monkeypatch.setattr(retry_mod.time, "sleep", recorded.append)
-    return recorded
 
 
 def _scripted(*responses: httpx.Response | Exception) -> tuple[Callable[[httpx.Request], httpx.Response], list[int]]:

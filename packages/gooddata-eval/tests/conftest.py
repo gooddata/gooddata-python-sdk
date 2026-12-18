@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import pytest
+from gooddata_eval.core import _retry as retry_mod
 from gooddata_eval.core.agentic._alert_update import SavedRecipients
 
 from tests._fake_langfuse import FakeLangfuse
@@ -10,6 +11,14 @@ from tests._fake_langfuse import FakeLangfuse
 @pytest.fixture
 def fixtures_dir() -> Path:
     return Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture
+def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """The backoff sleeps of the endpoint clients' retries, recorded instead of slept."""
+    recorded: list[float] = []
+    monkeypatch.setattr(retry_mod.time, "sleep", recorded.append)
+    return recorded
 
 
 # gd-eval reads connection and retry settings from the environment, so a developer

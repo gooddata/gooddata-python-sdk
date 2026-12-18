@@ -541,21 +541,29 @@ class AgenticEvalOutcome(BaseModel):
     shadow: dict | None = None
 
 
+# The agent context parts gen-ai reports in `contextOmitted` when they did not fully load.
+ContextPart = Literal["memory", "knowledge"]
+
+
 class SummaryInput(BaseModel):
     """Structured input for the `dashboard_summary` test kind.
 
     Maps onto the dedicated summary endpoint's request body
     (`POST /api/v1/ai/workspaces/{ws}/summary`). Authored in snake_case in the
     dataset; the SummaryClient maps it to the endpoint's camelCase fields.
+    An unknown key is rejected rather than dropped, so a misspelt field never
+    sends a request without it.
     """
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="forbid")
 
     dashboard_id: str
     visualizations: list[str] | None = None
+    exclude_visualizations: list[str] | None = None
     filter_context: list[dict] | None = None
     tab_id: str | None = None
     format_hint: str | None = None
+    agent_id: str | None = Field(default=None, min_length=1)
 
 
 class TakeawayVisualization(BaseModel):
