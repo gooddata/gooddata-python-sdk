@@ -5409,13 +5409,12 @@
             "$ref": "#/components/schemas/DashboardExportSettings"
           },
           "widgetIds": {
-            "description": "List of widget identifiers to be exported. Note that only one widget is currently supported.",
+            "description": "List of widget identifiers to be exported. An empty list exports the whole dashboard. Duplicate identifiers are ignored. PDF format supports one widget only.",
             "items": {
               "type": "string"
             },
-            "maxItems": 1,
-            "type": "array",
-            "uniqueItems": true
+            "maxItems": 100,
+            "type": "array"
           }
         },
         "required": [
@@ -5487,13 +5486,12 @@
             "$ref": "#/components/schemas/DashboardExportSettings"
           },
           "widgetIds": {
-            "description": "List of widget identifiers to be exported. Note that only one widget is currently supported.",
+            "description": "List of widget identifiers to be exported. An empty list exports the whole dashboard. Duplicate identifiers are ignored. PDF format supports one widget only.",
             "items": {
               "type": "string"
             },
-            "maxItems": 1,
-            "type": "array",
-            "uniqueItems": true
+            "maxItems": 100,
+            "type": "array"
           }
         },
         "required": [
@@ -6531,6 +6529,21 @@
             "example": "empty_value",
             "type": "string"
           },
+          "permissions": {
+            "description": "A list of permissions. A PUT without this property keeps the existing permissions. An empty list removes all of them.",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/DeclarativeAttributePermissionForAssignee"
+                },
+                {
+                  "$ref": "#/components/schemas/DeclarativeAttributePermissionForAssigneeRule"
+                }
+              ]
+            },
+            "nullable": true,
+            "type": "array"
+          },
           "sortColumn": {
             "description": "Attribute sort column.",
             "example": "customer_name",
@@ -6595,6 +6608,35 @@
         ],
         "type": "object"
       },
+      "DeclarativeAttributeExtension": {
+        "properties": {
+          "id": {
+            "description": "Attribute ID.",
+            "example": "customer_name",
+            "pattern": "^(?!\\.)[.A-Za-z0-9_-]{1,255}$",
+            "type": "string"
+          },
+          "permissions": {
+            "description": "A list of permissions.",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/DeclarativeAttributePermissionForAssignee"
+                },
+                {
+                  "$ref": "#/components/schemas/DeclarativeAttributePermissionForAssigneeRule"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "permissions"
+        ],
+        "type": "object"
+      },
       "DeclarativeAttributeHierarchy": {
         "properties": {
           "content": {
@@ -6656,6 +6698,66 @@
           "content",
           "id",
           "title"
+        ],
+        "type": "object"
+      },
+      "DeclarativeAttributePermissionAssignment": {
+        "description": "Attribute permission.",
+        "properties": {
+          "name": {
+            "description": "Permission name.",
+            "enum": [
+              "EDIT",
+              "SHARE",
+              "VIEW"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "DeclarativeAttributePermissionForAssignee": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DeclarativeAttributePermissionAssignment"
+          },
+          {
+            "properties": {
+              "assignee": {
+                "$ref": "#/components/schemas/AssigneeIdentifier"
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "description": "Attribute permission for an assignee.",
+        "required": [
+          "assignee",
+          "name"
+        ],
+        "type": "object"
+      },
+      "DeclarativeAttributePermissionForAssigneeRule": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DeclarativeAttributePermissionAssignment"
+          },
+          {
+            "properties": {
+              "assigneeRule": {
+                "$ref": "#/components/schemas/AssigneeRule"
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "description": "Attribute permission for a collection of assignees identified by a rule.",
+        "required": [
+          "assigneeRule",
+          "name"
         ],
         "type": "object"
       },
@@ -8157,6 +8259,21 @@
             "example": "0",
             "type": "string"
           },
+          "permissions": {
+            "description": "A list of permissions. A PUT without this property keeps the existing permissions. An empty list removes all of them.",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/DeclarativeFactPermissionForAssignee"
+                },
+                {
+                  "$ref": "#/components/schemas/DeclarativeFactPermissionForAssigneeRule"
+                }
+              ]
+            },
+            "nullable": true,
+            "type": "array"
+          },
           "sourceColumn": {
             "description": "A name of the source column in the table.",
             "example": "customer_order_count",
@@ -8202,6 +8319,95 @@
         "required": [
           "id",
           "title"
+        ],
+        "type": "object"
+      },
+      "DeclarativeFactExtension": {
+        "properties": {
+          "id": {
+            "description": "Fact ID.",
+            "example": "order_amount",
+            "pattern": "^(?!\\.)[.A-Za-z0-9_-]{1,255}$",
+            "type": "string"
+          },
+          "permissions": {
+            "description": "A list of permissions.",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/DeclarativeFactPermissionForAssignee"
+                },
+                {
+                  "$ref": "#/components/schemas/DeclarativeFactPermissionForAssigneeRule"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "permissions"
+        ],
+        "type": "object"
+      },
+      "DeclarativeFactPermissionAssignment": {
+        "description": "Fact permission.",
+        "properties": {
+          "name": {
+            "description": "Permission name.",
+            "enum": [
+              "EDIT",
+              "SHARE",
+              "VIEW"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "DeclarativeFactPermissionForAssignee": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DeclarativeFactPermissionAssignment"
+          },
+          {
+            "properties": {
+              "assignee": {
+                "$ref": "#/components/schemas/AssigneeIdentifier"
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "description": "Fact permission for an assignee.",
+        "required": [
+          "assignee",
+          "name"
+        ],
+        "type": "object"
+      },
+      "DeclarativeFactPermissionForAssigneeRule": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DeclarativeFactPermissionAssignment"
+          },
+          {
+            "properties": {
+              "assigneeRule": {
+                "$ref": "#/components/schemas/AssigneeRule"
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "description": "Fact permission for a collection of assignees identified by a rule.",
+        "required": [
+          "assigneeRule",
+          "name"
         ],
         "type": "object"
       },
@@ -8526,6 +8732,21 @@
             "example": "empty_value",
             "type": "string"
           },
+          "permissions": {
+            "description": "A list of permissions. A PUT without this property keeps the existing permissions. An empty list removes all of them. A primary label takes the permissions of its attribute. A PUT rejects this property on a primary label.",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/DeclarativeLabelPermissionForAssignee"
+                },
+                {
+                  "$ref": "#/components/schemas/DeclarativeLabelPermissionForAssigneeRule"
+                }
+              ]
+            },
+            "nullable": true,
+            "type": "array"
+          },
           "sourceColumn": {
             "description": "A name of the source column in the table.",
             "example": "customer_name",
@@ -8596,6 +8817,95 @@
         ],
         "type": "object"
       },
+      "DeclarativeLabelExtension": {
+        "properties": {
+          "id": {
+            "description": "Label ID.",
+            "example": "customer_email",
+            "pattern": "^(?!\\.)[.A-Za-z0-9_-]{1,255}$",
+            "type": "string"
+          },
+          "permissions": {
+            "description": "A list of permissions.",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/DeclarativeLabelPermissionForAssignee"
+                },
+                {
+                  "$ref": "#/components/schemas/DeclarativeLabelPermissionForAssigneeRule"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "permissions"
+        ],
+        "type": "object"
+      },
+      "DeclarativeLabelPermissionAssignment": {
+        "description": "Label permission.",
+        "properties": {
+          "name": {
+            "description": "Permission name.",
+            "enum": [
+              "EDIT",
+              "SHARE",
+              "VIEW"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "DeclarativeLabelPermissionForAssignee": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DeclarativeLabelPermissionAssignment"
+          },
+          {
+            "properties": {
+              "assignee": {
+                "$ref": "#/components/schemas/AssigneeIdentifier"
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "description": "Label permission for an assignee.",
+        "required": [
+          "assignee",
+          "name"
+        ],
+        "type": "object"
+      },
+      "DeclarativeLabelPermissionForAssigneeRule": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DeclarativeLabelPermissionAssignment"
+          },
+          {
+            "properties": {
+              "assigneeRule": {
+                "$ref": "#/components/schemas/AssigneeRule"
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "description": "Label permission for a collection of assignees identified by a rule.",
+        "required": [
+          "assigneeRule",
+          "name"
+        ],
+        "type": "object"
+      },
       "DeclarativeLabelTranslation": {
         "description": "A label translation.",
         "properties": {
@@ -8619,6 +8929,13 @@
       "DeclarativeLdm": {
         "description": "A logical data model (LDM) representation.",
         "properties": {
+          "attributeExtensions": {
+            "description": "The permissions assigned to attributes defined in a parent workspace.",
+            "items": {
+              "$ref": "#/components/schemas/DeclarativeAttributeExtension"
+            },
+            "type": "array"
+          },
           "calendars": {
             "additionalProperties": {
               "$ref": "#/components/schemas/DeclarativeCalendar"
@@ -8644,6 +8961,20 @@
             "description": "An array containing date-related datasets.",
             "items": {
               "$ref": "#/components/schemas/DeclarativeDateDataset"
+            },
+            "type": "array"
+          },
+          "factExtensions": {
+            "description": "The permissions assigned to facts defined in a parent workspace.",
+            "items": {
+              "$ref": "#/components/schemas/DeclarativeFactExtension"
+            },
+            "type": "array"
+          },
+          "labelExtensions": {
+            "description": "The permissions assigned to labels defined in a parent workspace.",
+            "items": {
+              "$ref": "#/components/schemas/DeclarativeLabelExtension"
             },
             "type": "array"
           }

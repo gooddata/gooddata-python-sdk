@@ -31,9 +31,11 @@ from gooddata_api_client.exceptions import ApiAttributeError
 
 
 def lazy_import():
+    from gooddata_api_client.model.declarative_label_permissions_inner import DeclarativeLabelPermissionsInner
     from gooddata_api_client.model.declarative_label_translation import DeclarativeLabelTranslation
     from gooddata_api_client.model.geo_area_config import GeoAreaConfig
     from gooddata_api_client.model.object_conditional_formatting import ObjectConditionalFormatting
+    globals()['DeclarativeLabelPermissionsInner'] = DeclarativeLabelPermissionsInner
     globals()['DeclarativeLabelTranslation'] = DeclarativeLabelTranslation
     globals()['GeoAreaConfig'] = GeoAreaConfig
     globals()['ObjectConditionalFormatting'] = ObjectConditionalFormatting
@@ -141,6 +143,7 @@ class DeclarativeLabel(ModelNormal):
             'is_nullable': (bool,),  # noqa: E501
             'locale': (str,),  # noqa: E501
             'null_value': (str,),  # noqa: E501
+            'permissions': ([DeclarativeLabelPermissionsInner], none_type,),  # noqa: E501
             'source_column': (str,),  # noqa: E501
             'source_column_data_type': (str,),  # noqa: E501
             'tags': ([str],),  # noqa: E501
@@ -163,6 +166,7 @@ class DeclarativeLabel(ModelNormal):
         'is_nullable': 'isNullable',  # noqa: E501
         'locale': 'locale',  # noqa: E501
         'null_value': 'nullValue',  # noqa: E501
+        'permissions': 'permissions',  # noqa: E501
         'source_column': 'sourceColumn',  # noqa: E501
         'source_column_data_type': 'sourceColumnDataType',  # noqa: E501
         'tags': 'tags',  # noqa: E501
@@ -222,6 +226,7 @@ class DeclarativeLabel(ModelNormal):
             is_nullable (bool): Flag indicating whether the associated source column allows null values.. [optional]  # noqa: E501
             locale (str): Default label locale.. [optional]  # noqa: E501
             null_value (str): Value used in coalesce during joins instead of null.. [optional]  # noqa: E501
+            permissions ([DeclarativeLabelPermissionsInner], none_type): A list of permissions. A PUT without this property keeps the existing permissions. An empty list removes all of them. A primary label takes the permissions of its attribute. A PUT rejects this property on a primary label.. [optional]  # noqa: E501
             source_column (str): A name of the source column in the table.. [optional]  # noqa: E501
             source_column_data_type (str): A type of the source column. [optional]  # noqa: E501
             tags ([str]): A list of tags.. [optional]  # noqa: E501
@@ -325,6 +330,7 @@ class DeclarativeLabel(ModelNormal):
             is_nullable (bool): Flag indicating whether the associated source column allows null values.. [optional]  # noqa: E501
             locale (str): Default label locale.. [optional]  # noqa: E501
             null_value (str): Value used in coalesce during joins instead of null.. [optional]  # noqa: E501
+            permissions ([DeclarativeLabelPermissionsInner], none_type): A list of permissions. A PUT without this property keeps the existing permissions. An empty list removes all of them. A primary label takes the permissions of its attribute. A PUT rejects this property on a primary label.. [optional]  # noqa: E501
             source_column (str): A name of the source column in the table.. [optional]  # noqa: E501
             source_column_data_type (str): A type of the source column. [optional]  # noqa: E501
             tags ([str]): A list of tags.. [optional]  # noqa: E501

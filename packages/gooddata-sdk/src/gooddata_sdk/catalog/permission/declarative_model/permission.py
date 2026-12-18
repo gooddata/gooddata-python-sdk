@@ -8,6 +8,12 @@ from gooddata_api_client.model.declarative_analytical_dashboard_permission_for_a
 from gooddata_api_client.model.declarative_analytical_dashboard_permission_for_assignee_rule import (
     DeclarativeAnalyticalDashboardPermissionForAssigneeRule,
 )
+from gooddata_api_client.model.declarative_attribute_permission_for_assignee import (
+    DeclarativeAttributePermissionForAssignee,
+)
+from gooddata_api_client.model.declarative_attribute_permission_for_assignee_rule import (
+    DeclarativeAttributePermissionForAssigneeRule,
+)
 from gooddata_api_client.model.declarative_computed_attribute_permission_for_assignee import (
     DeclarativeComputedAttributePermissionForAssignee,
 )
@@ -15,6 +21,18 @@ from gooddata_api_client.model.declarative_computed_attribute_permission_for_ass
     DeclarativeComputedAttributePermissionForAssigneeRule,
 )
 from gooddata_api_client.model.declarative_data_source_permission import DeclarativeDataSourcePermission
+from gooddata_api_client.model.declarative_fact_permission_for_assignee import (
+    DeclarativeFactPermissionForAssignee,
+)
+from gooddata_api_client.model.declarative_fact_permission_for_assignee_rule import (
+    DeclarativeFactPermissionForAssigneeRule,
+)
+from gooddata_api_client.model.declarative_label_permission_for_assignee import (
+    DeclarativeLabelPermissionForAssignee,
+)
+from gooddata_api_client.model.declarative_label_permission_for_assignee_rule import (
+    DeclarativeLabelPermissionForAssigneeRule,
+)
 from gooddata_api_client.model.declarative_metric_permission_for_assignee import (
     DeclarativeMetricPermissionForAssignee,
 )
@@ -116,6 +134,66 @@ class CatalogDeclarativeComputedAttributePermissionsForAssigneeRule(Base):
     @staticmethod
     def client_class() -> type[DeclarativeComputedAttributePermissionForAssigneeRule]:
         return DeclarativeComputedAttributePermissionForAssigneeRule
+
+
+@define(kw_only=True)
+class CatalogDeclarativeFactPermissionsForAssignee(Base):
+    name: str = field(validator=value_in_allowed)
+    assignee: CatalogAssigneeIdentifier
+
+    @staticmethod
+    def client_class() -> type[DeclarativeFactPermissionForAssignee]:
+        return DeclarativeFactPermissionForAssignee
+
+
+@define(kw_only=True)
+class CatalogDeclarativeFactPermissionsForAssigneeRule(Base):
+    name: str = field(validator=value_in_allowed)
+    assignee_rule: CatalogAssigneeRule
+
+    @staticmethod
+    def client_class() -> type[DeclarativeFactPermissionForAssigneeRule]:
+        return DeclarativeFactPermissionForAssigneeRule
+
+
+@define(kw_only=True)
+class CatalogDeclarativeAttributePermissionsForAssignee(Base):
+    name: str = field(validator=value_in_allowed)
+    assignee: CatalogAssigneeIdentifier
+
+    @staticmethod
+    def client_class() -> type[DeclarativeAttributePermissionForAssignee]:
+        return DeclarativeAttributePermissionForAssignee
+
+
+@define(kw_only=True)
+class CatalogDeclarativeAttributePermissionsForAssigneeRule(Base):
+    name: str = field(validator=value_in_allowed)
+    assignee_rule: CatalogAssigneeRule
+
+    @staticmethod
+    def client_class() -> type[DeclarativeAttributePermissionForAssigneeRule]:
+        return DeclarativeAttributePermissionForAssigneeRule
+
+
+@define(kw_only=True)
+class CatalogDeclarativeLabelPermissionsForAssignee(Base):
+    name: str = field(validator=value_in_allowed)
+    assignee: CatalogAssigneeIdentifier
+
+    @staticmethod
+    def client_class() -> type[DeclarativeLabelPermissionForAssignee]:
+        return DeclarativeLabelPermissionForAssignee
+
+
+@define(kw_only=True)
+class CatalogDeclarativeLabelPermissionsForAssigneeRule(Base):
+    name: str = field(validator=value_in_allowed)
+    assignee_rule: CatalogAssigneeRule
+
+    @staticmethod
+    def client_class() -> type[DeclarativeLabelPermissionForAssigneeRule]:
+        return DeclarativeLabelPermissionForAssigneeRule
 
 
 @define(kw_only=True)

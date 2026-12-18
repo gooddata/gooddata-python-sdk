@@ -2497,13 +2497,12 @@
             "$ref": "#/components/schemas/DashboardExportSettings"
           },
           "widgetIds": {
-            "description": "List of widget identifiers to be exported. Note that only one widget is currently supported.",
+            "description": "List of widget identifiers to be exported. An empty list exports the whole dashboard. Duplicate identifiers are ignored. PDF format supports one widget only.",
             "items": {
               "type": "string"
             },
-            "maxItems": 1,
-            "type": "array",
-            "uniqueItems": true
+            "maxItems": 100,
+            "type": "array"
           }
         },
         "required": [
