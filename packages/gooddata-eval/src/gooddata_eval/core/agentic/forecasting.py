@@ -46,6 +46,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
 
+import httpx
+
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._filters import same_selection, selection_of
 from gooddata_eval.core.agentic._forecast_answer import check_answer_grounded
@@ -75,7 +77,7 @@ from gooddata_eval.core.agentic._trace_linker import (
 )
 from gooddata_eval.core.agentic.metric_skill import _judge_provider_errors
 from gooddata_eval.core.chat.render import render_answer_text
-from gooddata_eval.core.chat.sse_client import ChatClient
+from gooddata_eval.core.chat.sse_client import ChatClient, ChatError
 from gooddata_eval.core.config import JUDGE_MODEL_ENV_VAR, ReasoningEffort
 from gooddata_eval.core.evaluators._llm_judge import JudgeVerdict, LLMJudge, score_run
 from gooddata_eval.core.granularity import granularity_of
@@ -1204,7 +1206,11 @@ def run_agentic_forecasting(
             answer = ""
             try:
                 chat_result = client.send_message(conv_id, current_question)
-            except Exception as exc:  # noqa: BLE001 -- end this run, not the whole item
+            except (ChatError, httpx.HTTPError) as exc:
+                # Chat faults only: ChatError is what ChatClient raises on purpose (a mid-stream
+                # drop included), httpx.HTTPError a request that failed before its stream began, such
+                # as a connect error or a 5xx past its retries. Anything else is a bug in this package
+                # and must surface, not end the run as if GoodData had failed.
                 _log.warning("Forecast send_message failed for conversation %s: %s", conv_id, exc)
                 partial = getattr(exc, "partial_result", None)
                 if partial is not None:
@@ -1311,7 +1317,11 @@ def run_agentic_forecasting(
                 answer = ""
                 try:
                     chat_result = client.send_message(conv_id, current)
-                except Exception as exc:  # noqa: BLE001 -- end this run, not the whole item
+                except (ChatError, httpx.HTTPError) as exc:
+                    # Chat faults only: ChatError is what ChatClient raises on purpose (a mid-stream
+                    # drop included), httpx.HTTPError a request that failed before its stream began, such
+                    # as a connect error or a 5xx past its retries. Anything else is a bug in this package
+                    # and must surface, not end the run as if GoodData had failed.
                     _log.warning("Forecast send_message failed for conversation %s: %s", conv_id, exc)
                     partial = getattr(exc, "partial_result", None)
                     if partial is not None:

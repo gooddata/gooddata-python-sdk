@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
 from gooddata_eval.core.agentic.forecasting import (
     ForecastingAssertionError,
@@ -18,8 +19,9 @@ from gooddata_eval.core.agentic.forecasting import (
     evaluate_agentic_forecasting,
     run_agentic_forecasting,
 )
+from gooddata_eval.core.chat.sse_client import ChatError
 from gooddata_eval.core.evaluators._llm_judge import JudgeVerdict
-from gooddata_eval.core.models import ChatResult, ToolCallEvent
+from gooddata_eval.core.models import ChatResult, LoopExit, ToolCallEvent
 
 _MODULE = "gooddata_eval.core.agentic.forecasting"
 _OK = {"success": True, "data": {"origin": [10.0, None], "prediction": [None, 12.5]}, "error": None}
@@ -192,7 +194,9 @@ def test_each_turn_is_sent_and_the_last_one_is_scored():
 def test_a_last_turn_that_ran_no_forecast_fails_whatever_an_earlier_turn_ran():
     """Scoring the last pair of the whole conversation would pass on the first turn's forecast."""
     expected = {"first_turn": _FIRST, "turns": ["Make it 6 months instead."], "forecast_period": 3}
-    best, _, _ = _run(expected, [_forecast(period=3), _chat(text="Sure.")] + [_chat(text="Sure.")] * 2)
+    # The last turn gets its whole budget: one message and three simulated replies.
+    best, client, _ = _run(expected, [_forecast(period=3)] + [_chat(text="Sure.")] * 4)
+    assert len(_sent(client)) == 5
     assert best.evaluation.checks["forecast_executed"] is False
     assert best.evaluation.strict_pass is False
 
@@ -265,7 +269,7 @@ def test_a_turn_whose_chat_failed_ends_the_conversation():
         "forecast_period": 6,
         "forecast_confidence": 0.9,
     }
-    best, client, _ = _run(expected, [_forecast(), RuntimeError("stream broke")])
+    best, client, _ = _run(expected, [_forecast(), ChatError("stream broke")])
     assert len(_sent(client)) == 2
     ev = best.evaluation
     assert ev.turn_completed is False
@@ -281,6 +285,24 @@ def test_a_turn_whose_chat_failed_ends_the_conversation():
             "actual_forecast_config": {},
         }
     ]
+
+
+_TWO_TURNS = {"first_turn": _FIRST, "turns": ["Make it 6 months."], "forecast_period": 6}
+
+
+def test_a_5xx_past_its_retries_ends_the_conversation_as_a_chat_error():
+    """ChatClient re-raises the HTTPStatusError of a 5xx that outlasted its retries."""
+    request = httpx.Request("POST", "http://h/messages")
+    unavailable = httpx.HTTPStatusError("503", request=request, response=httpx.Response(503, request=request))
+    best, client, _ = _run(_TWO_TURNS, [_forecast(), unavailable])
+    assert len(_sent(client)) == 2
+    assert best.exit_reason is LoopExit.CHAT_ERROR
+
+
+def test_a_bug_in_the_harness_on_a_turn_is_raised_not_labelled_a_chat_error():
+    """A TypeError is ours: reported as CHAT_ERROR it read as a GoodData fault and hid the bug."""
+    with pytest.raises(TypeError, match="harness bug"):
+        _run(_TWO_TURNS, [_forecast(), TypeError("harness bug")])
 
 
 def test_an_unreached_checked_turn_fails():
@@ -476,8 +498,8 @@ def test_a_turn_checks_the_filters_it_states():
 
 
 def test_the_tool_calls_of_a_broken_last_turn_are_kept():
-    error = RuntimeError("stream broke")
-    error.partial_result = _forecast(period=6)  # ty: ignore[unresolved-attribute]
+    error = ChatError("stream broke")
+    error.partial_result = _forecast(period=6)
     best, _, _ = _run(
         {"first_turn": _FIRST, "turns": ["Make it 6 months."], "forecast_period": 6}, [_forecast(), error]
     )
@@ -542,8 +564,8 @@ def test_an_unexecuted_forecast_chart_in_the_last_turn_is_shown():
 
 
 def test_a_checked_turn_whose_chat_broke_after_its_forecast_is_named():
-    error = RuntimeError("stream broke")
-    error.partial_result = _forecast(period=6)  # ty: ignore[unresolved-attribute]
+    error = ChatError("stream broke")
+    error.partial_result = _forecast(period=6)
     expected = {
         "first_turn": _FIRST,
         "turns": [{"message": "Make it 6 months.", "expected": {"forecast_period": 6}}, "Use 90% confidence."],
