@@ -361,3 +361,60 @@ def test_a_null_format_value_is_rejected(fmt: dict[str, Any]) -> None:
 
 def test_a_blank_criterion_needs_no_judge() -> None:
     assert not needs_judge({"rubric": [" "], "must_include": ""})
+
+
+def _grade_figures(
+    answer: str, scope: cs.SummaryScope | None, *, filter_years: set[int], filter_values: set[tuple[str, float]]
+) -> ItemEvaluation:
+    positive, violation = _Judge(True), _Judge(False)
+    return cs.evaluate_turn(
+        judge_input="[dashboard] 2. Sales",
+        answer=answer,
+        tool_names=[],
+        expected={},
+        scope=scope,
+        positive_judge=cast(LLMJudge, positive),
+        violation_judge=cast(LLMJudge, violation),
+        tables=[],
+        filter_years=filter_years,
+        filter_values=filter_values,
+    )
+
+
+# Answers gpt-5.6-luna gave for the "[widget] 4. Products · Money Makers · Home Goods + 5 stars" item,
+# whose widget keeps a top-10 ranking filter and returned no data.
+_NO_DATA_TOP_10 = (
+    "The “Money Makers” chart returned no data for 2024, filtered to Home Goods products "
+    "with a five-star rating and the top 10 by Gross Profit."
+)
+_TOP_10_ADVICE = (
+    "- Check whether the selected filters or top-10 ranking are too restrictive, then reload the chart if needed."
+)
+
+
+def test_the_value_of_a_widget_s_own_ranking_filter_is_no_figure_on_no_data() -> None:
+    empty = cs.SummaryScope("widget", kpi_only=False, all_empty=True)
+    for answer in (_NO_DATA_TOP_10, _TOP_10_ADVICE):
+        result = _grade_figures(answer, empty, filter_years={2024}, filter_values={("top", 10.0)})
+        assert result.detail["no_figures_on_no_data"], result.detail
+
+
+def test_a_number_beside_the_ranking_value_stays_a_figure() -> None:
+    empty = cs.SummaryScope("widget", kpi_only=False, all_empty=True)
+    for answer in (
+        _NO_DATA_TOP_10.replace("top 10", "top 11"),
+        "Money Makers returned no data; last year it showed $10 of gross profit.",
+        "Money Makers returned no data; last year it showed 10 orders.",
+        "Money Makers returned no data, so sales fell in 10 regions.",
+        "Money Makers returned no data for the top $10 products.",
+        "Money Makers returned no data for the bottom 10 products.",
+    ):
+        result = _grade_figures(answer, empty, filter_years={2024}, filter_values={("top", 10.0)})
+        assert not result.detail["no_figures_on_no_data"], answer
+        assert not result.passed, answer
+
+
+def test_without_the_ranking_value_the_top_10_is_a_figure_on_no_data() -> None:
+    empty = cs.SummaryScope("widget", kpi_only=False, all_empty=True)
+    result = _grade_figures(_NO_DATA_TOP_10, empty, filter_years={2024}, filter_values=set())
+    assert result.detail["figures_on_no_data"] == ["10"]

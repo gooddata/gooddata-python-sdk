@@ -18,8 +18,10 @@ returned. A figure is grounded when it is close to an allowed value:
 
 Figure kinds are matched to fitting values only: an amount to amounts and counts, a percentage
 to shares, changes and percentage columns, a ratio (`2.5×`) to ratios. A year is checked
-against the years of the active filters (plus the year before, for previous-period
-comparisons) and of the date labels.
+against the years of the active filters and of the absolute periods the summarized widgets
+save themselves (plus the year before, for previous-period comparisons), and of the date
+labels. A widget's own ranking filter value is grounded when named with its direction
+("top 10" for a top-10 filter).
 
 Tolerance follows what the answer wrote: half of its last digit (`$1.3 M` covers 1.25–1.35 M), for an
 amount without decimals at most 10 % of the value (a round `$100K` covers 90–110 K, `$1 M` 0.9–1.1 M),
@@ -728,7 +730,7 @@ def _sentence_at(text: str, pos: int) -> str:
 
 def extract_figures(text: str, known_text: Iterable[str] = ()) -> list[Figure]:
     """Figures of an answer, labels and dates removed first; markdown bold is ignored."""
-    plain = _dashes(text.replace("**", "").replace("__", ""))
+    plain = answer_text(text)
     cleaned = _strip_known_text(plain, known_text)
     figures = [
         Figure(m.group(0), float(m.group(1)), "year", 0.0, _sentence_at(plain, m.start()), pos=m.start())
@@ -827,6 +829,30 @@ class GroundingResult:
             else:
                 lines.append(f'  {mark} "{f.raw}" {("= " + f.match) if f.match else ""}'.rstrip())
         return "\n".join(lines)
+
+
+# "top 10", "bottom-5": the number a ranking filter keeps, written right after the ranking word
+_RANKED = re.compile(r"\b(top|bottom)[\s-]*$", re.IGNORECASE)
+
+# A ranking filter's direction and value as an answer names them: ("top", 10.0)
+RankedValue = tuple[str, float]
+
+
+def answer_text(answer: str) -> str:
+    """The answer as the figures are read from it: markdown bold dropped, dashes unified."""
+    return _dashes(answer.replace("**", "").replace("__", ""))
+
+
+def is_filter_value(figure: Figure, values: set[RankedValue], plain: str) -> bool:
+    """A ranking filter's value named as one: a bare number right after its own direction ("top 10").
+
+    `plain` is `answer_text` of the answer the figure was read from; the figure's position points into it.
+    "bottom 10" next to a top-10 filter stays a figure.
+    """
+    if figure.kind != "amount" or not re.fullmatch(r"\d+", figure.raw.strip()):
+        return False
+    ranked = _RANKED.search(plain, 0, figure.pos)
+    return ranked is not None and (ranked.group(1).lower(), figure.value) in values
 
 
 def _allowed_years(filter_years: Iterable[int], tables: Sequence[Table]) -> set[int]:
@@ -1019,11 +1045,13 @@ def check_figures(
     *,
     filter_years: Iterable[int] = (),
     known_text: Iterable[str] = (),
+    filter_values: Iterable[RankedValue] = (),
 ) -> GroundingResult:
     """Check every figure of `answer` against the values `tables` allow (see the module docstring).
 
     `filter_years` are the years of the active filters; `known_text` names on screen (titles,
-    filter values) that hold digits and are no figures.
+    filter values) that hold digits and are no figures; `filter_values` numbers a widget's own
+    filters set (the 10 of a top-10 filter), grounded only when named with its direction ("top 10").
     """
     labels = [lab for t in tables for lab in t.labels] + [c for t in tables for c in t.columns]
     figures = extract_figures(answer, [*known_text, *labels])
@@ -1037,13 +1065,14 @@ def check_figures(
     sorted_by_kind = {k: sorted(v, key=lambda a: abs(a.value)) for k, v in by_kind.items()}
     keys = {k: [abs(a.value) for a in v] for k, v in sorted_by_kind.items()}
     years = _allowed_years(filter_years, tables)
-    plain = _dashes(answer.replace("**", "").replace("__", ""))
+    plain = answer_text(answer)
     row_names = _row_names(tables)
     # labels stay in English: in another language a name next to a figure may not be the row's name
     letters = [ch for ch in plain if ch.isalpha()]
     english = not letters or sum(not ch.isascii() for ch in letters) / len(letters) < 0.01
     mentions = _mentions(plain, row_names) if english else []
     counts = {float(t.row_count) for t in tables} | {float(len(t.rows)) for t in tables}
+    set_by_filter = set(filter_values)
     for f in figures:
         if f.kind == "year":
             if not years or int(f.value) in years:
@@ -1052,6 +1081,9 @@ def check_figures(
             # "2024 orders" with a 2026 filter: no year of the data, so read it as an exact count
             f.kind, f.tolerance, f.rounded = "amount", 0.5, True
         if f.kind == "bound":
+            continue
+        if is_filter_value(f, set_by_filter, plain):
+            f.status, f.match = "grounded", "a value a widget's own filter sets"
             continue
         c_start = max((m.end() for m in _SENTENCE_END.finditer(plain, 0, f.pos)), default=0)
         c_end_match = _SENTENCE_END.search(plain, f.pos)
