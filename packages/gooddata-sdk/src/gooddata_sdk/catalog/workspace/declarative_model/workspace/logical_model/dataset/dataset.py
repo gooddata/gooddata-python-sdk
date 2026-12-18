@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import builtins
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal, Union
 
 from attrs import define, field
+from cattrs import global_converter, structure
 from gooddata_api_client.model.data_source_table_identifier import DataSourceTableIdentifier
 from gooddata_api_client.model.declarative_aggregated_fact import DeclarativeAggregatedFact
 from gooddata_api_client.model.declarative_attribute import DeclarativeAttribute
@@ -28,12 +29,54 @@ from gooddata_sdk.catalog.identifier import (
     CatalogLabelIdentifier,
     CatalogReferenceIdentifier,
 )
+from gooddata_sdk.catalog.permission.declarative_model.permission import (
+    CatalogDeclarativeAttributePermissionsForAssignee,
+    CatalogDeclarativeAttributePermissionsForAssigneeRule,
+    CatalogDeclarativeFactPermissionsForAssignee,
+    CatalogDeclarativeFactPermissionsForAssigneeRule,
+    CatalogDeclarativeLabelPermissionsForAssignee,
+    CatalogDeclarativeLabelPermissionsForAssigneeRule,
+)
 from gooddata_sdk.catalog.workspace.declarative_model.workspace.logical_model.data_filter_references import (
     CatalogDeclarativeWorkspaceDataFilterReferences,
 )
 from gooddata_sdk.utils import read_layout_from_file, write_layout_to_file
 
 LAYOUT_DATASETS_DIR = "datasets"
+
+CatalogDeclarativeFactPermission = Union[
+    CatalogDeclarativeFactPermissionsForAssignee, CatalogDeclarativeFactPermissionsForAssigneeRule
+]
+CatalogDeclarativeAttributePermission = Union[
+    CatalogDeclarativeAttributePermissionsForAssignee, CatalogDeclarativeAttributePermissionsForAssigneeRule
+]
+CatalogDeclarativeLabelPermission = Union[
+    CatalogDeclarativeLabelPermissionsForAssignee, CatalogDeclarativeLabelPermissionsForAssigneeRule
+]
+
+
+def _register_permission_hook(permission: Any, assignee_class: type[Base], rule_class: type[Base]) -> None:
+    def structure_permission(v: dict[str, Any], _: Any) -> Base:
+        return structure(v, assignee_class if v.get("assignee") is not None else rule_class)
+
+    global_converter.register_structure_hook(permission, structure_permission)
+
+
+_register_permission_hook(
+    CatalogDeclarativeFactPermission,
+    CatalogDeclarativeFactPermissionsForAssignee,
+    CatalogDeclarativeFactPermissionsForAssigneeRule,
+)
+_register_permission_hook(
+    CatalogDeclarativeAttributePermission,
+    CatalogDeclarativeAttributePermissionsForAssignee,
+    CatalogDeclarativeAttributePermissionsForAssigneeRule,
+)
+_register_permission_hook(
+    CatalogDeclarativeLabelPermission,
+    CatalogDeclarativeLabelPermissionsForAssignee,
+    CatalogDeclarativeLabelPermissionsForAssigneeRule,
+)
 
 
 @define(kw_only=True)
@@ -102,6 +145,8 @@ class CatalogDeclarativeAttribute(Base):
     locale: str | None = None
     is_nullable: bool | None = None
     null_value: str | None = None
+    # None and an empty list are different requests; the default must stay None.
+    permissions: list[CatalogDeclarativeAttributePermission] | None = None
 
     @staticmethod
     def client_class() -> type[DeclarativeAttribute]:
@@ -121,6 +166,8 @@ class CatalogDeclarativeFact(Base):
     is_hidden: bool | None = None
     is_nullable: bool | None = None
     null_value: str | None = None
+    # None and an empty list are different requests; the default must stay None.
+    permissions: list[CatalogDeclarativeFactPermission] | None = None
 
     @staticmethod
     def client_class() -> type[DeclarativeFact]:
@@ -204,6 +251,8 @@ class CatalogDeclarativeLabel(Base):
     geo_area_config: CatalogGeoAreaConfig | None = None
     is_nullable: bool | None = None
     null_value: str | None = None
+    # None and an empty list are different requests; the default must stay None.
+    permissions: list[CatalogDeclarativeLabelPermission] | None = None
 
     @staticmethod
     def client_class() -> type[DeclarativeLabel]:

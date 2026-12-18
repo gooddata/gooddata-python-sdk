@@ -1,7 +1,9 @@
 # (C) 2022 GoodData Corporation
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
+from shutil import rmtree
 
 from attrs import define, field
 from gooddata_api_client.model.declarative_ldm import DeclarativeLdm
@@ -20,9 +22,20 @@ from gooddata_sdk.catalog.workspace.declarative_model.workspace.logical_model.da
     LAYOUT_DATE_INSTANCES_DIR,
     CatalogDeclarativeDateDataset,
 )
+from gooddata_sdk.catalog.workspace.declarative_model.workspace.logical_model.object_extensions.object_extension import (  # noqa: E501
+    LAYOUT_ATTRIBUTE_EXTENSIONS_DIR,
+    LAYOUT_FACT_EXTENSIONS_DIR,
+    LAYOUT_LABEL_EXTENSIONS_DIR,
+    CatalogDeclarativeAttributeExtension,
+    CatalogDeclarativeFactExtension,
+    CatalogDeclarativeLabelExtension,
+    CatalogDeclarativeLdmObjectExtension,
+    T,
+)
 from gooddata_sdk.utils import create_directory, get_sorted_yaml_files
 
 LAYOUT_LDM_DIR = "ldm"
+EMPTY_FOLDER_KEEP_FILE = ".gitkeep"
 
 
 @define(kw_only=True)
@@ -56,6 +69,10 @@ class CatalogDeclarativeLdm(Base):
     datasets: list[CatalogDeclarativeDataset] = field(factory=list)
     date_instances: list[CatalogDeclarativeDateDataset] = field(factory=list)
     dataset_extensions: list[CatalogDeclarativeDatasetExtension] | None = None
+    # None keeps the grants the workspace made on inherited objects, an empty list removes them.
+    fact_extensions: list[CatalogDeclarativeFactExtension] | None = None
+    attribute_extensions: list[CatalogDeclarativeAttributeExtension] | None = None
+    label_extensions: list[CatalogDeclarativeLabelExtension] | None = None
 
     @staticmethod
     def client_class() -> type[DeclarativeLdm]:
@@ -105,6 +122,33 @@ class CatalogDeclarativeLdm(Base):
         create_directory(folder)
         return folder
 
+    @staticmethod
+    def _store_extensions(
+        folder: Path, extensions: Sequence[CatalogDeclarativeLdmObjectExtension] | None, sort: bool
+    ) -> None:
+        """
+        Writes the extension list as a folder with one file per extension, replacing whatever the folder held.
+
+        None removes the folder. An empty list leaves it holding only a keep file: git does not track an empty
+        folder, and the list must not come back from a clone as None.
+        """
+        if folder.exists():
+            rmtree(folder)
+        if extensions is None:
+            return
+        create_directory(folder)
+        if not extensions:
+            (folder / EMPTY_FOLDER_KEEP_FILE).touch()
+        for extension in extensions:
+            extension.store_to_disk(folder, sort=sort)
+
+    @staticmethod
+    def _load_extensions(folder: Path, extension_class: type[T]) -> list[T] | None:
+        """Loads the extension list stored in the folder: None when the folder is missing, a list otherwise."""
+        if not folder.is_dir():
+            return None
+        return [extension_class.load_from_disk(extension_file) for extension_file in get_sorted_yaml_files(folder)]
+
     def store_to_disk(self, workspace_folder: Path, sort: bool = False) -> None:
         ldm_folder = self.create_ldm_folder(workspace_folder)
         datasets_folder = self.create_datasets_folder(ldm_folder)
@@ -119,6 +163,9 @@ class CatalogDeclarativeLdm(Base):
             dataset_extensions_folder = self.create_dataset_extensions_folder(ldm_folder)
             for dataset_extension in self.dataset_extensions:
                 dataset_extension.store_to_disk(dataset_extensions_folder, sort=sort)
+        self._store_extensions(ldm_folder / LAYOUT_FACT_EXTENSIONS_DIR, self.fact_extensions, sort)
+        self._store_extensions(ldm_folder / LAYOUT_ATTRIBUTE_EXTENSIONS_DIR, self.attribute_extensions, sort)
+        self._store_extensions(ldm_folder / LAYOUT_LABEL_EXTENSIONS_DIR, self.label_extensions, sort)
 
     @classmethod
     def load_from_disk(cls, workspace_folder: Path) -> CatalogDeclarativeLdm:
@@ -144,7 +191,20 @@ class CatalogDeclarativeLdm(Base):
             if dataset_extensions_folder.exists()
             else None
         )
-        return cls(datasets=datasets, date_instances=date_instances, dataset_extensions=dataset_extensions)
+        return cls(
+            datasets=datasets,
+            date_instances=date_instances,
+            dataset_extensions=dataset_extensions,
+            fact_extensions=cls._load_extensions(
+                ldm_folder / LAYOUT_FACT_EXTENSIONS_DIR, CatalogDeclarativeFactExtension
+            ),
+            attribute_extensions=cls._load_extensions(
+                ldm_folder / LAYOUT_ATTRIBUTE_EXTENSIONS_DIR, CatalogDeclarativeAttributeExtension
+            ),
+            label_extensions=cls._load_extensions(
+                ldm_folder / LAYOUT_LABEL_EXTENSIONS_DIR, CatalogDeclarativeLabelExtension
+            ),
+        )
 
     def modify_mapped_data_source(self, data_source_mapping: dict | None) -> CatalogDeclarativeLdm:
         """LDM contains data source ID - is mapped to this data source.
