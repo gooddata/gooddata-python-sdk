@@ -55,7 +55,7 @@ def _build_run_dict(report: EvalReport) -> dict:
                 "gate_passed": item.passed,
                 "skipped": item.skipped,
                 "error": item.error,
-                # What actually ran, not the requested K: agentic_conversation runs once.
+                # What actually ran, which a kind can report as fewer than the requested K.
                 "runs": item.runs_total,
                 "latency_s": round(item.latency_s, 3),
                 "avg_latency_s": round(item.avg_latency_s, 3),

@@ -1176,12 +1176,6 @@ def test_an_outcome_without_a_run_count_still_reports_k_runs():
     assert report.items[0].runs_total == 3
 
 
-# Kinds that legitimately build no per-run failure records. agentic_conversation drives its
-# fixture exactly once whatever --runs says (it is the sole member of
-# UNGATED_AGENTIC_TEST_KINDS), so it has no K to have failing runs within.
-_KINDS_WITHOUT_FAILED_RUNS = {"agentic_conversation"}
-
-
 @pytest.mark.parametrize(("kind", "expected_output", "target"), _ALL_AGENTIC_KIND_CASES)
 def test_every_multi_run_kind_s_evaluator_builds_failed_runs(kind, expected_output, target):
     """Structural, because the test above cans the outcome and so cannot see whether the
@@ -1190,8 +1184,6 @@ def test_every_multi_run_kind_s_evaluator_builds_failed_runs(kind, expected_outp
     nothing fails -- which is exactly how the gap this closes survived a full release."""
     module = importlib.import_module(getattr(agentic_runner, target).__module__)
     source = inspect.getsource(module)
-    if kind in _KINDS_WITHOUT_FAILED_RUNS:
-        pytest.skip(f"{kind} runs its fixture once; no K to fail within")
     assert "build_failed_runs(" in source, f"{module.__name__} never builds per-run failure records"
     assert "failed_runs=failed_runs" in source, f"{module.__name__} never returns them on the success path"
     # Either set directly on the raised error, via the kind's own _attach_diagnostics
