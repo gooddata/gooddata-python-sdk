@@ -77,9 +77,18 @@ def _first_of(wanted: type[_T], key: str, *sources: Any) -> _T | None:
 
 
 def _summary_input_from_raw(raw: dict, expected_output: Any) -> SummaryInput | None:
-    """Locate a dashboard_summary item's `summary_input`."""
+    """Locate a dashboard_summary item's `summary_input`.
+
+    Raises:
+        ValueError: The value found is not a valid `summary_input` object; the message names the item.
+    """
     candidate = _first_of(dict, "summary_input", raw.get("input"), raw.get("metadata"), expected_output)
-    return SummaryInput.model_validate(candidate) if candidate is not None else None
+    if candidate is None:
+        return None
+    try:
+        return SummaryInput.model_validate(candidate)
+    except ValidationError as e:
+        raise ValueError(f"Langfuse item {raw.get('id')!r}: invalid summary_input: {e}") from e
 
 
 def _agentic_summary_input_from_raw(raw: dict) -> AgenticSummaryInput | None:

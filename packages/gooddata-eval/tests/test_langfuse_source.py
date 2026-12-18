@@ -68,6 +68,17 @@ def test_item_from_raw_maps_summary_input_from_metadata():
     assert item.summary_input.visualizations == ["v1"]
 
 
+def test_item_from_raw_rejects_an_unknown_summary_input_key_naming_the_item() -> None:
+    raw = {
+        "id": "lf-sum-3",
+        "datasetName": "ds",
+        "input": {"question": "Summarize it", "summary_input": {"dashboard_id": "dash1", "agentId": "a1"}},
+        "expectedOutput": {"test_kind": "dashboard_summary", "must_include": ["x"]},
+    }
+    with pytest.raises(ValueError, match="(?s)'lf-sum-3': invalid summary_input.*agentId"):
+        _item_from_raw(raw, dataset_name="ds", test_kind="dashboard_summary")
+
+
 def test_item_from_raw_summary_input_absent_is_none():
     raw = _raw_item("lf-3", "Show revenue", {"visualization": {"id": "x", "type": "", "query": {"fields": {}}}})
     item = _item_from_raw(raw, dataset_name="ds", test_kind="visualization")
