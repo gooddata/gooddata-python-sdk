@@ -26,7 +26,7 @@ experiment. The newest and most actively developed package in the repo.
 | `cli/` | argument parsing, and `agentic_runner` — the agentic dispatch and concurrency phases |
 | `core/agentic/` | multi-turn agentic evaluation per capability, **plus** all Langfuse trace polling and linking (`_langfuse.py`, `_trace_linker.py`) |
 | `core/chat/` | SSE client for the agent's streaming chat endpoint |
-| `core/summary/` | HTTP client for the dedicated dashboard-summary endpoint — a single-shot chat backend, not reporting |
+| `core/summary/` | HTTP client for the dedicated dashboard-summary endpoint — a single-shot chat backend, not reporting — plus `evaluate_dashboard_summary`, the K-run, gate and Langfuse entry point the Tavern shim calls |
 | `core/takeaway/` | HTTP client for the AI Publisher takeaway endpoint — a single-shot backend like `core/summary/`, keeping the whole response on `ChatResult.raw_response` — plus `evaluate_document_takeaway`, the K-run, gate and Langfuse entry point the Tavern shim calls. Also used by the agentic document skill to write the takeaways the copilot leaves to the editor, before the narrative is graded |
 | `core/catalog/` | HTTP client for the Analytics Catalog `generateTitle` / `generateDescription` endpoints — single-shot like `core/takeaway/`, asking again once on a 200 answer without usable text — plus `evaluate_catalog_metadata`, the K-run, gate and Langfuse entry point the Tavern shim calls |
 | `core/dataset/` | dataset format, loading, and `from_insights.py` — dataset generation from a workspace's real insights |
@@ -178,7 +178,7 @@ Run this before guessing a `--model` string.
 | `GD_EVAL_JUDGE_MODEL` | judge model, same as `--judge-model` |
 | `GD_EVAL_AGENT_ID` | which agent to drive, same as `--agent-id` |
 | `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | `--langfuse`, `--langfuse-dataset` |
-| `GOODDATA_EVAL_CHAT_*` | retry and backoff knobs shared by the chat, takeaway and catalog clients (`core/_retry.py`), and the SSE turn and item timeouts |
+| `GOODDATA_EVAL_CHAT_*` | retry and backoff knobs shared by the chat, takeaway, catalog and summary clients (`core/_retry.py`), and the SSE turn and item timeouts |
 | `GOODDATA_EVAL_TRACE_LABELS` | `key=value,...` labels stamped on every observation of a chat conversation via W3C baggage; `model_version` also sets the observation `version`, so set it only for a one-model run: every `--model` in one process gets the same labels. Keys must match `[A-Za-z0-9_-]+`; others are skipped with a warning. Dashboard-summary, document-takeaway and catalog-metadata runs are not labelled |
 | `GOODDATA_EVAL_JOIN_GENAI_TRACE` | on unless set to `0`, `false`, `no`, `off` or empty. An agentic item's chat turns ask gen-ai to open them under gd-eval's experiment root, so each item is one Langfuse trace with its scores written once. A gen-ai that drops caller baggage keeps today's separate traces; see the gotcha below |
 | `GD_EVAL_TIMERS` | same as `--timers` |
@@ -209,14 +209,17 @@ the clearance covers the search and not free-text turns sent before it. An `agen
 item with a `question` of its own or with `follow_ups` runs serially for the same reason.
 
 **The SSE client's retry predicate is load-bearing.** The backoff loop and the retryable
-status set (429/500/502/503/504) live in `core/_retry.py`, shared by the chat, takeaway and
-catalog clients and tuned by the same `GOODDATA_EVAL_CHAT_*` knobs. `core/chat/sse_client.py`
+status set (429/500/502/503/504) live in `core/_retry.py`, shared by the chat, takeaway,
+catalog and summary clients and tuned by the same `GOODDATA_EVAL_CHAT_*` knobs. `core/chat/sse_client.py`
 retries that status set and `httpx.RemoteProtocolError` (a mid-stream disconnect), and
 treats a `METADATA_SYNC_IN_PROGRESS` payload as transient. The `RemoteProtocolError` case
 was added after it was confirmed live to contaminate a small percentage of visualization
 runs with a hard fail and no retry. Narrowing that predicate reintroduces the problem. The
-takeaway and catalog clients retry the same status set plus connection failures, but not a
-read timeout: a slow page would spend the whole timeout again on every attempt.
+takeaway, catalog and summary clients retry the same status set plus connection failures, but not a
+read timeout: a slow page would spend the whole timeout again on every attempt. For the same reason
+the summary client does not retry a 504, the gateway's 180 s first-byte limit (the dashboard route
+of gen-ai has no deadline of its own); `evaluate_dashboard_summary` leaves that run ungraded. Nor does it retry `EMPTY_ANSWER`,
+the model writing no text: that is the product's answer, graded as a failed run.
 
 **Langfuse trace linking is deliberately off the item critical path.** Polling for trace
 ingestion has no pass/fail signal and inflates or misattributes per-item latency, so

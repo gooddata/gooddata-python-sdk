@@ -1,9 +1,13 @@
 # (C) 2026 GoodData Corporation
+from typing import Any
 from unittest.mock import MagicMock, patch
 
+import pytest
 from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError
 from gooddata_eval.core.evaluators.summary import DashboardSummaryEvaluator
-from gooddata_eval.core.models import ChatResult, DatasetItem
+from gooddata_eval.core.models import ChatResult, DatasetItem, SummaryInput
+
+from tests._summary_responses import summary_response
 
 
 def _next_verdict(it):
@@ -190,3 +194,293 @@ def test_a_graded_rubric_cannot_carry_a_pass_when_every_gating_criterion_went_un
     assert res.error is not None and "2 criterion" in res.error
     assert res.detail["rubric_0"] is True, "what was graded is still kept"
     assert res.detail["ungraded_criteria"] == 2
+
+
+def _recorded(name: str) -> ChatResult:
+    body = summary_response(name)
+    return ChatResult(text_response=body["summary"], raw_response=body)
+
+
+def _agent_item(expected_output: dict[str, Any], *, agent_id: str | None = "qa_summary_agent") -> DatasetItem:
+    return DatasetItem(
+        id="s2",
+        dataset_name="d",
+        test_kind="dashboard_summary",
+        question="Summarize the dashboard as the agent",
+        expected_output=expected_output,
+        summary_input=SummaryInput(dashboard_id="dash1", agent_id=agent_id),
+    )
+
+
+def _judged_evaluator() -> DashboardSummaryEvaluator:
+    ev = _make_evaluator()
+    ev._positive_judge.score = MagicMock(return_value=(True, "ok"))
+    ev._violation_judge.score = MagicMock(return_value=(False, "characteristic absent"))
+    return ev
+
+
+@pytest.mark.parametrize(
+    ("expected_output", "agent_id", "message"),
+    [
+        ({"must_include": ["a"], "must_inlcude": ["b"]}, "qa_agent", "unknown expected_output key"),
+        ({"must_include": "a"}, "qa_agent", "must_include must be a JSON array"),
+        ({"no_data": "yes"}, "qa_agent", "no_data must be true or false"),
+        ({"must_include": ["a"], "context_omitted": ["memories"]}, "qa_agent", "context_omitted must be a list"),
+        ({"must_include": ["a"], "context_omitted": ["memory", "memory"]}, "qa_agent", "list of distinct"),
+        ({"must_include": ["a"], "context_omitted": []}, None, "context_omitted needs summary_input.agent_id"),
+        ({"no_data": False}, "qa_agent", "states no must_include or no_data: true"),
+        ({"rubric": ["Reads as a coherent business summary"]}, None, "states no must_include or no_data: true"),
+        ({"must_not_include": ["Describes the date-off chart as one quarter"]}, None, "states no must_include"),
+        ({"no_data": True, "must_include": ["a"]}, None, "would never be checked"),
+        ({"no_data": True, "context_omitted": []}, "qa_agent", "would never be checked"),
+        ({"must_include": ["a", " "]}, None, "non-blank strings"),
+        ({"must_include": ["a"], "visualizations_excluded": ["v1", "v1"]}, None, "distinct visualization ids"),
+        ({"must_include": ["a"], "visualizations_excluded": "v1"}, None, "distinct visualization ids"),
+    ],
+)
+def test_validate_rejects_an_item_the_checks_cannot_read(
+    expected_output: dict[str, Any], agent_id: str | None, message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        DashboardSummaryEvaluator.validate(_agent_item(expected_output, agent_id=agent_id))
+
+
+def test_validate_accepts_the_envelope_keys_the_loader_reads_from_expected_output() -> None:
+    DashboardSummaryEvaluator.validate(
+        _agent_item(
+            {
+                "rubric": ["Reads as a coherent business summary"],
+                "test_kind": "dashboard_summary",
+                "must_include": ["States the overall revenue trend"],
+                "must_not_include": ["Numbers not present in the visualizations"],
+                "summary_input": {"dashboard_id": "dash1"},
+            },
+            agent_id=None,
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    "expected_output",
+    [
+        {"must_include": ["a"], "no_data": None, "context_omitted": None},
+        {"must_include": ["a"], "rubric": None, "must_not_include": None},
+        {"no_data": True},
+    ],
+)
+def test_validate_accepts_null_as_unset_and_a_no_data_item_without_criteria(expected_output: dict[str, Any]) -> None:
+    DashboardSummaryEvaluator.validate(_agent_item(expected_output, agent_id=None))
+
+
+def test_null_criteria_are_graded_as_empty() -> None:
+    ev = _judged_evaluator()
+    item = _agent_item({"must_include": ["a"], "must_not_include": None, "rubric": None}, agent_id=None)
+    DashboardSummaryEvaluator.validate(item)
+
+    res = ev.evaluate(item, _recorded("with_agent"))
+
+    assert res.detail["include_0"] is True
+    assert "rubric_0" not in res.detail
+    ev._violation_judge.score.assert_not_called()
+
+
+@pytest.mark.parametrize(("expected_excluded", "passed"), [(["missing_chart"], True), ([], False)])
+def test_visualizations_excluded_matches_the_recorded_partial_response(
+    expected_excluded: list[str], passed: bool
+) -> None:
+    res = _judged_evaluator().evaluate(
+        _agent_item({"must_include": ["a"], "visualizations_excluded": expected_excluded}, agent_id=None),
+        _recorded("with_excluded"),
+    )
+
+    assert res.detail["dashboard_summary_visualizations_excluded_correct"] is passed
+    assert res.passed is passed
+    assert [v["code"] for v in res.detail["visualizations_excluded"]] == ["NOT_FOUND"]
+
+
+def test_expected_no_data_passes_on_the_no_data_response_without_the_judge() -> None:
+    ev = _judged_evaluator()
+
+    res = ev.evaluate(_agent_item({"no_data": True}, agent_id=None), _recorded("no_data"))
+
+    assert res.passed is True
+    assert res.detail["dashboard_summary_no_data_correct"] is True
+    ev._positive_judge.score.assert_not_called()
+    ev._violation_judge.score.assert_not_called()
+
+
+def test_expected_no_data_fails_on_a_summary_with_data() -> None:
+    res = _judged_evaluator().evaluate(_agent_item({"no_data": True}), _recorded("with_agent"))
+
+    assert res.passed is False
+    assert res.detail["dashboard_summary_no_data_correct"] is False
+
+
+def test_a_no_data_response_fails_an_item_that_expects_data_without_the_judge() -> None:
+    ev = _judged_evaluator()
+
+    res = ev.evaluate(_agent_item({"must_include": ["a"], "no_data": False}, agent_id=None), _recorded("no_data"))
+
+    assert res.passed is False
+    assert res.detail["dashboard_summary_no_data_correct"] is False
+    ev._positive_judge.score.assert_not_called()
+
+
+def test_an_item_without_no_data_still_sends_a_no_data_response_to_the_judge() -> None:
+    ev = _judged_evaluator()
+
+    res = ev.evaluate(_agent_item({"must_include": ["a"]}, agent_id=None), _recorded("no_data"))
+
+    assert res.passed is True
+    assert "dashboard_summary_no_data_correct" not in res.detail
+    ev._positive_judge.score.assert_called_once()
+
+
+def test_context_omitted_matches_the_recorded_agent_response() -> None:
+    res = _judged_evaluator().evaluate(
+        _agent_item({"must_include": ["a"], "no_data": False, "context_omitted": []}),
+        _recorded("with_agent"),
+    )
+
+    assert res.passed is True
+    assert res.detail["diagnostics"]["dashboard_summary_context_omitted_diagnostic"] is True
+    assert res.detail["dashboard_summary_no_data_correct"] is True
+    assert res.detail["agent_id"] == "qa_summary_agent"
+
+
+def test_a_context_part_that_did_not_load_is_a_diagnostic_that_does_not_fail_the_run() -> None:
+    recorded = _recorded("with_agent")
+    assert recorded.raw_response is not None
+    recorded.raw_response["contextOmitted"] = ["knowledge"]
+
+    res = _judged_evaluator().evaluate(
+        _agent_item({"must_include": ["a"], "context_omitted": []}, agent_id="qa_summary_agent"), recorded
+    )
+
+    assert res.passed is True
+    assert res.detail["diagnostics"]["dashboard_summary_context_omitted_diagnostic"] is False
+    assert res.detail["context_omitted"] == ["knowledge"]
+    assert res.detail["include_0"] is True
+    assert res.rank_key == (1, 1.0)
+
+
+def test_a_response_without_context_omitted_reports_the_diagnostic_false() -> None:
+    recorded = _recorded("with_agent")
+    assert recorded.raw_response is not None
+    del recorded.raw_response["contextOmitted"]
+
+    res = _judged_evaluator().evaluate(
+        _agent_item({"must_include": ["a"], "context_omitted": []}, agent_id="qa_summary_agent"), recorded
+    )
+
+    assert res.passed is True
+    assert res.detail["diagnostics"]["dashboard_summary_context_omitted_diagnostic"] is False
+
+
+@pytest.mark.parametrize("expected_output", [{"must_include": ["a"]}, {"must_include": ["a"], "context_omitted": []}])
+@pytest.mark.parametrize("answered_agent", [None, "another_agent"])
+def test_a_response_naming_another_agent_or_none_fails(
+    answered_agent: str | None, expected_output: dict[str, Any]
+) -> None:
+    recorded = _recorded("with_agent")
+    assert recorded.raw_response is not None
+    recorded.raw_response.pop("agentId")
+    if answered_agent is not None:
+        recorded.raw_response["agentId"] = answered_agent
+
+    res = _judged_evaluator().evaluate(_agent_item(expected_output, agent_id="qa_summary_agent"), recorded)
+
+    assert recorded.raw_response["contextOmitted"] == []
+    assert res.passed is False
+    assert res.detail["dashboard_summary_agent_correct"] is False
+
+
+def test_an_item_without_an_agent_gets_no_agent_check() -> None:
+    res = _judged_evaluator().evaluate(_agent_item({"must_include": ["a"]}, agent_id=None), _recorded("no_data"))
+
+    assert "dashboard_summary_agent_correct" not in res.detail
+
+
+def test_a_non_string_context_part_fails_the_check() -> None:
+    recorded = _recorded("with_agent")
+    assert recorded.raw_response is not None
+    recorded.raw_response["contextOmitted"] = [{"part": "memory"}, {"part": "knowledge"}]
+
+    res = _judged_evaluator().evaluate(_agent_item({"must_include": ["a"], "context_omitted": []}), recorded)
+
+    assert res.detail["diagnostics"]["dashboard_summary_context_omitted_diagnostic"] is False
+
+
+def test_the_callers_own_exclusions_do_not_count_as_lost() -> None:
+    recorded = _recorded("with_excluded")
+    assert recorded.raw_response is not None
+    recorded.raw_response["visualizationsExcluded"].append(
+        {
+            "visualizationId": "v2",
+            "title": "Hidden child",
+            "reason": "Excluded by the caller.",
+            "code": "EXCLUDED_BY_CALLER",
+        }
+    )
+    item = DatasetItem(
+        id="s3",
+        dataset_name="d",
+        test_kind="dashboard_summary",
+        question="q",
+        expected_output={"must_include": ["a"], "visualizations_excluded": ["missing_chart"]},
+        summary_input=SummaryInput(dashboard_id="dash1", exclude_visualizations=["v2"]),
+    )
+
+    res = _judged_evaluator().evaluate(item, recorded)
+
+    assert res.detail["dashboard_summary_visualizations_excluded_correct"] is True
+
+
+def test_validate_rejects_expecting_the_callers_own_exclusion() -> None:
+    item = DatasetItem(
+        id="s3",
+        dataset_name="d",
+        test_kind="dashboard_summary",
+        question="q",
+        expected_output={"must_include": ["a"], "visualizations_excluded": ["v2"]},
+        summary_input=SummaryInput(dashboard_id="dash1", exclude_visualizations=["v2"]),
+    )
+
+    with pytest.raises(ValueError, match="excluded by summary_input.exclude_visualizations"):
+        DashboardSummaryEvaluator.validate(item)
+
+
+def test_an_unknown_visualizations_excluded_shape_fails_the_check() -> None:
+    recorded = _recorded("with_agent")
+    assert recorded.raw_response is not None
+    recorded.raw_response["visualizationsExcluded"] = ["missing_chart"]
+
+    res = _judged_evaluator().evaluate(
+        _agent_item({"must_include": ["a"], "visualizations_excluded": []}, agent_id=None), recorded
+    )
+
+    assert res.passed is False
+    assert res.detail["dashboard_summary_visualizations_excluded_correct"] is False
+
+
+def test_evaluate_leaves_validation_to_its_callers_and_keeps_the_single_criterion_fallback() -> None:
+    ev = _judged_evaluator()
+
+    res = ev.evaluate(_item({"notes": "Reads as a summary"}), _chat())
+
+    assert res.passed is True
+    ev._positive_judge.score.assert_called_once()
+    assert ev._positive_judge.score.call_args.kwargs["expected_output"] == "{'notes': 'Reads as a summary'}"
+
+
+def test_a_no_data_response_goes_to_the_judge_and_a_failed_must_include_fails_the_item() -> None:
+    ev = _make_evaluator()
+    ev._positive_judge.score = MagicMock(return_value=(False, "the summary states no period"))
+    ev._violation_judge.score = MagicMock(return_value=(False, "characteristic absent"))
+
+    res = ev.evaluate(
+        _agent_item({"must_include": ["States each chart's period"]}, agent_id=None), _recorded("no_data")
+    )
+
+    assert res.passed is False
+    assert ev._positive_judge.score.call_args.kwargs["actual_output"].startswith("No data is available")

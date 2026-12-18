@@ -4,7 +4,6 @@ from collections.abc import Callable
 
 import httpx
 import pytest
-from gooddata_eval.core import _retry as retry_mod
 from gooddata_eval.core.models import DatasetItem, TakeawayInput
 from gooddata_eval.core.takeaway.http_client import TakeawayClient
 
@@ -167,20 +166,6 @@ def test_item_without_takeaway_input_names_the_item() -> None:
 
     with pytest.raises(ValueError, match="'t1'.*takeaway_input"):
         client.ask(_item(None))
-
-
-@pytest.fixture
-def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
-    for name in (
-        "GOODDATA_EVAL_CHAT_MAX_RETRIES",
-        "GOODDATA_EVAL_CHAT_INITIAL_BACKOFF_S",
-        "GOODDATA_EVAL_CHAT_BACKOFF_FACTOR",
-        "GOODDATA_EVAL_CHAT_MAX_BACKOFF_S",
-    ):
-        monkeypatch.delenv(name, raising=False)
-    recorded: list[float] = []
-    monkeypatch.setattr(retry_mod.time, "sleep", recorded.append)
-    return recorded
 
 
 def _scripted(*responses: httpx.Response | Exception) -> tuple[Callable[[httpx.Request], httpx.Response], list[int]]:
