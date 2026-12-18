@@ -650,7 +650,21 @@ class ChatClient:
         self._search_options = search_options
         # Run index of each conversation this client has sent to, in first-send order: every
         # agentic kind sends run 0 first, then runs 1..K-1 each on a conversation of its own.
+        # A caller whose runs can be skipped names them with name_run instead.
         self._run_index: dict[str, int] = {}
+
+    @property
+    def user_context(self) -> dict[str, Any] | None:
+        """The ``userContext`` sent on every message whose call passes none."""
+        return self._user_context
+
+    def name_run(self, conversation_id: str, run_idx: int) -> None:
+        """Join ``conversation_id`` to the item's run ``run_idx`` (0-based), whatever its first-send order.
+
+        For a caller that can skip a run: after a run 2 that never started, run 3 is still run 3,
+        under the name its scores are written to. Call it before the conversation's first send.
+        """
+        self._run_index[conversation_id] = run_idx
 
     def create_conversation(self) -> str:
         """Create a conversation in ``EVAL`` mode and return its id.
@@ -667,9 +681,10 @@ class ChatClient:
             resp = self._client.post(self._base, headers={**self._auth, "Content-Type": "application/json"}, json=body)
             resp.raise_for_status()
             created = resp.json()
-            if "conversationId" not in created:
-                raise ValueError(f"GoodData /chat/conversations response missing 'conversationId': {created}")
-            return created["conversationId"]
+            conversation_id = created.get("conversationId") if isinstance(created, dict) else None
+            if not isinstance(conversation_id, str) or not conversation_id:
+                raise ValueError(f"GoodData /chat/conversations response has no usable 'conversationId': {created}")
+            return conversation_id
 
         # NOTE: retrying create is not idempotent — a created-then-503 can leak an
         # orphaned (ephemeral) conversation. Acceptable for eval; do not reuse blindly.
@@ -876,7 +891,15 @@ class ChatClient:
         scope = current_scope()
         if scope is None:
             return {}, None
-        run_idx = self._run_index.setdefault(conversation_id, len(self._run_index))
+        run_idx = self._run_index.get(conversation_id)
+        if run_idx is None:
+            # The next index in first-send order, past any a named run already holds: after
+            # run 0 and a run named 2, an unnamed conversation is run 3, not a second run 2.
+            taken = set(self._run_index.values())
+            run_idx = len(self._run_index)
+            while run_idx in taken:
+                run_idx += 1
+            self._run_index[conversation_id] = run_idx
         run_name = scope.run_name(run_idx)
         labels = [self._auth["baggage"]] if self._auth.get("baggage") else []
         baggage = ",".join([*labels, *baggage_entries(scope, run_name, conversation_id)])

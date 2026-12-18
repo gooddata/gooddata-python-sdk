@@ -1037,9 +1037,16 @@ def test_create_conversation_sends_agent_id_when_given():
     assert seen["body"] == {"mode": "EVAL", "agentId": "agent-123"}
 
 
+@pytest.mark.parametrize("payload", [{"conversationId": None}, {"conversationId": ""}, {"conversationId": 7}, ["abc"]])
+def test_create_conversation_rejects_a_response_without_a_usable_id(payload: object) -> None:
+    client = _client_with_handler(lambda request: httpx.Response(200, json=payload))
+    with pytest.raises(ValueError, match="no usable 'conversationId'"):
+        client.create_conversation()
+
+
 def test_create_conversation_rejects_a_response_without_conversation_id():
     client = _client_with_handler(lambda request: httpx.Response(200, json={"mode": "EVAL"}))
-    with pytest.raises(ValueError, match="missing 'conversationId'"):
+    with pytest.raises(ValueError, match="no usable 'conversationId'"):
         client.create_conversation()
 
 
@@ -2003,6 +2010,32 @@ def test_run_index_follows_the_order_conversations_are_first_sent(monkeypatch: p
     assert names == ["ds_ts_model_run0", "ds_ts_model_run0", "ds_ts_model_run1"]
     ids = [b["langfuse_experiment_id"] for b in _baggage_of(requests)]
     assert ids == [experiment_id_for(name) for name in names]
+
+
+def test_a_named_run_keeps_its_index_after_a_run_that_never_sent(monkeypatch: pytest.MonkeyPatch) -> None:
+    requests: list[httpx.Request] = []
+    client = _scoped_client(monkeypatch, requests)
+    with item_scope(_SCOPE):
+        client.send_message("conv-named-0", "q")
+        # run 1 never started; run 2 is the second conversation sent to, and keeps its own index.
+        client.name_run("conv-named-2", 2)
+        client.send_message("conv-named-2", "q")
+
+    names = [b["langfuse_experiment_name"] for b in _baggage_of(requests)]
+    assert names == ["ds_ts_model_run0", "ds_ts_model_run2"]
+
+
+def test_an_unnamed_run_after_a_named_one_takes_the_next_free_index(monkeypatch: pytest.MonkeyPatch) -> None:
+    requests: list[httpx.Request] = []
+    client = _scoped_client(monkeypatch, requests)
+    with item_scope(_SCOPE):
+        client.send_message("conv-a", "q")
+        client.name_run("conv-b", 2)
+        client.send_message("conv-b", "q")
+        client.send_message("conv-c", "q")
+
+    names = [b["langfuse_experiment_name"] for b in _baggage_of(requests)]
+    assert names == ["ds_ts_model_run0", "ds_ts_model_run2", "ds_ts_model_run3"]
 
 
 def test_labels_and_scope_share_one_baggage_header(monkeypatch: pytest.MonkeyPatch) -> None:
