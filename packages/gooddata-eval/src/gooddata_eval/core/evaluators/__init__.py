@@ -5,6 +5,7 @@ from gooddata_eval.core.evaluators.alert_skill import AlertSkillEvaluator
 from gooddata_eval.core.evaluators.base import Evaluator, ItemEvaluation
 from gooddata_eval.core.evaluators.metric_skill import MetricSkillEvaluator
 from gooddata_eval.core.evaluators.search_tool import SearchToolEvaluator
+from gooddata_eval.core.evaluators.semantic_search import SemanticSearchEvaluator
 from gooddata_eval.core.evaluators.visualization import VisualizationEvaluator
 
 __all__ = ["Evaluator", "ItemEvaluation", "get_evaluator", "supported_test_kinds"]
@@ -17,6 +18,7 @@ _EAGER_EVALUATORS: dict[str, Evaluator] = {
         MetricSkillEvaluator(),
         AlertSkillEvaluator(),
         SearchToolEvaluator(),
+        SemanticSearchEvaluator(),
     )
 }
 

@@ -25,6 +25,7 @@ from gooddata_eval.core.models import (
     CatalogInput,
     DatasetItem,
     MemoryInput,
+    SemanticSearchInput,
     SummaryInput,
     TakeawayInput,
 )
@@ -124,6 +125,37 @@ def _catalog_input_from_raw(raw: dict, expected_output: Any) -> CatalogInput | N
             return CatalogInput.model_validate(found)
         except ValidationError as e:
             raise ValueError(f"Langfuse item {raw.get('id')!r}: invalid catalog_input: {e}") from e
+    return None
+
+
+def _semantic_search_input_from_raw(raw: dict, expected_output: Any) -> SemanticSearchInput | None:
+    """Locate a semantic_search item's `semantic_search_input`, in `input` or else `metadata`.
+
+    Not in `expectedOutput`, which holds only the checks: a block found there raises instead of
+    being skipped, since skipping it would run the item as the CLI's --kind.
+
+    Raises:
+        ValueError: The block is in `expectedOutput`, or the value found is not a valid
+            `semantic_search_input` object.
+    """
+    if isinstance(expected_output, dict) and "semantic_search_input" in expected_output:
+        raise ValueError(
+            f"Langfuse item {raw.get('id')!r}: semantic_search_input belongs in the item's input or metadata, "
+            "not expectedOutput"
+        )
+    for source in (raw.get("input"), raw.get("metadata")):
+        if not isinstance(source, dict) or source.get("semantic_search_input") is None:
+            continue
+        found = source["semantic_search_input"]
+        if not isinstance(found, dict):
+            raise ValueError(
+                f"Langfuse item {raw.get('id')!r}: semantic_search_input must be a JSON object, "
+                f"got {type(found).__name__}"
+            )
+        try:
+            return SemanticSearchInput.model_validate(found)
+        except ValidationError as e:
+            raise ValueError(f"Langfuse item {raw.get('id')!r}: invalid semantic_search_input: {e}") from e
     return None
 
 
@@ -249,15 +281,19 @@ def _item_from_raw(raw: dict, *, dataset_name: str, test_kind: str) -> DatasetIt
     expected_output = raw.get("expectedOutput") or raw.get("expected_output")
     takeaway_input = _takeaway_input_from_raw(raw, expected_output)
     catalog_input = _catalog_input_from_raw(raw, expected_output)
+    semantic_search_input = _semantic_search_input_from_raw(raw, expected_output)
     agent_switcher_input = _agent_switcher_input_from_raw(raw, expected_output)
     memory_input = _memory_input_from_raw(raw, expected_output)
     agentic_summary_input = _agentic_summary_input_from_raw(raw)
-    # An item carrying `takeaway_input`, `catalog_input`, `agent_switcher_input`, `memory_input` or
-    # `agentic_summary_input` can only be of that kind, so it stands in for the CLI default; an explicit
+    # An item carrying `takeaway_input`, `catalog_input`, `semantic_search_input`,
+    # `agent_switcher_input`, `memory_input` or `agentic_summary_input` can only be of that kind,
+    # so it stands in for the CLI default; an explicit
     # test_kind or a structural match still wins.
     default_kind = test_kind
     if catalog_input is not None:
         default_kind = "catalog_metadata"
+    if semantic_search_input is not None:
+        default_kind = "semantic_search"
     if takeaway_input is not None:
         default_kind = "document_takeaway"
     if agent_switcher_input is not None:
@@ -276,6 +312,7 @@ def _item_from_raw(raw: dict, *, dataset_name: str, test_kind: str) -> DatasetIt
         summary_input=_summary_input_from_raw(raw, expected_output),
         takeaway_input=takeaway_input,
         catalog_input=catalog_input,
+        semantic_search_input=semantic_search_input,
         agent_switcher_input=agent_switcher_input,
         memory_input=memory_input,
         agentic_summary_input=agentic_summary_input,

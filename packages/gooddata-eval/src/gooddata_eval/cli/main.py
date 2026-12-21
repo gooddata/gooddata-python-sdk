@@ -43,6 +43,7 @@ from gooddata_eval.core.reporting.console import render_comparison, render_conso
 from gooddata_eval.core.reporting.html_report import load_report_files, write_html_report
 from gooddata_eval.core.reporting.json_report import build_multi_model_report, write_multi_model_report
 from gooddata_eval.core.runner import ItemReport, run_items
+from gooddata_eval.core.semantic_search.http_client import SemanticSearchClient
 from gooddata_eval.core.summary.http_client import SummaryClient
 from gooddata_eval.core.takeaway.http_client import TakeawayClient
 from gooddata_eval.core.timing import TIMERS_ENV_VAR
@@ -57,7 +58,7 @@ class _RoutingBackend:
 
     Kinds in `by_kind` go to their dedicated endpoint client (`dashboard_summary` to the
     summary endpoint, `document_takeaway` to the takeaway endpoint, `catalog_metadata` to the
-    Analytics Catalog generate endpoints); everything else uses
+    Analytics Catalog generate endpoints, `semantic_search` to the catalog search endpoint); everything else uses
     the conversational chat endpoint.
     """
 
@@ -730,6 +731,9 @@ def _run(config: RunConfig) -> int:
                         host=config.host, token=config.token, workspace_id=config.workspace_id
                     ),
                     "catalog_metadata": CatalogMetadataClient(
+                        host=config.host, token=config.token, workspace_id=config.workspace_id
+                    ),
+                    "semantic_search": SemanticSearchClient(
                         host=config.host, token=config.token, workspace_id=config.workspace_id
                     ),
                 },
