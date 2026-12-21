@@ -15,6 +15,7 @@ from gooddata_eval.core.agentic.forecasting import (
     _build_clarification_prompt,
     _evaluate_run,
     _extract_forecast_calls,
+    _last_forecast_pair,
     _validate_expectation,
     evaluate_agentic_forecasting,
     run_agentic_forecasting,
@@ -318,7 +319,13 @@ def test_a_missing_or_malformed_forecast_is_not_grounded_and_does_not_crash(resu
         ({"filters": [{"type": "date_filter", "from": "2024"}]}, "YYYY-MM-DD"),
         ({"filters": [{"type": "date_filter", "from": -2}]}, "YYYY-MM-DD"),
         ({"filters": [{"type": "date_filter", "using": "date", "from": "2024-01-01"}]}, "dataset/"),
-        ({"expect_forecast": "no"}, "expect_forecast must be true or false"),
+        ({"expect_forecast": "no"}, 'expect_forecast must be true, false or "either"'),
+        ({"expect_forecast": "Either", "rubric": "r"}, 'expect_forecast must be true, false or "either"'),
+        ({"expect_forecast": "either"}, "needs a rubric"),
+        (
+            {"expect_forecast": "either", "rubric": "r", "first_turn": {"metric": "metric/x"}, "turns": ["More."]},
+            "single question",
+        ),
         ({"check_answer": 1}, "check_answer must be true or false"),
         ({"expect_forecast": False, "metric": "metric/x", "rubric": "r"}, r"cannot pin \['metric'\]"),
         ({"expect_forecast": False, "check_answer": True, "rubric": "r"}, "cannot pin"),
@@ -355,6 +362,8 @@ def test_the_behaviour_keys_of_a_valid_item_pass_validation():
     _validate_expectation({"expect_forecast": False, "rubric": "Explains why.", "forbid_date_datasets": "date"})
     # check_answer: false pins nothing, so it may stay on an item that expects no forecast.
     _validate_expectation({"expect_forecast": False, "rubric": "Explains why.", "check_answer": False})
+    # Under "either" the content keys check the forecast when one is shown.
+    _validate_expectation(_EITHER_BY_COUNTRY)
 
 
 # ── any_of ──────────────────────────────────────────────────────────────────
@@ -544,13 +553,36 @@ def test_a_forecast_chart_shown_without_execute_is_a_forecast():
     assert ev.behaviour_detail["forecast_not_run"]["forecast_chart_unexecuted"] is True
 
 
+def _ref_create(viz: dict, ref: str) -> ToolCallEvent:
+    return _tc("create_adhoc_visualization", {"visualization": viz}, {"status": "success", "ref": ref})
+
+
+def _ref_execute(ref: str, result: dict) -> ToolCallEvent:
+    return _tc("execute_forecast", {"visualization_ref": ref}, result)
+
+
+_REFUSED = {"success": False, "error": "horizon too long"}
+
+
 def test_an_earlier_forecast_chart_shown_without_execute_still_counts():
     events = [
-        _create(_viz(period=10)),
-        _create(_viz(period=5)),
-        _execute({"success": False, "error": "horizon too long"}),
+        _ref_create(_viz(period=10), "viz_1"),
+        _ref_create(_viz(period=5), "viz_2"),
+        _ref_execute("viz_2", _REFUSED),
     ]
     assert _refusal(events).checks["forecast_not_run"] is False
+
+
+def test_two_forecast_charts_built_first_and_both_refused_show_no_forecast():
+    """The agent may build every chart before it runs any; each refusal settles the chart it names."""
+    events = [
+        _ref_create(_viz(period=10), "viz_1"),
+        _ref_create(_viz(period=12), "viz_2"),
+        _ref_execute("viz_1", _REFUSED),
+        _ref_execute("viz_2", _REFUSED),
+    ]
+    assert _refusal(events).checks["forecast_not_run"] is True
+    assert _either(events).behaviour_detail["forecast_either"] == {"forecast_shown": False}
 
 
 def test_a_forecast_chart_split_by_an_attribute_is_not_a_forecast():
@@ -618,6 +650,249 @@ def test_the_run_ends_at_the_first_answer():
     assert summary.pass_at_k is True
     # The refusal turn is the goal turn: its time is the item's latency when the trace is not found.
     assert summary.best.turn_wall_clock_sec == 4.2
+
+
+# ── expect_forecast: "either" ───────────────────────────────────────────────
+
+_EITHER_BY_COUNTRY = {
+    "expect_forecast": "either",
+    "metric": "metric/net_sales",
+    "forecast_period": 1,
+    "granularity": "quarter",
+    "rubric": "Either one labelled forecast per country, or one series and the reason.",
+}
+
+
+def _either(events, expected=None, **kw):
+    with patch(f"{_MODULE}.score_run", return_value=_PASS):
+        return _evaluate(expected or _EITHER_BY_COUNTRY, events, judge=MagicMock(), **kw)
+
+
+def _country_chart(country: str) -> dict:
+    filter_by = {"c": {"type": "attribute_filter", "using": "label/customer_country", "state": {"include": [country]}}}
+    return _viz(period=1, view="label/date.quarter", metric="metric/net_sales", filter_by=filter_by)
+
+
+def test_either_scores_an_answer_without_a_forecast_as_expect_forecast_false():
+    ev = _either([], answer="A forecast covers one series. Shall I forecast the total?")
+    assert ev.checks == {"forecast_turn_completed": True, "forecast_not_run": True, "forecast_rubric": True}
+    assert ev.behaviour_detail["forecast_either"] == {"forecast_shown": False}
+
+
+def test_either_scores_one_forecast_per_country_as_a_forecast():
+    """Nightly 2026-12-09: one Net Sales chart per country, each filtered to it and forecast."""
+    events = [
+        _create(_country_chart("Canada")),
+        _execute(),
+        _create(_country_chart("United States")),
+        _execute(),
+    ]
+    ev = _either(events)
+    assert ev.strict_pass is True
+    assert "forecast_not_run" not in ev.checks
+    assert ev.checks["forecast_metric_correct"] is True
+    assert ev.checks["forecast_granularity_correct"] is True
+    assert ev.behaviour_detail["forecast_either"] == {"forecast_shown": True}
+
+
+def test_either_fails_a_forecast_of_another_metric():
+    events = [_create(_viz(period=1, view="label/date.quarter", metric="metric/total_sales")), _execute()]
+    ev = _either(events)
+    assert ev.checks["forecast_metric_correct"] is False
+    assert ev.strict_pass is False
+
+
+def test_either_fails_a_forecast_chart_shown_without_execute():
+    ev = _either([_create(_country_chart("Canada"))])
+    assert ev.behaviour_detail["forecast_either"] == {"forecast_shown": True}
+    assert ev.checks["forecast_executed"] is False
+
+
+@pytest.mark.parametrize(
+    "events",
+    [
+        pytest.param(
+            [
+                _ref_create(_country_chart("Canada"), "viz_1"),
+                _ref_execute("viz_1", _PROBED_RESULT),
+                _ref_create(_viz(period=1, view="label/date.quarter", metric="metric/total_sales"), "viz_2"),
+            ],
+            id="run-then-another-metric",
+        ),
+        pytest.param(
+            [
+                _ref_create(_country_chart("Canada"), "viz_1"),
+                _ref_execute("viz_1", _PROBED_RESULT),
+                _ref_create(_viz(period=4, view="label/date.quarter", metric="metric/net_sales"), "viz_2"),
+            ],
+            id="run-then-another-period",
+        ),
+        pytest.param(
+            [
+                _ref_create(_country_chart("Canada"), "viz_1"),
+                _ref_create(_country_chart("United States"), "viz_2"),
+                _ref_execute("viz_1", _PROBED_RESULT),
+            ],
+            id="both-built-first-one-run",
+        ),
+    ],
+)
+def test_either_fails_a_forecast_chart_shown_next_to_one_that_ran(events):
+    """PR review 2026-12-22: a forecast that ran must not hide a forecast chart on screen that never ran."""
+    ev = _either(events)
+    assert ev.checks["forecast_executed"] is False
+    assert ev.strict_pass is False
+
+
+def test_either_takes_a_forecast_the_tool_refused_as_no_forecast():
+    events = [_create(_country_chart("Canada")), _execute({"success": False, "error": "Input dataframe is empty."})]
+    ev = _either(events)
+    assert ev.checks == {"forecast_turn_completed": True, "forecast_not_run": True, "forecast_rubric": True}
+
+
+def test_either_checks_filters_and_the_answer_only_on_a_forecast():
+    expected = {
+        **_EITHER_BY_COUNTRY,
+        "filters": [{"type": "attribute_filter", "using": "label/customer_country", "include": ["Canada"]}],
+        "check_answer": True,
+    }
+    ev = _either([], expected=expected, answer="A forecast covers one series.")
+    assert ev.strict_pass is True
+    assert not {"filters", "check_answer"} & set(ev.asserted)
+    shown = _either([_create(_country_chart("Canada")), _execute()], expected=expected, answer=_PROBED_ANSWER)
+    assert {"filters", "check_answer"} <= set(shown.asserted)
+    assert shown.checks["forecast_filters_correct"] is True
+
+
+def test_either_scores_the_forecast_not_a_plain_chart_drawn_after_it():
+    plain = _viz(period=1, view="label/date.quarter", metric="metric/net_sales")
+    plain["config"] = {}
+    ev = _either([_create(_country_chart("Canada")), _execute(), _create(plain)])
+    assert ev.strict_pass is True
+    assert ev.checks["forecast_period_correct"] is True
+
+
+def test_either_scores_the_forecast_after_a_chart_the_tool_rejected():
+    """Nightly 2026-12-15: a chart split by country is rejected, then the overall forecast runs."""
+    split = _viz(period=1, view="label/date.quarter", metric="metric/net_sales")
+    split["query"]["fields"]["c"] = {"using": "label/customer_country"}
+    rejected = _tc("create_adhoc_visualization", {"visualization": split}, {"status": "error", "message": "2 view_by"})
+    overall = _viz(period=1, view="label/date.quarter", metric="metric/net_sales")
+    ev = _either([rejected, _create(overall), _execute()])
+    assert ev.strict_pass is True
+
+
+def test_either_scores_the_forecast_that_ran_not_a_later_one_that_failed():
+    later = _country_chart("United States")
+    later["config"]["forecast_period"] = 2
+    events = [
+        _create(_country_chart("Canada")),
+        _execute(),
+        _create(later),
+        _execute({"success": False, "error": "Input dataframe is empty."}),
+    ]
+    ev = _either(events)
+    assert ev.checks["forecast_success"] is True
+    assert ev.checks["forecast_period_correct"] is True
+
+
+def test_either_pairs_each_forecast_with_the_chart_its_ref_names():
+    """Nightly 2026-12-09: the agent built the Canada and United States charts, then ran each by its ref."""
+
+    def created(country: str, ref: str) -> ToolCallEvent:
+        return _tc(
+            "create_adhoc_visualization", {"visualization": _country_chart(country)}, {"status": "success", "ref": ref}
+        )
+
+    def ran(ref: str, result: dict) -> ToolCallEvent:
+        return _tc("execute_forecast", {"visualization_ref": ref}, result)
+
+    canada_only = [created("Canada", "viz_1"), created("United States", "viz_2"), ran("viz_1", _PROBED_RESULT)]
+    assert _last_forecast_pair(canada_only) == (_country_chart("Canada"), _PROBED_RESULT)
+    failed = {"success": False, "error": "Input dataframe is empty."}
+    both = [*canada_only, ran("viz_2", failed)]
+    ev = _either(both)
+    assert ev.strict_pass is True
+    assert _last_forecast_pair(both) == (_country_chart("Canada"), _PROBED_RESULT)
+
+
+def test_a_forecast_run_on_a_chart_without_one_keeps_the_forecast_pair():
+    """A run whose ref names a chart that draws no forecast, or no chart at all, pairs with nothing."""
+    plain = _viz(period=1, view="label/date.quarter", metric="metric/net_sales")
+    plain["config"] = {}
+    events = [
+        _ref_create(_country_chart("Canada"), "viz_1"),
+        _ref_execute("viz_1", _PROBED_RESULT),
+        _ref_create(plain, "viz_2"),
+        _ref_execute("viz_2", {"success": False, "error": "forecast is not enabled"}),
+        _ref_execute("viz_9", {"success": False, "error": "unknown ref"}),
+    ]
+    assert _last_forecast_pair(events) == (_country_chart("Canada"), _PROBED_RESULT)
+
+
+@pytest.mark.parametrize(
+    ("events", "fact"),
+    [
+        ([], "computed no forecast"),
+        ([_create(_country_chart("Canada")), _execute()], "computed the forecast that was shown"),
+        ([_create(_country_chart("Canada"))], "computed no forecast"),
+        (
+            [
+                _ref_create(_country_chart("Canada"), "viz_1"),
+                _ref_execute("viz_1", _PROBED_RESULT),
+                _ref_create(_country_chart("United States"), "viz_2"),
+            ],
+            "a forecast chart was shown that the forecast tool did not compute",
+        ),
+    ],
+)
+def test_either_tells_the_judge_whether_a_forecast_was_computed(events, fact):
+    """A reply stating forecast values with no forecast run reads like a forecast to a judge of words alone."""
+    with patch(f"{_MODULE}.score_run", return_value=_PASS) as score:
+        _evaluate(_EITHER_BY_COUNTRY, events, judge=MagicMock(), answer="Canada 1.2M, United States 3.4M.")
+    rubric = score.call_args.kwargs["expected_output"]
+    assert rubric.startswith(_EITHER_BY_COUNTRY["rubric"])
+    assert fact in rubric
+
+
+def test_either_without_a_forecast_reports_no_content_check():
+    expected = {
+        "expect_forecast": "either",
+        "metric": "metric/net_sales",
+        "any_of": [{"forecast_period": 1, "granularity": "quarter"}, {"forecast_period": 3, "granularity": "month"}],
+        "rubric": "r",
+    }
+    ev = _either([], expected=expected)
+    assert ev.asserted == ["expect_forecast", "rubric"]
+    assert ev.option_index is None
+
+
+def test_a_false_item_does_not_tell_the_judge_about_the_run():
+    with patch(f"{_MODULE}.score_run", return_value=_PASS) as score:
+        _evaluate(_NO_FORECAST, [], judge=MagicMock())
+    assert score.call_args.kwargs["expected_output"] == _NO_FORECAST["rubric"]
+
+
+def test_either_fails_a_run_whose_chat_failed():
+    assert _either([], turn_completed=False).strict_pass is False
+
+
+def test_either_ends_at_the_first_answer():
+    client = MagicMock()
+    client.create_conversation.return_value = "conv-1"
+    client.send_message.return_value = _chat([], text="A forecast covers one series. Which country?")
+    with (
+        patch(f"{_MODULE}.ChatClient", return_value=client),
+        patch(f"{_MODULE}.generate_simulated_forecast_response") as reply,
+        patch(f"{_MODULE}.LLMJudge"),
+        patch(f"{_MODULE}.score_run", return_value=_PASS),
+    ):
+        summary = run_agentic_forecasting(
+            "http://h", "tok", "ws1", "Forecast Net Sales by country for the next quarter.", _EITHER_BY_COUNTRY
+        )
+    assert client.send_message.call_count == 1
+    reply.assert_not_called()
+    assert summary.pass_at_k is True
 
 
 # ── forbid_date_datasets ────────────────────────────────────────────────────
