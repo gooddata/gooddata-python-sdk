@@ -813,7 +813,11 @@ they carry an extra `summary_input` block, and the `expected_output` is a
 
 `summary_input` requires only `dashboard_id` (the endpoint summarizes the whole
 dashboard). Optional fields narrow the scope: `visualizations` (list of ids),
-`filter_context` (AFM filters), `tab_id`, and `format_hint`.
+`exclude_visualizations` (ids left out after `visualizations` and `tab_id` pick
+the scope), `filter_context` (dashboard filter-context items, as the dashboard
+stores them: a `dateFilter` without `dataSet` is the common date filter), `tab_id`,
+`format_hint`, and `agent_id` (the AI Hub agent that writes the summary, with its
+AI Memory and AI Knowledge). An unknown key is rejected before any request.
 
 The `expected_output` rubric:
 
@@ -823,6 +827,63 @@ The `expected_output` rubric:
 
 Each criterion is scored independently by the LLM judge, so `quality_score`
 is the fraction of satisfied criteria.
+
+Three optional keys are checked against the response body instead of the text. An
+item without them is graded by its criteria alone; it still needs a `must_include` (below).
+
+- `no_data` — `true`: the response must say `noData`, and the judge is not asked,
+  so the item states no criteria and no `context_omitted`. gen-ai also says `noData`
+  when some charts failed and every chart that ran came back empty, so for such an item
+  `visualizations_excluded` defaults to `[]`: state exactly the charts the response lists as left out
+  (any code but `EXCLUDED_BY_CALLER`); a chart that fails on some runs only cannot be pinned this way.
+  `false`: a `noData` response fails the run before the judge.
+  Published as `dashboard_summary_no_data_correct`.
+- `visualizations_excluded` — exactly the ids the response lists in
+  `visualizationsExcluded` (any code but `EXCLUDED_BY_CALLER`, the item's own
+  `exclude_visualizations`), usually `[]`: a chart the response reports as left out of
+  a summary that still covers others (failed to execute, rejected, not found) fails the
+  run instead of leaving a criterion about it unchecked. When every chart is left out,
+  gen-ai answers with an error instead (below). Published as
+  `dashboard_summary_visualizations_excluded_correct`.
+- `context_omitted` — exactly the agent context parts (`memory`, `knowledge`) the
+  response lists as not loaded, usually `[]`. It needs `summary_input.agent_id`:
+  without an agent the response always lists none. Published as the diagnostic
+  `dashboard_summary_context_omitted_diagnostic`: a lookup that failed is the platform's,
+  so it never fails the run, and the Tavern API test gates it. A part the agent has
+  switched off is never listed either, so `[]` does not prove that part was used:
+  a criterion on what the memory or knowledge says does.
+
+An unknown `expected_output` key, a blank criterion, an `expected_output` that is neither
+an object nor a non-blank criterion string, or a dict with no `must_include`
+and no `no_data: true` is rejected before any request: `rubric` never gates and
+`must_not_include` passes a summary that says nothing (gen-ai's no-data text),
+so neither can fail an item on its own. A `null` value counts as unset; a missing
+`expected_output` (a Langfuse item stored with `{}` loads as none) is rejected. An item with
+`summary_input.agent_id` also fails a run whose response does not name that agent
+(`dashboard_summary_agent_correct`); that proves gen-ai took the agent, not that its memory or
+knowledge shaped the text, which only a criterion can show; `test_kind` and `summary_input` may sit there too,
+since the loader reads them from it. The CLI's `--agent-id` does not apply to these
+items: each names its agent in `summary_input.agent_id`.
+
+The client retries 429, 500, 502 and 503 answers and connection failures, but not a
+504, the gateway giving up on the first byte (the dashboard route of gen-ai has no deadline
+of its own), whose retry would wait as long again, nor `EMPTY_ANSWER`, the model writing
+nothing, nor a 429 `LIMIT_EXCEEDED`, a used-up AI quota counted over hours. Each retry
+adds the backoff (up to 135 s per request). In `evaluate_dashboard_summary`, `EMPTY_ANSWER`
+is a failed run with `dashboard_summary_answered` false (a `quality_score` of 0; answered runs
+do not publish that check); a 429,
+5xx or connection failure left after the retries leaves its run ungraded, `LIMIT_EXCEEDED`
+and `VISUALIZATIONS_FAILED` (every chart failed to execute, retried like any 502) included; any other 4xx (unknown agent or dashboard,
+every chart rejected or missing) raises on the first run. The CLI runner instead reports the
+item as an error on the first request that fails.
+
+In CI the Tavern shim calls `evaluate_dashboard_summary`
+(`gooddata_eval.core.summary.evaluate`): K runs, the gate, and one Langfuse
+experiment item with a `dashboard_summary_pass` score per run. gdc-nas `ci/combo_report.py`
+has to group the runs by `dashboard_summary_pass`; it decides them from `gate_passed`, so
+the check scores need no report entry; the CLI-only
+`agentic_dashboard_summary` kind writes `dashboard_summary_pass` too, so its runs belong in
+another Langfuse dataset.
 
 ### `document_takeaway` items
 

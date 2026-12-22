@@ -366,3 +366,39 @@ def test_execute_widget_guard_passes_against_the_installed_sdk():
     so a real call gets past it and fails (if at all) on the network, not on the check."""
     for name in ("_vis_is_table", "_get_exec_for_pivot", "get_exec_for_non_pivot"):
         assert hasattr(table_module, name), f"gooddata_sdk.table.{name} is gone -- update _execute_widget"
+
+
+@pytest.mark.parametrize(
+    ("expected_output", "reaches_agent"), [({"must_include": ["x"]}, False), ({"no_data": True}, True)]
+)
+def test_a_missing_judge_key_fails_before_the_dashboard_is_touched_unless_the_item_skips_the_judge(
+    monkeypatch: pytest.MonkeyPatch, expected_output: dict, reaches_agent: bool
+) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    client = MagicMock()
+    client.create_conversation.return_value = "conv-1"
+    client.send_message.return_value = _summary_result()
+    with (
+        patch(f"{_MODULE}.ChatClient", return_value=client) as chat_client,
+        patch(f"{_MODULE}.GoodDataSdk") as sdk,
+        _patched_dashboard([_widget("w1", "viz-1")]),
+        patch(f"{_MODULE}._execute_widget", return_value="res") as execute,
+    ):
+        if reaches_agent:
+            run_agentic_dashboard_summary(
+                host="http://h", token="tok", workspace_id="ws1", dashboard_id="dash-1", expected_output=expected_output
+            )
+        else:
+            with pytest.raises(OSError, match="OPENAI_API_KEY"):
+                run_agentic_dashboard_summary(
+                    host="http://h",
+                    token="tok",
+                    workspace_id="ws1",
+                    dashboard_id="dash-1",
+                    expected_output=expected_output,
+                )
+
+    assert chat_client.called is reaches_agent
+    assert sdk.create.called is reaches_agent
+    assert execute.called is reaches_agent
+    assert client.send_message.called is reaches_agent

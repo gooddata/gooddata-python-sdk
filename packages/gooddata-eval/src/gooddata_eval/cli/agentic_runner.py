@@ -381,6 +381,16 @@ def _dispatch_agentic(
         summary_input = item.summary_input
         if summary_input is None:
             raise ValueError(f"agentic_dashboard_summary item '{item.id}' is missing required 'summary_input'.")
+        # The chat path takes its agent from --agent-id, summarizes the dashboard's own widgets and
+        # has no response body to read noData or contextOmitted from.
+        expected = eo if isinstance(eo, dict) else {}
+        endpoint_only = [
+            key for key in ("agent_id", "exclude_visualizations") if getattr(summary_input, key) is not None
+        ] + [key for key in ("no_data", "context_omitted", "visualizations_excluded") if expected.get(key) is not None]
+        if endpoint_only:
+            raise ValueError(
+                f"agentic_dashboard_summary item '{item.id}': {endpoint_only} apply only to the dashboard_summary kind"
+            )
         return evaluate_agentic_dashboard_summary(
             host=host,
             token=token,

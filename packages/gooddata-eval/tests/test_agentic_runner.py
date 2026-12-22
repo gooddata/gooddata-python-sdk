@@ -999,6 +999,44 @@ def test_dispatch_agentic_passes_user_context_through_to_every_kind(
     assert mock_eval.call_args.kwargs["user_context"] == user_context
 
 
+@pytest.mark.parametrize(
+    ("summary_input", "expected_output", "key"),
+    [
+        ({"agent_id": "qa_agent"}, {}, "agent_id"),
+        ({"exclude_visualizations": ["v1"]}, {}, "exclude_visualizations"),
+        ({}, {"must_include": ["a"], "no_data": False}, "no_data"),
+        ({}, {"must_include": ["a"], "context_omitted": []}, "context_omitted"),
+        ({}, {"must_include": ["a"], "visualizations_excluded": []}, "visualizations_excluded"),
+    ],
+)
+def test_agentic_dashboard_summary_rejects_what_only_the_endpoint_reads(
+    summary_input: dict[str, Any], expected_output: dict[str, Any], key: str
+) -> None:
+    item = DatasetItem(
+        id="i1",
+        dataset_name="d",
+        test_kind="agentic_dashboard_summary",
+        question="Summarize the dashboard",
+        expected_output=expected_output,
+        summary_input={"dashboard_id": "dash-1", **summary_input},
+    )
+    with (
+        patch("gooddata_eval.cli.agentic_runner.evaluate_agentic_dashboard_summary") as mock_eval,
+        pytest.raises(ValueError, match=f"'i1'.*{key}"),
+    ):
+        _dispatch_agentic(
+            item,
+            host="https://h",
+            token="tok",
+            workspace_id="ws1",
+            k=1,
+            langfuse=None,
+            run_ts="2026-01-01",
+            model_version_override=None,
+        )
+    mock_eval.assert_not_called()
+
+
 # agentic_dashboard_summary builds its own context from the dashboard it summarises and
 # takes its scope from summary_input, so relaying the item's context would override the
 # thing under test rather than add to it. agentic_describe_object asks with no context, as

@@ -1,4 +1,5 @@
 # (C) 2026 GoodData Corporation
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -67,6 +68,39 @@ def test_item_from_raw_maps_summary_input_from_metadata():
     item = _item_from_raw(raw, dataset_name="ds", test_kind="dashboard_summary")
     assert item.summary_input.dashboard_id == "dash2"
     assert item.summary_input.visualizations == ["v1"]
+
+
+def test_item_from_raw_rejects_an_unknown_summary_input_key_naming_the_item() -> None:
+    raw = {
+        "id": "lf-sum-3",
+        "datasetName": "ds",
+        "input": {"question": "Summarize it", "summary_input": {"dashboard_id": "dash1", "agentId": "a1"}},
+        "expectedOutput": {"test_kind": "dashboard_summary", "must_include": ["x"]},
+    }
+    with pytest.raises(ValueError, match="(?s)'lf-sum-3': invalid summary_input.*agentId"):
+        _item_from_raw(raw, dataset_name="ds", test_kind="dashboard_summary")
+
+
+@pytest.mark.parametrize(
+    ("raw_input", "metadata", "expected_extra"),
+    [
+        ({"question": "Summarize it", "summary_input": "dash1"}, {"summary_input": {"dashboard_id": "dash2"}}, {}),
+        ("Summarize it", {"summary_input": "dash1"}, {"summary_input": {"dashboard_id": "dash2"}}),
+        ("Summarize it", {}, {"summary_input": "dash1"}),
+    ],
+)
+def test_item_from_raw_rejects_a_summary_input_that_is_not_an_object(
+    raw_input: Any, metadata: dict, expected_extra: dict
+) -> None:
+    raw = {
+        "id": "lf-sum-4",
+        "datasetName": "ds",
+        "input": raw_input,
+        "metadata": metadata,
+        "expectedOutput": {"test_kind": "dashboard_summary", "must_include": ["x"], **expected_extra},
+    }
+    with pytest.raises(ValueError, match="'lf-sum-4': summary_input must be a JSON object, got str"):
+        _item_from_raw(raw, dataset_name="ds", test_kind="dashboard_summary")
 
 
 def test_item_from_raw_summary_input_absent_is_none():
