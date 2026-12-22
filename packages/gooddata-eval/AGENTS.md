@@ -84,7 +84,9 @@ before the chat as an ERROR (`data_baseline_changed`), because the run would say
 agent (`SETUP_ERRORS` in `core/outcome.py`). An execution that fails or whose result cannot be read
 stops it as a FAIL: `afm/execute` is on the product path, so a customer would hit that too. An unknown key in an `expected_output` or its
 `format` is rejected before any execution. Every turn's figures are checked against the tables the agent read in the conversation
-(`core/evaluators/chat_summary_figures.py`); an invented or miscomputed figure fails the run.
+(`core/evaluators/chat_summary_figures.py`); an invented or miscomputed figure fails the run. Years may also
+come from the filters on screen and from the absolute period a summarized widget's stored execution saves itself; that
+execution's ranking filter value named with its direction ("top 10", "bottom 5") is grounded and no figure of the data.
 
 ## Running the pipeline
 

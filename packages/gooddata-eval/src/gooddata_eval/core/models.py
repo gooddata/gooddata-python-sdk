@@ -740,6 +740,12 @@ class WidgetExecution(BaseModel):
     included: captured from the result the UI computed, so measures (a KPI's comparison),
     dimensions and sorting match what the user sees. Executed again on every run, because
     a result id expires.
+
+    One change to what the UI sent, made when an item is written (nothing here converts
+    it): a widget's own relative date filter is stored as the absolute period it covered
+    when captured ("last year" captured in 2026 as 2025). Only an absolute filter adds the
+    years an answer may name (`filter_years`); left relative, a correct "2025" fails on a
+    2024 screen unless a table the agent read has a 2025 or 2026 label.
     """
 
     model_config = ConfigDict(extra="forbid")
