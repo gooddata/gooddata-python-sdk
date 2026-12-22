@@ -32,6 +32,11 @@ from gooddata_eval.core.agentic._gate import (
     log_gate_scores,
     stamp_gate_metadata,
 )
+from gooddata_eval.core.agentic._new_charts import (
+    authored_charts,
+    new_chart_filter_misses,
+    validate_new_chart_filters,
+)
 from gooddata_eval.core.agentic._outcome import (
     agentic_detail,
     agentic_success,
@@ -1372,15 +1377,6 @@ def _bodies_by_id(*references: dict) -> dict[str, dict]:
     return bodies
 
 
-def _authored_by_id(references: dict) -> dict[str, dict]:
-    """The charts a response authored (``references.new_visualizations``), body by chart id."""
-    return {
-        body["id"]: body
-        for body in references.get("new_visualizations") or []
-        if isinstance(body, dict) and isinstance(body.get("id"), str) and body["id"]
-    }
-
-
 def _shown_visualization_ids(chat_result: ChatResult) -> set[str]:
     """Ids of the charts one turn showed the user as visualization parts.
 
@@ -1401,15 +1397,27 @@ def _placed_existing_visualizations(base: dict, document: dict, new_ids: _Charts
     chart authored in this conversation is shown with the ref it was created under, never previewed.
     """
 
-    def charts(widget: dict) -> list[object]:
-        if "visualizations" in widget:
-            return [m.get("visualization") for m in widget["visualizations"] or [] if isinstance(m, dict)]
-        return [widget.get("visualization")]
-
     def counts(dashboard: dict) -> Counter[str]:
-        return Counter(v for w in _widgets_of(dashboard) for v in charts(w) if isinstance(v, str))
+        return Counter(v for w in _widgets_of(dashboard) for v in _widget_charts(w) if isinstance(v, str))
 
     return [viz_id for viz_id in counts(document) - counts(base) if viz_id not in new_ids]
+
+
+def _widget_charts(widget: dict) -> list[object]:
+    """The chart ids a widget shows: a switcher's members, or its one chart."""
+    if "visualizations" in widget:
+        return [m.get("visualization") for m in widget["visualizations"] or [] if isinstance(m, dict)]
+    return [widget.get("visualization")]
+
+
+def _placed_authored_charts(document: dict, authored: dict[str, dict]) -> dict[str, dict]:
+    """The ``authored`` charts that ``document`` places, a switcher's members included, by id.
+
+    ``authored`` holds this response's created charts and those of earlier turns: gen-ai leaves a chart an
+    earlier turn created out of a later part's references, but the draft can still place it.
+    """
+    placed = {chart for widget in _widgets_of(document) for chart in _widget_charts(widget) if isinstance(chart, str)}
+    return {chart: body for chart, body in authored.items() if chart in placed}
 
 
 def _check_previewed(placed: list[str], shown_ids: frozenset[str], bodies: dict[str, dict]) -> list[str]:
@@ -2547,6 +2555,7 @@ _EXPECTATION_KEYS = (
             "clarification_reply",
             "dashboard_tags",
             "search_scope",
+            "new_chart_filters",
         }
     )
     | _ROUTING_KEYS
@@ -2568,6 +2577,10 @@ def _validate_expectation(expected_output: dict) -> None:
         raise ValueError(
             f"expected_output states {unknown}, which no check reads; known keys: {sorted(_EXPECTATION_KEYS)}"
         )
+    if "new_chart_filters" in expected_output:
+        validate_new_chart_filters(expected_output["new_chart_filters"])
+        if _max_new_visualizations(expected_output) == 0:
+            raise ValueError("new_chart_filters checks created charts, but max_new_visualizations allows none")
     for key in ("answer_must_include", "answer_must_not_match", "answer_must_not_match_any_turn"):
         value = expected_output.get(key)
         if value is None:
@@ -2690,6 +2703,8 @@ def _validate_expectation(expected_output: dict) -> None:
             raise ValueError("expects_dashboard is false, so there is no dashboard whose sizes could be checked")
         if "dashboard_tags" in expected_output:
             raise ValueError("expects_dashboard is false, so there is no dashboard whose tags could be checked")
+        if "new_chart_filters" in expected_output:
+            raise ValueError("expects_dashboard is false, so no created chart could be checked for its filters")
         if "search_scope" in expected_output:
             raise ValueError(
                 "expects_dashboard is false, so no chart is placed and must_not_contain cannot show the "
@@ -3248,6 +3263,7 @@ DASHBOARD_CONDITIONAL_SCORES = (
     "dashboard_previewed_before_placing",
     "dashboard_sizes_correct",
     "dashboard_tags_correct",
+    "dashboard_new_chart_filters_correct",
     "forbidden_charts_absent",
     "answer_matched",
 )
@@ -3277,6 +3293,7 @@ class _Applies:
     parameters: bool = False
     sizes: bool = False
     tags: bool = False
+    new_chart_filters: bool = False
     forbidden: bool = False
     answer: bool = False
     preview: bool = False
@@ -3310,6 +3327,7 @@ class _Applies:
             preview=expected_output.get("preview_before_placing") is True,
             sizes="sizes" in expected_output,
             tags="dashboard_tags" in expected_output,
+            new_chart_filters="new_chart_filters" in expected_output,
             forbidden=forbidden,
             answer=answer,
             refusal=refusal,
@@ -3360,6 +3378,7 @@ class DashboardEvaluation:
     previewed_before_placing: bool = False
     sizes_correct: bool = False
     tags_correct: bool = False
+    new_chart_filters_correct: bool = False
     forbidden_absent: bool = True
     answer_matched: bool = True
     # Whether EITHER dashboard-producing tool was called at all, successful or not. Only a
@@ -3439,6 +3458,8 @@ class DashboardEvaluation:
             checks["dashboard_sizes_correct"] = self.sizes_correct
         if self.applies.tags:
             checks["dashboard_tags_correct"] = self.tags_correct
+        if self.applies.new_chart_filters:
+            checks["dashboard_new_chart_filters_correct"] = self.new_chart_filters_correct
         if self.applies.forbidden:
             checks["forbidden_charts_absent"] = self.forbidden_absent
         if self.applies.answer:
@@ -3678,7 +3699,7 @@ def evaluate_dashboard_response(
             document = None
         # A chart an earlier turn authored is in neither part: gen-ai keeps only the ids it can verify in
         # the workspace in a base's references, and an unsaved chart is not there yet. It is known, not lost.
-        authored = {**(earlier_authored or {}), **_authored_by_id(patch_references)}
+        authored = {**(earlier_authored or {}), **authored_charts(patch_references)}
         known_ids = (
             {v.get("id") for v in base_references.get("visualizations") or [] if v.get("id")}
             | {v.get("id") for v in patch_references.get("visualizations") or [] if v.get("id")}
@@ -3689,7 +3710,7 @@ def evaluate_dashboard_response(
         if actual_saved_id is not None:
             saved_failures.append(f"a new draft must not be saved yet, but it reports id {actual_saved_id!r}")
         document = base
-        authored = {**(earlier_authored or {}), **_authored_by_id(base_references)}
+        authored = {**(earlier_authored or {}), **authored_charts(base_references)}
         known_ids = {v.get("id") for v in base_references.get("visualizations") or [] if v.get("id")} | authored.keys()
         bodies = {**(earlier_authored or {}), **_bodies_by_id(base_references)}
     new_ids = _Charts(authored, bodies)
@@ -3775,6 +3796,14 @@ def evaluate_dashboard_response(
         if applies.tags
         else []
     )
+    new_chart_filter_failures = (
+        new_chart_filter_misses(
+            expected_output["new_chart_filters"],
+            _placed_authored_charts(document, authored),
+        )
+        if applies.new_chart_filters
+        else []
+    )
 
     return DashboardEvaluation(
         drafted=True,
@@ -3801,6 +3830,7 @@ def evaluate_dashboard_response(
         previewed_before_placing=not preview_failures,
         sizes_correct=not size_failures,
         tags_correct=not tag_failures,
+        new_chart_filters_correct=not new_chart_filter_failures,
         forbidden_absent=not forbidden_failures,
         answer_matched=not answer_failures,
         failures=[
@@ -3821,6 +3851,7 @@ def evaluate_dashboard_response(
             *preview_failures,
             *size_failures,
             *tag_failures,
+            *new_chart_filter_failures,
             *new_failures,
             *answer_failures,
         ],

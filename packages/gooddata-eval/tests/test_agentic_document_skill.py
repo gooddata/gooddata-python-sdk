@@ -3742,3 +3742,175 @@ def test_a_reply_with_only_forbidden_statements_says_none_is_required() -> None:
         evaluation, judge, "q", {"must_not_include": ["claims it kept the background"]}, "Done."
     )
     assert judge.calls[0]["expected_output"] == "REQUIRED: none\nFORBIDDEN: claims it kept the background"
+
+
+# A chart the document created, as `references.new_visualizations` carries it: trimmed from a run of
+# "a short document about Net Sales by country with one chart" with "2. Sales" open.
+_NEW_CHART = "net_sales_by_country"
+
+
+def _new_chart_body(using: str = "label/product_brand") -> dict:
+    return {
+        "id": _NEW_CHART,
+        "type": "bar_chart",
+        "title": "Net Sales by Country",
+        "query": {
+            "fields": {
+                "m_net_sales": {"using": "metric/net_sales"},
+                "d_country": {"using": "label/customer_country"},
+            },
+            "filter_by": {"f": {"type": "attribute_filter", "using": using, "state": {"include": ["Nike"]}}},
+        },
+        "metrics": ["m_net_sales"],
+        "view_by": ["d_country"],
+    }
+
+
+def _created_chart_part(date: str | None, *, body: dict | None = None, placed: bool = True) -> dict:
+    charts = {_REVENUE_TREND: "date", **({_NEW_CHART: date} if placed else {})}
+    page = _with_chart_dates(_v2_content_page("page2", *charts, bare_ids=True), charts)
+    part = _v2_document_part([_v2_cover_page(), page])
+    return {**part, "references": {"new_visualizations": [body if body is not None else _new_chart_body()]}}
+
+
+# revenue_trend stands for a chart of the open dashboard; new_chart_period reads only the other charts.
+_ON_DASHBOARD = frozenset({_REVENUE_TREND})
+
+
+def _evaluate_open(part: dict, expected: dict, dashboard: frozenset[str] = _ON_DASHBOARD) -> DocumentEvaluation:
+    return evaluate_document_response(_draft_result(), part, expected, skill_activated=True, dashboard_charts=dashboard)
+
+
+def test_a_created_chart_on_the_dashboards_date_passes() -> None:
+    evaluation = _evaluate_open(_created_chart_part("date"), {"new_chart_period": "date"})
+    assert evaluation.failures == []
+    assert evaluation.strict_checks["document_chart_periods_correct"] is True
+
+
+def test_a_created_chart_on_another_date_fails() -> None:
+    evaluation = _evaluate_open(_created_chart_part("order_date"), {"new_chart_period": "date"})
+    assert evaluation.strict_checks["document_chart_periods_correct"] is False
+    assert evaluation.failures == [
+        "chart 'net_sales_by_country' applies the period on 'order_date', expected it on 'date'"
+    ]
+
+
+def test_a_saved_chart_the_dashboard_does_not_show_is_new_to_the_document() -> None:
+    """The agent added a saved chart instead of creating one; it takes the period where the draft puts it."""
+    part = _created_chart_part("order_date")
+    part["references"]["new_visualizations"] = []
+    evaluation = _evaluate_open(part, {"new_chart_period": "date"})
+    assert evaluation.failures == [
+        "chart 'net_sales_by_country' applies the period on 'order_date', expected it on 'date'"
+    ]
+
+
+def test_a_document_of_only_dashboard_charts_has_nothing_new_to_check() -> None:
+    evaluation = _evaluate_open(_created_chart_part(None, placed=False), {"new_chart_period": "date"})
+    assert evaluation.failures == [
+        "new_chart_period is set, but the document places no chart that the open dashboard or document does not show"
+    ]
+
+
+def test_with_no_dashboard_open_every_chart_is_new_to_the_document() -> None:
+    evaluation = _evaluate_open(_created_chart_part("date"), {"new_chart_period": "order_date"}, frozenset())
+    assert evaluation.failures == [
+        "chart 'net_sales_by_country' applies the period on 'date', expected it on 'order_date'",
+        "chart 'revenue_trend' applies the period on 'date', expected it on 'order_date'",
+    ]
+
+
+@pytest.mark.parametrize("key", ["visualizationId", "visualization_id"])
+def test_the_dashboard_charts_are_read_from_the_open_dashboards_widgets(key: str) -> None:
+    context = {"view": {"dashboard": {"id": "d", "widgets": [{key: _REVENUE_TREND}, {"title": "no chart"}, "x"]}}}
+    assert document_skill._dashboard_chart_ids(context) == _ON_DASHBOARD
+    assert document_skill._dashboard_chart_ids(None) == frozenset()
+
+
+def test_a_switcher_member_of_the_dashboard_definition_is_on_the_dashboard() -> None:
+    switcher = {"visualizations": [{"visualization": "member_a"}, {"visualization": "member_b"}]}
+    definition = {"tabs": [{"id": "t", "sections": [{"widgets": [switcher, {"visualization": _REVENUE_TREND}]}]}]}
+    context = {"view": {"dashboard": {"id": "d", "widgets": [], "definition": definition}}}
+    assert document_skill._dashboard_chart_ids(context) == {"member_a", "member_b", _REVENUE_TREND}
+
+
+def test_a_chart_the_open_document_already_shows_is_not_new() -> None:
+    part = _created_chart_part("order_date")
+    open_document = {"pages": [_v2_content_page("kept", _NEW_CHART, bare_ids=True)]}
+    evaluation = evaluate_document_response(
+        _draft_result(),
+        part,
+        {"new_chart_period": "date"},
+        skill_activated=True,
+        dashboard_charts=_ON_DASHBOARD,
+        open_document=open_document,
+    )
+    assert evaluation.failures == [
+        "new_chart_period is set, but the document places no chart that the open dashboard or document does not show"
+    ]
+
+
+def test_new_chart_period_and_chart_periods_are_scored_together() -> None:
+    expected = {"new_chart_period": "date", "chart_periods": {_REVENUE_TREND: "customer_created_date"}}
+    evaluation = _evaluate_open(_created_chart_part("date"), expected)
+    assert evaluation.failures == [
+        "chart 'revenue_trend' applies the period on 'date', expected it on 'customer_created_date'"
+    ]
+
+
+def test_a_created_chart_on_a_forbidden_label_fails_new_chart_filters() -> None:
+    spec = {"must_use": ["label/product_brand"], "must_not_use": ["label/product_category"]}
+    passing = _evaluate(_created_chart_part("date"), expected={"new_chart_filters": spec})
+    assert passing.strict_checks["document_new_chart_filters_correct"] is True
+    failing = _evaluate(
+        _created_chart_part("date", body=_new_chart_body("label/product_category")),
+        expected={"new_chart_filters": spec},
+    )
+    assert failing.strict_checks["document_new_chart_filters_correct"] is False
+    assert "chart 'net_sales_by_country' filters on ['product_category'], which the item forbids" in failing.failures
+
+
+def test_new_chart_checks_are_published_only_when_stated() -> None:
+    checks = _evaluate(_created_chart_part("date")).strict_checks
+    assert "document_new_chart_filters_correct" not in checks
+    assert "document_chart_periods_correct" not in checks
+
+
+@pytest.mark.parametrize(
+    "expected",
+    [
+        {"new_chart_period": ""},
+        {"new_chart_period": "dataset/date"},
+        {"new_chart_period": 3},
+        {"new_chart_period": " date "},
+        {"new_chart_filters": {"must_not_use": []}},
+        {"new_chart_period": "date", "setup_turns": ["Draft a document about net sales with one chart."]},
+    ],
+    ids=["empty", "uri", "number", "padded", "no-label", "with-setup-turns"],
+)
+def test_a_malformed_new_chart_key_is_rejected(expected: dict) -> None:
+    with pytest.raises(ValueError, match="new_chart"):
+        _validate_expectation(expected)
+
+
+def test_new_chart_period_null_asks_the_created_chart_to_ignore_the_period() -> None:
+    _validate_expectation({"new_chart_period": None})
+    evaluation = _evaluate_open(_created_chart_part(None), {"new_chart_period": None})
+    assert evaluation.strict_checks["document_chart_periods_correct"] is True
+
+
+def test_a_miss_both_period_keys_name_is_reported_once() -> None:
+    expected = {"new_chart_period": "date", "chart_periods": {_NEW_CHART: "date"}}
+    evaluation = _evaluate_open(_created_chart_part("order_date"), expected)
+    assert evaluation.failures == [
+        "chart 'net_sales_by_country' applies the period on 'order_date', expected it on 'date'"
+    ]
+
+
+def test_an_all_filter_on_the_required_label_does_not_count() -> None:
+    body = _new_chart_body()
+    body["query"]["filter_by"]["f"]["state"] = {"include": []}
+    evaluation = _evaluate(
+        _created_chart_part("date", body=body), expected={"new_chart_filters": {"must_use": ["label/product_brand"]}}
+    )
+    assert evaluation.strict_checks["document_new_chart_filters_correct"] is False

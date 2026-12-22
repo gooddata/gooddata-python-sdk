@@ -1271,6 +1271,7 @@ saved dashboard. These keys add a check each, published only when the item state
 | `sizes` | `dashboard_sizes_correct` | each named widget has the stated `columns` / `rows`, at least `min_columns` / `min_rows`, or `grows` from the dashboard before the change: no dimension shrinks, and `rows` or `columns` increases, or with `size` at least one of them |
 | `preview_before_placing: true` (edit items only) | `dashboard_previewed_before_placing` | every existing chart the patch places was shown to the user in a reply, earlier or with the patch; a patch that places none fails |
 | `dashboard_tags` | `dashboard_tags_correct` | the dashboard the response leaves (the draft, or the document the patch produces) carries every listed tag; extra tags are allowed. Tags are compared trimmed (gen-ai's `clean_tags` trims every tag it writes) and case-sensitively (as gen-ai's tag scope matches them), unlike the metric skill's case-folded `tags_include`. On an edit, a listed tag must not be on the saved dashboard already, and every tag the saved dashboard carried must still be there, so an edit that removes or renames a tag cannot be expressed |
+| `new_chart_filters` | `dashboard_new_chart_filters_correct` | every created chart (`references.new_visualizations`) the dashboard places: none filters on a `must_not_use` label, and each filters on at least one `must_use` label. The chart's own filters are read, `query.filter_by` and the `filter_by` of each field, not the filter bar. In a conversation, a chart an earlier turn created is checked too when the draft still places it, so a turn that forbids a label cannot follow a turn that filtered a chart on it. `label/<id>` and `attribute/<id>` name the same filter. A response that places no created chart fails. The document skill reads the same key into `document_new_chart_filters_correct` |
 
 An edit of a dashboard that was never saved states `unsaved_dashboard_id: "new-dashboard"` in place of
 `saved_dashboard_id`. It adds no score: it changes what `saved_dashboard_id_correct` asks. The UI
@@ -1429,7 +1430,9 @@ Rejected before any request: `dashboard_tags` that is not a non-empty list of no
 on an item that expects no dashboard; a `search_scope` that is empty, states another key, has an
 empty or non-string tag, both includes and excludes one tag, comes without `must_not_contain`, has a
 `must_not_contain` entry without an `id`, or is on an item that expects no dashboard. On any item, a
-`must_not_contain` `id` that is not a non-empty string is rejected: it would match no chart.
+`must_not_contain` `id` that is not a non-empty string is rejected: it would match no chart. A `new_chart_filters` that
+is not an object of `must_use` / `must_not_use` lists of `label/` or `attribute/` uris without whitespace, names no label,
+or both requires and forbids one label is rejected.
 
 ### Items asked in a dashboard context (`user_context`)
 

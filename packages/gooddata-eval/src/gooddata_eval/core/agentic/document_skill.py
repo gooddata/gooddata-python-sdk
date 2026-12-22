@@ -25,6 +25,11 @@ from gooddata_eval.core.agentic._gate import (
     log_gate_scores,
     stamp_gate_metadata,
 )
+from gooddata_eval.core.agentic._new_charts import (
+    authored_charts,
+    new_chart_filter_misses,
+    validate_new_chart_filters,
+)
 from gooddata_eval.core.agentic._outcome import attach_labels, failure_message_head, label_runs, mark_unscored_run
 from gooddata_eval.core.agentic._trace_linker import (
     RunIdentity,
@@ -36,7 +41,12 @@ from gooddata_eval.core.agentic._trace_linker import (
     submit_trace_scoring,
     utc_now,
 )
-from gooddata_eval.core.agentic.dashboard_skill import _extract_tool_result, _skill_activated
+from gooddata_eval.core.agentic.dashboard_skill import (
+    _extract_tool_result,
+    _skill_activated,
+    _widget_charts,
+    _widgets_of,
+)
 from gooddata_eval.core.chat.failed_attempts import recover_failed_attempts
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ChatClient
@@ -85,6 +95,8 @@ _EXPECTATION_KEYS = frozenset(
         "clarification_reply",
         "rework",
         "chart_periods",
+        "new_chart_period",
+        "new_chart_filters",
         "expected_skill",
         "setup_turns",
         "page_templates",
@@ -528,7 +540,8 @@ def _has_visualizations(expected_output: dict) -> bool:
 
 
 def _has_chart_periods(expected_output: dict) -> bool:
-    return "chart_periods" in expected_output
+    """Whether the item states where charts apply the period: by chart id, or for every chart it created."""
+    return "chart_periods" in expected_output or "new_chart_period" in expected_output
 
 
 def _expects_clarification(expected_output: dict) -> bool:
@@ -763,7 +776,22 @@ def _validate_expectation(expected_output: Any) -> None:
         for entry in visualizations:
             if not isinstance(entry, dict) or not entry.get("id"):
                 raise ValueError(f"every visualization needs an 'id', got {entry!r}")
-    if _has_chart_periods(expected_output):
+    if "new_chart_period" in expected_output:
+        dataset = expected_output["new_chart_period"]
+        if dataset is not None and (
+            not isinstance(dataset, str) or not dataset or dataset != dataset.strip() or "/" in dataset
+        ):
+            raise ValueError(
+                f"new_chart_period must be a bare date dataset id, or null for charts that ignore the period, got {dataset!r}"
+            )
+    if "new_chart_filters" in expected_output:
+        validate_new_chart_filters(expected_output["new_chart_filters"])
+    if "setup_turns" in expected_output and expected_output.keys() & {"new_chart_filters", "new_chart_period"}:
+        raise ValueError(
+            "new_chart_filters and new_chart_period read charts an earlier message may have added, so a chart "
+            "a setup turn added would be checked too; state them on an item without setup_turns"
+        )
+    if "chart_periods" in expected_output:
         chart_periods = expected_output.get("chart_periods")
         if not isinstance(chart_periods, dict) or not chart_periods:
             raise ValueError(
@@ -964,6 +992,7 @@ class _Applies:
     title: bool = False
     filters: bool = False
     chart_periods: bool = False
+    new_chart_filters: bool = False
 
 
 @dataclass
@@ -991,6 +1020,7 @@ class DocumentEvaluation:
     title_correct: bool = False
     filters_kept: bool = False
     chart_periods_correct: bool = False
+    new_chart_filters_correct: bool = False
     judge_reasoning: str = ""
     # Set when the judge returned something unreadable. The run then has no narrative verdict:
     # it is neither published as a 0 nor allowed to pass on the remaining checks.
@@ -1060,6 +1090,8 @@ class DocumentEvaluation:
             checks["document_filters_kept"] = self.filters_kept
         if self.applies.chart_periods:
             checks["document_chart_periods_correct"] = self.chart_periods_correct
+        if self.applies.new_chart_filters:
+            checks["document_new_chart_filters_correct"] = self.new_chart_filters_correct
         checks.update(self.page_checks)
         if self.clarifying_answers_matched is not None:
             checks["document_clarifying_answers_matched"] = self.clarifying_answers_matched
@@ -1093,6 +1125,7 @@ def evaluate_document_response(
     exempt_takeaways: frozenset[tuple[str, str]] = frozenset(),
     draft_arguments: dict | None = None,
     open_document: dict | None = None,
+    dashboard_charts: frozenset[str] = frozenset(),
 ) -> DocumentEvaluation:
     """Score one document response against its expectation.
 
@@ -1105,7 +1138,8 @@ def evaluate_document_response(
 
     ``draft_arguments`` are the graded draft call's arguments, which tell a reworked page's new id
     apart; ``open_document`` is the definition of the document open in the editor, which the
-    page-level checks compare the draft with.
+    page-level checks compare the draft with. ``dashboard_charts`` are the charts of the dashboard open
+    in ``user_context``: ``new_chart_period`` reads every other chart the document places.
 
     Pure: no network and no conversation state, so the whole assertion surface is unit-testable
     without an agent.
@@ -1118,6 +1152,7 @@ def evaluate_document_response(
         exempt_takeaways=exempt_takeaways,
         draft_arguments=draft_arguments,
         open_document=open_document,
+        dashboard_charts=dashboard_charts,
     )
     if legacy_names:
         evaluation.wire_names_current = False
@@ -1222,6 +1257,62 @@ def _chart_period_misses(chart_periods: dict[str, str | None], document: dict) -
     return list(dict.fromkeys(misses))
 
 
+def _placed_created_charts(document: dict, references: object) -> dict[str, dict]:
+    """The created charts ``references.new_visualizations`` lists that a visible page places, by id.
+
+    gen-ai lists there every chart created in the conversation that the document shows.
+    """
+    placed = {chart for page in _visible_pages(document) for chart in _page_visualizations(page)}
+    return {chart: body for chart, body in authored_charts(references).items() if chart in placed}
+
+
+def _dashboard_chart_ids(user_context: dict | None) -> frozenset[str]:
+    """The charts of the dashboard open in ``user_context``, by the id its widgets name.
+
+    Read from the widget list (the UI writes ``visualizationId``, a context written in snake case
+    ``visualization_id``) and from the dashboard ``definition``, which also holds a switcher's member
+    charts; the widget list names a widget with one chart only.
+    """
+    view = (user_context or {}).get("view")
+    dashboard = view.get("dashboard") if isinstance(view, dict) else None
+    if not isinstance(dashboard, dict):
+        return frozenset()
+    widgets = dashboard.get("widgets")
+    listed = [
+        chart
+        for widget in (widgets if isinstance(widgets, list) else [])
+        if isinstance(widget, dict)
+        for chart in (widget.get("visualizationId"), widget.get("visualization_id"))
+    ]
+    definition = dashboard.get("definition")
+    defined = (
+        [chart for widget in _widgets_of(definition) for chart in _widget_charts(widget)]
+        if isinstance(definition, dict)
+        else []
+    )
+    return frozenset(chart for chart in (*listed, *defined) if isinstance(chart, str) and chart)
+
+
+def _new_chart_period_misses(
+    dataset: str | None, document: dict, dashboard_charts: frozenset[str], open_document: dict | None
+) -> list[str]:
+    """Why the charts new to the document do not apply the period on ``dataset``, or nothing.
+
+    A chart is new to the document when neither the dashboard open in ``user_context`` nor the document
+    open in the editor shows it: a chart created in the run, or a saved one the agent added. Such a chart
+    has no date filter to keep, so it applies the period where the draft puts it. None asks every one to
+    ignore the period. A document that places none fails: nothing was checked.
+    """
+    placed = {chart for page in _visible_pages(document) for chart in _page_visualizations(page)}
+    kept = {chart for page in _pages(open_document or {}) for chart in _page_visualizations(page)}
+    new = sorted(placed - dashboard_charts - kept)
+    if not new:
+        return [
+            "new_chart_period is set, but the document places no chart that the open dashboard or document does not show"
+        ]
+    return _chart_period_misses(dict.fromkeys(new, dataset), document)
+
+
 def _score_rework(
     rework: dict, document: dict, document_part: dict, pages: list[Any], failures: list[str]
 ) -> tuple[bool, bool, bool, bool, bool, bool]:
@@ -1318,6 +1409,7 @@ def _score_response(
     exempt_takeaways: frozenset[tuple[str, str]] = frozenset(),
     draft_arguments: dict | None = None,
     open_document: dict | None = None,
+    dashboard_charts: frozenset[str] = frozenset(),
 ) -> DocumentEvaluation:
     rework = _rework(expected_output)
     applies = _Applies(
@@ -1331,6 +1423,7 @@ def _score_response(
         title=rework is not None and "title" in rework,
         filters=rework is not None and "filters" in rework,
         chart_periods=_has_chart_periods(expected_output),
+        new_chart_filters="new_chart_filters" in expected_output,
     )
 
     if tool_result is None:
@@ -1448,14 +1541,32 @@ def _score_response(
         failures.extend(f"the document does not show chart {v.get('id')!r} ({v.get('title')!r})" for v in missing)
         charts_matched = not missing
 
+    created = _placed_created_charts(document, document_part.get("references"))
     chart_periods_correct = False
     if applies.chart_periods:
         if _is_v2(document):
-            misses = _chart_period_misses(expected_output["chart_periods"], document)
+            misses = _chart_period_misses(expected_output.get("chart_periods") or {}, document)
+            if "new_chart_period" in expected_output:
+                misses = list(
+                    dict.fromkeys(
+                        [
+                            *misses,
+                            *_new_chart_period_misses(
+                                expected_output["new_chart_period"], document, dashboard_charts, open_document
+                            ),
+                        ]
+                    )
+                )
         else:
             misses = ["where a chart applies the period is scored on aac-v2 documents only"]
         failures.extend(misses)
         chart_periods_correct = not misses
+
+    new_chart_filters_correct = False
+    if applies.new_chart_filters:
+        filter_misses = new_chart_filter_misses(expected_output["new_chart_filters"], created)
+        failures.extend(filter_misses)
+        new_chart_filters_correct = not filter_misses
 
     summaries_present = False
     if applies.narrative:
@@ -1490,6 +1601,7 @@ def _score_response(
         title_correct=title_correct,
         filters_kept=filters_kept,
         chart_periods_correct=chart_periods_correct,
+        new_chart_filters_correct=new_chart_filters_correct,
         page_checks=page_checks,
         failures=failures,
     )
@@ -2168,6 +2280,7 @@ def _execute_single_document_run(
         exempt_takeaways=exempt,
         draft_arguments=_draft_arguments(all_tool_call_events),
         open_document=_saved_definition(user_context),
+        dashboard_charts=_dashboard_chart_ids(user_context),
     )
     if unmatched_picks is not None:
         evaluation.clarifying_answers_matched = not unmatched_picks

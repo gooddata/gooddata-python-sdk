@@ -7754,3 +7754,130 @@ class TestReviewOfTheFieldReading:
 
     def test_a_filter_that_is_not_a_mapping_narrows_nothing(self) -> None:
         assert not _filter_narrows("label/x")
+
+
+class TestNewChartFilters:
+    """``new_chart_filters`` reads the filters of the charts the response created and the dashboard places."""
+
+    _BRAND = {
+        "id": "nike_net_sales_by_month",
+        "type": "line_chart",
+        "title": "Nike Net Sales by Month",
+        "query": {
+            "fields": {"m_net_sales": {"using": "metric/net_sales"}, "d_month": {"using": "label/date.month"}},
+            "filter_by": {
+                "brand_filter": {
+                    "type": "attribute_filter",
+                    "using": "label/product_brand",
+                    "state": {"include": ["Nike"]},
+                }
+            },
+        },
+        "metrics": ["m_net_sales"],
+        "view_by": ["d_month"],
+    }
+    _CATEGORY = {
+        **_BRAND,
+        "query": {
+            **_BRAND["query"],
+            "filter_by": {
+                "category": {
+                    "type": "attribute_filter",
+                    "using": "label/product_category",
+                    "state": {"include": ["Nike"]},
+                }
+            },
+        },
+    }
+    _SPEC = {"must_use": ["label/product_brand"], "must_not_use": ["label/product_category"]}
+
+    def _draft(self, body: dict, *, placed: bool = True) -> dict:
+        widgets = [_widget("Total Customers", _TOTAL_CUSTOMERS), _widget("Active Customers", _ACTIVE_CUSTOMERS)]
+        if placed:
+            widgets.append(_widget(body["title"], body["id"]))
+        part = _dashboard_part(
+            widgets, date_filter=_THIS_YEAR_FILTER, visualizations=[_TOTAL_CUSTOMERS, _ACTIVE_CUSTOMERS]
+        )
+        part["references"]["new_visualizations"] = [body]
+        return part
+
+    def _score(self, part: dict, **expected: object) -> object:
+        return evaluate_dashboard_response(
+            _draft_result(new_visualization_count=1), part, {**_DC05_EXPECTED, **expected}, skill_activated=True
+        )
+
+    def test_a_created_chart_on_the_brand_passes(self) -> None:
+        ev = self._score(self._draft(self._BRAND), new_chart_filters=self._SPEC)
+        assert ev.strict_checks["dashboard_new_chart_filters_correct"] is True
+        assert ev.failures == []
+
+    def test_a_brand_filtered_as_a_category_fails(self) -> None:
+        ev = self._score(self._draft(self._CATEGORY), new_chart_filters=self._SPEC)
+        assert ev.strict_checks["dashboard_new_chart_filters_correct"] is False
+        assert "chart 'nike_net_sales_by_month' filters on ['product_category'], which the item forbids" in ev.failures
+
+    def test_a_created_chart_left_off_the_dashboard_is_not_checked(self) -> None:
+        ev = self._score(self._draft(self._CATEGORY, placed=False), new_chart_filters=self._SPEC)
+        assert ev.strict_checks["dashboard_new_chart_filters_correct"] is False
+        assert ev.failures == ["the draft places no chart the response created, so its filters cannot be checked"]
+
+    def test_the_check_is_published_only_when_stated(self) -> None:
+        assert "dashboard_new_chart_filters_correct" not in self._score(self._draft(self._CATEGORY)).strict_checks
+
+    def test_an_edit_reads_the_charts_its_patch_created(self) -> None:
+        base = _edit_base_part()
+        patch = _patch_part(
+            [{"op": "add", "path": "/sections/0/widgets/-", "value": _widget("Nike", self._CATEGORY["id"])}],
+            visualizations=[_ORDER_STATUS],
+        )
+        patch["patch"]["references"]["new_visualizations"] = [self._CATEGORY]
+        expected = {
+            "type": "dashboardPatch",
+            "saved_dashboard_id": _OVERVIEW_DASHBOARD,
+            "visualizations": [{"id": _ORDER_STATUS, "title": "Order status"}],
+            "min_new_visualizations": 1,
+            "new_chart_filters": self._SPEC,
+        }
+        ev = evaluate_dashboard_response(_patch_result(1), base, expected, True, patch_part=patch)
+        assert ev.strict_checks["dashboard_new_chart_filters_correct"] is False
+        patch["patch"]["references"]["new_visualizations"] = [self._BRAND]
+        ev = evaluate_dashboard_response(_patch_result(1), base, expected, True, patch_part=patch)
+        assert ev.strict_checks["dashboard_new_chart_filters_correct"] is True
+
+    def test_a_malformed_spec_is_rejected_before_any_request(self) -> None:
+        with pytest.raises(ValueError, match="new_chart_filters"):
+            _validate_expectation({**_DC05_EXPECTED, "new_chart_filters": {"must_use": ["product_brand"]}})
+
+    @pytest.mark.parametrize("ceiling", [0, "0"], ids=["number", "string"])
+    def test_a_spec_on_an_item_that_creates_no_chart_is_rejected(self, ceiling: object) -> None:
+        with pytest.raises(ValueError, match="max_new_visualizations allows none"):
+            _validate_expectation(
+                {**_DC05_EXPECTED, "max_new_visualizations": ceiling, "new_chart_filters": self._SPEC}
+            )
+        refusal = {"type": "dashboard", "expects_dashboard": False, "answer_must_include": ["read-only"]}
+        with pytest.raises(ValueError, match="no created chart"):
+            _validate_expectation({**refusal, "new_chart_filters": self._SPEC})
+
+    def test_a_chart_an_earlier_turn_created_is_checked_where_the_draft_places_it(self) -> None:
+        """gen-ai leaves an earlier turn's chart out of this part's references; the run passes it in."""
+        part = self._draft(self._CATEGORY)
+        part["references"]["new_visualizations"] = []
+        ev = evaluate_dashboard_response(
+            _draft_result(new_visualization_count=1),
+            part,
+            {**_DC05_EXPECTED, "new_chart_filters": self._SPEC},
+            skill_activated=True,
+            earlier_authored={self._CATEGORY["id"]: self._CATEGORY},
+        )
+        assert ev.strict_checks["dashboard_new_chart_filters_correct"] is False
+        assert "chart 'nike_net_sales_by_month' filters on ['product_category'], which the item forbids" in ev.failures
+        part = self._draft(self._BRAND)
+        part["references"]["new_visualizations"] = []
+        ev = evaluate_dashboard_response(
+            _draft_result(new_visualization_count=1),
+            part,
+            {**_DC05_EXPECTED, "new_chart_filters": self._SPEC},
+            skill_activated=True,
+            earlier_authored={self._BRAND["id"]: self._BRAND},
+        )
+        assert ev.strict_checks["dashboard_new_chart_filters_correct"] is True
