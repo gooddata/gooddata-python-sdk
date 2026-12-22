@@ -1,0 +1,104 @@
+{
+  "_comment": "Response bodies of POST /api/v1/ai/workspaces/{ws}/summary captured on staging; summary text shortened.",
+  "with_agent": {
+    "summary": "## Summary\nThe dashboard’s single provided visualization, **Total Sales Over Time**, shows monthly Gross Profit, discounts, returns, and COGS from October 2021 through September 2025, with no active filters. Gross Profit is broadly flat across the full period.",
+    "noData": false,
+    "filterContext": [],
+    "visualizationsIncluded": [
+      {
+        "visualizationId": "25bdccd8-ef39-40a5-a224-6031d0ab470c",
+        "title": "Total Sales Over Time"
+      }
+    ],
+    "visualizationsExcluded": [],
+    "generatedAt": "2026-12-15T15:48:50.986631Z",
+    "agentId": "qa_summary_agent",
+    "contextOmitted": []
+  },
+  "no_data": {
+    "summary": "No data is available for the current filters. All visualizations included in this summary returned empty results. Try adjusting your filter configuration to see data.",
+    "noData": true,
+    "filterContext": [
+      {
+        "dateFilter": {
+          "type": "absolute",
+          "granularity": "GDC.time.date",
+          "from": "1990-01-01 00:00",
+          "to": "1990-12-31 23:59",
+          "localIdentifier": "common_date"
+        }
+      }
+    ],
+    "visualizationsIncluded": [
+      {
+        "visualizationId": "25bdccd8-ef39-40a5-a224-6031d0ab470c",
+        "title": "Total Sales Over Time"
+      }
+    ],
+    "visualizationsExcluded": [],
+    "generatedAt": "2026-12-15T15:31:46.772413Z",
+    "contextOmitted": []
+  },
+  "with_excluded": {
+    "summary": "## Summary\n- For Clothing during July–September 2024, Total Sales Over Time shows steady monthly growth in Gross Profit: from \"$240,4 K\" in July to \"$250,2 K\" in September, an increase of approximately \"$9,8 K\" or 4,1%.\n- September was the strongest month, but it also introduced \"$2.935,55\" in retur",
+    "noData": false,
+    "filterContext": [
+      {
+        "dateFilter": {
+          "type": "absolute",
+          "granularity": "GDC.time.date",
+          "from": "2024-07-01 00:00",
+          "to": "2024-09-30 23:59",
+          "localIdentifier": "qa_common_date"
+        }
+      },
+      {
+        "dateFilter": {
+          "type": "absolute",
+          "granularity": "GDC.time.date",
+          "from": "2024-01-01 00:00",
+          "to": "2024-12-31 23:59",
+          "dataSet": {
+            "identifier": {
+              "id": "date",
+              "type": "dataset"
+            }
+          },
+          "localIdentifier": "qa_date_ds"
+        }
+      },
+      {
+        "attributeFilter": {
+          "displayForm": {
+            "identifier": {
+              "id": "product_category",
+              "type": "label"
+            }
+          },
+          "attributeElements": {
+            "uris": [
+              "Clothing"
+            ]
+          },
+          "negativeSelection": false,
+          "localIdentifier": "qa_cat"
+        }
+      }
+    ],
+    "visualizationsIncluded": [
+      {
+        "visualizationId": "25bdccd8-ef39-40a5-a224-6031d0ab470c",
+        "title": "Total Sales Over Time"
+      }
+    ],
+    "visualizationsExcluded": [
+      {
+        "visualizationId": "missing_chart",
+        "reason": "Visualization does not exist or is not available to AI.",
+        "code": "NOT_FOUND"
+      }
+    ],
+    "generatedAt": "2026-12-15T15:33:29.323999Z",
+    "contextOmitted": []
+  }
+}

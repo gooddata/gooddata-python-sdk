@@ -298,9 +298,14 @@ def _run_one_item(
     # Optional on the Evaluator protocol: an evaluator that can tell a malformed item from its
     # expectation alone refuses it here, before the item's question is sent to the agent.
     validate = getattr(evaluator, "validate", None)
+    # Optional too: an evaluator whose judge is built on first use builds it here when the item
+    # needs it, so a missing judge key fails before the question is sent.
+    build_judges_for = getattr(evaluator, "build_judges_for", None)
     try:
         if validate is not None:
             validate(item)
+        if build_judges_for is not None:
+            build_judges_for(item)
         for run_index in range(1, runs + 1):
             t0 = time.perf_counter()
             chat_result = backend.ask(item)

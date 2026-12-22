@@ -350,10 +350,6 @@ def run_agentic_dashboard_summary(
     identify cached executions, so re-running them per K would multiply the most expensive
     part of the item without changing what the assistant sees.
     """
-    client = ChatClient(
-        host=host, token=token, workspace_id=workspace_id, reasoning_effort=reasoning_effort, agent_id=agent_id
-    )
-    sdk = GoodDataSdk.create(host, token)
     evaluator = DashboardSummaryEvaluator()
     item = DatasetItem(
         id=dataset_item_id or dashboard_id,
@@ -362,6 +358,11 @@ def run_agentic_dashboard_summary(
         question=question,
         expected_output=expected_output,
     )
+    evaluator.build_judges_for(item)
+    client = ChatClient(
+        host=host, token=token, workspace_id=workspace_id, reasoning_effort=reasoning_effort, agent_id=agent_id
+    )
+    sdk = GoodDataSdk.create(host, token)
     run_results: list[DashboardSummaryRunResult] = []
 
     try:

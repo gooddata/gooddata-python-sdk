@@ -1,8 +1,8 @@
 # (C) 2026 GoodData Corporation
 """Bounded exponential-backoff retry shared by the gen-ai HTTP clients.
 
-The budget is read from the ``GOODDATA_EVAL_CHAT_*`` environment on every call, so the chat
-and takeaway clients retune together.
+The budget is read from the ``GOODDATA_EVAL_CHAT_*`` environment on every call, so the chat,
+takeaway, catalog, summary and search clients retune together.
 """
 
 from __future__ import annotations
