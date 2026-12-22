@@ -18,8 +18,10 @@ returned. A figure is grounded when it is close to an allowed value:
 
 Figure kinds are matched to fitting values only: an amount to amounts and counts, a percentage
 to shares, changes and percentage columns, a ratio (`2.5×`) to ratios. A year is checked
-against the years of the active filters (plus the year before, for previous-period
-comparisons) and of the date labels.
+against the years of the active filters and of the absolute periods the summarized widgets
+save themselves (plus the year before, for previous-period comparisons), and of the date
+labels. A widget's own ranking filter value named with its direction ("top 10" for a top-10
+filter) is grounded and no figure of the data: it anchors no row and names no group of rows.
 
 Tolerance follows what the answer wrote: half of its last digit (`$1.3 M` covers 1.25–1.35 M), for an
 amount without decimals at most 10 % of the value (a round `$100K` covers 90–110 K, `$1 M` 0.9–1.1 M),
@@ -204,6 +206,7 @@ class Figure:
     pos: int = 0  # where it starts in the answer
     match: str = ""
     nearest: list[str] = field(default_factory=list)
+    set_by_filter: bool = False  # a widget's own ranking value ("top 10"): grounded, no figure of the data
 
 
 # ---------- tables ----------
@@ -726,9 +729,15 @@ def _sentence_at(text: str, pos: int) -> str:
     return " ".join(text[start:end].split())[:160]
 
 
-def extract_figures(text: str, known_text: Iterable[str] = ()) -> list[Figure]:
-    """Figures of an answer, labels and dates removed first; markdown bold is ignored."""
-    plain = _dashes(text.replace("**", "").replace("__", ""))
+def extract_figures(
+    text: str, known_text: Iterable[str] = (), filter_values: Iterable[RankedValue] = ()
+) -> list[Figure]:
+    """Figures of an answer, labels and dates removed first; markdown bold is ignored.
+
+    A widget's own ranking value named with its direction (the 10 of "top 10", one of `filter_values`)
+    comes back grounded and `set_by_filter`: it is no figure of the data, and the checks leave it out.
+    """
+    plain = answer_text(text)
     cleaned = _strip_known_text(plain, known_text)
     figures = [
         Figure(m.group(0), float(m.group(1)), "year", 0.0, _sentence_at(plain, m.start()), pos=m.start())
@@ -782,6 +791,10 @@ def extract_figures(text: str, known_text: Iterable[str] = ()) -> list[Figure]:
                 pos=m.start(),
             )
         )
+    values, unmarked = set(filter_values), _unmarked(text)
+    for f in figures:
+        if _is_filter_value(f, values, unmarked):
+            f.status, f.match, f.set_by_filter = "grounded", "a value a widget's own filter sets", True
     return figures
 
 
@@ -810,14 +823,20 @@ class GroundingResult:
         return not self.ungrounded
 
     def reason(self) -> str:
-        checked = [f for f in self.figures if f.status != "unverified"]
+        # a ranking value is listed, but it is no figure of the data and is not counted
+        checked = [f for f in self.figures if f.status != "unverified" and not f.set_by_filter]
         head = (
             f"{len(self.ungrounded)} of {len(checked)} figures not in the data"
             if self.ungrounded
             else f"{len(checked)} figures grounded"
         )
         lines = [
-            head + (f", {len(self.figures) - len(checked)} unverified" if len(checked) < len(self.figures) else "")
+            head
+            + (
+                f", {len(unverified)} unverified"
+                if (unverified := [f for f in self.figures if f.status == "unverified"])
+                else ""
+            )
         ]
         for f in sorted(self.figures, key=lambda f: {"ungrounded": 0, "unverified": 1, "grounded": 2}[f.status]):
             mark = {"ungrounded": "✗", "unverified": "?", "grounded": "✓"}[f.status]
@@ -827,6 +846,42 @@ class GroundingResult:
             else:
                 lines.append(f'  {mark} "{f.raw}" {("= " + f.match) if f.match else ""}'.rstrip())
         return "\n".join(lines)
+
+
+# "top 10", "bottom-5": the number a ranking filter keeps, one space or hyphen (non-breaking too) after
+# the ranking word. Read before `_dashes`: "on top — 10 orders" is a new clause, not "top 10".
+_RANKED = re.compile(r"\b(top|bottom)[ \u00a0\u2011-]\Z", re.IGNORECASE)
+
+# A ranking filter's direction and value as an answer names them: ("top", 10.0)
+RankedValue = tuple[str, float]
+
+
+def _unmarked(answer: str) -> str:
+    return answer.replace("**", "").replace("__", "")
+
+
+def answer_text(answer: str) -> str:
+    """The answer as the figures are read from it: markdown bold dropped, dashes unified."""
+    return _dashes(_unmarked(answer))
+
+
+def _is_filter_value(figure: Figure, values: set[RankedValue], unmarked: str) -> bool:
+    """A ranking filter's value named as one: a bare number right after its own direction ("top 10").
+
+    `unmarked` is the answer the figure was read from with markdown bold dropped and its dashes kept;
+    the figure's position points into it. "bottom 10" next to a top-10 filter stays a figure, and so
+    does "top 2000" read as a year unless a top-2000 filter sets it.
+    """
+    if figure.kind not in ("amount", "year") or not re.fullmatch(r"\d+", figure.raw.strip()):
+        return False
+    ranked = _RANKED.search(unmarked, 0, figure.pos)
+    return ranked is not None and (ranked.group(1).lower(), figure.value) in values
+
+
+def _names_own_ranking(phrase: str, values: set[RankedValue]) -> bool:
+    """A group phrase that is a widget's own ranking ("top 10" of a top-10 filter), also inside a title."""
+    m = re.fullmatch(r"(top|bottom)\s+(\d+)", phrase, re.IGNORECASE)
+    return m is not None and (m.group(1).lower(), float(m.group(2))) in values
 
 
 def _allowed_years(filter_years: Iterable[int], tables: Sequence[Table]) -> set[int]:
@@ -1019,14 +1074,17 @@ def check_figures(
     *,
     filter_years: Iterable[int] = (),
     known_text: Iterable[str] = (),
+    filter_values: Iterable[RankedValue] = (),
 ) -> GroundingResult:
     """Check every figure of `answer` against the values `tables` allow (see the module docstring).
 
     `filter_years` are the years of the active filters; `known_text` names on screen (titles,
-    filter values) that hold digits and are no figures.
+    filter values) that hold digits and are no figures; `filter_values` numbers a widget's own
+    filters set (the 10 of a top-10 filter), grounded and no figure of the data when named with
+    its direction ("top 10").
     """
     labels = [lab for t in tables for lab in t.labels] + [c for t in tables for c in t.columns]
-    figures = extract_figures(answer, [*known_text, *labels])
+    figures = extract_figures(answer, [*known_text, *labels], filter_values)
     if not tables:
         return GroundingResult(figures, 0)
     allowed = allowed_values(tables) + _label_numbers(known_text, "title")
@@ -1037,14 +1095,18 @@ def check_figures(
     sorted_by_kind = {k: sorted(v, key=lambda a: abs(a.value)) for k, v in by_kind.items()}
     keys = {k: [abs(a.value) for a in v] for k, v in sorted_by_kind.items()}
     years = _allowed_years(filter_years, tables)
-    plain = _dashes(answer.replace("**", "").replace("__", ""))
+    plain = answer_text(answer)
     row_names = _row_names(tables)
     # labels stay in English: in another language a name next to a figure may not be the row's name
     letters = [ch for ch in plain if ch.isalpha()]
     english = not letters or sum(not ch.isascii() for ch in letters) / len(letters) < 0.01
     mentions = _mentions(plain, row_names) if english else []
     counts = {float(t.row_count) for t in tables} | {float(len(t.rows)) for t in tables}
-    for f in figures:
+    # a ranking value is no figure: it neither cuts a name off from the amount after it nor makes
+    # "the top 10 brands" (the chart's own ranking) a group of rows
+    data_figures = [f for f in figures if not f.set_by_filter]
+    ranks = set(filter_values)
+    for f in data_figures:
         if f.kind == "year":
             if not years or int(f.value) in years:
                 f.status, f.match = "grounded", "a year of the filters or labels"
@@ -1057,9 +1119,9 @@ def check_figures(
         c_end_match = _SENTENCE_END.search(plain, f.pos)
         c_end = c_end_match.start() if c_end_match else len(plain)
         anchors = {r for m in mentions if c_start <= m[0] < c_end for r in m[2]}
-        own = _figure_row(f, figures, mentions, plain)
+        own = _figure_row(f, data_figures, mentions, plain)
         comparing = bool(_COMPARISON.search(plain, c_start, c_end))
-        grouping = bool(_GROUP.search(plain, c_start, c_end))
+        grouping = any(not _names_own_ranking(m.group(0), ranks) for m in _GROUP.finditer(plain, c_start, c_end))
         of = _COUNT_OF.match(plain, f.pos + len(f.raw))
         if (
             of
