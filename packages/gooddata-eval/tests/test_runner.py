@@ -144,6 +144,7 @@ def test_run_items_routes_all_supported_kinds():
         "knowledge_question",
         "document_takeaway",
         "catalog_metadata",
+        "semantic_search",
     }
     assert expected_kinds == supported_test_kinds()
 

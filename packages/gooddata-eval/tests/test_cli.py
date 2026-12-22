@@ -1469,3 +1469,63 @@ def test_cli_runs_knowledge_items_on_the_agentic_path(monkeypatch, tmp_path) -> 
     assert exit_code == 0
     assert agentic == [item]
     assert single_shot == []
+
+
+def test_cli_routes_semantic_search_items_to_the_search_client() -> None:
+    chat, search = MagicMock(), MagicMock()
+    backend = cli_main._RoutingBackend(chat, {"semantic_search": search})
+    raw = {
+        "id": "lf-ss-1",
+        "datasetName": "semantic_search",
+        "input": "revenue",
+        "metadata": {"semantic_search_input": {"object_types": ["metric"], "deep_search": False}},
+        "expectedOutput": {"expected_objects": ["metric/net_sales"]},
+    }
+    item = _item_from_raw(raw, dataset_name="semantic_search", test_kind="visualization")
+
+    result = backend.ask(item)
+
+    search.ask.assert_called_once_with(item)
+    assert result is search.ask.return_value
+    chat.ask.assert_not_called()
+
+
+def test_cli_run_builds_a_search_client_for_semantic_search_items(
+    monkeypatch: pytest.MonkeyPatch, fixtures_dir: Path
+) -> None:
+    seen_kwargs: dict[str, Any] = {}
+    backends: list[Any] = []
+    _stub_run_for_agent_id_test(monkeypatch, {})
+    search = MagicMock()
+
+    def _spy_search_client(**kwargs: Any) -> MagicMock:
+        seen_kwargs.update(kwargs)
+        return search
+
+    def _fake_run(
+        items: list[DatasetItem], backend: Any, *, runs: int, model: str, workspace_id: str, **kw: Any
+    ) -> EvalReport:
+        backends.append(backend)
+        return EvalReport(model=model, workspace_id=workspace_id, items=[])
+
+    monkeypatch.setattr(cli_main, "SemanticSearchClient", _spy_search_client)
+    monkeypatch.setattr(cli_main, "run_items", _fake_run)
+    exit_code = cli_main.main(
+        ["run", "--host", "https://h", "--token", "tok", "--workspace", "ws1"]
+        + ["--dataset", str(fixtures_dir / "sample_dataset")]
+    )
+    item = _item_from_raw(
+        {
+            "id": "lf-ss-2",
+            "datasetName": "semantic_search",
+            "input": "revenue",
+            "metadata": {"semantic_search_input": {"object_types": ["metric"], "deep_search": False}},
+            "expectedOutput": {"max_results": 0},
+        },
+        dataset_name="semantic_search",
+        test_kind="visualization",
+    )
+
+    assert exit_code == 0
+    assert seen_kwargs == {"host": "https://h", "token": "tok", "workspace_id": "ws1"}
+    assert backends[0].ask(item) is search.ask.return_value

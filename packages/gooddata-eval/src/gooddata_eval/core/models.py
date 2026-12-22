@@ -14,6 +14,8 @@ from pydantic import (
     ConfigDict,
     Field,
     SerializerFunctionWrapHandler,
+    StrictBool,
+    StrictInt,
     field_validator,
     model_serializer,
     model_validator,
@@ -607,6 +609,40 @@ class CatalogInput(BaseModel):
     output: Literal["title", "description"]
 
 
+class SemanticSearchInput(BaseModel):
+    """Structured input for the `semantic_search` test kind: the request options a search box sends.
+
+    The item's `question` is the text typed into the search. `object_types` are the types the
+    search box asks for, e.g. `["visualization"]` for a visualization list; `deep_search` also
+    searches the content of complex objects, e.g. the metrics of a visualization, and has no
+    default because the search boxes differ (the Analytical Designer catalog sends `false`, the
+    visualization pickers `true`); `limit` is the number of results asked for. `include_hidden`
+    asks for hidden objects too, which no search box does: it is only for an item proving that a
+    hidden object is indexed, the control of an item that forbids it. Unknown keys are rejected
+    so a typo in a dataset item fails loudly.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    object_types: list[
+        Literal[
+            "attribute",
+            "metric",
+            "fact",
+            "label",
+            "date",
+            "dataset",
+            "visualization",
+            "dashboard",
+            "document",
+            "parameter",
+        ]
+    ] = Field(min_length=1)
+    deep_search: StrictBool
+    limit: StrictInt = Field(default=10, ge=1, le=100)
+    include_hidden: StrictBool = False
+
+
 class AgentSwitcherVisualization(BaseModel):
     """Fields a turn's created visualization must use; a subset match, ids with or without type prefix."""
 
@@ -757,6 +793,8 @@ class DatasetItem(BaseModel):
     takeaway_input: TakeawayInput | None = None
     # Only used by the `catalog_metadata` test kind; ignored by all others.
     catalog_input: CatalogInput | None = None
+    # Only used by the `semantic_search` test kind; ignored by all others.
+    semantic_search_input: SemanticSearchInput | None = None
     # Only used by the `agentic_agent_switcher` test kind; ignored by all others.
     agent_switcher_input: AgentSwitcherInput | None = None
     # Only used by the `agentic_memory` test kind; ignored by all others.
