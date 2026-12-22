@@ -928,6 +928,100 @@ A 200 answer with no usable text (a null value without a note, or the placeholde
 `OPENAI_API_KEY`); re-run it after changing them. Request errors are handled as for
 `document_takeaway`; the CI entry point is `evaluate_catalog_metadata`.
 
+### `semantic_search` items
+
+Search items call the catalog search endpoint
+(`POST /api/v1/actions/workspaces/{ws}/ai/search`) once per run with the request a catalog
+sends, named by a `semantic_search_input` block, and grade which objects come back. No chat
+model is involved. The item's `question` is the text typed into the search. In a Langfuse
+dataset the block goes in the item's `input` object or its `metadata` (in that order), never in
+`expectedOutput`, which holds only the checks. A block in `expectedOutput`, or a value that is not
+a valid block, stops the whole dataset from loading, as a bad `catalog_input` does. An item carrying
+`semantic_search_input` is a `semantic_search` item unless it declares another `test_kind`.
+
+```json
+{
+  "id": "semantic-search-001",
+  "dataset_name": "semantic_search",
+  "test_kind": "semantic_search",
+  "question": "revenue",
+  "semantic_search_input": {
+    "object_types": ["attribute", "dataset", "fact", "metric"], "deep_search": false, "limit": 10
+  },
+  "expected_output": {"expected_objects": [["metric/net_sales", "metric/total_sales"]], "top_k": 5}
+}
+```
+
+`semantic_search_input` takes `object_types` (at least one of `attribute`, `metric`, `fact`,
+`label`, `date`, `dataset`, `visualization`, `dashboard`, `document`, `parameter`), `deep_search`
+(required, since the search boxes differ; also searches the content of complex objects, e.g. the
+metrics of a visualization), `limit` (default 10) and `include_hidden` (default `false`, see
+below); unknown keys are rejected. Every other request option keeps its server
+default: hidden objects are excluded, hybrid search is off, and no tag filter is sent (the
+dashboard's insight list also sends its include and exclude tags, which an item cannot express).
+The Analytical Designer catalog sends `deep_search: false` and the types of its open tab
+(`attribute`, `dataset`, `fact`, `metric` for "All", `metric` for "Metrics", `attribute`, `date`
+for "Attributes"); its visualization list and the dashboard's insight list send
+`["visualization"]` with `deep_search: true`. `document` is searched only when the organization
+has the Reports flag: without it the endpoint answers an empty list with no error, so an item
+searching only `document` there proves nothing. The same holds for `dashboard` when the user
+cannot see every dashboard of the workspace: the search then leaves dashboards out. A date
+dimension comes back as `date/<id>`, not `dataset/<id>`, and only when `date` is requested.
+
+Objects are written `"<type>/<id>"`, the `type` and `id` of a search result and the spelling
+`search_tool` items use, because one id can belong to two types. Every `expected_output` key is
+optional, but at least one check must be
+asked for; unknown keys are rejected, except `test_kind`, which routes the item:
+
+- `expected_objects` — every entry, one object or a list of objects any of which will do, must
+  have an object within the first `top_k` results (`expected_found`). The rank is reported in
+  `expected_ranks`, never graded: it moves whenever the embeddings or the reranker change.
+- `top_k` — from 1 to the request's `limit`, which is the default; only with `expected_objects`.
+- `forbidden_objects` — none of these may be among the results (`forbidden_absent`).
+- `allowed_types` — every result must have one of these types (`types_allowed`).
+- `max_results` — no more results than this, below the request's `limit`
+  (`within_max_results`); `0` asks for an empty list, so it cannot be combined with
+  `expected_objects`.
+
+Every item without `expected_objects` also needs at least one result (`has_results`), except one
+with `max_results: 0`: forbidden objects, allowed types and an upper bound all hold for an empty
+list, which would grade nothing. An object is written with no spaces and exactly one slash, and
+the type of every object and every allowed type must be one of the requested `object_types`:
+the search returns no other type, so forbidding an object of another type would check nothing.
+An object cannot be both expected and forbidden, nor appear in two `expected_objects` entries
+(one result would satisfy both); an any-of entry is ranked by its best member. Each entry needs a
+result of its own, so there may be no more entries than `top_k` (default: the request's `limit`)
+or `max_results`, and with `allowed_types` every entry needs an object of an allowed type. An
+answer without a `results` list fails the run rather than reading as no results. Failure messages and the run's
+`text_response` name each object with its title, `type/id "Title"`; a failure message also names the
+forbidden and hidden objects that were returned. A result without a type or an id is listed as
+`(result without a type or id)`.
+
+Every item also fails when a result is hidden (`hidden_absent`, read from the result's
+`isHidden`): the catalog never shows hidden objects, so every query tests that rule too. A
+`forbidden_objects` item proves more only while the forbidden object is indexed and matches the
+query; nothing in the item shows that. Write a control item for it with `include_hidden: true`
+(sent as `includeHidden`, which no search box sends) that expects the same object: it skips
+`hidden_absent`, and it fails as soon as the object is missing or renamed.
+
+While the workspace's metadata index is syncing, the endpoint answers 200 with no results
+and an `error` (`METADATA_SYNC_IN_PROGRESS`). That answer is retried like a 503 and never graded,
+so an empty list from an index that is not ready cannot pass a `max_results: 0` item. Any other
+`error` in the body (`METADATA_SYNC_REQUEST_ERROR`: the sync failed) is not retried. An empty list
+without an `error` still passes one: an index that finished syncing an empty workspace, or a type
+the search leaves out (above). Read a `max_results: 0` item together with the positive items of
+the same run: when they fail too, its pass says nothing.
+
+In `evaluate_semantic_search`, the CI entry point, a run that was not graded is recorded as an
+error, not as a failed search, and gets no score: a 5xx or 429 status or a connection failure still
+there after the retries, a read timeout (not retried), a body `error` with a 5xx or 429 status or
+none (retried only for a syncing index), or a 200 answer that is not JSON, not a JSON object or has
+no `results` list. Any other status, in the response or in a body `error`, is a setup problem and
+stops the item. Once one run has outlasted the retries on a syncing index, the item's remaining runs
+are not sent. Every graded run gets a `result_count` score; in `gd-eval run` the report keeps the
+detail of the best run only. A failed gate's message describes the best graded run that failed its
+checks.
+
 ### `agentic_agent_switcher` items
 
 Agent-switcher items drive one conversation through several agents. The conversation is created
@@ -1570,6 +1664,7 @@ reads every reply of the turn.
 | `dashboard_summary` | Dashboard summary (via `/summary` endpoint) scored against a rubric by LLM | `[llm-judge]` |
 | `document_takeaway` | One short takeaway for a page (via `/takeaway` endpoint): deterministic format checks plus a rubric scored by LLM | `[llm-judge]` |
 | `catalog_metadata` | Analytics Catalog title or description for one object (via the `analyticsCatalog/generate*` endpoints): format checks plus a rubric scored by LLM | `[llm-judge]` |
+| `semantic_search` | Objects returned by the catalog search (via the `ai/search` endpoint): the expected objects within the top-k, no forbidden object, no hidden object, allowed types, a result count | `semantic_search_input` |
 | `agentic_agent_switcher` | One conversation switched between agents: each answer stamped with the active agent, one switch marker per switch, and per-turn judge, skill, alert and chart checks | `agent_switcher_input`; `[llm-judge]` for judge criteria |
 | `agentic_knowledge` | Answer from knowledge documents, after optional setup turns: retrieval checks on the knowledge tool results plus a rubric on the last answer scored by LLM | `[llm-judge]` |
 

@@ -29,6 +29,7 @@ experiment. The newest and most actively developed package in the repo.
 | `core/summary/` | HTTP client for the dedicated dashboard-summary endpoint — a single-shot chat backend, not reporting |
 | `core/takeaway/` | HTTP client for the AI Publisher takeaway endpoint — a single-shot backend like `core/summary/`, keeping the whole response on `ChatResult.raw_response` — plus `evaluate_document_takeaway`, the K-run, gate and Langfuse entry point the Tavern shim calls. Also used by the agentic document skill to write the takeaways the copilot leaves to the editor, before the narrative is graded |
 | `core/catalog/` | HTTP client for the Analytics Catalog `generateTitle` / `generateDescription` endpoints — single-shot like `core/takeaway/`, asking again once on a 200 answer without usable text — plus `evaluate_catalog_metadata`, the K-run, gate and Langfuse entry point the Tavern shim calls |
+| `core/semantic_search/` | HTTP client for the catalog search endpoint (`ai/search`) — single-shot like `core/catalog/`, retrying an answer whose index is still syncing — plus `evaluate_semantic_search`, the K-run, gate and Langfuse entry point the Tavern shim calls |
 | `core/dataset/` | dataset format, loading, and `from_insights.py` — dataset generation from a workspace's real insights |
 | `core/evaluators/` | single-shot evaluators and their registry |
 | `core/langfuse/` | the whole Langfuse v4 client: `_env` (base URL + credentials), `otlp` (OTLP/JSON encoding), `experiment` (root-span construction, score targets), `item_scope` (an item's experiment scope sent to gen-ai as baggage, and which conversations joined), `observations` (trace reads), `client` (httpx calls), `sink` (single-shot results as experiments) |
@@ -66,7 +67,8 @@ implementation, sometimes under different `test_kind` strings (`search_tool` vs
 its own shape. `test_kind` on the item is what labels the result, not the evaluator class,
 which is why `knowledge_question` can reuse `GeneralQuestionEvaluator` verbatim.
 `dashboard_summary` items additionally need `summary_input`, `document_takeaway` items
-`takeaway_input`, `catalog_metadata` items `catalog_input`, `agentic_agent_switcher` items
+`takeaway_input`, `catalog_metadata` items `catalog_input`, `semantic_search` items
+`semantic_search_input`, `agentic_agent_switcher` items
 `agent_switcher_input`, `agentic_memory` items `memory_input`. `agentic_knowledge` items keep earlier user turns in
 `expected_output.setup_turns` (`question` is the graded turn); their evaluator lives in
 `core/evaluators/knowledge.py` but is agentic-only, so it is not in the single-shot registry.
@@ -178,7 +180,7 @@ Run this before guessing a `--model` string.
 | `GD_EVAL_JUDGE_MODEL` | judge model, same as `--judge-model` |
 | `GD_EVAL_AGENT_ID` | which agent to drive, same as `--agent-id` |
 | `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | `--langfuse`, `--langfuse-dataset` |
-| `GOODDATA_EVAL_CHAT_*` | retry and backoff knobs shared by the chat, takeaway and catalog clients (`core/_retry.py`), and the SSE turn and item timeouts |
+| `GOODDATA_EVAL_CHAT_*` | retry and backoff knobs shared by the chat, takeaway, catalog and search clients (`core/_retry.py`), and the SSE turn and item timeouts |
 | `GOODDATA_EVAL_TRACE_LABELS` | `key=value,...` labels stamped on every observation of a chat conversation via W3C baggage; `model_version` also sets the observation `version`, so set it only for a one-model run: every `--model` in one process gets the same labels. Keys must match `[A-Za-z0-9_-]+`; others are skipped with a warning. Dashboard-summary, document-takeaway and catalog-metadata runs are not labelled |
 | `GOODDATA_EVAL_JOIN_GENAI_TRACE` | on unless set to `0`, `false`, `no`, `off` or empty. An agentic item's chat turns ask gen-ai to open them under gd-eval's experiment root, so each item is one Langfuse trace with its scores written once. A gen-ai that drops caller baggage keeps today's separate traces; see the gotcha below |
 | `GD_EVAL_TIMERS` | same as `--timers` |
@@ -209,14 +211,16 @@ the clearance covers the search and not free-text turns sent before it. An `agen
 item with a `question` of its own or with `follow_ups` runs serially for the same reason.
 
 **The SSE client's retry predicate is load-bearing.** The backoff loop and the retryable
-status set (429/500/502/503/504) live in `core/_retry.py`, shared by the chat, takeaway and
-catalog clients and tuned by the same `GOODDATA_EVAL_CHAT_*` knobs. `core/chat/sse_client.py`
+status set (429/500/502/503/504) live in `core/_retry.py`, shared by the chat, takeaway,
+catalog and search clients and tuned by the same `GOODDATA_EVAL_CHAT_*` knobs. `core/chat/sse_client.py`
 retries that status set and `httpx.RemoteProtocolError` (a mid-stream disconnect), and
 treats a `METADATA_SYNC_IN_PROGRESS` payload as transient. The `RemoteProtocolError` case
 was added after it was confirmed live to contaminate a small percentage of visualization
 runs with a hard fail and no retry. Narrowing that predicate reintroduces the problem. The
-takeaway and catalog clients retry the same status set plus connection failures, but not a
-read timeout: a slow page would spend the whole timeout again on every attempt.
+takeaway, catalog and search clients retry the same status set plus connection failures, but not a
+read timeout: a slow page would spend the whole timeout again on every attempt. The search client
+also retries a 200 whose body carries a `METADATA_SYNC_IN_PROGRESS` error, and no other body
+error: a failed sync (`METADATA_SYNC_REQUEST_ERROR`) does not heal by waiting.
 
 **Langfuse trace linking is deliberately off the item critical path.** Polling for trace
 ingestion has no pass/fail signal and inflates or misattributes per-item latency, so

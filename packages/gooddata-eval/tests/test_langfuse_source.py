@@ -9,6 +9,7 @@ from gooddata_eval.core.dataset.langfuse_source import (
     _make_client,
     load_langfuse_dataset,
 )
+from gooddata_eval.core.evaluators.semantic_search import SemanticSearchEvaluator
 
 
 def _raw_item(item_id, question, expected_output, dataset_name="ds"):
@@ -559,3 +560,142 @@ def test_langfuse_item_metadata_test_kind_routes_to_agentic_knowledge() -> None:
     assert item.test_kind == "agentic_knowledge"
     assert item.question == "And 45 %?"
     assert item.expected_output == raw["expectedOutput"]
+
+
+def test_langfuse_item_semantic_search_input_from_input_sets_the_kind() -> None:
+    raw = {
+        "id": "lf-ss-1",
+        "datasetName": "semantic_search",
+        "input": {
+            "question": "revenue",
+            "semantic_search_input": {"object_types": ["metric"], "deep_search": False, "limit": 10},
+        },
+        "expectedOutput": {"expected_objects": ["metric/net_sales"], "top_k": 5},
+    }
+    item = _item_from_raw(raw, dataset_name="semantic_search", test_kind="visualization")
+    assert item.test_kind == "semantic_search"
+    assert item.question == "revenue"
+    assert item.semantic_search_input is not None
+    assert item.semantic_search_input.object_types == ["metric"]
+    assert item.semantic_search_input.deep_search is False
+
+
+def test_langfuse_item_semantic_search_input_from_metadata_sets_the_kind() -> None:
+    raw = {
+        "id": "lf-ss-2",
+        "datasetName": "semantic_search",
+        "input": "revenue",
+        "metadata": {"semantic_search_input": {"object_types": ["visualization"], "deep_search": True}},
+        "expectedOutput": {"max_results": 0},
+    }
+    item = _item_from_raw(raw, dataset_name="semantic_search", test_kind="visualization")
+    assert item.test_kind == "semantic_search"
+    assert item.semantic_search_input is not None
+    assert item.semantic_search_input.deep_search is True
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        ({"object_types": [], "deep_search": False}, "invalid semantic_search_input"),
+        ({"object_types": ["metric"], "deep_search": 1}, "invalid semantic_search_input"),
+        ({"object_types": ["metric"], "deep_search": False, "limit": True}, "invalid semantic_search_input"),
+        ({"object_types": ["metric"]}, "invalid semantic_search_input"),
+        ({"object_types": ["metric"], "deep_search": False, "include_hidden": "yes"}, "invalid semantic_search_input"),
+        ("metric", "must be a JSON object"),
+    ],
+)
+def test_langfuse_item_invalid_semantic_search_input_raises(value: object, message: str) -> None:
+    raw = {
+        "id": "lf-ss-3",
+        "datasetName": "semantic_search",
+        "input": "revenue",
+        "metadata": {"semantic_search_input": value},
+        "expectedOutput": {"max_results": 0},
+    }
+    with pytest.raises(ValueError, match=message):
+        _item_from_raw(raw, dataset_name="semantic_search", test_kind="visualization")
+
+
+def test_langfuse_item_semantic_search_input_in_expected_output_is_refused() -> None:
+    raw = {
+        "id": "lf-ss-4",
+        "datasetName": "semantic_search",
+        "input": "revenue",
+        "expectedOutput": {
+            "semantic_search_input": {"object_types": ["metric"], "deep_search": False},
+            "max_results": 0,
+        },
+    }
+    with pytest.raises(ValueError, match="belongs in the item's input or metadata, not expectedOutput"):
+        _item_from_raw(raw, dataset_name="semantic_search", test_kind="visualization")
+
+
+def test_langfuse_item_semantic_search_input_in_snake_case_expected_output_is_refused() -> None:
+    raw = {
+        "id": "lf-ss-5",
+        "datasetName": "semantic_search",
+        "input": "revenue",
+        "expected_output": {
+            "semantic_search_input": {"object_types": ["metric"], "deep_search": False},
+            "max_results": 0,
+        },
+    }
+    with pytest.raises(ValueError, match="belongs in the item's input or metadata, not expectedOutput"):
+        _item_from_raw(raw, dataset_name="semantic_search", test_kind="visualization")
+
+
+def test_a_parsed_semantic_search_item_passes_its_validator() -> None:
+    raw = {
+        "id": "lf-ss-7",
+        "datasetName": "semantic_search",
+        "input": {"question": "revenue", "semantic_search_input": {"object_types": ["metric"], "deep_search": False}},
+        "expectedOutput": {"expected_objects": ["metric/net_sales"], "top_k": 5},
+    }
+    item = _item_from_raw(raw, dataset_name="semantic_search", test_kind="visualization")
+    SemanticSearchEvaluator.validate(item)
+    assert item.expected_output == {"expected_objects": ["metric/net_sales"], "top_k": 5}
+
+
+def test_langfuse_item_semantic_search_input_in_input_wins_over_metadata() -> None:
+    raw = {
+        "id": "lf-ss-5",
+        "datasetName": "semantic_search",
+        "input": {
+            "question": "revenue",
+            "semantic_search_input": {"object_types": ["visualization"], "deep_search": False},
+        },
+        "metadata": {"semantic_search_input": {"object_types": ["metric"], "deep_search": False}},
+        "expectedOutput": {"max_results": 0},
+    }
+    item = _item_from_raw(raw, dataset_name="semantic_search", test_kind="visualization")
+    assert item.semantic_search_input is not None
+    assert item.semantic_search_input.object_types == ["visualization"]
+
+
+def test_langfuse_item_explicit_test_kind_beats_semantic_search_input() -> None:
+    raw = {
+        "id": "lf-ss-6",
+        "datasetName": "semantic_search",
+        "input": "revenue",
+        "metadata": {
+            "test_kind": "search_tool",
+            "semantic_search_input": {"object_types": ["metric"], "deep_search": False},
+        },
+        "expectedOutput": {"max_results": 0},
+    }
+    item = _item_from_raw(raw, dataset_name="semantic_search", test_kind="visualization")
+    assert item.test_kind == "search_tool"
+
+
+def test_a_semantic_search_item_declaring_its_kind_in_expected_output_passes_its_validator() -> None:
+    raw = {
+        "id": "lf-ss-8",
+        "datasetName": "semantic_search",
+        "input": "revenue",
+        "metadata": {"semantic_search_input": {"object_types": ["metric"], "deep_search": False}},
+        "expectedOutput": {"test_kind": "semantic_search", "expected_objects": ["metric/net_sales"]},
+    }
+    item = _item_from_raw(raw, dataset_name="semantic_search", test_kind="visualization")
+    assert item.test_kind == "semantic_search"
+    SemanticSearchEvaluator.validate(item)
