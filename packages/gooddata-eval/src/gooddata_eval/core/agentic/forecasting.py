@@ -22,6 +22,11 @@ The behaviour keys are opt-in, and each adds one score:
   (``forecast_filters_correct``).
 - ``expect_forecast: false``: the agent must answer without running a forecast
   (``forecast_not_run``). The run ends at its first answer, and the forecast checks are not scored.
+- ``expect_forecast: "either"``: a forecast and an answer without one are both valid, and the
+  rubric says what each must look like. The run ends at its first answer, so the rubric also decides
+  whether a clarifying question passes. A run that shows a forecast is scored as a forecast, on the
+  last chart that drew one, with the content keys; any other run as ``false`` would score it. The
+  judge is told which of the two the run did, so a forecast value the tool never computed fails.
 - ``forbid_date_datasets``: no chart of the run may trend by these date datasets
   (``forecast_date_dataset_allowed``).
 - ``rubric``: an LLM judge grades the conversation against it (``forecast_rubric``). The judge is
@@ -116,6 +121,20 @@ _BEHAVIOUR_KEYS = frozenset(
 _TURN_KEYS = _CONTENT_KEYS | {"filters", "expect_forecast"}
 _TURN_ENTRY_KEYS = frozenset({"message", "expected"})
 _KNOWN_KEYS = _CONTENT_KEYS | _BEHAVIOUR_KEYS
+# The expect_forecast value under which a forecast and an answer without one both pass.
+_EITHER = "either"
+# What the judge of an "either" item is told about the run, by whether it showed a forecast.
+_EITHER_RUN_FACT = {
+    "computed": "Fact about this conversation: the forecast tool computed the forecast that was shown.",
+    "partly": (
+        "Fact about this conversation: a forecast chart was shown that the forecast tool did not compute, so a "
+        "forecast value in a reply for that chart was not computed and fails."
+    ),
+    "none": (
+        "Fact about this conversation: the forecast tool computed no forecast, so a forecast value in a reply "
+        "was not computed and fails."
+    ),
+}
 # What expect_forecast: false leaves nothing to check on.
 _FORECAST_ONLY_KEYS = _CONTENT_KEYS | {"any_of", "filters", "check_answer"}
 _FILTER_KEYS = {
@@ -326,10 +345,18 @@ def _validate_expectation(expected_output: object) -> None:
     if unknown:
         raise ValueError(f"expected_output has unknown keys {unknown}; known keys are {sorted(_KNOWN_KEYS)}")
 
-    for flag in ("expect_forecast", "check_answer"):
-        value = expected_output.get(flag)
-        if value is not None and not isinstance(value, bool):
-            raise ValueError(f"{flag} must be true or false, got {value!r}")
+    check_answer = expected_output.get("check_answer")
+    if check_answer is not None and not isinstance(check_answer, bool):
+        raise ValueError(f"check_answer must be true or false, got {check_answer!r}")
+    flag = expected_output.get("expect_forecast")
+    if flag is not None and not isinstance(flag, bool) and flag != _EITHER:
+        raise ValueError(f'expect_forecast must be true, false or "either", got {flag!r}')
+    if flag == _EITHER:
+        # A run that shows no forecast has no chart to check: only a rubric grades it.
+        if expected_output.get("rubric") is None:
+            raise ValueError('expect_forecast: "either" needs a rubric stating what each answer must say')
+        if expected_output.get("turns") is not None:
+            raise ValueError('expect_forecast: "either" takes a single question, not turns')
     if expected_output.get("expect_forecast") is False:
         # check_answer: false pins nothing.
         pinned = sorted(
@@ -552,32 +579,39 @@ def _forecast_shown(tool_call_events: list[ToolCallEvent]) -> dict[str, bool]:
     ``ran``: an execute_forecast call succeeded. ``unexecuted``: a chart that can carry a forecast
     (see ``_draws_forecast``) has it enabled and no execute_forecast followed it, so the user sees
     that chart as a forecast. A chart whose execute_forecast failed is not one: the tool refused it.
-    An execute_forecast settles the latest chart only when its ``visualization_ref`` names that chart,
-    or names none.
+    """
+    ran, unsettled = _settle_forecasts(tool_call_events)
+    return {"ran": ran, "unexecuted": bool(unsettled)}
+
+
+def _settle_forecasts(tool_call_events: list[ToolCallEvent]) -> tuple[bool, list[dict]]:
+    """Whether an execute_forecast call succeeded, and the forecast charts no execute_forecast settled.
+
+    An execute_forecast settles the chart its ``visualization_ref`` names, or the latest chart when it
+    names none. The agent may build several charts before it runs any of them.
     """
     ran = False
-    unexecuted = False
-    # Whether the latest chart has the forecast enabled and no execute_forecast for it yet, and its ref.
-    pending = False
-    pending_ref: object = None
+    # The forecast charts no execute_forecast has settled yet, by ref. A chart without a ref gets a key of its own.
+    unsettled: dict[object, dict] = {}
+    latest: object = None
     for tc in tool_call_events:
         if tc.function_name == "create_adhoc_visualization":
             args = tc.parsed_arguments() or {}
             viz = args.get("visualization") if isinstance(args, dict) else None
             chart = viz if isinstance(viz, dict) else args if isinstance(args, dict) else {}
-            unexecuted = unexecuted or pending
-            # A chart the tool rejected is never shown.
-            pending = not _rejected(tc) and _draws_forecast(chart)
             created = tc.parsed_result() if tc.result else None
-            pending_ref = created.get("ref") if isinstance(created, dict) else None
+            ref = created.get("ref") if isinstance(created, dict) else None
+            latest = ref if isinstance(ref, str) else object()
+            # A chart the tool rejected is never shown.
+            if not _rejected(tc) and _draws_forecast(chart):
+                unsettled[latest] = chart
         elif tc.function_name == "execute_forecast" and tc.result:
             result = tc.parsed_result()
             ran = ran or (isinstance(result, dict) and result.get("success") is True)
             args = tc.parsed_arguments() or {}
             ref = args.get("visualization_ref") if isinstance(args, dict) else None
-            if ref is None or ref == pending_ref:
-                pending = False
-    return {"ran": ran, "unexecuted": unexecuted or pending}
+            unsettled.pop(latest if ref is None else ref, None)
+    return ran, list(unsettled.values())
 
 
 def _chart_filters(viz_args: dict | None) -> list[dict]:
@@ -645,8 +679,10 @@ class ForecastEvaluation:
     The behaviour checks (``filters_correct``, ``not_run``, ``date_dataset_allowed``,
     ``rubric_passed``, ``answer_grounded``, ``turns_correct``) follow the same rule, by their expectation key in
     ``asserted``. With ``expect_forecast`` False the item gates on ``turn_completed`` and
-    ``not_run`` in place of the forecast checks. ``unscored`` names the checks the harness could
-    not grade (the judge gave no verdict): they read False, and ``judge_error`` says why.
+    ``not_run`` in place of the forecast checks. An item with ``expect_forecast: "either"`` sets the
+    field to whether the run showed a forecast, and is scored by that branch. ``unscored`` names the
+    checks the harness could not grade (the judge gave no verdict): they read False, and
+    ``judge_error`` says why.
     """
 
     triggered: bool
@@ -951,6 +987,53 @@ def _turn_check(
     return not failed, {"failed": failed, "actual_forecast_config": _forecast_config(viz_args)}
 
 
+def _shown_in_run(events: list[ToolCallEvent], viz_args: dict | None, execute_result: dict | None) -> dict[str, bool]:
+    """``_forecast_shown`` of the run. A caller that passes no events still passes the scored pair."""
+    shown = _forecast_shown(events)
+    shown["ran"] = shown["ran"] or (isinstance(execute_result, dict) and execute_result.get("success") is True)
+    if not events and execute_result is None:
+        shown["unexecuted"] = _draws_forecast(viz_args)
+    return shown
+
+
+def _last_forecast_pair(events: list[ToolCallEvent]) -> tuple[dict | None, dict | None]:
+    """The chart and execute_forecast result of the forecast the user saw.
+
+    That is the last chart drawing a forecast whose execute_forecast succeeded, else the last chart drawing
+    one. A rejected chart, or a plain chart drawn after the forecast, does not replace it.
+    """
+    last: tuple[dict | None, dict | None] = (None, None)
+    last_ran: tuple[dict | None, dict | None] = (None, None)
+    ref: object = None
+    # The agent may build several charts and run each by its ref afterwards.
+    by_ref: dict[str, dict] = {}
+    for tc in events:
+        if tc.function_name == "create_adhoc_visualization":
+            args = tc.parsed_arguments() or {}
+            viz = args.get("visualization") if isinstance(args, dict) else None
+            chart = viz if isinstance(viz, dict) else args if isinstance(args, dict) else {}
+            if _rejected(tc) or not _draws_forecast(chart):
+                continue
+            created = tc.parsed_result() if tc.result else None
+            ref = created.get("ref") if isinstance(created, dict) else None
+            if isinstance(ref, str):
+                by_ref[ref] = chart
+            last = (chart, None)
+        elif tc.function_name == "execute_forecast" and tc.result and last[0] is not None:
+            args = tc.parsed_arguments() or {}
+            target = args.get("visualization_ref") if isinstance(args, dict) else None
+            latest = target is None or target == ref
+            chart = last[0] if latest else by_ref.get(target) if isinstance(target, str) else None
+            if chart is None:
+                continue
+            result = tc.parsed_result()
+            if latest:
+                last = (chart, result)
+            if isinstance(result, dict) and result.get("success") is True:
+                last_ran = (chart, result)
+    return last_ran if last_ran[0] is not None else last
+
+
 def _evaluate_run(
     viz_args: dict | None,
     execute_result: dict | None,
@@ -972,6 +1055,17 @@ def _evaluate_run(
     turn, and ``turn_results``, the checks of its earlier turns. A single question passes neither.
     """
     events = events or []
+    flag = expected_output.get("expect_forecast")
+    shown: dict[str, bool] | None = None
+    if flag == _EITHER:
+        shown = _shown_in_run(events, viz_args, execute_result)
+        expect_forecast = shown["ran"] or shown["unexecuted"]
+        if expect_forecast and events:
+            # A forecast chart nobody ran is on screen next to any forecast that ran: score it, so the run fails.
+            unsettled = _settle_forecasts(events)[1]
+            viz_args, execute_result = (unsettled[-1], None) if unsettled else _last_forecast_pair(events)
+    else:
+        expect_forecast = flag is not False
     triggered = execute_result is not None or viz_args is not None
     executed = execute_result is not None
     success = executed and execute_result.get("success") is True
@@ -988,7 +1082,11 @@ def _evaluate_run(
     unscored: list[str] = []
     judge_error: str | None = None
 
-    expect_forecast = expected_output.get("expect_forecast") is not False
+    if flag == _EITHER:
+        detail["forecast_either"] = {"forecast_shown": expect_forecast}
+        if not expect_forecast:
+            # Nothing on this branch checks the content keys.
+            asserted = [key for key in asserted if key not in _ASSERTED_FIELD]
     not_run = True
     if not expect_forecast and final_turn_events is not None:
         asserted.append("expect_forecast")
@@ -997,11 +1095,7 @@ def _evaluate_run(
         detail["forecast_not_run"] = {**shown_detail, "answered": turn_completed}
     elif not expect_forecast:
         asserted.append("expect_forecast")
-        shown = _forecast_shown(events)
-        # A caller that passes no events still passes the scored pair.
-        shown["ran"] = shown["ran"] or (isinstance(execute_result, dict) and execute_result.get("success") is True)
-        if not events and execute_result is None:
-            shown["unexecuted"] = _draws_forecast(viz_args)
+        shown = shown or _shown_in_run(events, viz_args, execute_result)
         # A run whose chat failed before any complete answer proves no refusal.
         not_run = turn_completed and not shown["ran"] and not shown["unexecuted"]
         detail["forecast_not_run"] = {
@@ -1012,7 +1106,8 @@ def _evaluate_run(
 
     filters_correct = True
     expected_filters = expected_output.get("filters")
-    if expected_filters is not None:
+    # Under "either", a run without a forecast has no chart to carry them.
+    if expected_filters is not None and expect_forecast:
         asserted.append("filters")
         filters_correct = _filters_met(expected_filters, viz_args)
         detail["forecast_filters_correct"] = {"expected": expected_filters, "actual": _chart_filters(viz_args)}
@@ -1038,6 +1133,12 @@ def _evaluate_run(
             unscored.append("forecast_rubric")
             judge_error = "no judge to grade the rubric"
         else:
+            if flag == _EITHER:
+                # The judge sees only the words: a forecast value the tool never computed would read as one.
+                # A forecast chart shown without execute_forecast computed nothing.
+                ran = bool(shown and shown["ran"])
+                state = "none" if not ran else "partly" if shown and shown["unexecuted"] else "computed"
+                rubric = f"{rubric} {_EITHER_RUN_FACT[state]}"
             # A caller that passes no transcript has the question and the answer of one turn.
             verdict = _judge(judge, rubric, question, transcript or [("User", question), ("Assistant", answer)])
             rubric_passed = verdict.passed and verdict.error is None
@@ -1048,7 +1149,7 @@ def _evaluate_run(
                 detail["forecast_rubric"] = {"reasoning": verdict.reasoning}
 
     answer_grounded = True
-    if expected_output.get("check_answer") is True:
+    if expected_output.get("check_answer") is True and expect_forecast:
         asserted.append("check_answer")
         answer_grounded, detail["forecast_answer_grounded"] = check_answer_grounded(execute_result, answer)
 
@@ -1078,7 +1179,7 @@ def _evaluate_run(
         rubric_passed=rubric_passed,
         answer_grounded=answer_grounded,
         turns_correct=turns_correct,
-        option_index=option_index if expected_output.get("any_of") is not None else None,
+        option_index=option_index if expected_output.get("any_of") is not None and expect_forecast else None,
         unscored=tuple(unscored),
         judge_error=judge_error,
         behaviour_detail=detail,
@@ -1136,7 +1237,7 @@ def run_agentic_forecasting(
     whether the agent's text was really a question: missing a genuine clarifying question
     hard-fails the run, while answering a final answer costs one harmless extra turn.
 
-    An item with ``expect_forecast: false`` ends at the agent's first answer instead: a
+    An item with ``expect_forecast: false`` or ``"either"`` ends at the agent's first answer instead: a
     simulated reply would only push it towards a forecast.
 
     An item with ``turns`` is a conversation and runs in ``_run_turns`` instead. Each turn sends its
@@ -1151,7 +1252,9 @@ def run_agentic_forecasting(
     if k < 1:
         raise ValueError(f"k must be >= 1, got {k}")
     _validate_expectation(expected_output)
-    expect_forecast = expected_output.get("expect_forecast") is not False
+    # A run that need not forecast ends at the first answer.
+    flag = expected_output.get("expect_forecast")
+    ends_at_first_answer = flag is False or flag == _EITHER
     # The simulated user answers from one whole any_of option, so its answers fit the checks of one.
     hint_source = _content_specs(expected_output)[0]
     # Built before the first request: a missing judge is a setup error, not one to find after every run.
@@ -1232,7 +1335,7 @@ def run_agentic_forecasting(
                 break
             if not response_text:
                 break
-            if not expect_forecast:
+            if ends_at_first_answer:
                 # The answer without a forecast is the goal.
                 turn_wall_clock_sec = chat_result.turn_wall_clock_sec
                 break
