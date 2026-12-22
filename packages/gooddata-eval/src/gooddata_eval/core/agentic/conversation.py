@@ -60,6 +60,7 @@ from gooddata_eval.core.agentic._conversation_context import (
     summarize_visualizations,
 )
 from gooddata_eval.core.agentic._gate import log_gate_scores
+from gooddata_eval.core.agentic._new_charts import authored_charts
 from gooddata_eval.core.agentic._outcome import (
     CHAT_FAILURE_EXITS,
     agentic_detail,
@@ -83,7 +84,6 @@ from gooddata_eval.core.agentic.dashboard_skill import (
     _PATCH_TYPE,
     _UNSAVED_STAND_IN,
     _apply_patch,
-    _authored_by_id,
     _expects_dashboard,
     _extract_dashboard_part,
     _extract_tool_result,
@@ -991,7 +991,7 @@ def _authored_in(output: _DashboardOutput) -> dict[str, dict]:
         (output.dashboard_part or {}).get("references") or {},
         ((output.patch_part or {}).get("patch") or {}).get("references") or {},
     ):
-        authored.update(_authored_by_id(references))
+        authored.update(authored_charts(references))
     return authored
 
 
