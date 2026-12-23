@@ -609,6 +609,16 @@ def test_any_of_matches_fields_of_one_option_together(threshold: float, filters:
     assert ev.strict_pass is passes
 
 
+def test_any_of_scores_every_option_on_the_dashboard_the_alert_is_saved_on() -> None:
+    dashboard_id = "bf439696-d6c6-4d41-a102-dd98e2f3da35"
+    expected = _normalize_expected_output({**_DATE_CHART, "dashboard_id": dashboard_id})
+    args = {**_CREATE_ARGS, "threshold": 5428565.6, "filters": [_LAST_MONTH], "dashboard_id": f"{dashboard_id},"}
+    saved_on = {"analyticalDashboard": {"data": {"id": dashboard_id, "type": "analyticalDashboard"}}}
+    ev = _evaluate_alert(expected, args, True, MagicMock(), None, saved=_STORED, saved_relationships=saved_on)
+    assert ev.dashboard_correct is True
+    assert ev.strict_pass is True
+
+
 def test_any_of_option_keeps_the_fields_it_does_not_state() -> None:
     expected = {**_BASE, "Filters": [_US], "any_of": [{"Threshold": 1}, {"Threshold": 2}]}
     ev = _evaluate(expected, {**_CREATE_ARGS, "threshold": 2, "filters": [_US], "metric_id": "other"})

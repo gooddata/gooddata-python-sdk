@@ -23,6 +23,7 @@ from gooddata_eval.core.agentic._alert_update import (
     AlertUpdateExpectation,
     AutomationApi,
     SavedRecipients,
+    _at,
     evaluate_update,
     needs_channel,
     setup_entity,
@@ -430,11 +431,19 @@ def _check_title(expected: CatalogMetricAlert, actual_args: dict) -> bool:
     return isinstance(actual, str) and actual == expected.title
 
 
-def _check_dashboard(expected: CatalogMetricAlert, actual_args: dict) -> bool:
-    """Compare the bound dashboard id when the fixture states one; the actual id verbatim."""
+def _check_dashboard(expected: CatalogMetricAlert, actual_args: dict, saved_relationships: dict | None = None) -> bool:
+    """Compare the dashboard the alert is saved on with the one the fixture states.
+
+    gen-ai may correct a ``dashboard_id`` argument before it saves the alert, so the saved
+    ``analyticalDashboard`` relationship decides; an alert saved without one fails. The argument
+    is compared verbatim only when the create result shows no relationships.
+    """
     if expected.dashboard_id is None:
         return True
-    actual = actual_args.get("dashboard_id")
+    if saved_relationships is None:
+        actual = actual_args.get("dashboard_id")
+    else:
+        actual = _at(saved_relationships, ("analyticalDashboard", "data", "id"))
     return isinstance(actual, str) and actual == expected.dashboard_id
 
 
@@ -1497,6 +1506,16 @@ def _created_alert_id(result: dict | None) -> str | None:
     return alert_id if isinstance(alert_id, str) and alert_id else None
 
 
+def _saved_relationships(result: dict | None) -> dict | None:
+    """Relationships of the automation a call created, as its result shows them; None when it shows none."""
+    if not isinstance(result, dict):
+        return None
+    for entity in (result, result.get("data")):
+        if isinstance(entity, dict) and isinstance(entity.get("relationships"), dict):
+            return entity["relationships"]
+    return None
+
+
 @dataclass
 class _AlertCalls:
     """Every ``create_metric_alert`` call of a turn, read for scoring and for cleanup."""
@@ -1511,6 +1530,8 @@ class _AlertCalls:
     """Arguments of the first call that did not fail, else of the last call."""
     alert_id: str | None = None
     """Id of the alert the call in ``args`` created, None when that call failed or its result has no id."""
+    relationships: dict | None = None
+    """Relationships of the alert the call in ``args`` created, None when that call failed or its result shows none."""
 
 
 def _extract_alert_calls(tool_call_events: list[ToolCallEvent]) -> _AlertCalls:
@@ -1536,7 +1557,7 @@ def _extract_alert_calls(tool_call_events: list[ToolCallEvent]) -> _AlertCalls:
             calls.created_ids.append(alert_id)
         if not calls.created:
             calls.created = True
-            calls.args, calls.alert_id = args, alert_id
+            calls.args, calls.alert_id, calls.relationships = args, alert_id, _saved_relationships(result)
     return calls
 
 
@@ -1656,12 +1677,14 @@ def _evaluate_alert(
     *,
     saved: SavedRecipients | None = None,
     current_user_email: str | None = None,
+    saved_relationships: dict | None = None,
 ) -> AlertEvaluation:
     """Score the created alert; a conditional check is ``None`` when the item states no value.
 
     Recipients are scored on ``saved``, read from the stored alert: the server and gen-ai correct the
     recipients between the arguments and the alert, so the arguments do not show who is notified. None
-    means the stored alert could not be found. Every other check reads the arguments.
+    means the stored alert could not be found. The dashboard is scored on ``saved_relationships``, read
+    from the create result, when that result shows them. Every other check reads the arguments.
     ``proposal_turns`` holds the tool calls of each scored turn, read for the first-proposal checks.
     """
 
@@ -1677,6 +1700,7 @@ def _evaluate_alert(
                 proposal_turns,
                 saved=saved,
                 current_user_email=current_user_email,
+                saved_relationships=saved_relationships,
             )
             for option in expected.alternatives
         ]
@@ -1706,7 +1730,7 @@ def _evaluate_alert(
         title_correct=None if expected.title is None else alert_created and _check_title(expected, actual_args),
         dashboard_correct=None
         if expected.dashboard_id is None
-        else alert_created and _check_dashboard(expected, actual_args),
+        else alert_created and _check_dashboard(expected, actual_args, saved_relationships),
         alert_sensitivity_correct=conditional(
             _check_enum_arg(expected.sensitivity, actual_args, "sensitivity", default=_DEFAULT_SENSITIVITY)
         ),
@@ -1830,6 +1854,7 @@ def run_agentic_alert_skill(
         try:
             alert_id: str | None = None
             actual_args: dict = {}
+            saved_relationships: dict | None = None
             alert_created = False
             saved: SavedRecipients | None = None
             saved_record: dict[str, Any] | None = None
@@ -1938,7 +1963,7 @@ def run_agentic_alert_skill(
                     exit_reason = LoopExit.SUCCESS
                     break
                 if calls.created:
-                    alert_id, actual_args = calls.alert_id, calls.args
+                    alert_id, actual_args, saved_relationships = calls.alert_id, calls.args, calls.relationships
                     alert_created = True
                     exit_reason = LoopExit.SUCCESS
                     break
@@ -2021,6 +2046,7 @@ def run_agentic_alert_skill(
                     scored_turns,
                     saved=saved,
                     current_user_email=current_user_email,
+                    saved_relationships=saved_relationships,
                 )
                 # The owner's email could not be read, and the stored alert holds an address it may be.
                 if (

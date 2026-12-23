@@ -874,7 +874,9 @@ def _turn(*calls: dict, text: str = "Done.") -> ChatResult:
     return ChatResult.model_validate({"text_response": text, "toolCallEvents": list(calls)})
 
 
-def _run_turns(*turns: ChatResult | ChatError, max_iterations: int = 1) -> tuple[AlertRunResult, list[str]]:
+def _run_turns(
+    *turns: ChatResult | ChatError, max_iterations: int = 1, expected_output: dict | None = None
+) -> tuple[AlertRunResult, list[str]]:
     """Run one alert conversation over these agent turns; returns the run and the alert ids it deleted.
 
     A ``ChatError`` among the turns is raised by that turn's send, as a broken stream is.
@@ -890,7 +892,9 @@ def _run_turns(*turns: ChatResult | ChatError, max_iterations: int = 1) -> tuple
             token="tok",
             workspace_id="ws1",
             question="Notify me whenever the number of orders goes above 500",
-            expected_output={"operator": "GREATER_THAN", "threshold": 500},
+            expected_output=expected_output
+            if expected_output is not None
+            else {"operator": "GREATER_THAN", "threshold": 500},
             k=1,
             max_iterations=max_iterations,
             initial_conversation_id="conv-1",
@@ -1721,6 +1725,108 @@ def test_dashboard_binding_is_asserted_by_id(stated: dict) -> None:
     assert _check_dashboard(expected, {"dashboard_id": "092929af-375a-4e9c-964f-2add8cdbd259"}) is False
     assert _check_dashboard(expected, {"dashboard_id": f" {_SALES_DASHBOARD_ID} "}) is False
     assert _check_dashboard(expected, {}) is False
+
+
+_OVERVIEW_DASHBOARD_ID = "092929af-375a-4e9c-964f-2add8cdbd259"
+# A dashboard_id argument as gpt-5.6-luna sometimes sends it: the id, then stray text.
+_STRAY_TEXT_DASHBOARD_ARG = f"{_SALES_DASHBOARD_ID}}} qc_placeholder invalid? nope"
+
+
+def _saved_on(dashboard_id: str) -> dict:
+    """The relationships of an automation saved on this dashboard, as the create result shows them."""
+    return {
+        "notificationChannel": {"data": {"id": "defaultSmtp", "type": "notificationChannel"}},
+        "analyticalDashboard": {"data": {"id": dashboard_id, "type": "analyticalDashboard"}},
+    }
+
+
+def test_dashboard_is_scored_on_the_saved_relationship_not_the_argument() -> None:
+    expected = _normalize_expected_output({"dashboard_id": _SALES_DASHBOARD_ID})
+    assert _check_dashboard(expected, {"dashboard_id": _STRAY_TEXT_DASHBOARD_ARG}, _saved_on(_SALES_DASHBOARD_ID))
+    assert not _check_dashboard(expected, {"dashboard_id": _SALES_DASHBOARD_ID}, _saved_on(_OVERVIEW_DASHBOARD_ID))
+    # Relationships without a dashboard: the alert was saved on none.
+    no_dashboard = {"notificationChannel": {"data": {"id": "defaultSmtp", "type": "notificationChannel"}}}
+    assert not _check_dashboard(expected, {"dashboard_id": _SALES_DASHBOARD_ID}, no_dashboard)
+    assert not _check_dashboard(expected, {"dashboard_id": _SALES_DASHBOARD_ID}, {"analyticalDashboard": None})
+
+
+def test_dashboard_argument_is_compared_verbatim_when_the_result_shows_no_relationships() -> None:
+    expected = _normalize_expected_output({"dashboard_id": _SALES_DASHBOARD_ID})
+    assert _check_dashboard(expected, {"dashboard_id": _SALES_DASHBOARD_ID}, None) is True
+    assert _check_dashboard(expected, {"dashboard_id": _STRAY_TEXT_DASHBOARD_ARG}, None) is False
+
+
+@pytest.mark.parametrize("wrapped", [True, False], ids=["under_data", "top_level"])
+@pytest.mark.parametrize(
+    ("saved_on", "passes"), [(_SALES_DASHBOARD_ID, True), (_OVERVIEW_DASHBOARD_ID, False)], ids=["right", "wrong"]
+)
+def test_a_created_alert_is_scored_on_the_dashboard_its_result_shows(
+    wrapped: bool, saved_on: str, passes: bool
+) -> None:
+    entity = {"id": "alert-1", "type": "automation", "relationships": _saved_on(saved_on)}
+    call = {
+        "functionName": "create_metric_alert",
+        "functionArguments": json.dumps(
+            {"operator": "GREATER_THAN", "threshold": 500, "dashboard_id": _STRAY_TEXT_DASHBOARD_ARG}
+        ),
+        "result": json.dumps({"data": entity} if wrapped else entity),
+    }
+    run, deleted = _run_turns(
+        _turn(call),
+        expected_output={"operator": "GREATER_THAN", "threshold": 500, "dashboard_id": _SALES_DASHBOARD_ID},
+    )
+    assert run.eval.dashboard_correct is passes
+    assert run.eval.threshold_correct is True
+    assert run.actual_alert_arguments["dashboard_id"] == _STRAY_TEXT_DASHBOARD_ARG
+    assert deleted == ["alert-1"]
+
+
+def test_a_retry_is_scored_on_its_own_result_not_the_failed_call() -> None:
+    failed = {
+        "functionName": "create_metric_alert",
+        "functionArguments": json.dumps(
+            {"operator": "GREATER_THAN", "threshold": 500, "dashboard_id": _STRAY_TEXT_DASHBOARD_ARG}
+        ),
+        "result": _MCP_ERROR,
+    }
+    retry = {
+        "functionName": "create_metric_alert",
+        "functionArguments": json.dumps(
+            {"operator": "GREATER_THAN", "threshold": 500, "dashboard_id": _SALES_DASHBOARD_ID}
+        ),
+        "result": '{"id": "alert-2"}',
+    }
+    run, _ = _run_turns(
+        _turn(failed, retry),
+        expected_output={"operator": "GREATER_THAN", "threshold": 500, "dashboard_id": _SALES_DASHBOARD_ID},
+    )
+    assert run.eval.dashboard_correct is True
+    assert run.alert_id == "alert-2"
+
+
+@pytest.mark.parametrize(
+    ("first_on", "second_on", "passes"),
+    [(_SALES_DASHBOARD_ID, _OVERVIEW_DASHBOARD_ID, True), (_OVERVIEW_DASHBOARD_ID, _SALES_DASHBOARD_ID, False)],
+    ids=["first_right", "first_wrong"],
+)
+def test_the_dashboard_is_read_from_the_result_of_the_scored_call(first_on: str, second_on: str, passes: bool) -> None:
+    # Two alerts created in one turn: the first is scored, so its own result decides the dashboard.
+    def created(alert_id: str, saved_on: str) -> dict:
+        return {
+            "functionName": "create_metric_alert",
+            "functionArguments": json.dumps(
+                {"operator": "GREATER_THAN", "threshold": 500, "dashboard_id": _STRAY_TEXT_DASHBOARD_ARG}
+            ),
+            "result": json.dumps({"data": {"id": alert_id, "relationships": _saved_on(saved_on)}}),
+        }
+
+    run, deleted = _run_turns(
+        _turn(created("alert-1", first_on), created("alert-2", second_on)),
+        expected_output={"operator": "GREATER_THAN", "threshold": 500, "dashboard_id": _SALES_DASHBOARD_ID},
+    )
+    assert run.eval.dashboard_correct is passes
+    assert run.alert_id == "alert-1"
+    assert deleted == ["alert-1", "alert-2"]
 
 
 @pytest.mark.parametrize("unstated", [{}, {"Dashboard": ""}, {"dashboard_id": None}])
