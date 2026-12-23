@@ -1,0 +1,23 @@
+packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
+  s_b5c816acbe676c::t_7785cd18c1d4f7 95,98-100,559-589,665-691,760-802,906-921,924-926,929-933,936-948,985-987,1072,1078-1080,1082-1084,1120-1123,1152-1155,1209-1212,1231-1234,1517,1523-1538,1563-1564,1676-1677,1683-1711,1772-1773,1779,1794-1798,1885,1887,2341-2345,2402,2411,2420,2425-2426,2472-2494,2560-2562,2570-2574,2698-2699
+packages/gooddata-eval/tests/fixtures/document_skill_conversations.json
+  s_b5c816acbe676c::t_bb277b751ebceb 1-2491
+packages/gooddata-eval/tests/test_agentic_document_skill.py
+  s_b5c816acbe676c::t_062923d837feb2 7,3918-4352
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1b991f5e937be48dd04dc3be01058d128a25ea75",
+  "prompts": {},
+  "sessions": {
+    "s_b5c816acbe676c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5da90938-89d3-4002-9b25-427c8ca75707",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    }
+  }
+}
