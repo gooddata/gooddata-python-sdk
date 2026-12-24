@@ -853,6 +853,29 @@ item without them is graded by its criteria alone; it still needs a `must_includ
   switched off is never listed either, so `[]` does not prove that part was used:
   a criterion on what the memory or knowledge says does.
 
+One optional key reads the text in code instead of asking the judge:
+
+- `measure_labels` — measure name → labels that must not stand for it, e.g.
+  `{"Gross Profit": ["sales", "revenue", "Umsatz*"]}`. A chart titled "Total Sales Over Time"
+  that plots Gross Profit makes a summary write "**Sales momentum weakened:** Gross Profit
+  fell ..." or "Revenue fell each month: Gross Profit declined ...": right values under the
+  wrong KPI. A judge passes this often, since the measure name follows the label. The check
+  flags a heading (bold or markdown `#`) that names a label, not the measure, with the
+  measure opening the text after it, and a clause whose subject is a label followed by a
+  colon or a spaced dash and the measure opening the next clause (on the next line when the
+  colon ends the line).
+  - A label matches as a whole word; one ending with `*` matches at the start of a word
+    ("Umsatz*" finds "Umsatzverlauf"). The measure matches with spaces or hyphens between its
+    words ("Gross-Profit-Trend"); list a translated name ("Bruttogewinn") as its own measure.
+  - Not flagged: a label right after a capitalized word other than an article, or right
+    before a capitalized word, read as part of a name ("Net Sales", "Sales Over Time", "Sales
+    KPI Dashboard"), which also skips a Title Case heading ("**Sales Momentum Weakened:**"); a
+    clause or heading with its own figure ("net sales slipped 2%", "15.8 million"); a text that names a label and never
+    the measure ("Sales improved each month, reaching $250.2 K"), which needs a judge
+    criterion. A label inside its own measure name ("sales" for "Net Sales") is rejected.
+  - Published as `dashboard_summary_measure_labels_correct`, not for an empty or `noData`
+    answer; the hits are in the run detail as `measure_mislabels`.
+
 An unknown `expected_output` key, a blank criterion, an `expected_output` that is neither
 an object nor a non-blank criterion string, or a dict with no `must_include`
 and no `no_data: true` is rejected before any request: `rubric` never gates and
@@ -916,8 +939,8 @@ an item carrying `takeaway_input` is a `document_takeaway` item unless it declar
 }
 ```
 
-`takeaway_input` requires `visualizations`; unknown keys are rejected. Every
-`expected_output` key is optional:
+`takeaway_input` requires `visualizations`; unknown keys are rejected, in it and in
+`expected_output`. Every `expected_output` key is optional:
 
 - `no_data` — whether the endpoint must answer `noData`; when either side says no data,
   nothing else is graded.
@@ -930,6 +953,10 @@ an item carrying `takeaway_input` is a `document_takeaway` item unless it declar
   show, chart description).
 - `must_include`, `must_not_include`, `rubric` — the item's own judge criteria, graded like
   `dashboard_summary`.
+- `measure_labels` — checked in code like the `dashboard_summary` key, with the same misses:
+  no headline or clause puts a measure's figures under a label it names ("**Sales momentum
+  weakened** Gross Profit fell ..."). Published as `measure_labels_correct`, not for an empty
+  takeaway, the hits in `measure_mislabels`; rejected beside `no_data: true`.
 
 `word_count` and `headline_word_count` are reported in the item detail. The default judge
 criteria are calibrated with `make calibrate-takeaway` (needs `OPENAI_API_KEY`); re-run it

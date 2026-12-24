@@ -21,7 +21,7 @@ quality denominator. An ungraded gating criterion cannot carry a pass, though --
 "the judge could not tell" is not evidence the fact is present. When no gating
 criterion was graded at all the run has no verdict and is reported as such.
 
-Three keys add checks read from the response, not the text:
+Three keys add checks read from the response, not the text, and one reads the text in code:
 
     "no_data":         true  -> the response must say `noData`; the judge is not asked,
                                 so the item states no criteria. gen-ai also says `noData`
@@ -38,6 +38,13 @@ Three keys add checks read from the response, not the text:
                        since a summary without an agent always answers []. A diagnostic:
                        a lookup that failed is the platform's, not the summary's, so it
                        never fails the run.
+
+    "measure_labels":  {"Gross Profit": ["sales", "revenue"]} -> no heading or clause puts a
+                       measure's figures under a label it names ("**Sales momentum weakened:**
+                       Gross Profit fell ..."), which a judge misses: it reads the measure name
+                       right after the label. Measure names as the text writes them; see
+                       `_measure_labels` for the two forms checked and what they miss. Not
+                       published for an empty or noData answer.
 
 An item that names `summary_input.agent_id` is also checked for the response naming
 that agent (`dashboard_summary_agent_correct`).
@@ -61,6 +68,7 @@ from functools import cached_property
 from typing import Any, get_args
 
 from gooddata_eval.core.evaluators._llm_judge import LLMJudge
+from gooddata_eval.core.evaluators._measure_labels import measure_mislabels, validate_measure_labels
 from gooddata_eval.core.evaluators._rubric import grade_rubric
 from gooddata_eval.core.evaluators._text_utils import extract_text
 from gooddata_eval.core.evaluators.base import ItemEvaluation
@@ -89,7 +97,7 @@ _VIOLATION_STEPS = [
 _CRITERIA_KEYS = ("must_include", "must_not_include", "rubric")
 # The dataset loader reads an item's kind and summary_input from its expected_output too.
 _ENVELOPE_KEYS = frozenset({"test_kind", "summary_input"})
-_KNOWN_KEYS = frozenset({*_CRITERIA_KEYS, "no_data", "context_omitted", "visualizations_excluded"})
+_KNOWN_KEYS = frozenset({*_CRITERIA_KEYS, "no_data", "context_omitted", "visualizations_excluded", "measure_labels"})
 _EXCLUDED_BY_CALLER = "EXCLUDED_BY_CALLER"
 
 
@@ -125,6 +133,8 @@ class DashboardSummaryEvaluator:
             ValueError: no `expected_output` (a Langfuse item stored with `{}` loads as none),
                 one that is neither a dict nor a non-blank string, an unknown key, a criteria
                 key that is not a JSON array, `no_data` that is not a boolean, `no_data: true` beside criteria the judge would never grade,
+                `measure_labels` that is not an object of measure names to distinct labels, or names a label that
+                is part of its own measure name,
                 `context_omitted` that is not a list of distinct context parts or is stated
                 without `summary_input.agent_id`, or no `must_include` and no `no_data: true`.
         """
@@ -151,11 +161,14 @@ class DashboardSummaryEvaluator:
         if "no_data" in expected and not isinstance(expected["no_data"], bool):
             raise ValueError(f"{prefix}: no_data must be true or false")
         criteria = [key for key in _CRITERIA_KEYS if expected.get(key)]
-        if expected.get("no_data") is True and (criteria or "context_omitted" in expected):
+        unchecked = [*criteria, *(key for key in ("context_omitted", "measure_labels") if key in expected)]
+        if expected.get("no_data") is True and unchecked:
             raise ValueError(
-                f"{prefix}: no_data: true skips the judge and the agent context, so "
-                f"{[*criteria, *(['context_omitted'] if 'context_omitted' in expected else [])]} would never be checked"
+                f"{prefix}: no_data: true skips the judge, the agent context and the text, so "
+                f"{unchecked} would never be checked"
             )
+        if "measure_labels" in expected:
+            validate_measure_labels(prefix, expected["measure_labels"])
         excluded = expected.get("visualizations_excluded")
         if excluded is not None and (
             not isinstance(excluded, list)
@@ -236,6 +249,11 @@ class DashboardSummaryEvaluator:
         expected: dict[str, Any] = item.expected_output if isinstance(item.expected_output, dict) else {}
         raw = chat_result.raw_response or {}
         detail: dict[str, Any] = {"actual_output": actual, **self._response_checks(item, expected, raw)}
+        # a noData answer or an empty text has nothing the check could read, so it is not published as passed
+        if expected.get("measure_labels") and actual.strip() and raw.get("noData") is not True:
+            mislabels = measure_mislabels(actual, expected["measure_labels"])
+            detail["dashboard_summary_measure_labels_correct"] = not mislabels
+            detail["measure_mislabels"] = mislabels
         decided = [v for v in detail.values() if isinstance(v, bool)]
         passed = all(decided)
         # A no-data answer only states that the charts are empty: there is nothing for the judge to grade.
