@@ -5238,6 +5238,8 @@ class TestEditReplyKinds:
             "Done. Let me know where else I can help.",
             "Done. Let me know which other charts you need.",
             "I renamed the chart. Tell me which filter to change next.",
+            "I renamed the chart. Tell me which filter it should ignore.",
+            "There are two Revenue charts. Tell me which one you want to resize.",
             "I added Net Sales at the end. Let me know what size you prefer for it.",
             "I updated the date filter. Let me know where else you want it applied.",
             "Here is the chart. Tell me where to add the filter.",
@@ -5540,6 +5542,10 @@ class TestEditReplyKinds:
         )
         assert classify_edit_reply(result, text) == "confirmation"
         assert classify_edit_reply(_chat_result(text=text), text) == "question"
+
+    def test_tell_me_which_beside_an_edit_confirmation_leaves_it_a_confirmation(self) -> None:
+        text = "Should I save the new title? Tell me which section it belongs to."
+        assert classify_edit_reply(_chat_result(text=text), text) == "confirmation"
 
     def test_a_placement_phrase_outside_an_edit_is_not_read_as_a_confirmation(self) -> None:
         """Only the dashboard editor stops before placing; every other loop keeps the shared phrases."""
