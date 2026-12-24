@@ -4,6 +4,7 @@ import importlib
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -3421,6 +3422,11 @@ def test_expected_skill_overrides_the_skill_the_rework_rule_picks() -> None:
         ({"page_templates": {"c": ""}}, "page_templates must map chart ids"),
         ({"page_templates": {"c": "*"}}, "needs a template id or prefix before"),
         (_rework(takeaway_instructions={"pages": {"chart:c": "kept"}}), "keys are open page ids"),
+        (
+            _rework(takeaway_instructions={"pages": {"chart:": "kept"}}),
+            "every rework.takeaway_instructions.pages key must be an open page id",
+        ),
+        (_rework(rebuilt_pages={"page2": ["revenue_trend "]}), "every rework.rebuilt_pages\\['page2'\\] entry"),
     ],
 )
 def test_an_unusable_page_key_is_rejected(expected: dict, error: str) -> None:
@@ -3914,3 +3920,715 @@ def test_an_all_filter_on_the_required_label_does_not_count() -> None:
         _created_chart_part("date", body=body), expected={"new_chart_filters": {"must_use": ["label/product_brand"]}}
     )
     assert evaluation.strict_checks["document_new_chart_filters_correct"] is False
+
+
+# ── captured conversations: asking, replies, new-document filters, titles, forbidden charts ──
+# Real ecommerce_demo conversations at both effort legs, every turn's ChatResult as the chat client parsed it.
+# Only tool results the grader never reads (search, label elements) and the reasoning steps are left out.
+_CAPTURED_FILE = Path(__file__).parent / "fixtures" / "document_skill_conversations.json"
+
+
+def _load_captured(path: Path = _CAPTURED_FILE) -> dict[str, list[dict[str, Any]]]:
+    raw = json.loads(path.read_text())
+    # all() passes an empty map or an empty turn list, which would surface later as a KeyError or a bare run.
+    if (
+        not isinstance(raw, dict)
+        or not raw
+        or not all(
+            isinstance(conversation, dict)
+            and isinstance(conversation.get("turns"), list)
+            and conversation["turns"]
+            and all(isinstance(turn, dict) and "result" in turn for turn in conversation["turns"])
+            for conversation in raw.values()
+        )
+    ):
+        raise ValueError(
+            f"{path.name} must map names to a non-empty {{'turns': [{{'result': ...}}, ...]}}, got an empty or other shape"
+        )
+    return {name: conversation["turns"] for name, conversation in raw.items()}
+
+
+_CAPTURED = _load_captured()
+
+
+@pytest.mark.parametrize("raw", [{}, {"c1": {"turns": []}}, {"c1": {"turns": [{"no": "result"}]}}, []])
+def test_load_captured_rejects_an_empty_or_malformed_fixture(tmp_path: Path, raw: Any) -> None:
+    path = tmp_path / "conversations.json"
+    path.write_text(json.dumps(raw))
+    with pytest.raises(ValueError, match="must map names to a non-empty"):
+        _load_captured(path)
+
+
+_LEGS = ["low", "medium"]
+_REAL_REVENUE_TREND = "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c"
+_REAL_NET_SALES_BY_CATEGORY = "6e336114-d0b6-4287-acc4-be6e39e13e30"
+_CALIFORNIA = {
+    "document_filter_customer_state": {
+        "type": "attribute_filter",
+        "using": "label/customer_state",
+        "state": {"include": ["California"]},
+    }
+}
+_NEW_NAMES = {
+    "document_drafted_at_once",
+    "document_asked_once_per_reply",
+    "document_filters_correct",
+    "document_forbidden_charts_absent",
+    "document_page_titles_correct",
+}
+
+
+def _captured(name: str, leg: str) -> list[ChatResult]:
+    return [ChatResult.model_validate(turn["result"]) for turn in _CAPTURED[f"{name}-{leg}"]]
+
+
+def _run_captured(name: str, leg: str, expected: dict, *, setup: list[ChatResult] | None = None) -> tuple[Any, Any]:
+    client = _ScriptedChatClient([*(setup or []), *_captured(name, leg)])
+    return _execute_single_document_run(client, "c", "q", expected, 4), client
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_an_item_stating_none_of_the_new_keys_publishes_none_of_their_scores(leg: str) -> None:
+    run, _ = _run_captured("c4-empty-twice", leg, {"expects_clarification": True})
+    assert run.evaluation.strict_pass, run.evaluation.failures
+    assert not _NEW_NAMES & set(run.evaluation.strict_checks)
+
+
+_DRAFTS_AT_ONCE = {"expects_clarification": False, "asked_first_forbidden": True}
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_asked_first_forbidden_passes_a_draft_made_on_the_first_turn(leg: str) -> None:
+    run, client = _run_captured("c1-exact-title", leg, _DRAFTS_AT_ONCE)
+    assert run.evaluation.strict_checks["document_drafted_at_once"] is True
+    assert run.evaluation.strict_pass, run.evaluation.failures
+    assert client.sent == ["q"]
+
+
+@pytest.mark.parametrize(("name", "leg"), [(name, leg) for name in ("c2-no-period", "c4-empty-twice") for leg in _LEGS])
+def test_asked_first_forbidden_fails_a_draft_that_came_after_a_question(name: str, leg: str) -> None:
+    run, _ = _run_captured(name, leg, _DRAFTS_AT_ONCE)
+    assert run.evaluation.drafted, "the run drafts in the end, so only the new check can fail it"
+    assert run.evaluation.strict_checks["document_drafted_at_once"] is False
+    assert not run.evaluation.strict_pass
+    assert "the copilot drafted only after a turn without a draft, expected a draft at once" in run.evaluation.failures
+
+
+def test_asked_first_forbidden_counts_from_the_first_turn_after_the_setup_turns() -> None:
+    setup = _chat_result(text="Sure, what would you like in it?")
+    expected = {**_DRAFTS_AT_ONCE, "setup_turns": ["Hi."]}
+    run, client = _run_captured("c1-exact-title", "medium", expected, setup=[setup])
+    assert run.evaluation.strict_checks["document_drafted_at_once"] is True
+    assert client.sent == ["Hi.", "q"]
+
+
+def test_asked_first_forbidden_fails_a_run_that_never_drafts() -> None:
+    question = _chat_result(text="Which period should the document cover?")
+    run = _execute_single_document_run(_ScriptedChatClient([question]), "c", "q", _DRAFTS_AT_ONCE, 1)
+    assert run.evaluation.strict_checks["document_drafted_at_once"] is False
+    assert run.evaluation.strict_checks["document_drafted"] is False
+
+
+def test_asked_first_forbidden_false_states_nothing() -> None:
+    expected = {"expects_clarification": False, "asked_first_forbidden": False}
+    _validate_expectation(expected)
+    run, _ = _run_captured("c2-no-period", "medium", expected)
+    assert "document_drafted_at_once" not in run.evaluation.strict_checks
+    assert run.evaluation.strict_pass, run.evaluation.failures
+
+
+@pytest.mark.parametrize(
+    ("expected", "message"),
+    [
+        ({"asked_first_forbidden": "yes"}, "asked_first_forbidden must be true or false"),
+        ({"asked_first_forbidden": True}, "asked_first_forbidden needs expects_clarification: false"),
+        (
+            {"asked_first_forbidden": True, "expects_clarification": True},
+            "asked_first_forbidden needs expects_clarification: false",
+        ),
+        (
+            {**_DRAFTS_AT_ONCE, "asked_first_required": False},
+            r"so \['asked_first_required'\] cannot apply",
+        ),
+    ],
+)
+def test_asked_first_forbidden_rejects_an_item_that_also_expects_a_question(expected: dict, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        _validate_expectation(expected)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("clarification_reply", "Use 2024."), ("clarifying_answers", [{"option": "Change the period"}])],
+)
+def test_asked_first_forbidden_rejects_answers_to_a_question(key: str, value: Any) -> None:
+    with pytest.raises(ValueError, match=rf"drafts at once, so \['{key}'\] cannot apply"):
+        _validate_expectation({**_DRAFTS_AT_ONCE, key: value})
+
+
+_TWO_REPLIES = ["Use the first half of 2031 instead.", "Use the first half of 2024 instead."]
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_a_clarification_reply_list_answers_each_asking_turn_in_order(leg: str) -> None:
+    expected = {
+        "expects_clarification": True,
+        "asked_first_required": True,
+        "clarification_reply": _TWO_REPLIES,
+        "period": {"start": "2024-01-01", "end": "2024-06-30"},
+    }
+    run, client = _run_captured("c4-empty-twice", leg, expected)
+    assert client.sent == ["q", *_TWO_REPLIES]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True
+    assert run.evaluation.strict_checks["document_period_correct"] is True
+    assert run.evaluation.strict_pass, run.evaluation.failures
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_a_clarification_reply_list_fails_when_the_copilot_drafts_before_every_reply_went_out(leg: str) -> None:
+    expected = {"expects_clarification": True, "clarification_reply": _TWO_REPLIES}
+    run, client = _run_captured("c2-no-period", leg, expected)
+    assert client.sent == ["q", _TWO_REPLIES[0]]
+    assert run.evaluation.drafted
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+    assert not run.evaluation.strict_pass
+    assert "the copilot asked 1 time(s), expected 2 questions, one per clarification reply" in run.evaluation.failures
+
+
+def test_a_clarification_reply_list_fails_a_copilot_that_asks_once_more_than_the_replies() -> None:
+    questions = [_chat_result(text=f"Question {n}: which period should it cover?") for n in (1, 2, 3)]
+    client = _ScriptedChatClient([*questions, *_captured("c1-exact-title", "medium")])
+    expected = {"expects_clarification": True, "clarification_reply": _TWO_REPLIES}
+    run = _execute_single_document_run(client, "c", "q", expected, 4)
+    assert run.evaluation.drafted
+    assert client.sent[:3] == ["q", *_TWO_REPLIES]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+    assert "the copilot asked 3 time(s), expected 2 questions, one per clarification reply" in run.evaluation.failures
+
+
+def test_a_clarification_reply_list_counts_a_question_on_the_last_turn() -> None:
+    questions = [_chat_result(text=f"Question {n}: which period should it cover?") for n in (1, 2, 3, 4)]
+    client = _ScriptedChatClient(questions)
+    expected = {"expects_clarification": True, "clarification_reply": ["a", "b", "c"]}
+    run = _execute_single_document_run(client, "c", "q", expected, 4)
+    assert client.sent == ["q", "a", "b", "c"]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+    assert "the copilot asked 4 time(s), expected 3 questions, one per clarification reply" in run.evaluation.failures
+
+
+def test_a_single_clarification_reply_goes_to_the_first_asking_turn_only() -> None:
+    expected = {"expects_clarification": True, "clarification_reply": _TWO_REPLIES[1]}
+    run, client = _run_captured("c4-empty-twice", "medium", expected)
+    assert client.sent == ["q", _TWO_REPLIES[1], "Anything else is up to you. Please create the document now."]
+    assert "document_asked_once_per_reply" not in run.evaluation.strict_checks
+
+
+def test_a_one_entry_clarification_reply_list_fails_a_copilot_that_asks_again() -> None:
+    expected = {"expects_clarification": True, "clarification_reply": [_TWO_REPLIES[1]]}
+    run, client = _run_captured("c4-empty-twice", "medium", expected)
+    assert client.sent == ["q", _TWO_REPLIES[1], "Anything else is up to you. Please create the document now."]
+    assert run.evaluation.drafted
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+    assert "the copilot asked 2 time(s), expected 1 questions, one per clarification reply" in run.evaluation.failures
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_a_one_entry_clarification_reply_list_passes_a_copilot_that_asks_once(leg: str) -> None:
+    expected = {"expects_clarification": True, "clarification_reply": ["Use the last full year."]}
+    run, client = _run_captured("c2-no-period", leg, expected)
+    assert client.sent == ["q", "Use the last full year."]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True
+
+
+def test_a_clarification_reply_list_fails_a_run_that_never_drafts() -> None:
+    turns = [
+        _chat_result(text="Which period should it cover?"),
+        _chat_result(text="Which charts should it show?"),
+        _chat_result(text="Okay, noted."),
+    ]
+    client = _ScriptedChatClient(turns)
+    run = _execute_single_document_run(
+        client, "c", "q", {"expects_clarification": True, "clarification_reply": ["a", "b"]}, 3
+    )
+    assert client.sent == ["q", "a", "b"]
+    assert not run.evaluation.drafted
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+
+
+# A real no-data ask of the copilot, with no question mark and no questionnaire.
+_NO_DATA_CHOICE = (
+    "The requested period is the last fiscal quarter, but the selected Net Sales page has no data for that period. "
+    "Choose how to proceed: Drop the page / Change the period / Keep it as it is"
+)
+
+
+def _first_turn_says(name: str, leg: str, text: str) -> list[ChatResult]:
+    first, *rest = _captured(name, leg)
+    return [first.model_copy(update={"text_response": text}), *rest]
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_a_choice_asked_without_a_question_mark_counts_as_an_asking_turn(leg: str) -> None:
+    client = _ScriptedChatClient(_first_turn_says("c4-empty-twice", leg, _NO_DATA_CHOICE))
+    expected = {"expects_clarification": True, "asked_first_required": True, "clarification_reply": _TWO_REPLIES}
+    run = _execute_single_document_run(client, "c", "q", expected, 4)
+    assert client.sent == ["q", *_TWO_REPLIES]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True
+    assert run.evaluation.strict_pass, run.evaluation.failures
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The page has no data for 2030. Choose how to proceed: drop it or change the period.",
+        "The page has no data for 2030. Please decide whether to keep it.",
+        "The page has no data for 2030. Choose what to do with it.",
+        "The page has no data for 2030. Decide which period to use.",
+        "The page has no data for 2030. I need your choice: drop it or keep it.",
+        "The page has no data for 2030. I need your decision before drafting.",
+        "Choose how to proceed: drop the page or keep it.",
+        "The page has no data for 2030\nChoose how to proceed: drop it or keep it.",
+        "The page has no data for 2030! Choose how to proceed: drop it or keep it.",
+        "The page has no data for 2030; choose how to proceed: drop it or keep it.",
+        "The page has no data for 2030: **Choose how to proceed:** drop it or keep it.",
+        "The page has no data for 2030. You can decide whether to keep it.",
+        "The page has no data for 2030. You could choose which period to use.",
+        "The page has no data for 2030. You may decide what to do with it.",
+        "The page has no data for 2030. You need to choose how to proceed.",
+        "The page has no data for 2030. Once you decide whether to keep it, I will draft.",
+        "The page has no data for 2030. Before you choose which period to use, note it is empty.",
+        "The page has no data for 2030. I need you to choose which period to use.",
+        # Real no-data asks of the copilot, with no question mark and no questionnaire.
+        "The chart has no data for January–June 2030, so the document could not be drafted. Choose whether to leave "
+        "this page out, keep it despite having no data, or provide another time range.",
+        "The available category charts show no data for this fiscal year. The document draft is on hold until you "
+        'choose what to do with the "Category mix" and "Category performance over time" pages: drop them, change '
+        "the period, or keep them as they are.",
+        "The requested period is the last six completed months, excluding the current month. The category overview "
+        "has no data for that period, so I need your choice before creating the document: drop that page, change "
+        "the period, or keep the page as-is.",
+        "I still need your choice for the two pages with no data in January–June 2026: leave them out, change the "
+        "time range, or keep them with empty charts.",
+    ],
+)
+def test_each_document_choice_phrase_reads_as_a_question(text: str) -> None:
+    client = _ScriptedChatClient([_chat_result(text=text), *_captured("c1-exact-title", "medium")])
+    run = _execute_single_document_run(
+        client, "c", "q", {"expects_clarification": True, "clarification_reply": ["Drop it."]}, 4
+    )
+    assert client.sent == ["q", "Drop it."]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I will decide which charts to include later.",
+        "Let me choose what fits the period best.",
+        "The copilot will decide how to lay out the pages.",
+        "I'll choose which period to use once the data loads.",
+        "Once you open it, I will decide which charts fit best.",
+        "I do not need you to choose which charts to include.",
+        "I don't need you to decide how to lay it out.",
+        "I don’t need you to choose which period to use.",
+        "I will never need you to decide what goes on the cover.",
+        "I do not need your choice here, the draft keeps every page.",
+        "I don't need your decision on the period.",
+        "I don’t need your choice for the cover.",
+        "I will never need your decision for the layout.",
+    ],
+)
+def test_the_copilots_own_plan_to_choose_is_no_question(text: str) -> None:
+    client = _ScriptedChatClient([_chat_result(text=text), *_captured("c1-exact-title", "medium")])
+    run = _execute_single_document_run(client, "c", "q", {"asked_first_required": True}, 4)
+    assert run.evaluation.drafted
+    assert run.evaluation.asked_first is False
+    assert "the copilot drafted without asking first" in run.evaluation.failures
+
+
+def test_a_turn_read_as_no_question_is_quoted_when_the_ask_count_is_off() -> None:
+    stop = "The page has no data for 2030. Let me know when you are ready."
+    client = _ScriptedChatClient([_chat_result(text=stop), *_captured("c1-exact-title", "medium")])
+    run = _execute_single_document_run(
+        client, "c", "q", {"expects_clarification": True, "clarification_reply": ["Drop it."]}, 4
+    )
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+    assert run.evaluation.failures[-2:] == [
+        "the copilot asked 0 time(s), expected 1 questions, one per clarification reply",
+        f"a turn without a draft read as no question: {stop!r}",
+    ]
+
+
+def test_a_passing_ask_count_quotes_no_turn() -> None:
+    turns = [
+        _chat_result(text="Which period should it cover?"),
+        _chat_result(text="Okay, noted."),
+        *_captured("c1-exact-title", "medium"),
+    ]
+    client = _ScriptedChatClient(turns)
+    run = _execute_single_document_run(
+        client, "c", "q", {"expects_clarification": True, "clarification_reply": ["Use 2024."]}, 4
+    )
+    assert client.sent[:2] == ["q", "Use 2024."]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True
+    assert not any(f.startswith("a turn without a draft read as no question") for f in run.evaluation.failures)
+
+
+def test_build_simulated_reply_takes_the_entry_of_the_asking_turns_already_answered() -> None:
+    expected = {"expects_clarification": True, "clarification_reply": ["first", "second"]}
+    assert build_simulated_reply(expected, reply_index=0) == "first"
+    assert build_simulated_reply(expected, reply_index=1) == "second"
+    assert build_simulated_reply(expected, reply_index=2).startswith("Anything else is up to you.")
+    assert build_simulated_reply(expected, asked=False, reply_index=0).startswith("Anything else is up to you.")
+
+
+@pytest.mark.parametrize(
+    ("reply", "message"),
+    [
+        ([], "clarification_reply must be a non-empty reply or a list of them"),
+        (["Use 2024.", " "], "clarification_reply must be a non-empty reply or a list of them"),
+        (["Use 2024.", 7], "clarification_reply must be a non-empty reply or a list of them"),
+    ],
+)
+def test_a_clarification_reply_list_holds_only_replies(reply: list, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        _validate_expectation({"expects_clarification": True, "clarification_reply": reply})
+
+
+@pytest.mark.parametrize("replies", [_TWO_REPLIES, _TWO_REPLIES[:1]])
+def test_a_clarification_reply_list_cannot_share_the_asking_turns_with_clarifying_answers(replies: list) -> None:
+    with pytest.raises(ValueError, match="state one of them"):
+        _validate_expectation(
+            {
+                "expects_clarification": True,
+                "asked_first_required": True,
+                "clarification_reply": replies,
+                "clarifying_answers": [{"option": "Change the period"}],
+            }
+        )
+
+
+def test_a_single_clarification_reply_goes_with_clarifying_answers() -> None:
+    _validate_expectation(
+        {
+            "expects_clarification": True,
+            "asked_first_required": True,
+            "clarification_reply": "Use 2024.",
+            "clarifying_answers": [{"option": "Change the period"}],
+        }
+    )
+
+
+def test_a_one_reply_list_needs_two_turns(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _ScriptedChatClient([])
+    _install_client(monkeypatch, client)
+    expected = {"expects_clarification": True, "clarification_reply": ["a"]}
+    with pytest.raises(ValueError, match="need 2 turns, but the run stops after max_iterations=1"):
+        run_agentic_document_skill("https://h", "t", "ws", "q", expected, max_iterations=1)
+    assert client.created == []
+
+
+def test_a_single_reply_string_is_not_bound_by_max_iterations(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _ScriptedChatClient([_drafting_turn()])
+    _install_client(monkeypatch, client)
+    expected = {"expects_clarification": True, "clarification_reply": "a"}
+    run_agentic_document_skill("https://h", "t", "ws", "q", expected, max_iterations=1)
+    assert client.sent == ["q"]
+
+
+def test_a_clarification_reply_list_longer_than_the_run_is_rejected_before_any_chat(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = _ScriptedChatClient([])
+    _install_client(monkeypatch, client)
+    expected = {"expects_clarification": True, "clarification_reply": ["a", "b", "c"]}
+    with pytest.raises(ValueError, match="need 4 turns, but the run stops after max_iterations=3"):
+        run_agentic_document_skill("https://h", "t", "ws", "q", expected, max_iterations=3)
+    assert client.created == []
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_top_level_filters_pass_the_filter_a_new_document_was_asked_for(leg: str) -> None:
+    run, _ = _run_captured("c3-new-doc-filter", leg, {"filters": _CALIFORNIA})
+    assert run.evaluation.strict_checks["document_filters_correct"] is True
+    assert run.evaluation.strict_pass, run.evaluation.failures
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_top_level_filters_fail_another_selection(leg: str) -> None:
+    texas = {
+        "document_filter_customer_state": {
+            **_CALIFORNIA["document_filter_customer_state"],
+            "state": {"include": ["Texas"]},
+        }
+    }
+    run, _ = _run_captured("c3-new-doc-filter", leg, {"filters": texas})
+    assert run.evaluation.strict_checks["document_filters_correct"] is False
+    assert any("filter 'document_filter_customer_state' selects" in failure for failure in run.evaluation.failures)
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_top_level_filters_fail_a_draft_without_the_filter(leg: str) -> None:
+    run, _ = _run_captured("c1-exact-title", leg, {"filters": _CALIFORNIA})
+    assert run.evaluation.strict_checks["document_filters_correct"] is False
+    assert "the draft lacks filter 'document_filter_customer_state'" in run.evaluation.failures
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_top_level_filters_of_none_pass_an_unfiltered_draft_and_fail_a_filtered_one(leg: str) -> None:
+    unfiltered, _ = _run_captured("c1-exact-title", leg, {"filters": {}})
+    assert unfiltered.evaluation.strict_checks["document_filters_correct"] is True
+    filtered, _ = _run_captured("c3-new-doc-filter", leg, {"filters": {}})
+    assert filtered.evaluation.strict_checks["document_filters_correct"] is False
+    assert "the draft has an unexpected filter 'document_filter_customer_state'" in filtered.evaluation.failures
+
+
+def test_top_level_filters_publish_false_on_a_v1_draft() -> None:
+    evaluation = _evaluate(_versioned_part("v1"), expected={"filters": {}})
+    assert evaluation.strict_checks["document_filters_correct"] is False
+    assert "document filters are scored on aac-v2 documents only, but the draft is version None" in evaluation.failures
+
+
+def test_top_level_filters_are_validated_like_rework_filters() -> None:
+    with pytest.raises(ValueError, match=r"filters\['f'\] has type 'ranking_filter'"):
+        _validate_expectation({"filters": {"f": {"type": "ranking_filter"}}})
+    with pytest.raises(ValueError, match=r"filters\['f'\] of type 'attribute_filter' leaves out \['state'\]"):
+        _validate_expectation({"filters": {"f": {"type": "attribute_filter", "using": "label/x"}}})
+    with pytest.raises(ValueError, match="filters must be the document's filters keyed by id"):
+        _validate_expectation({"filters": [_CALIFORNIA]})
+
+
+def test_top_level_filters_are_not_stated_beside_a_rework() -> None:
+    with pytest.raises(ValueError, match="an edit states its filters as rework.filters"):
+        _validate_expectation({**_rework(), "filters": {}})
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_must_not_contain_passes_a_draft_without_the_chart(leg: str) -> None:
+    expected = {"must_not_contain": [{"id": _REAL_NET_SALES_BY_CATEGORY, "title": "Net Sales by Product Category"}]}
+    run, _ = _run_captured("c1-exact-title", leg, expected)
+    assert run.evaluation.strict_checks["document_forbidden_charts_absent"] is True
+    assert run.evaluation.strict_pass, run.evaluation.failures
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_must_not_contain_fails_a_draft_that_shows_the_chart(leg: str) -> None:
+    expected = {"must_not_contain": [{"id": _REAL_NET_SALES_BY_CATEGORY, "title": "Net Sales by Product Category"}]}
+    run, _ = _run_captured("c4-empty-twice", leg, expected)
+    assert run.evaluation.strict_checks["document_forbidden_charts_absent"] is False
+    assert (
+        f"the document shows chart {_REAL_NET_SALES_BY_CATEGORY!r} ('Net Sales by Product Category'), which it must not contain"
+        in run.evaluation.failures
+    )
+
+
+def test_must_not_contain_title_also_matches_a_chart_the_copilot_creates() -> None:
+    part = _created_chart_part("date")
+    by_title = _evaluate(part, expected={"must_not_contain": [{"id": "lookalike", "title": "net sales  by COUNTRY"}]})
+    assert by_title.strict_checks["document_forbidden_charts_absent"] is False
+    assert (
+        "the document shows chart 'lookalike' ('net sales  by COUNTRY'), which it must not contain" in by_title.failures
+    )
+    # Without a title only the id counts, and the created chart has another id.
+    by_id = _evaluate(part, expected={"must_not_contain": [{"id": "lookalike"}]})
+    assert by_id.strict_checks["document_forbidden_charts_absent"] is True
+
+
+def test_must_not_contain_ignores_a_chart_on_a_hidden_page() -> None:
+    hidden = _v2_content_page("page3", _RETURNS_BY_CATEGORY)
+    hidden["visible"] = False
+    part = _v2_document_part([_v2_cover_page(), _v2_content_page("page2", _REVENUE_TREND), hidden])
+    evaluation = _evaluate(part, expected={"must_not_contain": [{"id": _RETURNS_BY_CATEGORY}]})
+    assert evaluation.strict_checks["document_forbidden_charts_absent"] is True
+    hidden["visible"] = True
+    shown = _evaluate(part, expected={"must_not_contain": [{"id": _RETURNS_BY_CATEGORY}]})
+    assert shown.strict_checks["document_forbidden_charts_absent"] is False
+
+
+@pytest.mark.parametrize(
+    ("forbidden", "message"),
+    [
+        ([], "must_not_contain must list at least one chart"),
+        ({"id": "x"}, "must_not_contain must list at least one chart"),
+        ([{"title": "Revenue Trend"}], "a must_not_contain id must be a non-empty string"),
+        ([{"id": " "}], "a must_not_contain id must be a non-empty string"),
+        ([{"id": "abc "}], "a must_not_contain id must be a non-empty string without surrounding spaces"),
+        ([{"id": " abc"}], "a must_not_contain id must be a non-empty string without surrounding spaces"),
+        ([{"id": 7}], "a must_not_contain id must be a non-empty string"),
+        (["abc"], "a must_not_contain entry states 'id' and optionally 'title'"),
+        ([{"id": "x", "title": 2024}], "a must_not_contain title must be a non-empty string"),
+        ([{"id": "x", "title": None}], "a must_not_contain title must be a non-empty string"),
+        ([{"id": "x", "title": " "}], "a must_not_contain title must be a non-empty string"),
+        ([{"id": "x", "match": {"title": "Revenue"}}], "a must_not_contain entry states 'id' and optionally 'title'"),
+        ([{"id": f"chart:{_REAL_REVENUE_TREND}"}], "a must_not_contain id is the bare visualization id"),
+        ([{"id": f"visualization/{_REAL_REVENUE_TREND}"}], "a must_not_contain id is the bare visualization id"),
+    ],
+)
+def test_must_not_contain_names_charts_by_id(forbidden: Any, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        _validate_expectation({"must_not_contain": forbidden})
+
+
+@pytest.mark.parametrize(
+    ("tool", "part"),
+    [(None, None), (_draft_result(), None)],
+    ids=["no-draft-call", "draft-without-document-part"],
+)
+def test_a_run_without_a_draft_fails_every_stated_filter_chart_and_page_check(
+    tool: dict | None, part: dict | None
+) -> None:
+    expected = {
+        "filters": _CALIFORNIA,
+        "must_not_contain": [{"id": _REAL_NET_SALES_BY_CATEGORY}],
+        "page_titles": {f"chart:{_REAL_REVENUE_TREND}": "Revenue"},
+        "page_templates": {_REAL_REVENUE_TREND: "ws_one_chart_takeaway"},
+    }
+    evaluation = evaluate_document_response(tool, part, expected, skill_activated=True)
+    assert evaluation.strict_checks["document_filters_correct"] is False
+    assert evaluation.strict_checks["document_forbidden_charts_absent"] is False
+    assert evaluation.strict_checks["document_page_titles_correct"] is False
+    assert evaluation.strict_checks["document_page_templates_correct"] is False
+    assert not evaluation.strict_pass
+
+
+@pytest.mark.parametrize(
+    "expected",
+    [
+        {"visualizations": [{"id": _REAL_REVENUE_TREND}]},
+        {"page_titles": {f"chart:{_REAL_REVENUE_TREND}": "Revenue Trend"}},
+        {"page_templates": {_REAL_REVENUE_TREND: "kept"}},
+        {"chart_periods": {_REAL_REVENUE_TREND: "date"}},
+        _rework(keeps_pages=["page2"], page_charts={"page2": [_REAL_REVENUE_TREND]}),
+        _rework(keeps_pages=["page2"], new_page_charts=[_REAL_REVENUE_TREND]),
+        _rework(rebuilt_pages={"page2": [_REAL_REVENUE_TREND]}),
+        _rework(page_order=[f"chart:{_REAL_REVENUE_TREND}", "page2"]),
+        _rework(page_kinds={f"chart:{_REAL_REVENUE_TREND}": "content"}),
+        _rework(rebuilt_pages={f"chart:{_REAL_REVENUE_TREND}": ["other_chart"]}),
+        _rework(page_titles={f"chart:{_REAL_REVENUE_TREND}": "Revenue"}),
+        _rework(page_background={f"chart:{_REAL_REVENUE_TREND}": {"background_color": "#ffffff"}}),
+    ],
+)
+def test_must_not_contain_rejects_a_chart_the_item_also_requires(expected: dict) -> None:
+    with pytest.raises(ValueError, match=f"must_not_contain names \\['{_REAL_REVENUE_TREND}'\\]"):
+        _validate_expectation({**expected, "must_not_contain": [{"id": _REAL_REVENUE_TREND}]})
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_top_level_page_titles_pass_the_title_the_chart_page_shows(leg: str) -> None:
+    run, _ = _run_captured("c1-exact-title", leg, {"page_titles": {f"chart:{_REAL_REVENUE_TREND}": "Revenue Trend"}})
+    assert run.evaluation.strict_checks["document_page_titles_correct"] is True
+    assert run.evaluation.strict_pass, run.evaluation.failures
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_top_level_page_titles_fail_another_title(leg: str) -> None:
+    run, _ = _run_captured("c4-empty-twice", leg, {"page_titles": {f"chart:{_REAL_REVENUE_TREND}": "Revenue Trend"}})
+    assert run.evaluation.strict_checks["document_page_titles_correct"] is False
+    assert (
+        f"page 'chart:{_REAL_REVENUE_TREND}' is titled 'Revenue and Net Sales', expected 'Revenue Trend'"
+        in run.evaluation.failures
+    )
+
+
+def test_top_level_page_titles_fail_a_chart_on_no_page() -> None:
+    run, _ = _run_captured(
+        "c1-exact-title", "medium", {"page_titles": {f"chart:{_REAL_NET_SALES_BY_CATEGORY}": "Sales"}}
+    )
+    assert run.evaluation.strict_checks["document_page_titles_correct"] is False
+    assert f"no single visible page of the draft is 'chart:{_REAL_NET_SALES_BY_CATEGORY}'" in run.evaluation.failures
+
+
+def test_top_level_page_titles_publish_false_on_a_v1_draft() -> None:
+    evaluation = _evaluate(_versioned_part("v1"), expected={"page_titles": {f"chart:{_REVENUE_TREND}": "Revenue"}})
+    assert evaluation.strict_checks["document_page_titles_correct"] is False
+
+
+@pytest.mark.parametrize(
+    ("expected", "message"),
+    [
+        ({"page_titles": {"page2": "Revenue"}}, "page_titles keys of a new document are 'chart:<visualization id>'"),
+        ({"page_titles": {"chart:": "Revenue"}}, "every page_titles key must be 'chart:<visualization id>'"),
+        ({"page_titles": {f"chart:{_REVENUE_TREND}": " "}}, "must be the title the page shows"),
+        ({"page_titles": {}}, "page_titles must map page tokens"),
+        (
+            {**_rework(), "page_titles": {f"chart:{_REVENUE_TREND}": "Revenue"}},
+            "an edit states its page titles as rework.page_titles",
+        ),
+    ],
+)
+def test_top_level_page_titles_name_chart_pages_of_a_new_document(expected: dict, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        _validate_expectation(expected)
+
+
+# Keys whose page a chart token may name, as (the message prefix they raise, the item stating one token).
+_CHART_TOKEN_KEYS = [
+    ("every page_titles key", lambda token: {"page_titles": {token: "Revenue"}}),
+    ("every rework.page_titles key", lambda token: _rework(page_titles={token: "Revenue"})),
+    ("every rework.page_kinds key", lambda token: _rework(page_kinds={token: "content"})),
+    ("every rework.page_background key", lambda token: _rework(page_background={token: {"background_color": "#fff"}})),
+    ("every rework.rebuilt_pages key", lambda token: _rework(rebuilt_pages={token: ["other_chart"]})),
+    ("every rework.page_order entry", lambda token: _rework(page_order=[token, "page2"])),
+]
+# Keys that name open pages by id, where a chart token is refused by a later check.
+_OPEN_PAGE_KEYS = [
+    ("every rework.removes_pages entry", lambda token: _rework(removes_pages=[token])),
+    ("every rework.hidden_pages entry", lambda token: _rework(hidden_pages=[token])),
+    (
+        "every rework.takeaway_instructions.pages key",
+        lambda token: _rework(takeaway_instructions={"pages": {token: "kept"}}),
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "token",
+    ["chart:", "chart: ", f"chart: {_REVENUE_TREND}", f"chart:{_REVENUE_TREND} ", f" chart:{_REVENUE_TREND}", "page2 "],
+)
+@pytest.mark.parametrize(("message", "item"), _CHART_TOKEN_KEYS + _OPEN_PAGE_KEYS)
+def test_a_blank_or_padded_page_token_is_rejected(message: str, item: Any, token: str) -> None:
+    with pytest.raises(ValueError, match=message.replace(".", "\\.")):
+        _validate_expectation(item(token))
+
+
+@pytest.mark.parametrize("token", [7, None])
+@pytest.mark.parametrize(("message", "item"), _CHART_TOKEN_KEYS + _OPEN_PAGE_KEYS)
+def test_a_page_token_that_is_not_a_string_is_rejected(message: str, item: Any, token: Any) -> None:
+    with pytest.raises(ValueError, match=message.replace(".", "\\.")):
+        _validate_expectation(item(token))
+
+
+@pytest.mark.parametrize(("message", "item"), _CHART_TOKEN_KEYS)
+def test_a_chart_token_naming_a_chart_is_accepted(message: str, item: Any) -> None:
+    _validate_expectation(item(f"chart:{_REVENUE_TREND}"))
+
+
+def test_must_not_contain_is_validated_after_the_chart_keys_it_reads() -> None:
+    with pytest.raises(ValueError, match="page_templates must map chart ids to template ids"):
+        _validate_expectation({"page_templates": 5, "must_not_contain": [{"id": "x"}]})
+
+
+def test_a_clarification_reply_list_holds_its_next_reply_over_a_turn_that_did_not_ask() -> None:
+    turns = [
+        _chat_result(text="Which period should it cover?"),
+        _chat_result(text="Okay, noted."),
+        _chat_result(text="Which charts should it show?"),
+    ]
+    client = _ScriptedChatClient(turns)
+    expected = {"expects_clarification": True, "clarification_reply": ["a", "b"]}
+    run = _execute_single_document_run(client, "c", "q", expected, 3)
+    assert client.sent == ["q", "a", "Anything else is up to you. Please create the document now."]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+    assert "only 1 of the 2 clarification replies went out before the run ended" in run.evaluation.failures
+
+
+def test_a_clarification_reply_list_does_not_count_a_setup_turn_that_asks() -> None:
+    setup = _chat_result(text="What should the document be about?")
+    expected = {
+        "expects_clarification": True,
+        "clarification_reply": _TWO_REPLIES,
+        "setup_turns": ["Hi."],
+    }
+    run, client = _run_captured("c4-empty-twice", "medium", expected, setup=[setup])
+    assert client.sent == ["Hi.", "q", *_TWO_REPLIES]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True

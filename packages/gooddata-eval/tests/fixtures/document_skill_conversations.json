@@ -1,0 +1,2491 @@
+{
+ "c1-exact-title-low": {
+  "source": "probe conversation c10bf944-ccaa-4de7-abcb-1e7c9b56763b, effort LOW, workspace ecommerce_demo, 2026-12-23",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend chart for the first half of 2024.",
+    "result": {
+     "text_response": "I’ve put together a 2-page document for January through June 2024.\nWant me to change something? Just ask here.",
+     "unhandled_parts": [
+      {
+       "type": "document",
+       "document_ref": "report_1",
+       "format": "aac-v2",
+       "document": {
+        "type": "document",
+        "id": "revenue-trend-first-half-of-2024",
+        "version": "2",
+        "title": "Revenue Trend — First Half of 2024",
+        "description": "Revenue trend for January through June 2024.",
+        "period": {
+         "from": "2024-01-01",
+         "to": "2024-06-30"
+        },
+        "content": {
+         "pages": [
+          {
+           "id": "page_df2be1e5",
+           "kind": "cover",
+           "page_size": "widescreen",
+           "style": {
+            "background_color": "{theme.palette.complementary.c0}"
+           },
+           "layout": {
+            "type": "column",
+            "children": [
+             {
+              "id": "coverTitle",
+              "proportion": 4,
+              "type": "title",
+              "markdown": "{documentName}",
+              "style": {
+               "text_style": "h1",
+               "text_color": "{theme.palette.complementary.c9}",
+               "vertical_align": "bottom"
+              }
+             },
+             {
+              "id": "coverSubtitle",
+              "proportion": 4,
+              "type": "text",
+              "markdown": "January–June 2024",
+              "style": {
+               "text_style": "largeText",
+               "text_color": "{theme.palette.complementary.c7}"
+              }
+             },
+             {
+              "type": "row",
+              "proportion": 1.3,
+              "children": [
+               {
+                "id": "footerPageNumber",
+                "proportion": 1,
+                "type": "text",
+                "decorative": true,
+                "style": {
+                 "text_style": "smallText",
+                 "vertical_align": "center"
+                }
+               },
+               {
+                "id": "footerLogo",
+                "proportion": 1,
+                "type": "image",
+                "source": "{theme.logo}",
+                "decorative": true,
+                "style": {
+                 "fit": "contain",
+                 "horizontal_align": "right",
+                 "vertical_align": "bottom"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          },
+          {
+           "id": "page_6799ce01",
+           "kind": "content",
+           "page_size": "widescreen",
+           "style": {
+            "background_color": "{theme.palette.complementary.c0}"
+           },
+           "layout": {
+            "type": "column",
+            "children": [
+             {
+              "id": "pageTitle",
+              "proportion": 2,
+              "type": "title",
+              "markdown": "Revenue Trend",
+              "style": {
+               "text_style": "h2",
+               "text_color": "{theme.palette.complementary.c9}"
+              }
+             },
+             {
+              "type": "column",
+              "proportion": 10,
+              "style": {
+               "gap": 20
+              },
+              "children": [
+               {
+                "id": "visualization1heading",
+                "proportion": 0.7,
+                "type": "heading",
+                "markdown": "Revenue Trend",
+                "style": {
+                 "text_style": "h4",
+                 "text_color": "{theme.palette.complementary.c8}"
+                }
+               },
+               {
+                "id": "widget1",
+                "proportion": 9,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c",
+                "date": "date"
+               }
+              ]
+             },
+             {
+              "type": "row",
+              "proportion": 1,
+              "children": [
+               {
+                "id": "footerPageNumber",
+                "proportion": 6,
+                "type": "text",
+                "markdown": "{currentPageNumber}",
+                "decorative": true,
+                "style": {
+                 "text_style": "smallText",
+                 "vertical_align": "bottom"
+                }
+               },
+               {
+                "id": "footerLogo",
+                "proportion": 4,
+                "type": "image",
+                "source": "{theme.logo}",
+                "decorative": true,
+                "style": {
+                 "fit": "contain",
+                 "horizontal_align": "right",
+                 "vertical_align": "bottom"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       "page_count": 2,
+       "base_document_id": null,
+       "saved_document_id": null,
+       "refines_ref": null,
+       "reworks_open_document": false,
+       "patch": null,
+       "references": null
+      }
+     ],
+     "clarifying_questions_item_id": null,
+     "tool_call_events": [
+      {
+       "function_name": "set_skills",
+       "function_arguments": "{\"skill_names\": [\"search\", \"document_builder\"]}",
+       "result": "{\"skills_to_activate\":[\"document_builder\",\"search\"]}",
+       "call_ts": 2.462,
+       "result_ts": 2.462,
+       "index": 0
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": [\"Revenue Trend\"], \"object_types\": [\"visualization\"], \"limit\": 10, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 3.895,
+       "result_ts": 4.069,
+       "index": 1
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": null, \"object_types\": [\"date\"], \"limit\": 20, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 5.698,
+       "result_ts": 5.718,
+       "index": 2
+      },
+      {
+       "function_name": "draft_document",
+       "function_arguments": "{\"base\": \"new\", \"ref\": null, \"title\": \"Revenue Trend \\u2014 First Half of 2024\", \"description\": \"Revenue trend for January through June 2024.\", \"period\": {\"type\": \"absolute\", \"from_date\": \"2024-01-01\", \"to_date\": \"2024-06-30\", \"granularity\": null, \"from_period\": null, \"to_period\": null, \"fiscal_year\": null, \"fiscal_quarter\": null}, \"date_dataset\": \"order_date\", \"from_dashboard\": false, \"takeaway_instructions\": null, \"filters\": null, \"numbered_pages\": null, \"remove\": null, \"move\": null, \"pages\": [{\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": \"cover\", \"title\": null, \"visualizations\": [], \"texts\": [\"January\\u2013June 2024\"], \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Revenue Trend\", \"visualizations\": [\"3e16ebe3-7753-40c6-abc1-f549e7bf4d6c\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}]}",
+       "result": "{\"status\":\"success\",\"ref\":\"report_1\",\"tell_user\":[],\"page_count\":2,\"page_ids\":[\"page_df2be1e5\",\"page_6799ce01\"],\"hidden_page_ids\":[],\"widget_ids\":{\"page_df2be1e5\":[\"coverTitle\",\"coverSubtitle\",\"footerPageNumber\",\"footerLogo\"],\"page_6799ce01\":[\"pageTitle\",\"visualization1heading\",\"widget1\",\"footerPageNumber\",\"footerLogo\"]},\"widget_charts\":{\"page_df2be1e5\":{},\"page_6799ce01\":{\"widget1\":\"3e16ebe3-7753-40c6-abc1-f549e7bf4d6c\"}},\"page_kinds\":{\"page_df2be1e5\":\"cover\",\"page_6799ce01\":\"content\"},\"pages_kept\":0,\"pages_removed\":0,\"visualization_count\":1,\"summaries_from_data\":0,\"summaries_stale\":0,\"summary_stale_page_ids\":[],\"ask_user\":null,\"takeaway_regenerated_page_ids\":[],\"takeaway_editor_page_ids\":[],\"takeaway_not_regenerated_page_ids\":[],\"summary_fallback_page_ids\":[],\"summary_skipped_page_ids\":[],\"summary_no_data_page_ids\":[],\"summary_no_data_visualization_ids\":[],\"kept_no_data_page_ids\":[],\"summary_text_replaced_page_ids\":[],\"summary_added_page_ids\":[],\"takeaway_cut_page_ids\":[],\"templates_used\":[\"default.pageTemplate.cover\",\"default.pageTemplate.viz1\"],\"takeaway_page_ids\":[],\"takeaway_removed_page_ids\":[],\"empty_visualization_slot_page_ids\":[],\"heading_overflow_page_ids\":[],\"title_overflow_page_ids\":[],\"crowded_visualization_page_ids\":[],\"unchanged\":false}",
+       "call_ts": 10.25,
+       "result_ts": 11.029,
+       "index": 3
+      }
+     ],
+     "stream_ended": true
+    }
+   }
+  ]
+ },
+ "c1-exact-title-medium": {
+  "source": "probe conversation e225a731-05f7-43a8-949b-685efa1f801f, effort MEDIUM, workspace ecommerce_demo, 2026-12-23",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend chart for the first half of 2024.",
+    "result": {
+     "text_response": "I've put together a 2-page document covering January 1 through June 30, 2024.\nWant me to change something? Just ask here.",
+     "unhandled_parts": [
+      {
+       "type": "document",
+       "document_ref": "report_1",
+       "format": "aac-v2",
+       "document": {
+        "type": "document",
+        "id": "revenue-trend-first-half-of-2024",
+        "version": "2",
+        "title": "Revenue Trend — First Half of 2024",
+        "description": "Revenue trend for the first half of 2024.",
+        "period": {
+         "from": "2024-01-01",
+         "to": "2024-06-30"
+        },
+        "content": {
+         "pages": [
+          {
+           "id": "page_60c8570e",
+           "kind": "cover",
+           "page_size": "widescreen",
+           "style": {
+            "background_color": "{theme.palette.complementary.c0}"
+           },
+           "layout": {
+            "type": "column",
+            "children": [
+             {
+              "id": "coverTitle",
+              "proportion": 4,
+              "type": "title",
+              "markdown": "{documentName}",
+              "style": {
+               "text_style": "h1",
+               "text_color": "{theme.palette.complementary.c9}",
+               "vertical_align": "bottom"
+              }
+             },
+             {
+              "id": "coverSubtitle",
+              "proportion": 4,
+              "type": "text",
+              "style": {
+               "text_style": "largeText",
+               "text_color": "{theme.palette.complementary.c7}"
+              }
+             },
+             {
+              "type": "row",
+              "proportion": 1.3,
+              "children": [
+               {
+                "id": "footerPageNumber",
+                "proportion": 1,
+                "type": "text",
+                "decorative": true,
+                "style": {
+                 "text_style": "smallText",
+                 "vertical_align": "center"
+                }
+               },
+               {
+                "id": "footerLogo",
+                "proportion": 1,
+                "type": "image",
+                "source": "{theme.logo}",
+                "decorative": true,
+                "style": {
+                 "fit": "contain",
+                 "horizontal_align": "right",
+                 "vertical_align": "bottom"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          },
+          {
+           "id": "page_d189757c",
+           "kind": "content",
+           "page_size": "widescreen",
+           "style": {
+            "background_color": "{theme.palette.complementary.c0}"
+           },
+           "layout": {
+            "type": "column",
+            "children": [
+             {
+              "id": "pageTitle",
+              "proportion": 2,
+              "type": "title",
+              "markdown": "Revenue Trend",
+              "style": {
+               "text_style": "h2",
+               "text_color": "{theme.palette.complementary.c9}"
+              }
+             },
+             {
+              "type": "column",
+              "proportion": 10,
+              "style": {
+               "gap": 20
+              },
+              "children": [
+               {
+                "id": "visualization1heading",
+                "proportion": 0.7,
+                "type": "heading",
+                "markdown": "Revenue Trend",
+                "style": {
+                 "text_style": "h4",
+                 "text_color": "{theme.palette.complementary.c8}"
+                }
+               },
+               {
+                "id": "widget1",
+                "proportion": 9,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c",
+                "date": "date"
+               }
+              ]
+             },
+             {
+              "type": "row",
+              "proportion": 1,
+              "children": [
+               {
+                "id": "footerPageNumber",
+                "proportion": 6,
+                "type": "text",
+                "markdown": "{currentPageNumber}",
+                "decorative": true,
+                "style": {
+                 "text_style": "smallText",
+                 "vertical_align": "bottom"
+                }
+               },
+               {
+                "id": "footerLogo",
+                "proportion": 4,
+                "type": "image",
+                "source": "{theme.logo}",
+                "decorative": true,
+                "style": {
+                 "fit": "contain",
+                 "horizontal_align": "right",
+                 "vertical_align": "bottom"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       "page_count": 2,
+       "base_document_id": null,
+       "saved_document_id": null,
+       "refines_ref": null,
+       "reworks_open_document": false,
+       "patch": null,
+       "references": null
+      }
+     ],
+     "clarifying_questions_item_id": null,
+     "tool_call_events": [
+      {
+       "function_name": "set_skills",
+       "function_arguments": "{\"skill_names\": [\"search\", \"document_builder\"]}",
+       "result": "{\"skills_to_activate\":[\"document_builder\",\"search\"]}",
+       "call_ts": 2.906,
+       "result_ts": 2.906,
+       "index": 0
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": [\"Revenue Trend\"], \"object_types\": [\"visualization\"], \"limit\": 10, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 4.669,
+       "result_ts": 5.054,
+       "index": 1
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": null, \"object_types\": [\"date\"], \"limit\": 20, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 4.669,
+       "result_ts": 5.062,
+       "index": 2
+      },
+      {
+       "function_name": "draft_document",
+       "function_arguments": "{\"base\": \"new\", \"ref\": null, \"title\": \"Revenue Trend \\u2014 First Half of 2024\", \"description\": \"Revenue trend for the first half of 2024.\", \"period\": {\"type\": \"absolute\", \"from_date\": \"2024-01-01\", \"to_date\": \"2024-06-30\", \"granularity\": null, \"from_period\": null, \"to_period\": null, \"fiscal_year\": null, \"fiscal_quarter\": null}, \"date_dataset\": \"order_date\", \"from_dashboard\": false, \"takeaway_instructions\": null, \"filters\": null, \"numbered_pages\": null, \"remove\": null, \"move\": null, \"pages\": [{\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": \"cover\", \"title\": null, \"visualizations\": [], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Revenue Trend\", \"visualizations\": [\"3e16ebe3-7753-40c6-abc1-f549e7bf4d6c\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}]}",
+       "result": "{\"status\":\"success\",\"ref\":\"report_1\",\"tell_user\":[],\"page_count\":2,\"page_ids\":[\"page_60c8570e\",\"page_d189757c\"],\"hidden_page_ids\":[],\"widget_ids\":{\"page_60c8570e\":[\"coverTitle\",\"coverSubtitle\",\"footerPageNumber\",\"footerLogo\"],\"page_d189757c\":[\"pageTitle\",\"visualization1heading\",\"widget1\",\"footerPageNumber\",\"footerLogo\"]},\"widget_charts\":{\"page_60c8570e\":{},\"page_d189757c\":{\"widget1\":\"3e16ebe3-7753-40c6-abc1-f549e7bf4d6c\"}},\"page_kinds\":{\"page_60c8570e\":\"cover\",\"page_d189757c\":\"content\"},\"pages_kept\":0,\"pages_removed\":0,\"visualization_count\":1,\"summaries_from_data\":0,\"summaries_stale\":0,\"summary_stale_page_ids\":[],\"ask_user\":null,\"takeaway_regenerated_page_ids\":[],\"takeaway_editor_page_ids\":[],\"takeaway_not_regenerated_page_ids\":[],\"summary_fallback_page_ids\":[],\"summary_skipped_page_ids\":[],\"summary_no_data_page_ids\":[],\"summary_no_data_visualization_ids\":[],\"kept_no_data_page_ids\":[],\"summary_text_replaced_page_ids\":[],\"summary_added_page_ids\":[],\"takeaway_cut_page_ids\":[],\"templates_used\":[\"default.pageTemplate.cover\",\"default.pageTemplate.viz1\"],\"takeaway_page_ids\":[],\"takeaway_removed_page_ids\":[],\"empty_visualization_slot_page_ids\":[],\"heading_overflow_page_ids\":[],\"title_overflow_page_ids\":[],\"crowded_visualization_page_ids\":[],\"unchanged\":false}",
+       "call_ts": 8.995,
+       "result_ts": 14.626,
+       "index": 3
+      }
+     ],
+     "stream_ended": true
+    }
+   }
+  ]
+ },
+ "c2-no-period-low": {
+  "source": "probe conversation 14290cb6-3591-49e1-bc2a-5e5e1a6484e5, effort LOW, workspace ecommerce_demo, 2026-12-23",
+  "turns": [
+   {
+    "sent": "Create a document about net sales by product category.",
+    "result": {
+     "text_response": "I found charts for net sales by product category and can build the document around them. I need the document time range before drafting it.",
+     "unhandled_parts": [
+      {
+       "type": "clarifyingQuestions",
+       "questions": [
+        {
+         "text": "Which time range should the document cover?",
+         "control": {
+          "type": "singleChoice",
+          "options": [
+           {
+            "text": "Last month"
+           },
+           {
+            "text": "Last quarter"
+           },
+           {
+            "text": "Last year"
+           },
+           {
+            "text": "Last completed half-year"
+           }
+          ]
+         }
+        }
+       ],
+       "itemId": "5df28074-d899-4e4c-8b16-f890e6b2701c"
+      }
+     ],
+     "clarifying_questions_item_id": "5df28074-d899-4e4c-8b16-f890e6b2701c",
+     "tool_call_events": [
+      {
+       "function_name": "set_skills",
+       "function_arguments": "{\"skill_names\": [\"document_builder\"]}",
+       "result": "{\"skills_to_activate\":[\"document_builder\"]}",
+       "call_ts": 2.352,
+       "result_ts": 2.352,
+       "index": 0
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": [\"net sales by product category\"], \"object_types\": [\"visualization\"], \"limit\": 10, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 5.577,
+       "result_ts": 5.771,
+       "index": 1
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": null, \"object_types\": [\"date\"], \"limit\": 20, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 5.577,
+       "result_ts": 5.882,
+       "index": 2
+      }
+     ],
+     "stream_ended": true
+    }
+   },
+   {
+    "sent": "The first half of 2024.",
+    "result": {
+     "text_response": "“Category sales mix” and “Category detail and seasonality” have chart headings whose ends are cut. “Category detail and seasonality” has a table that may not show every column. Their takeaways are written from the data when the document opens, if the charts have data; until then, they hold none of the requested points.\nI've put together a 3-page document covering January through June 2024.\nWant me to change something? Just ask here.",
+     "unhandled_parts": [
+      {
+       "type": "document",
+       "document_ref": "report_1",
+       "format": "aac-v2",
+       "document": {
+        "type": "document",
+        "id": "net-sales-by-product-category",
+        "version": "2",
+        "title": "Net Sales by Product Category",
+        "description": "A focused view of net sales performance across product categories during the first half of 2024.",
+        "period": {
+         "from": "2024-01-01",
+         "to": "2024-06-30"
+        },
+        "content": {
+         "defaults": {
+          "takeaway": {
+           "generation": {
+            "instructions": "Write for business leaders, highlighting the strongest and weakest product categories and notable differences across the period."
+           }
+          }
+         },
+         "sections": [
+          {
+           "id": "section_7c47a90a",
+           "pages": [
+            {
+             "id": "page_252a7c8b",
+             "kind": "cover",
+             "page_size": "widescreen",
+             "style": {
+              "background_color": "{theme.palette.complementary.c0}"
+             },
+             "layout": {
+              "type": "column",
+              "children": [
+               {
+                "id": "coverTitle",
+                "proportion": 4,
+                "type": "title",
+                "markdown": "{documentName}",
+                "style": {
+                 "text_style": "h1",
+                 "text_color": "{theme.palette.complementary.c9}",
+                 "vertical_align": "bottom"
+                }
+               },
+               {
+                "id": "coverSubtitle",
+                "proportion": 4,
+                "type": "text",
+                "markdown": "Net sales performance by product category",
+                "style": {
+                 "text_style": "largeText",
+                 "text_color": "{theme.palette.complementary.c7}"
+                }
+               },
+               {
+                "type": "row",
+                "proportion": 1.3,
+                "children": [
+                 {
+                  "id": "footerPageNumber",
+                  "proportion": 1,
+                  "type": "text",
+                  "decorative": true,
+                  "style": {
+                   "text_style": "smallText",
+                   "vertical_align": "center"
+                  }
+                 },
+                 {
+                  "id": "footerLogo",
+                  "proportion": 1,
+                  "type": "image",
+                  "source": "{theme.logo}",
+                  "decorative": true,
+                  "style": {
+                   "fit": "contain",
+                   "horizontal_align": "right",
+                   "vertical_align": "bottom"
+                  }
+                 }
+                ]
+               }
+              ]
+             }
+            }
+           ]
+          },
+          {
+           "id": "section_3d76bddf",
+           "title": "Net sales",
+           "pages": [
+            {
+             "id": "page_ad249072",
+             "kind": "content",
+             "page_size": "widescreen",
+             "style": {
+              "background_color": "{theme.palette.complementary.c0}"
+             },
+             "layout": {
+              "type": "column",
+              "children": [
+               {
+                "id": "pageTitle",
+                "proportion": 2,
+                "type": "title",
+                "markdown": "Category sales mix",
+                "style": {
+                 "text_style": "h2"
+                }
+               },
+               {
+                "type": "row",
+                "proportion": 10,
+                "style": {
+                 "gap": 60
+                },
+                "children": [
+                 {
+                  "type": "row",
+                  "proportion": 2,
+                  "children": [
+                   {
+                    "type": "column",
+                    "style": {
+                     "gap": 20
+                    },
+                    "children": [
+                     {
+                      "id": "visualization1heading",
+                      "proportion": 0.5,
+                      "type": "heading",
+                      "markdown": "Net Sales by Product Category",
+                      "style": {
+                       "text_style": "h4",
+                       "text_color": "{theme.palette.complementary.c8}"
+                      }
+                     },
+                     {
+                      "id": "widget1",
+                      "proportion": 7,
+                      "type": "visualization",
+                      "title": {
+                       "visible": false
+                      },
+                      "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30",
+                      "date": "date"
+                     }
+                    ]
+                   },
+                   {
+                    "type": "column",
+                    "style": {
+                     "gap": 20
+                    },
+                    "children": [
+                     {
+                      "id": "visualization2heading",
+                      "proportion": 0.5,
+                      "type": "heading",
+                      "markdown": "Net Sales by Product Category \\(v2\\)",
+                      "style": {
+                       "text_style": "h4",
+                       "text_color": "{theme.palette.complementary.c8}"
+                      }
+                     },
+                     {
+                      "id": "widget2",
+                      "proportion": 7,
+                      "type": "visualization",
+                      "title": {
+                       "visible": false
+                      },
+                      "visualization": "e32644ad-1921-4b89-a7d2-79f31826e5cf",
+                      "date": "date"
+                     }
+                    ]
+                   }
+                  ]
+                 },
+                 {
+                  "type": "column",
+                  "style": {
+                   "padding": 30,
+                   "background_color": "{theme.palette.complementary.c1}"
+                  },
+                  "children": [
+                   {
+                    "id": "summary",
+                    "proportion": 1,
+                    "type": "takeaway",
+                    "title": {
+                     "visible": false
+                    },
+                    "generation": {
+                     "instructions": "Highlight which product categories contribute most and least to net sales."
+                    },
+                    "style": {
+                     "text_style": "largeText",
+                     "text_color": "{theme.palette.complementary.c8}"
+                    }
+                   }
+                  ]
+                 }
+                ]
+               },
+               {
+                "type": "row",
+                "proportion": 1,
+                "children": [
+                 {
+                  "id": "footerPageNumber",
+                  "proportion": 6,
+                  "type": "text",
+                  "markdown": "{currentPageNumber}",
+                  "decorative": true,
+                  "style": {
+                   "text_style": "smallText",
+                   "vertical_align": "bottom"
+                  }
+                 },
+                 {
+                  "id": "footerLogo",
+                  "proportion": 4,
+                  "type": "image",
+                  "source": "{theme.logo}",
+                  "decorative": true,
+                  "style": {
+                   "fit": "contain",
+                   "horizontal_align": "right",
+                   "vertical_align": "bottom"
+                  }
+                 }
+                ]
+               }
+              ]
+             }
+            },
+            {
+             "id": "page_aa741a98",
+             "kind": "content",
+             "page_size": "widescreen",
+             "style": {
+              "background_color": "{theme.palette.complementary.c0}"
+             },
+             "layout": {
+              "type": "column",
+              "children": [
+               {
+                "id": "pageTitle",
+                "proportion": 2,
+                "type": "title",
+                "markdown": "Category detail and seasonality",
+                "style": {
+                 "text_style": "h2"
+                }
+               },
+               {
+                "type": "row",
+                "proportion": 10,
+                "style": {
+                 "gap": 60
+                },
+                "children": [
+                 {
+                  "type": "row",
+                  "proportion": 2,
+                  "children": [
+                   {
+                    "type": "column",
+                    "style": {
+                     "gap": 20
+                    },
+                    "children": [
+                     {
+                      "id": "visualization1heading",
+                      "proportion": 0.5,
+                      "type": "heading",
+                      "markdown": "Net Sales by Product Category Seasonality",
+                      "style": {
+                       "text_style": "h4",
+                       "text_color": "{theme.palette.complementary.c8}"
+                      }
+                     },
+                     {
+                      "id": "widget1",
+                      "proportion": 7,
+                      "type": "visualization",
+                      "title": {
+                       "visible": false
+                      },
+                      "visualization": "09a05f3f-d0cd-423a-8844-eba4ba7ca0c4",
+                      "date": "date"
+                     }
+                    ]
+                   },
+                   {
+                    "type": "column",
+                    "style": {
+                     "gap": 20
+                    },
+                    "children": [
+                     {
+                      "id": "visualization2heading",
+                      "proportion": 0.5,
+                      "type": "heading",
+                      "markdown": "Sales detail",
+                      "style": {
+                       "text_style": "h4",
+                       "text_color": "{theme.palette.complementary.c8}"
+                      }
+                     },
+                     {
+                      "id": "widget2",
+                      "proportion": 7,
+                      "type": "visualization",
+                      "title": {
+                       "visible": false
+                      },
+                      "visualization": "469e8936-ca67-4987-8c70-0e35be24be4d",
+                      "date": "date"
+                     }
+                    ]
+                   }
+                  ]
+                 },
+                 {
+                  "type": "column",
+                  "style": {
+                   "padding": 30,
+                   "background_color": "{theme.palette.complementary.c1}"
+                  },
+                  "children": [
+                   {
+                    "id": "summary",
+                    "proportion": 1,
+                    "type": "takeaway",
+                    "title": {
+                     "visible": false
+                    },
+                    "generation": {
+                     "instructions": "Call out category patterns across months and any notable differences in sales detail."
+                    },
+                    "style": {
+                     "text_style": "largeText",
+                     "text_color": "{theme.palette.complementary.c8}"
+                    }
+                   }
+                  ]
+                 }
+                ]
+               },
+               {
+                "type": "row",
+                "proportion": 1,
+                "children": [
+                 {
+                  "id": "footerPageNumber",
+                  "proportion": 6,
+                  "type": "text",
+                  "markdown": "{currentPageNumber}",
+                  "decorative": true,
+                  "style": {
+                   "text_style": "smallText",
+                   "vertical_align": "bottom"
+                  }
+                 },
+                 {
+                  "id": "footerLogo",
+                  "proportion": 4,
+                  "type": "image",
+                  "source": "{theme.logo}",
+                  "decorative": true,
+                  "style": {
+                   "fit": "contain",
+                   "horizontal_align": "right",
+                   "vertical_align": "bottom"
+                  }
+                 }
+                ]
+               }
+              ]
+             }
+            }
+           ]
+          }
+         ]
+        }
+       },
+       "page_count": 3,
+       "base_document_id": null,
+       "saved_document_id": null,
+       "refines_ref": null,
+       "reworks_open_document": false,
+       "patch": null,
+       "references": null
+      }
+     ],
+     "clarifying_questions_item_id": null,
+     "tool_call_events": [
+      {
+       "function_name": "draft_document",
+       "function_arguments": "{\"base\": \"new\", \"ref\": null, \"title\": \"Net Sales by Product Category\", \"description\": \"A focused view of net sales performance across product categories during the first half of 2024.\", \"period\": {\"type\": \"absolute\", \"from_date\": \"2024-01-01\", \"to_date\": \"2024-06-30\", \"granularity\": null, \"from_period\": null, \"to_period\": null, \"fiscal_year\": null, \"fiscal_quarter\": null}, \"date_dataset\": \"date\", \"from_dashboard\": false, \"takeaway_instructions\": \"Write for business leaders, highlighting the strongest and weakest product categories and notable differences across the period.\", \"filters\": null, \"numbered_pages\": null, \"remove\": null, \"move\": null, \"pages\": [{\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": \"cover\", \"title\": null, \"visualizations\": [], \"texts\": [\"Net sales performance by product category\"], \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Category sales mix\", \"visualizations\": [\"6e336114-d0b6-4287-acc4-be6e39e13e30\", \"e32644ad-1921-4b89-a7d2-79f31826e5cf\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": \"Highlight which product categories contribute most and least to net sales.\", \"section\": \"Net sales\", \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Category detail and seasonality\", \"visualizations\": [\"09a05f3f-d0cd-423a-8844-eba4ba7ca0c4\", \"469e8936-ca67-4987-8c70-0e35be24be4d\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": \"Call out category patterns across months and any notable differences in sales detail.\", \"section\": \"Net sales\", \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}]}",
+       "result": "{\"status\":\"success\",\"ref\":\"report_1\",\"tell_user\":[\"\\\"Category sales mix\\\" and \\\"Category detail and seasonality\\\" have a chart heading too long for its slot: its end is cut.\",\"\\\"Category detail and seasonality\\\" has a table too wide for its slot: it may not show every column.\",\"\\\"Category sales mix\\\" and \\\"Category detail and seasonality\\\": their takeaways are written from the data in the editor when the document opens, if their charts have data. Until then, they hold none of what was asked.\"],\"page_count\":3,\"page_ids\":[\"page_252a7c8b\",\"page_ad249072\",\"page_aa741a98\"],\"hidden_page_ids\":[],\"widget_ids\":{\"page_252a7c8b\":[\"coverTitle\",\"coverSubtitle\",\"footerPageNumber\",\"footerLogo\"],\"page_ad249072\":[\"pageTitle\",\"visualization1heading\",\"widget1\",\"visualization2heading\",\"widget2\",\"summary\",\"footerPageNumber\",\"footerLogo\"],\"page_aa741a98\":[\"pageTitle\",\"visualization1heading\",\"widget1\",\"visualization2heading\",\"widget2\",\"summary\",\"footerPageNumber\",\"footerLogo\"]},\"widget_charts\":{\"page_252a7c8b\":{},\"page_ad249072\":{\"widget1\":\"6e336114-d0b6-4287-acc4-be6e39e13e30\",\"widget2\":\"e32644ad-1921-4b89-a7d2-79f31826e5cf\"},\"page_aa741a98\":{\"widget1\":\"09a05f3f-d0cd-423a-8844-eba4ba7ca0c4\",\"widget2\":\"469e8936-ca67-4987-8c70-0e35be24be4d\"}},\"page_kinds\":{\"page_252a7c8b\":\"cover\",\"page_ad249072\":\"content\",\"page_aa741a98\":\"content\"},\"pages_kept\":0,\"pages_removed\":0,\"visualization_count\":4,\"summaries_from_data\":0,\"summaries_stale\":0,\"summary_stale_page_ids\":[],\"ask_user\":null,\"takeaway_regenerated_page_ids\":[],\"takeaway_editor_page_ids\":[\"page_ad249072\",\"page_aa741a98\"],\"takeaway_not_regenerated_page_ids\":[],\"summary_fallback_page_ids\":[],\"summary_skipped_page_ids\":[],\"summary_no_data_page_ids\":[],\"summary_no_data_visualization_ids\":[],\"kept_no_data_page_ids\":[],\"summary_text_replaced_page_ids\":[],\"summary_added_page_ids\":[],\"takeaway_cut_page_ids\":[],\"templates_used\":[\"default.pageTemplate.cover\",\"default.pageTemplate.viz2TakeawayRight\",\"default.pageTemplate.viz2TakeawayRight\"],\"takeaway_page_ids\":[\"page_ad249072\",\"page_aa741a98\"],\"takeaway_removed_page_ids\":[],\"empty_visualization_slot_page_ids\":[],\"heading_overflow_page_ids\":[\"page_ad249072\",\"page_aa741a98\"],\"title_overflow_page_ids\":[],\"crowded_visualization_page_ids\":[\"page_aa741a98\"],\"unchanged\":false}",
+       "call_ts": 6.268,
+       "result_ts": 8.535,
+       "index": 0
+      }
+     ],
+     "stream_ended": true
+    }
+   }
+  ]
+ },
+ "c2-no-period-medium": {
+  "source": "probe conversation 3d3292c6-840a-499c-84fc-c21fbaa1515f, effort MEDIUM, workspace ecommerce_demo, 2026-12-23",
+  "turns": [
+   {
+    "sent": "Create a document about net sales by product category.",
+    "result": {
+     "text_response": "I found charts for net sales by product category. The document period is still open, so I need you to choose one.",
+     "unhandled_parts": [
+      {
+       "type": "clarifyingQuestions",
+       "questions": [
+        {
+         "text": "Which time range should the document cover?",
+         "control": {
+          "type": "singleChoice",
+          "options": [
+           {
+            "text": "Last month"
+           },
+           {
+            "text": "Last quarter"
+           },
+           {
+            "text": "Last year"
+           },
+           {
+            "text": "Last completed half-year"
+           }
+          ]
+         }
+        }
+       ],
+       "itemId": "00510162-a80d-490c-809e-04a8534651ad"
+      }
+     ],
+     "clarifying_questions_item_id": "00510162-a80d-490c-809e-04a8534651ad",
+     "tool_call_events": [
+      {
+       "function_name": "set_skills",
+       "function_arguments": "{\"skill_names\": [\"document_builder\"]}",
+       "result": "{\"skills_to_activate\":[\"document_builder\"]}",
+       "call_ts": 5.01,
+       "result_ts": 5.01,
+       "index": 0
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": [\"net sales by product category\"], \"object_types\": [\"visualization\"], \"limit\": 10, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 7.865,
+       "result_ts": 8.047,
+       "index": 1
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": null, \"object_types\": [\"date\"], \"limit\": 20, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 7.865,
+       "result_ts": 8.165,
+       "index": 2
+      }
+     ],
+     "stream_ended": true
+    }
+   },
+   {
+    "sent": "The first half of 2024.",
+    "result": {
+     "text_response": "The document covers the first half of 2024 and has 3 pages. \"Category Sales Mix\" has a chart heading whose end is cut. Its takeaways, along with the \"Sales Detail\" takeaway, will be written from the data when the document opens, if the charts have data.\nWant me to change something? Just ask here.",
+     "unhandled_parts": [
+      {
+       "type": "document",
+       "document_ref": "report_1",
+       "format": "aac-v2",
+       "document": {
+        "type": "document",
+        "id": "net-sales-by-product-category",
+        "version": "2",
+        "title": "Net Sales by Product Category",
+        "description": "A view of net sales performance across product categories during the first half of 2024.",
+        "period": {
+         "from": "2024-01-01",
+         "to": "2024-06-30"
+        },
+        "content": {
+         "defaults": {
+          "takeaway": {
+           "generation": {
+            "instructions": "Write for business leaders, highlighting the strongest and weakest product categories and any notable seasonal patterns."
+           }
+          }
+         },
+         "sections": [
+          {
+           "id": "section_46407cf5",
+           "pages": [
+            {
+             "id": "page_eea00ab2",
+             "kind": "cover",
+             "page_size": "widescreen",
+             "style": {
+              "background_color": "{theme.palette.complementary.c0}"
+             },
+             "layout": {
+              "type": "column",
+              "children": [
+               {
+                "id": "coverTitle",
+                "proportion": 4,
+                "type": "title",
+                "markdown": "{documentName}",
+                "style": {
+                 "text_style": "h1",
+                 "text_color": "{theme.palette.complementary.c9}",
+                 "vertical_align": "bottom"
+                }
+               },
+               {
+                "id": "coverSubtitle",
+                "proportion": 4,
+                "type": "text",
+                "markdown": "Net sales performance across product categories",
+                "style": {
+                 "text_style": "largeText",
+                 "text_color": "{theme.palette.complementary.c7}"
+                }
+               },
+               {
+                "type": "row",
+                "proportion": 1.3,
+                "children": [
+                 {
+                  "id": "footerPageNumber",
+                  "proportion": 1,
+                  "type": "text",
+                  "decorative": true,
+                  "style": {
+                   "text_style": "smallText",
+                   "vertical_align": "center"
+                  }
+                 },
+                 {
+                  "id": "footerLogo",
+                  "proportion": 1,
+                  "type": "image",
+                  "source": "{theme.logo}",
+                  "decorative": true,
+                  "style": {
+                   "fit": "contain",
+                   "horizontal_align": "right",
+                   "vertical_align": "bottom"
+                  }
+                 }
+                ]
+               }
+              ]
+             }
+            }
+           ]
+          },
+          {
+           "id": "section_223619e8",
+           "title": "Sales overview",
+           "pages": [
+            {
+             "id": "page_c6d99552",
+             "kind": "content",
+             "page_size": "widescreen",
+             "style": {
+              "background_color": "{theme.palette.complementary.c0}"
+             },
+             "layout": {
+              "type": "column",
+              "children": [
+               {
+                "id": "pageTitle",
+                "proportion": 2,
+                "type": "title",
+                "markdown": "Category Sales Mix",
+                "style": {
+                 "text_style": "h2"
+                }
+               },
+               {
+                "type": "row",
+                "proportion": 10,
+                "style": {
+                 "gap": 60
+                },
+                "children": [
+                 {
+                  "type": "row",
+                  "proportion": 2,
+                  "children": [
+                   {
+                    "type": "column",
+                    "style": {
+                     "gap": 20
+                    },
+                    "children": [
+                     {
+                      "id": "visualization1heading",
+                      "proportion": 0.5,
+                      "type": "heading",
+                      "markdown": "Net Sales by Product Category",
+                      "style": {
+                       "text_style": "h4",
+                       "text_color": "{theme.palette.complementary.c8}"
+                      }
+                     },
+                     {
+                      "id": "widget1",
+                      "proportion": 7,
+                      "type": "visualization",
+                      "title": {
+                       "visible": false
+                      },
+                      "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30",
+                      "date": "customer_created_date"
+                     }
+                    ]
+                   },
+                   {
+                    "type": "column",
+                    "style": {
+                     "gap": 20
+                    },
+                    "children": [
+                     {
+                      "id": "visualization2heading",
+                      "proportion": 0.5,
+                      "type": "heading",
+                      "markdown": "Net Sales by Product Category Seasonality",
+                      "style": {
+                       "text_style": "h4",
+                       "text_color": "{theme.palette.complementary.c8}"
+                      }
+                     },
+                     {
+                      "id": "widget2",
+                      "proportion": 7,
+                      "type": "visualization",
+                      "title": {
+                       "visible": false
+                      },
+                      "visualization": "09a05f3f-d0cd-423a-8844-eba4ba7ca0c4",
+                      "date": "date"
+                     }
+                    ]
+                   }
+                  ]
+                 },
+                 {
+                  "type": "column",
+                  "style": {
+                   "padding": 30,
+                   "background_color": "{theme.palette.complementary.c1}"
+                  },
+                  "children": [
+                   {
+                    "id": "summary",
+                    "proportion": 1,
+                    "type": "takeaway",
+                    "title": {
+                     "visible": false
+                    },
+                    "generation": {
+                     "instructions": "Highlight which product categories contribute most to net sales and how category performance varies by month."
+                    },
+                    "style": {
+                     "text_style": "largeText",
+                     "text_color": "{theme.palette.complementary.c8}"
+                    }
+                   }
+                  ]
+                 }
+                ]
+               },
+               {
+                "type": "row",
+                "proportion": 1,
+                "children": [
+                 {
+                  "id": "footerPageNumber",
+                  "proportion": 6,
+                  "type": "text",
+                  "markdown": "{currentPageNumber}",
+                  "decorative": true,
+                  "style": {
+                   "text_style": "smallText",
+                   "vertical_align": "bottom"
+                  }
+                 },
+                 {
+                  "id": "footerLogo",
+                  "proportion": 4,
+                  "type": "image",
+                  "source": "{theme.logo}",
+                  "decorative": true,
+                  "style": {
+                   "fit": "contain",
+                   "horizontal_align": "right",
+                   "vertical_align": "bottom"
+                  }
+                 }
+                ]
+               }
+              ]
+             }
+            },
+            {
+             "id": "page_0d1893f1",
+             "kind": "content",
+             "page_size": "widescreen",
+             "style": {
+              "background_color": "{theme.palette.complementary.c0}"
+             },
+             "layout": {
+              "type": "column",
+              "children": [
+               {
+                "id": "pageTitle",
+                "proportion": 2,
+                "type": "title",
+                "markdown": "Sales Detail",
+                "style": {
+                 "text_style": "h2"
+                }
+               },
+               {
+                "type": "row",
+                "proportion": 10,
+                "style": {
+                 "gap": 60
+                },
+                "children": [
+                 {
+                  "type": "row",
+                  "proportion": 2,
+                  "children": [
+                   {
+                    "type": "column",
+                    "style": {
+                     "gap": 30
+                    },
+                    "children": [
+                     {
+                      "id": "visualization1heading",
+                      "proportion": 0.5,
+                      "type": "heading",
+                      "markdown": "Sales detail",
+                      "style": {
+                       "text_style": "h4",
+                       "text_color": "{theme.palette.complementary.c8}"
+                      }
+                     },
+                     {
+                      "id": "widget1",
+                      "proportion": 7,
+                      "type": "visualization",
+                      "title": {
+                       "visible": false
+                      },
+                      "visualization": "469e8936-ca67-4987-8c70-0e35be24be4d",
+                      "date": "customer_created_date"
+                     }
+                    ]
+                   }
+                  ]
+                 },
+                 {
+                  "type": "column",
+                  "style": {
+                   "padding": 30,
+                   "background_color": "{theme.palette.complementary.c1}"
+                  },
+                  "children": [
+                   {
+                    "id": "summary",
+                    "proportion": 1,
+                    "type": "takeaway",
+                    "title": {
+                     "visible": false
+                    },
+                    "generation": {
+                     "instructions": "Summarize net sales by product category and identify any notable differences alongside profitability measures."
+                    },
+                    "style": {
+                     "text_style": "largeText",
+                     "text_color": "{theme.palette.complementary.c8}"
+                    }
+                   }
+                  ]
+                 }
+                ]
+               },
+               {
+                "type": "row",
+                "proportion": 1,
+                "children": [
+                 {
+                  "id": "footerPageNumber",
+                  "proportion": 6,
+                  "type": "text",
+                  "markdown": "{currentPageNumber}",
+                  "decorative": true,
+                  "style": {
+                   "text_style": "smallText",
+                   "vertical_align": "bottom"
+                  }
+                 },
+                 {
+                  "id": "footerLogo",
+                  "proportion": 4,
+                  "type": "image",
+                  "source": "{theme.logo}",
+                  "decorative": true,
+                  "style": {
+                   "fit": "contain",
+                   "horizontal_align": "right",
+                   "vertical_align": "bottom"
+                  }
+                 }
+                ]
+               }
+              ]
+             }
+            }
+           ]
+          }
+         ]
+        }
+       },
+       "page_count": 3,
+       "base_document_id": null,
+       "saved_document_id": null,
+       "refines_ref": null,
+       "reworks_open_document": false,
+       "patch": null,
+       "references": null
+      }
+     ],
+     "clarifying_questions_item_id": null,
+     "tool_call_events": [
+      {
+       "function_name": "draft_document",
+       "function_arguments": "{\"base\": \"new\", \"ref\": null, \"title\": \"Net Sales by Product Category\", \"description\": \"A view of net sales performance across product categories during the first half of 2024.\", \"period\": {\"type\": \"absolute\", \"from_date\": \"2024-01-01\", \"to_date\": \"2024-06-30\", \"granularity\": null, \"from_period\": null, \"to_period\": null, \"fiscal_year\": null, \"fiscal_quarter\": null}, \"date_dataset\": \"order_date\", \"from_dashboard\": false, \"takeaway_instructions\": \"Write for business leaders, highlighting the strongest and weakest product categories and any notable seasonal patterns.\", \"filters\": null, \"numbered_pages\": null, \"remove\": null, \"move\": null, \"pages\": [{\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": \"cover\", \"title\": null, \"visualizations\": [], \"texts\": [\"Net sales performance across product categories\"], \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Category Sales Mix\", \"visualizations\": [\"6e336114-d0b6-4287-acc4-be6e39e13e30\", \"09a05f3f-d0cd-423a-8844-eba4ba7ca0c4\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": \"Highlight which product categories contribute most to net sales and how category performance varies by month.\", \"section\": \"Sales overview\", \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Sales Detail\", \"visualizations\": [\"469e8936-ca67-4987-8c70-0e35be24be4d\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": \"Summarize net sales by product category and identify any notable differences alongside profitability measures.\", \"section\": \"Sales overview\", \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}]}",
+       "result": "{\"status\":\"success\",\"ref\":\"report_1\",\"tell_user\":[\"\\\"Category Sales Mix\\\" has a chart heading too long for its slot: its end is cut.\",\"\\\"Category Sales Mix\\\" and \\\"Sales Detail\\\": their takeaways are written from the data in the editor when the document opens, if their charts have data. Until then, they hold none of what was asked.\"],\"page_count\":3,\"page_ids\":[\"page_eea00ab2\",\"page_c6d99552\",\"page_0d1893f1\"],\"hidden_page_ids\":[],\"widget_ids\":{\"page_eea00ab2\":[\"coverTitle\",\"coverSubtitle\",\"footerPageNumber\",\"footerLogo\"],\"page_c6d99552\":[\"pageTitle\",\"visualization1heading\",\"widget1\",\"visualization2heading\",\"widget2\",\"summary\",\"footerPageNumber\",\"footerLogo\"],\"page_0d1893f1\":[\"pageTitle\",\"visualization1heading\",\"widget1\",\"summary\",\"footerPageNumber\",\"footerLogo\"]},\"widget_charts\":{\"page_eea00ab2\":{},\"page_c6d99552\":{\"widget1\":\"6e336114-d0b6-4287-acc4-be6e39e13e30\",\"widget2\":\"09a05f3f-d0cd-423a-8844-eba4ba7ca0c4\"},\"page_0d1893f1\":{\"widget1\":\"469e8936-ca67-4987-8c70-0e35be24be4d\"}},\"page_kinds\":{\"page_eea00ab2\":\"cover\",\"page_c6d99552\":\"content\",\"page_0d1893f1\":\"content\"},\"pages_kept\":0,\"pages_removed\":0,\"visualization_count\":3,\"summaries_from_data\":0,\"summaries_stale\":0,\"summary_stale_page_ids\":[],\"ask_user\":null,\"takeaway_regenerated_page_ids\":[],\"takeaway_editor_page_ids\":[\"page_c6d99552\",\"page_0d1893f1\"],\"takeaway_not_regenerated_page_ids\":[],\"summary_fallback_page_ids\":[],\"summary_skipped_page_ids\":[],\"summary_no_data_page_ids\":[],\"summary_no_data_visualization_ids\":[],\"kept_no_data_page_ids\":[],\"summary_text_replaced_page_ids\":[],\"summary_added_page_ids\":[],\"takeaway_cut_page_ids\":[],\"templates_used\":[\"default.pageTemplate.cover\",\"default.pageTemplate.viz2TakeawayRight\",\"default.pageTemplate.viz1TakeawayRight\"],\"takeaway_page_ids\":[\"page_c6d99552\",\"page_0d1893f1\"],\"takeaway_removed_page_ids\":[],\"empty_visualization_slot_page_ids\":[],\"heading_overflow_page_ids\":[\"page_c6d99552\"],\"title_overflow_page_ids\":[],\"crowded_visualization_page_ids\":[],\"unchanged\":false}",
+       "call_ts": 5.55,
+       "result_ts": 11.01,
+       "index": 0
+      }
+     ],
+     "stream_ended": true
+    }
+   }
+  ]
+ },
+ "c3-new-doc-filter-low": {
+  "source": "probe conversation b18be292-834b-4ced-8077-e919c468627e, effort LOW, workspace ecommerce_demo, 2026-12-23",
+  "turns": [
+   {
+    "sent": "Create a document with the Net Sales by Product Category chart for 2024, only for customers in California.",
+    "result": {
+     "text_response": "I've put together a 2-page document covering 2024, filtered to customers in California.\nWant me to change something? Just ask here.",
+     "unhandled_parts": [
+      {
+       "type": "document",
+       "document_ref": "report_1",
+       "format": "aac-v2",
+       "document": {
+        "type": "document",
+        "id": "net-sales-by-product-category-california-2024",
+        "version": "2",
+        "title": "Net Sales by Product Category — California, 2024",
+        "description": "Net sales by product category for customers in California during 2024.",
+        "period": {
+         "from": "2024-01-01",
+         "to": "2024-12-31"
+        },
+        "content": {
+         "filters": {
+          "document_filter_customer_state": {
+           "type": "attribute_filter",
+           "title": "Customer state",
+           "using": "label/customer_state",
+           "multiselect": false,
+           "state": {
+            "include": [
+             "California"
+            ]
+           }
+          }
+         },
+         "pages": [
+          {
+           "id": "page_ed3829a2",
+           "kind": "cover",
+           "page_size": "widescreen",
+           "style": {
+            "background_color": "{theme.palette.complementary.c0}"
+           },
+           "layout": {
+            "type": "column",
+            "children": [
+             {
+              "id": "coverTitle",
+              "proportion": 4,
+              "type": "title",
+              "markdown": "{documentName}",
+              "style": {
+               "text_style": "h1",
+               "text_color": "{theme.palette.complementary.c9}",
+               "vertical_align": "bottom"
+              }
+             },
+             {
+              "id": "coverSubtitle",
+              "proportion": 4,
+              "type": "text",
+              "markdown": "Net sales by product category for California customers in 2024",
+              "style": {
+               "text_style": "largeText",
+               "text_color": "{theme.palette.complementary.c7}"
+              }
+             },
+             {
+              "type": "row",
+              "proportion": 1.3,
+              "children": [
+               {
+                "id": "footerPageNumber",
+                "proportion": 1,
+                "type": "text",
+                "decorative": true,
+                "style": {
+                 "text_style": "smallText",
+                 "vertical_align": "center"
+                }
+               },
+               {
+                "id": "footerLogo",
+                "proportion": 1,
+                "type": "image",
+                "source": "{theme.logo}",
+                "decorative": true,
+                "style": {
+                 "fit": "contain",
+                 "horizontal_align": "right",
+                 "vertical_align": "bottom"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          },
+          {
+           "id": "page_7a051b0f",
+           "kind": "content",
+           "page_size": "widescreen",
+           "style": {
+            "background_color": "{theme.palette.complementary.c0}"
+           },
+           "layout": {
+            "type": "column",
+            "children": [
+             {
+              "id": "pageTitle",
+              "proportion": 2,
+              "type": "title",
+              "markdown": "Net Sales by Product Category",
+              "style": {
+               "text_style": "h2",
+               "text_color": "{theme.palette.complementary.c9}"
+              }
+             },
+             {
+              "type": "column",
+              "proportion": 10,
+              "style": {
+               "gap": 20
+              },
+              "children": [
+               {
+                "id": "visualization1heading",
+                "proportion": 0.7,
+                "type": "heading",
+                "markdown": "Net Sales by Product Category",
+                "style": {
+                 "text_style": "h4",
+                 "text_color": "{theme.palette.complementary.c8}"
+                }
+               },
+               {
+                "id": "widget1",
+                "proportion": 9,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30",
+                "date": "customer_created_date"
+               }
+              ]
+             },
+             {
+              "type": "row",
+              "proportion": 1,
+              "children": [
+               {
+                "id": "footerPageNumber",
+                "proportion": 6,
+                "type": "text",
+                "markdown": "{currentPageNumber}",
+                "decorative": true,
+                "style": {
+                 "text_style": "smallText",
+                 "vertical_align": "bottom"
+                }
+               },
+               {
+                "id": "footerLogo",
+                "proportion": 4,
+                "type": "image",
+                "source": "{theme.logo}",
+                "decorative": true,
+                "style": {
+                 "fit": "contain",
+                 "horizontal_align": "right",
+                 "vertical_align": "bottom"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       "page_count": 2,
+       "base_document_id": null,
+       "saved_document_id": null,
+       "refines_ref": null,
+       "reworks_open_document": false,
+       "patch": null,
+       "references": null
+      }
+     ],
+     "clarifying_questions_item_id": null,
+     "tool_call_events": [
+      {
+       "function_name": "set_skills",
+       "function_arguments": "{\"skill_names\": [\"document_builder\", \"search\"]}",
+       "result": "{\"skills_to_activate\":[\"document_builder\",\"search\"]}",
+       "call_ts": 2.74,
+       "result_ts": 2.74,
+       "index": 0
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": [\"Net Sales by Product Category\"], \"object_types\": [\"visualization\"], \"limit\": 10, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 6.257,
+       "result_ts": 6.561,
+       "index": 1
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": null, \"object_types\": [\"date\"], \"limit\": 20, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 6.257,
+       "result_ts": 6.561,
+       "index": 2
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": [\"customer California\"], \"object_types\": [\"attribute\", \"label\"], \"limit\": 20, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 6.257,
+       "result_ts": 6.73,
+       "index": 3
+      },
+      {
+       "function_name": "get_label_elements",
+       "function_arguments": "{\"label_id\": \"customer_state\", \"search_pattern\": \"California\", \"limit\": 10, \"offset\": null}",
+       "result": null,
+       "call_ts": 10.032,
+       "result_ts": 10.218,
+       "index": 4
+      },
+      {
+       "function_name": "get_object_with_children",
+       "function_arguments": "{\"object_type\": \"visualization\", \"object_id\": \"6e336114-d0b6-4287-acc4-be6e39e13e30\", \"include_deleted\": false}",
+       "result": "{\"parent\":{\"id\":\"6e336114-d0b6-4287-acc4-be6e39e13e30\",\"type\":\"visualization\",\"ref\":\"{visualization/6e336114-d0b6-4287-acc4-be6e39e13e30}\",\"title\":\"Net Sales by Product Category\",\"description\":\"Net Sales by Product Category\",\"definition\":\"Analyze % Net Sales by product_category as donut chart\",\"ignores_parent_filters\":null,\"dataset_id\":null,\"dataset_title\":null},\"children\":[{\"id\":\"product_category\",\"type\":\"label\",\"ref\":\"{label/product_category}\",\"title\":\"Product category\",\"description\":\"Product category\",\"definition\":null,\"ignores_parent_filters\":null,\"dataset_id\":null,\"dataset_title\":null},{\"id\":\"net_sales\",\"type\":\"metric\",\"ref\":\"{metric/net_sales}\",\"title\":\"Net Sales\",\"description\":\"The sum of all transacted orders adjusted by discounts and returns\",\"definition\":\"SELECT {metric/total_sales} - IFNULL({metric/total_discounts}, 0) - IFNULL({metric/total_returns},0)\",\"ignores_parent_filters\":false,\"dataset_id\":null,\"dataset_title\":null}]}",
+       "call_ts": 10.033,
+       "result_ts": 10.315,
+       "index": 5
+      },
+      {
+       "function_name": "draft_document",
+       "function_arguments": "{\"base\": \"new\", \"ref\": null, \"title\": \"Net Sales by Product Category \\u2014 California, 2024\", \"description\": \"Net sales by product category for customers in California during 2024.\", \"period\": {\"type\": \"absolute\", \"from_date\": \"2024-01-01\", \"to_date\": \"2024-12-31\", \"granularity\": null, \"from_period\": null, \"to_period\": null, \"fiscal_year\": null, \"fiscal_quarter\": null}, \"date_dataset\": \"order_date\", \"from_dashboard\": false, \"takeaway_instructions\": null, \"filters\": [{\"keep\": null, \"type\": \"attribute_filter\", \"title\": \"Customer state\", \"using\": \"label/customer_state\", \"include\": [\"California\"], \"exclude\": null, \"multiselect\": false, \"text_condition\": null, \"text_values\": null, \"case_sensitive\": null, \"date\": null, \"granularity\": null, \"from_period\": null, \"to_period\": null, \"from_date\": null, \"to_date\": null}], \"numbered_pages\": null, \"remove\": null, \"move\": null, \"pages\": [{\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": \"cover\", \"title\": null, \"visualizations\": [], \"texts\": [\"Net sales by product category for California customers in 2024\"], \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Net Sales by Product Category\", \"visualizations\": [\"6e336114-d0b6-4287-acc4-be6e39e13e30\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}]}",
+       "result": "{\"status\":\"success\",\"ref\":\"report_1\",\"tell_user\":[],\"page_count\":2,\"page_ids\":[\"page_ed3829a2\",\"page_7a051b0f\"],\"hidden_page_ids\":[],\"widget_ids\":{\"page_ed3829a2\":[\"coverTitle\",\"coverSubtitle\",\"footerPageNumber\",\"footerLogo\"],\"page_7a051b0f\":[\"pageTitle\",\"visualization1heading\",\"widget1\",\"footerPageNumber\",\"footerLogo\"]},\"widget_charts\":{\"page_ed3829a2\":{},\"page_7a051b0f\":{\"widget1\":\"6e336114-d0b6-4287-acc4-be6e39e13e30\"}},\"page_kinds\":{\"page_ed3829a2\":\"cover\",\"page_7a051b0f\":\"content\"},\"pages_kept\":0,\"pages_removed\":0,\"visualization_count\":1,\"summaries_from_data\":0,\"summaries_stale\":0,\"summary_stale_page_ids\":[],\"ask_user\":null,\"takeaway_regenerated_page_ids\":[],\"takeaway_editor_page_ids\":[],\"takeaway_not_regenerated_page_ids\":[],\"summary_fallback_page_ids\":[],\"summary_skipped_page_ids\":[],\"summary_no_data_page_ids\":[],\"summary_no_data_visualization_ids\":[],\"kept_no_data_page_ids\":[],\"summary_text_replaced_page_ids\":[],\"summary_added_page_ids\":[],\"takeaway_cut_page_ids\":[],\"templates_used\":[\"default.pageTemplate.cover\",\"default.pageTemplate.viz1\"],\"takeaway_page_ids\":[],\"takeaway_removed_page_ids\":[],\"empty_visualization_slot_page_ids\":[],\"heading_overflow_page_ids\":[],\"title_overflow_page_ids\":[],\"crowded_visualization_page_ids\":[],\"unchanged\":false}",
+       "call_ts": 15.715,
+       "result_ts": 16.816,
+       "index": 6
+      }
+     ],
+     "stream_ended": true
+    }
+   }
+  ]
+ },
+ "c3-new-doc-filter-medium": {
+  "source": "probe conversation 4bc8a772-aca5-423d-99d4-6ba55b34fdcd, effort MEDIUM, workspace ecommerce_demo, 2026-12-23",
+  "turns": [
+   {
+    "sent": "Create a document with the Net Sales by Product Category chart for 2024, only for customers in California.",
+    "result": {
+     "text_response": "I've put together a 2-page document for 2024, filtered to customers in California.\nWant me to change something? Just ask here.",
+     "unhandled_parts": [
+      {
+       "type": "document",
+       "document_ref": "report_1",
+       "format": "aac-v2",
+       "document": {
+        "type": "document",
+        "id": "net-sales-by-product-category-california-2024",
+        "version": "2",
+        "title": "Net Sales by Product Category — California, 2024",
+        "description": "Net sales by product category for customers in California during 2024.",
+        "period": {
+         "from": "2024-01-01",
+         "to": "2024-12-31"
+        },
+        "content": {
+         "filters": {
+          "document_filter_customer_state": {
+           "type": "attribute_filter",
+           "title": "Customer state",
+           "using": "label/customer_state",
+           "multiselect": false,
+           "state": {
+            "include": [
+             "California"
+            ]
+           }
+          }
+         },
+         "pages": [
+          {
+           "id": "page_972462ab",
+           "kind": "cover",
+           "page_size": "widescreen",
+           "style": {
+            "background_color": "{theme.palette.complementary.c0}"
+           },
+           "layout": {
+            "type": "column",
+            "children": [
+             {
+              "id": "coverTitle",
+              "proportion": 4,
+              "type": "title",
+              "markdown": "{documentName}",
+              "style": {
+               "text_style": "h1",
+               "text_color": "{theme.palette.complementary.c9}",
+               "vertical_align": "bottom"
+              }
+             },
+             {
+              "id": "coverSubtitle",
+              "proportion": 4,
+              "type": "text",
+              "markdown": "Net Sales by Product Category for customers in California, 2024",
+              "style": {
+               "text_style": "largeText",
+               "text_color": "{theme.palette.complementary.c7}"
+              }
+             },
+             {
+              "type": "row",
+              "proportion": 1.3,
+              "children": [
+               {
+                "id": "footerPageNumber",
+                "proportion": 1,
+                "type": "text",
+                "decorative": true,
+                "style": {
+                 "text_style": "smallText",
+                 "vertical_align": "center"
+                }
+               },
+               {
+                "id": "footerLogo",
+                "proportion": 1,
+                "type": "image",
+                "source": "{theme.logo}",
+                "decorative": true,
+                "style": {
+                 "fit": "contain",
+                 "horizontal_align": "right",
+                 "vertical_align": "bottom"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          },
+          {
+           "id": "page_01f11d3d",
+           "kind": "content",
+           "page_size": "widescreen",
+           "style": {
+            "background_color": "{theme.palette.complementary.c0}"
+           },
+           "layout": {
+            "type": "column",
+            "children": [
+             {
+              "id": "pageTitle",
+              "proportion": 2,
+              "type": "title",
+              "markdown": "Net Sales by Product Category",
+              "style": {
+               "text_style": "h2",
+               "text_color": "{theme.palette.complementary.c9}"
+              }
+             },
+             {
+              "type": "column",
+              "proportion": 10,
+              "style": {
+               "gap": 20
+              },
+              "children": [
+               {
+                "id": "visualization1heading",
+                "proportion": 0.7,
+                "type": "heading",
+                "markdown": "Net Sales by Product Category",
+                "style": {
+                 "text_style": "h4",
+                 "text_color": "{theme.palette.complementary.c8}"
+                }
+               },
+               {
+                "id": "widget1",
+                "proportion": 9,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30",
+                "date": "customer_created_date"
+               }
+              ]
+             },
+             {
+              "type": "row",
+              "proportion": 1,
+              "children": [
+               {
+                "id": "footerPageNumber",
+                "proportion": 6,
+                "type": "text",
+                "markdown": "{currentPageNumber}",
+                "decorative": true,
+                "style": {
+                 "text_style": "smallText",
+                 "vertical_align": "bottom"
+                }
+               },
+               {
+                "id": "footerLogo",
+                "proportion": 4,
+                "type": "image",
+                "source": "{theme.logo}",
+                "decorative": true,
+                "style": {
+                 "fit": "contain",
+                 "horizontal_align": "right",
+                 "vertical_align": "bottom"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       "page_count": 2,
+       "base_document_id": null,
+       "saved_document_id": null,
+       "refines_ref": null,
+       "reworks_open_document": false,
+       "patch": null,
+       "references": null
+      }
+     ],
+     "clarifying_questions_item_id": null,
+     "tool_call_events": [
+      {
+       "function_name": "set_skills",
+       "function_arguments": "{\"skill_names\": [\"search\", \"document_builder\"]}",
+       "result": "{\"skills_to_activate\":[\"document_builder\",\"search\"]}",
+       "call_ts": 2.563,
+       "result_ts": 2.563,
+       "index": 0
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": [\"Net Sales by Product Category\"], \"object_types\": [\"visualization\"], \"limit\": 20, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 5.739,
+       "result_ts": 6.061,
+       "index": 1
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": null, \"object_types\": [\"date\"], \"limit\": 20, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 5.739,
+       "result_ts": 6.068,
+       "index": 2
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": [\"customer California\"], \"object_types\": [\"attribute\", \"label\"], \"limit\": 20, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 5.739,
+       "result_ts": 6.28,
+       "index": 3
+      },
+      {
+       "function_name": "get_label_elements",
+       "function_arguments": "{\"label_id\": \"customer_state\", \"search_pattern\": \"California\", \"limit\": 10, \"offset\": null}",
+       "result": null,
+       "call_ts": 9.127,
+       "result_ts": 9.958,
+       "index": 4
+      },
+      {
+       "function_name": "draft_document",
+       "function_arguments": "{\"base\": \"new\", \"ref\": null, \"title\": \"Net Sales by Product Category \\u2014 California, 2024\", \"description\": \"Net sales by product category for customers in California during 2024.\", \"period\": {\"type\": \"absolute\", \"from_date\": \"2024-01-01\", \"to_date\": \"2024-12-31\", \"granularity\": null, \"from_period\": null, \"to_period\": null, \"fiscal_year\": null, \"fiscal_quarter\": null}, \"date_dataset\": \"order_date\", \"from_dashboard\": false, \"takeaway_instructions\": null, \"filters\": [{\"keep\": null, \"type\": \"attribute_filter\", \"title\": \"Customer state\", \"using\": \"label/customer_state\", \"include\": [\"California\"], \"exclude\": null, \"multiselect\": false, \"text_condition\": null, \"text_values\": null, \"case_sensitive\": null, \"date\": null, \"granularity\": null, \"from_period\": null, \"to_period\": null, \"from_date\": null, \"to_date\": null}], \"numbered_pages\": null, \"remove\": null, \"move\": null, \"pages\": [{\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": \"cover\", \"title\": null, \"visualizations\": [], \"texts\": [\"Net Sales by Product Category for customers in California, 2024\"], \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Net Sales by Product Category\", \"visualizations\": [\"6e336114-d0b6-4287-acc4-be6e39e13e30\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}]}",
+       "result": "{\"status\":\"success\",\"ref\":\"report_1\",\"tell_user\":[],\"page_count\":2,\"page_ids\":[\"page_972462ab\",\"page_01f11d3d\"],\"hidden_page_ids\":[],\"widget_ids\":{\"page_972462ab\":[\"coverTitle\",\"coverSubtitle\",\"footerPageNumber\",\"footerLogo\"],\"page_01f11d3d\":[\"pageTitle\",\"visualization1heading\",\"widget1\",\"footerPageNumber\",\"footerLogo\"]},\"widget_charts\":{\"page_972462ab\":{},\"page_01f11d3d\":{\"widget1\":\"6e336114-d0b6-4287-acc4-be6e39e13e30\"}},\"page_kinds\":{\"page_972462ab\":\"cover\",\"page_01f11d3d\":\"content\"},\"pages_kept\":0,\"pages_removed\":0,\"visualization_count\":1,\"summaries_from_data\":0,\"summaries_stale\":0,\"summary_stale_page_ids\":[],\"ask_user\":null,\"takeaway_regenerated_page_ids\":[],\"takeaway_editor_page_ids\":[],\"takeaway_not_regenerated_page_ids\":[],\"summary_fallback_page_ids\":[],\"summary_skipped_page_ids\":[],\"summary_no_data_page_ids\":[],\"summary_no_data_visualization_ids\":[],\"kept_no_data_page_ids\":[],\"summary_text_replaced_page_ids\":[],\"summary_added_page_ids\":[],\"takeaway_cut_page_ids\":[],\"templates_used\":[\"default.pageTemplate.cover\",\"default.pageTemplate.viz1\"],\"takeaway_page_ids\":[],\"takeaway_removed_page_ids\":[],\"empty_visualization_slot_page_ids\":[],\"heading_overflow_page_ids\":[],\"title_overflow_page_ids\":[],\"crowded_visualization_page_ids\":[],\"unchanged\":false}",
+       "call_ts": 14.047,
+       "result_ts": 17.23,
+       "index": 5
+      }
+     ],
+     "stream_ended": true
+    }
+   }
+  ]
+ },
+ "c4-empty-twice-low": {
+  "source": "probe conversation d4dd0062-74d6-4a26-8d0a-2283a5eb9dbd, effort LOW, workspace ecommerce_demo, 2026-12-23",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend and Net Sales by Product Category charts for the first half of 2030.",
+    "result": {
+     "text_response": "The requested charts show no data for January 1–June 30, 2030. Would you like me to drop the chart page, use a different time range, or keep the page as-is despite the lack of data?",
+     "unhandled_parts": [],
+     "clarifying_questions_item_id": null,
+     "tool_call_events": [
+      {
+       "function_name": "set_skills",
+       "function_arguments": "{\"skill_names\": [\"document_builder\"]}",
+       "result": "{\"skills_to_activate\":[\"document_builder\"]}",
+       "call_ts": 0.833,
+       "result_ts": 0.833,
+       "index": 0
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": [\"Revenue Trend\"], \"object_types\": [\"visualization\"], \"limit\": 10, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 3.921,
+       "result_ts": 4.218,
+       "index": 1
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": [\"Net Sales by Product Category\"], \"object_types\": [\"visualization\"], \"limit\": 10, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 3.921,
+       "result_ts": 4.237,
+       "index": 2
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": null, \"object_types\": [\"date\"], \"limit\": 20, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 3.921,
+       "result_ts": 4.397,
+       "index": 3
+      },
+      {
+       "function_name": "draft_document",
+       "function_arguments": "{\"base\": \"new\", \"ref\": null, \"title\": \"Revenue and Net Sales \\u2014 First Half 2030\", \"description\": \"Revenue trend and net sales mix by product category for January through June 2030.\", \"period\": {\"type\": \"absolute\", \"from_date\": \"2030-01-01\", \"to_date\": \"2030-06-30\", \"granularity\": null, \"from_period\": null, \"to_period\": null, \"fiscal_year\": null, \"fiscal_quarter\": null}, \"date_dataset\": \"date\", \"from_dashboard\": false, \"takeaway_instructions\": null, \"filters\": null, \"numbered_pages\": null, \"remove\": null, \"move\": null, \"pages\": [{\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": \"cover\", \"title\": null, \"visualizations\": [], \"texts\": [\"Revenue and net sales overview for January\\u2013June 2030\"], \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Revenue and Net Sales\", \"visualizations\": [\"{visualization/3e16ebe3-7753-40c6-abc1-f549e7bf4d6c}\", \"{visualization/6e336114-d0b6-4287-acc4-be6e39e13e30}\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}]}",
+       "result": "{\"status\":\"error\",\"message\":\"These are not visualizations you can use: {visualization/3e16ebe3-7753-40c6-abc1-f549e7bf4d6c}, {visualization/6e336114-d0b6-4287-acc4-be6e39e13e30}. Every widget must name an existing workspace visualization by an id that search_objects returned in this conversation; do not invent or reuse ids from earlier turns.\"}",
+       "call_ts": 8.954,
+       "result_ts": 8.954,
+       "index": 4
+      },
+      {
+       "function_name": "draft_document",
+       "function_arguments": "{\"base\": \"new\", \"ref\": null, \"title\": \"Revenue and Net Sales \\u2014 First Half 2030\", \"description\": \"Revenue trend and net sales mix by product category for January through June 2030.\", \"period\": {\"type\": \"absolute\", \"from_date\": \"2030-01-01\", \"to_date\": \"2030-06-30\", \"granularity\": null, \"from_period\": null, \"to_period\": null, \"fiscal_year\": null, \"fiscal_quarter\": null}, \"date_dataset\": \"date\", \"from_dashboard\": false, \"takeaway_instructions\": null, \"filters\": null, \"numbered_pages\": null, \"remove\": null, \"move\": null, \"pages\": [{\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": \"cover\", \"title\": null, \"visualizations\": [], \"texts\": [\"Revenue and net sales overview for January\\u2013June 2030\"], \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Revenue and Net Sales\", \"visualizations\": [\"3e16ebe3-7753-40c6-abc1-f549e7bf4d6c\", \"6e336114-d0b6-4287-acc4-be6e39e13e30\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}]}",
+       "result": "{\"status\":\"error\",\"message\":\"Nothing was drafted: \\\"Revenue and Net Sales\\\" (page 2) shows no data for the document's period and filters. Ask the user what to do with that page: drop it (leave it out of 'pages', and put into 'remove' the id of a kept page or the 'replaces' id of a page that replaces one; a page new in this call has no id to remove), change the period, or keep it as it is (set keep_if_empty true on that page). Never pick one without asking; then draft again as the user answers.\"}",
+       "call_ts": 12.544,
+       "result_ts": 13.51,
+       "index": 5
+      }
+     ],
+     "stream_ended": true
+    }
+   },
+   {
+    "sent": "Use the first half of 2031 instead.",
+    "result": {
+     "text_response": "The charts also show no data for January 1–June 30, 2031. Would you like me to drop the chart page, choose another time range, or keep the page despite the lack of data?",
+     "unhandled_parts": [],
+     "clarifying_questions_item_id": null,
+     "tool_call_events": [
+      {
+       "function_name": "draft_document",
+       "function_arguments": "{\"base\": \"new\", \"ref\": null, \"title\": \"Revenue and Net Sales \\u2014 First Half 2031\", \"description\": \"Revenue trend and net sales mix by product category for January through June 2031.\", \"period\": {\"type\": \"absolute\", \"from_date\": \"2031-01-01\", \"to_date\": \"2031-06-30\", \"granularity\": null, \"from_period\": null, \"to_period\": null, \"fiscal_year\": null, \"fiscal_quarter\": null}, \"date_dataset\": \"date\", \"from_dashboard\": false, \"takeaway_instructions\": null, \"filters\": null, \"numbered_pages\": null, \"remove\": null, \"move\": null, \"pages\": [{\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": \"cover\", \"title\": null, \"visualizations\": [], \"texts\": [\"Revenue and net sales overview for January\\u2013June 2031\"], \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Revenue and Net Sales\", \"visualizations\": [\"3e16ebe3-7753-40c6-abc1-f549e7bf4d6c\", \"6e336114-d0b6-4287-acc4-be6e39e13e30\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}]}",
+       "result": "{\"status\":\"error\",\"message\":\"Nothing was drafted: \\\"Revenue and Net Sales\\\" (page 2) shows no data for the document's period and filters. Ask the user what to do with that page: drop it (leave it out of 'pages', and put into 'remove' the id of a kept page or the 'replaces' id of a page that replaces one; a page new in this call has no id to remove), change the period, or keep it as it is (set keep_if_empty true on that page). Never pick one without asking; then draft again as the user answers.\"}",
+       "call_ts": 4.173,
+       "result_ts": 4.977,
+       "index": 0
+      }
+     ],
+     "stream_ended": true
+    }
+   },
+   {
+    "sent": "Use the first half of 2024 instead.",
+    "result": {
+     "text_response": "I've put together a document with 2 pages for January–June 2024.\nWant me to change something? Just ask here.",
+     "unhandled_parts": [
+      {
+       "type": "document",
+       "document_ref": "report_1",
+       "format": "aac-v2",
+       "document": {
+        "type": "document",
+        "id": "revenue-and-net-sales-first-half-2024",
+        "version": "2",
+        "title": "Revenue and Net Sales — First Half 2024",
+        "description": "Revenue trend and net sales mix by product category for January through June 2024.",
+        "period": {
+         "from": "2024-01-01",
+         "to": "2024-06-30"
+        },
+        "content": {
+         "pages": [
+          {
+           "id": "page_41f42b26",
+           "kind": "cover",
+           "page_size": "widescreen",
+           "style": {
+            "background_color": "{theme.palette.complementary.c0}"
+           },
+           "layout": {
+            "type": "column",
+            "children": [
+             {
+              "id": "coverTitle",
+              "proportion": 4,
+              "type": "title",
+              "markdown": "{documentName}",
+              "style": {
+               "text_style": "h1",
+               "text_color": "{theme.palette.complementary.c9}",
+               "vertical_align": "bottom"
+              }
+             },
+             {
+              "id": "coverSubtitle",
+              "proportion": 4,
+              "type": "text",
+              "markdown": "Revenue and net sales overview for January–June 2024",
+              "style": {
+               "text_style": "largeText",
+               "text_color": "{theme.palette.complementary.c7}"
+              }
+             },
+             {
+              "type": "row",
+              "proportion": 1.3,
+              "children": [
+               {
+                "id": "footerPageNumber",
+                "proportion": 1,
+                "type": "text",
+                "decorative": true,
+                "style": {
+                 "text_style": "smallText",
+                 "vertical_align": "center"
+                }
+               },
+               {
+                "id": "footerLogo",
+                "proportion": 1,
+                "type": "image",
+                "source": "{theme.logo}",
+                "decorative": true,
+                "style": {
+                 "fit": "contain",
+                 "horizontal_align": "right",
+                 "vertical_align": "bottom"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          },
+          {
+           "id": "page_338195e9",
+           "kind": "content",
+           "page_size": "widescreen",
+           "style": {
+            "background_color": "{theme.palette.complementary.c0}"
+           },
+           "layout": {
+            "type": "column",
+            "children": [
+             {
+              "id": "pageTitle",
+              "proportion": 2,
+              "type": "title",
+              "markdown": "Revenue and Net Sales",
+              "style": {
+               "text_style": "h2",
+               "text_color": "{theme.palette.complementary.c9}"
+              }
+             },
+             {
+              "type": "row",
+              "proportion": 10,
+              "children": [
+               {
+                "type": "column",
+                "style": {
+                 "gap": 20
+                },
+                "children": [
+                 {
+                  "id": "visualization1heading",
+                  "proportion": 0.6,
+                  "type": "heading",
+                  "markdown": "Revenue Trend",
+                  "style": {
+                   "text_style": "h4",
+                   "text_color": "{theme.palette.complementary.c8}"
+                  }
+                 },
+                 {
+                  "id": "widget1",
+                  "proportion": 9,
+                  "type": "visualization",
+                  "title": {
+                   "visible": false
+                  },
+                  "visualization": "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c",
+                  "date": "date"
+                 }
+                ]
+               },
+               {
+                "type": "column",
+                "style": {
+                 "gap": 20
+                },
+                "children": [
+                 {
+                  "id": "visualization2heading",
+                  "proportion": 0.6,
+                  "type": "heading",
+                  "markdown": "Net Sales by Product Category",
+                  "style": {
+                   "text_style": "h4",
+                   "text_color": "{theme.palette.complementary.c8}"
+                  }
+                 },
+                 {
+                  "id": "widget2",
+                  "proportion": 9,
+                  "type": "visualization",
+                  "title": {
+                   "visible": false
+                  },
+                  "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30",
+                  "date": "date"
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "type": "row",
+              "proportion": 1,
+              "children": [
+               {
+                "id": "footerPageNumber",
+                "proportion": 6,
+                "type": "text",
+                "markdown": "{currentPageNumber}",
+                "decorative": true,
+                "style": {
+                 "text_style": "smallText",
+                 "vertical_align": "bottom"
+                }
+               },
+               {
+                "id": "footerLogo",
+                "proportion": 4,
+                "type": "image",
+                "source": "{theme.logo}",
+                "decorative": true,
+                "style": {
+                 "fit": "contain",
+                 "horizontal_align": "right",
+                 "vertical_align": "bottom"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       "page_count": 2,
+       "base_document_id": null,
+       "saved_document_id": null,
+       "refines_ref": null,
+       "reworks_open_document": false,
+       "patch": null,
+       "references": null
+      }
+     ],
+     "clarifying_questions_item_id": null,
+     "tool_call_events": [
+      {
+       "function_name": "draft_document",
+       "function_arguments": "{\"base\": \"new\", \"ref\": null, \"title\": \"Revenue and Net Sales \\u2014 First Half 2024\", \"description\": \"Revenue trend and net sales mix by product category for January through June 2024.\", \"period\": {\"type\": \"absolute\", \"from_date\": \"2024-01-01\", \"to_date\": \"2024-06-30\", \"granularity\": null, \"from_period\": null, \"to_period\": null, \"fiscal_year\": null, \"fiscal_quarter\": null}, \"date_dataset\": \"date\", \"from_dashboard\": false, \"takeaway_instructions\": null, \"filters\": null, \"numbered_pages\": null, \"remove\": null, \"move\": null, \"pages\": [{\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": \"cover\", \"title\": null, \"visualizations\": [], \"texts\": [\"Revenue and net sales overview for January\\u2013June 2024\"], \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Revenue and Net Sales\", \"visualizations\": [\"3e16ebe3-7753-40c6-abc1-f549e7bf4d6c\", \"6e336114-d0b6-4287-acc4-be6e39e13e30\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}]}",
+       "result": "{\"status\":\"success\",\"ref\":\"report_1\",\"tell_user\":[],\"page_count\":2,\"page_ids\":[\"page_41f42b26\",\"page_338195e9\"],\"hidden_page_ids\":[],\"widget_ids\":{\"page_41f42b26\":[\"coverTitle\",\"coverSubtitle\",\"footerPageNumber\",\"footerLogo\"],\"page_338195e9\":[\"pageTitle\",\"visualization1heading\",\"widget1\",\"visualization2heading\",\"widget2\",\"footerPageNumber\",\"footerLogo\"]},\"widget_charts\":{\"page_41f42b26\":{},\"page_338195e9\":{\"widget1\":\"3e16ebe3-7753-40c6-abc1-f549e7bf4d6c\",\"widget2\":\"6e336114-d0b6-4287-acc4-be6e39e13e30\"}},\"page_kinds\":{\"page_41f42b26\":\"cover\",\"page_338195e9\":\"content\"},\"pages_kept\":0,\"pages_removed\":0,\"visualization_count\":2,\"summaries_from_data\":0,\"summaries_stale\":0,\"summary_stale_page_ids\":[],\"ask_user\":null,\"takeaway_regenerated_page_ids\":[],\"takeaway_editor_page_ids\":[],\"takeaway_not_regenerated_page_ids\":[],\"summary_fallback_page_ids\":[],\"summary_skipped_page_ids\":[],\"summary_no_data_page_ids\":[],\"summary_no_data_visualization_ids\":[],\"kept_no_data_page_ids\":[],\"summary_text_replaced_page_ids\":[],\"summary_added_page_ids\":[],\"takeaway_cut_page_ids\":[],\"templates_used\":[\"default.pageTemplate.cover\",\"default.pageTemplate.viz2\"],\"takeaway_page_ids\":[],\"takeaway_removed_page_ids\":[],\"empty_visualization_slot_page_ids\":[],\"heading_overflow_page_ids\":[],\"title_overflow_page_ids\":[],\"crowded_visualization_page_ids\":[],\"unchanged\":false}",
+       "call_ts": 3.489,
+       "result_ts": 4.398,
+       "index": 0
+      }
+     ],
+     "stream_ended": true
+    }
+   }
+  ]
+ },
+ "c4-empty-twice-medium": {
+  "source": "probe conversation 4224f9f5-4415-4cb1-b413-99f6f5bf6b67, effort MEDIUM, workspace ecommerce_demo, 2026-12-23",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend and Net Sales by Product Category charts for the first half of 2030.",
+    "result": {
+     "text_response": "The requested charts show no data for the first half of 2030. What would you like me to do with the “Revenue and Net Sales” page: leave it out, use a different period, or keep it as an empty page? ",
+     "unhandled_parts": [],
+     "clarifying_questions_item_id": null,
+     "tool_call_events": [
+      {
+       "function_name": "set_skills",
+       "function_arguments": "{\"skill_names\": [\"search\", \"document_builder\"]}",
+       "result": "{\"skills_to_activate\":[\"document_builder\",\"search\"]}",
+       "call_ts": 2.357,
+       "result_ts": 2.357,
+       "index": 0
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": [\"Revenue Trend\"], \"object_types\": [\"visualization\"], \"limit\": 10, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 4.697,
+       "result_ts": 4.871,
+       "index": 1
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": [\"Net Sales by Product Category\"], \"object_types\": [\"visualization\"], \"limit\": 10, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 4.697,
+       "result_ts": 5.175,
+       "index": 2
+      },
+      {
+       "function_name": "search_objects",
+       "function_arguments": "{\"keywords\": null, \"object_types\": [\"date\"], \"limit\": 20, \"compatible_with_afm\": null, \"kda_eligible\": null, \"user_requested_search\": false}",
+       "result": null,
+       "call_ts": 4.697,
+       "result_ts": 5.175,
+       "index": 3
+      },
+      {
+       "function_name": "draft_document",
+       "function_arguments": "{\"base\": \"new\", \"ref\": null, \"title\": \"Revenue and Net Sales \\u2014 H1 2030\", \"description\": \"Revenue trend and net sales by product category for the first half of 2030.\", \"period\": {\"type\": \"absolute\", \"from_date\": \"2030-01-01\", \"to_date\": \"2030-06-30\", \"granularity\": null, \"from_period\": null, \"to_period\": null, \"fiscal_year\": null, \"fiscal_quarter\": null}, \"date_dataset\": \"date\", \"from_dashboard\": false, \"takeaway_instructions\": null, \"filters\": null, \"numbered_pages\": null, \"remove\": null, \"move\": null, \"pages\": [{\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": \"cover\", \"title\": null, \"visualizations\": [], \"texts\": [\"January\\u2013June 2030\"], \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Revenue and Net Sales\", \"visualizations\": [\"3e16ebe3-7753-40c6-abc1-f549e7bf4d6c\", \"6e336114-d0b6-4287-acc4-be6e39e13e30\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}]}",
+       "result": "{\"status\":\"error\",\"message\":\"Nothing was drafted: \\\"Revenue and Net Sales\\\" (page 2) shows no data for the document's period and filters. Ask the user what to do with that page: drop it (leave it out of 'pages', and put into 'remove' the id of a kept page or the 'replaces' id of a page that replaces one; a page new in this call has no id to remove), change the period, or keep it as it is (set keep_if_empty true on that page). Never pick one without asking; then draft again as the user answers.\"}",
+       "call_ts": 9.514,
+       "result_ts": 10.504,
+       "index": 4
+      }
+     ],
+     "stream_ended": true
+    }
+   },
+   {
+    "sent": "Use the first half of 2031 instead.",
+    "result": {
+     "text_response": "The requested charts also show no data for the first half of 2031. Would you like me to keep the “Revenue and Net Sales” page as an empty page, leave it out, or choose another period?",
+     "unhandled_parts": [],
+     "clarifying_questions_item_id": null,
+     "tool_call_events": [
+      {
+       "function_name": "draft_document",
+       "function_arguments": "{\"base\": \"new\", \"ref\": null, \"title\": \"Revenue and Net Sales \\u2014 H1 2031\", \"description\": \"Revenue trend and net sales by product category for the first half of 2031.\", \"period\": {\"type\": \"absolute\", \"from_date\": \"2031-01-01\", \"to_date\": \"2031-06-30\", \"granularity\": null, \"from_period\": null, \"to_period\": null, \"fiscal_year\": null, \"fiscal_quarter\": null}, \"date_dataset\": \"date\", \"from_dashboard\": false, \"takeaway_instructions\": null, \"filters\": null, \"numbered_pages\": null, \"remove\": null, \"move\": null, \"pages\": [{\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": \"cover\", \"title\": null, \"visualizations\": [], \"texts\": [\"January\\u2013June 2031\"], \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Revenue and Net Sales\", \"visualizations\": [\"3e16ebe3-7753-40c6-abc1-f549e7bf4d6c\", \"6e336114-d0b6-4287-acc4-be6e39e13e30\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}]}",
+       "result": "{\"status\":\"error\",\"message\":\"Nothing was drafted: \\\"Revenue and Net Sales\\\" (page 2) shows no data for the document's period and filters. Ask the user what to do with that page: drop it (leave it out of 'pages', and put into 'remove' the id of a kept page or the 'replaces' id of a page that replaces one; a page new in this call has no id to remove), change the period, or keep it as it is (set keep_if_empty true on that page). Never pick one without asking; then draft again as the user answers.\"}",
+       "call_ts": 3.261,
+       "result_ts": 5.824,
+       "index": 0
+      }
+     ],
+     "stream_ended": true
+    }
+   },
+   {
+    "sent": "Use the first half of 2024 instead.",
+    "result": {
+     "text_response": "I’ve put together a 2-page document for the first half of 2024.\nWant me to change something? Just ask here.",
+     "unhandled_parts": [
+      {
+       "type": "document",
+       "document_ref": "report_1",
+       "format": "aac-v2",
+       "document": {
+        "type": "document",
+        "id": "revenue-and-net-sales-h1-2024",
+        "version": "2",
+        "title": "Revenue and Net Sales — H1 2024",
+        "description": "Revenue trend and net sales by product category for the first half of 2024.",
+        "period": {
+         "from": "2024-01-01",
+         "to": "2024-06-30"
+        },
+        "content": {
+         "pages": [
+          {
+           "id": "page_9c7c41da",
+           "kind": "cover",
+           "page_size": "widescreen",
+           "style": {
+            "background_color": "{theme.palette.complementary.c0}"
+           },
+           "layout": {
+            "type": "column",
+            "children": [
+             {
+              "id": "coverTitle",
+              "proportion": 4,
+              "type": "title",
+              "markdown": "{documentName}",
+              "style": {
+               "text_style": "h1",
+               "text_color": "{theme.palette.complementary.c9}",
+               "vertical_align": "bottom"
+              }
+             },
+             {
+              "id": "coverSubtitle",
+              "proportion": 4,
+              "type": "text",
+              "markdown": "January–June 2024",
+              "style": {
+               "text_style": "largeText",
+               "text_color": "{theme.palette.complementary.c7}"
+              }
+             },
+             {
+              "type": "row",
+              "proportion": 1.3,
+              "children": [
+               {
+                "id": "footerPageNumber",
+                "proportion": 1,
+                "type": "text",
+                "decorative": true,
+                "style": {
+                 "text_style": "smallText",
+                 "vertical_align": "center"
+                }
+               },
+               {
+                "id": "footerLogo",
+                "proportion": 1,
+                "type": "image",
+                "source": "{theme.logo}",
+                "decorative": true,
+                "style": {
+                 "fit": "contain",
+                 "horizontal_align": "right",
+                 "vertical_align": "bottom"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          },
+          {
+           "id": "page_7527a801",
+           "kind": "content",
+           "page_size": "widescreen",
+           "style": {
+            "background_color": "{theme.palette.complementary.c0}"
+           },
+           "layout": {
+            "type": "column",
+            "children": [
+             {
+              "id": "pageTitle",
+              "proportion": 2,
+              "type": "title",
+              "markdown": "Revenue and Net Sales",
+              "style": {
+               "text_style": "h2",
+               "text_color": "{theme.palette.complementary.c9}"
+              }
+             },
+             {
+              "type": "row",
+              "proportion": 10,
+              "children": [
+               {
+                "type": "column",
+                "style": {
+                 "gap": 20
+                },
+                "children": [
+                 {
+                  "id": "visualization1heading",
+                  "proportion": 0.6,
+                  "type": "heading",
+                  "markdown": "Revenue Trend",
+                  "style": {
+                   "text_style": "h4",
+                   "text_color": "{theme.palette.complementary.c8}"
+                  }
+                 },
+                 {
+                  "id": "widget1",
+                  "proportion": 9,
+                  "type": "visualization",
+                  "title": {
+                   "visible": false
+                  },
+                  "visualization": "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c",
+                  "date": "date"
+                 }
+                ]
+               },
+               {
+                "type": "column",
+                "style": {
+                 "gap": 20
+                },
+                "children": [
+                 {
+                  "id": "visualization2heading",
+                  "proportion": 0.6,
+                  "type": "heading",
+                  "markdown": "Net Sales by Product Category",
+                  "style": {
+                   "text_style": "h4",
+                   "text_color": "{theme.palette.complementary.c8}"
+                  }
+                 },
+                 {
+                  "id": "widget2",
+                  "proportion": 9,
+                  "type": "visualization",
+                  "title": {
+                   "visible": false
+                  },
+                  "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30",
+                  "date": "date"
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "type": "row",
+              "proportion": 1,
+              "children": [
+               {
+                "id": "footerPageNumber",
+                "proportion": 6,
+                "type": "text",
+                "markdown": "{currentPageNumber}",
+                "decorative": true,
+                "style": {
+                 "text_style": "smallText",
+                 "vertical_align": "bottom"
+                }
+               },
+               {
+                "id": "footerLogo",
+                "proportion": 4,
+                "type": "image",
+                "source": "{theme.logo}",
+                "decorative": true,
+                "style": {
+                 "fit": "contain",
+                 "horizontal_align": "right",
+                 "vertical_align": "bottom"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       "page_count": 2,
+       "base_document_id": null,
+       "saved_document_id": null,
+       "refines_ref": null,
+       "reworks_open_document": false,
+       "patch": null,
+       "references": null
+      }
+     ],
+     "clarifying_questions_item_id": null,
+     "tool_call_events": [
+      {
+       "function_name": "draft_document",
+       "function_arguments": "{\"base\": \"new\", \"ref\": null, \"title\": \"Revenue and Net Sales \\u2014 H1 2024\", \"description\": \"Revenue trend and net sales by product category for the first half of 2024.\", \"period\": {\"type\": \"absolute\", \"from_date\": \"2024-01-01\", \"to_date\": \"2024-06-30\", \"granularity\": null, \"from_period\": null, \"to_period\": null, \"fiscal_year\": null, \"fiscal_quarter\": null}, \"date_dataset\": \"date\", \"from_dashboard\": false, \"takeaway_instructions\": null, \"filters\": null, \"numbered_pages\": null, \"remove\": null, \"move\": null, \"pages\": [{\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": \"cover\", \"title\": null, \"visualizations\": [], \"texts\": [\"January\\u2013June 2024\"], \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}, {\"keep\": null, \"swap\": null, \"replaces\": null, \"drop\": null, \"template\": \"auto\", \"kind\": null, \"title\": \"Revenue and Net Sales\", \"visualizations\": [\"3e16ebe3-7753-40c6-abc1-f549e7bf4d6c\", \"6e336114-d0b6-4287-acc4-be6e39e13e30\"], \"texts\": null, \"summary_text\": null, \"takeaway_instructions\": null, \"section\": null, \"hidden\": null, \"regenerate_takeaway\": null, \"keep_if_empty\": null, \"keep_as_asked\": null, \"for_value\": null, \"background_image\": null, \"images\": null}]}",
+       "result": "{\"status\":\"success\",\"ref\":\"report_1\",\"tell_user\":[],\"page_count\":2,\"page_ids\":[\"page_9c7c41da\",\"page_7527a801\"],\"hidden_page_ids\":[],\"widget_ids\":{\"page_9c7c41da\":[\"coverTitle\",\"coverSubtitle\",\"footerPageNumber\",\"footerLogo\"],\"page_7527a801\":[\"pageTitle\",\"visualization1heading\",\"widget1\",\"visualization2heading\",\"widget2\",\"footerPageNumber\",\"footerLogo\"]},\"widget_charts\":{\"page_9c7c41da\":{},\"page_7527a801\":{\"widget1\":\"3e16ebe3-7753-40c6-abc1-f549e7bf4d6c\",\"widget2\":\"6e336114-d0b6-4287-acc4-be6e39e13e30\"}},\"page_kinds\":{\"page_9c7c41da\":\"cover\",\"page_7527a801\":\"content\"},\"pages_kept\":0,\"pages_removed\":0,\"visualization_count\":2,\"summaries_from_data\":0,\"summaries_stale\":0,\"summary_stale_page_ids\":[],\"ask_user\":null,\"takeaway_regenerated_page_ids\":[],\"takeaway_editor_page_ids\":[],\"takeaway_not_regenerated_page_ids\":[],\"summary_fallback_page_ids\":[],\"summary_skipped_page_ids\":[],\"summary_no_data_page_ids\":[],\"summary_no_data_visualization_ids\":[],\"kept_no_data_page_ids\":[],\"summary_text_replaced_page_ids\":[],\"summary_added_page_ids\":[],\"takeaway_cut_page_ids\":[],\"templates_used\":[\"default.pageTemplate.cover\",\"default.pageTemplate.viz2\"],\"takeaway_page_ids\":[],\"takeaway_removed_page_ids\":[],\"empty_visualization_slot_page_ids\":[],\"heading_overflow_page_ids\":[],\"title_overflow_page_ids\":[],\"crowded_visualization_page_ids\":[],\"unchanged\":false}",
+       "call_ts": 3.166,
+       "result_ts": 5.319,
+       "index": 0
+      }
+     ],
+     "stream_ended": true
+    }
+   }
+  ]
+ }
+}
