@@ -1,0 +1,60 @@
+packages/gooddata-eval/tests/test_agentic_document_skill.py
+  s_b5c816acbe676c::t_062923d837feb2 7,3425-3429,3923-4604
+packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
+  s_c6107c234f98a8::t_fe8739a4bd2e27 16
+  s_c6107c234f98a8::t_8eb5b006655600 711,716,719-720,762-765
+  s_b94f05c0d9ff69::t_be8945926ea0f8 2437
+  s_b5c816acbe676c::t_7785cd18c1d4f7 95,98-100,132-142,570-595,671-697,777-824,928-943,946-948,951-955,958-971,1008-1010,1095,1101-1103,1105-1107,1143-1146,1175-1178,1232-1235,1254-1257,1540,1546-1561,1586-1587,1599,1613,1701-1702,1708-1736,1797-1798,1804,1819-1823,1910,1912,2366-2372,2429,2438,2440-2442,2451,2456-2457,2503-2532,2598-2600,2608-2613,2737-2738
+  s_2427ff6597cf62::t_cd3b2f6b2e603d 698-705
+  s_750b5b19ab135e::t_02c30e1a9aa4cd 2436
+packages/gooddata-eval/tests/fixtures/document_skill_conversations.json
+  s_b5c816acbe676c::t_bb277b751ebceb 1-2491
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "66d47b656a595a5adfa39df479a9d02cd212eea1",
+  "prompts": {},
+  "sessions": {
+    "s_2427ff6597cf62": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f4fb98d1-9cfc-464d-a17a-d5ef2029d2e7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_750b5b19ab135e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "39d34a9b-ae5e-4236-96d5-4f4f24a95ace",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Roman Rakus <roman.rakus@gooddata.com>"
+    },
+    "s_b5c816acbe676c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5da90938-89d3-4002-9b25-427c8ca75707",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_b94f05c0d9ff69": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da43d8eb-7d0c-4fa3-bdf8-58162e405273",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_c6107c234f98a8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b61526d1-3e90-496d-afb9-dcfd239c7ec5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "duongthimy <my.duong@gooddata.com>"
+    }
+  }
+}
