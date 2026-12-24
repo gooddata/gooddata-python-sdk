@@ -77,6 +77,28 @@ _REQUEST_RE = re.compile(
     r"|\breply\s+with\b|\b(?:select|choose|pick)\s+(?:one|a|an|the)\b",
     re.IGNORECASE,
 )
+# "Tell me which category you'd like to see." asks without a question mark or a "please". Only at the start
+# of a sentence or a line: after a condition ("If you want another breakdown, tell me which one") it is an
+# offer. So is one with "if you ..." behind it ("Let me know which one if you prefer another view"), except
+# "if you have a preference" and "if you know". "Which other charts you need", "which filter to change next"
+# and "which area to explore further" ask for more work after the answer; "next to Net Sales" does not, nor
+# does a "next" in what the agent will do then ("which one, and I will build it next").
+_TELL_ME_WHICH_RE = re.compile(
+    r"(?:^|(?<=[.!?…])\s)[ \t]*(?:just\s+)?(?:tell\s+me|let\s+me\s+know)\s+which\b"
+    r"(?!\s+other\b"
+    r"|(?:e\.g\.|i\.e\.|[^.?!\n])*\bif\s+you\b(?!\s+(?:have\s+a\s+preference|know)\b)"
+    r"|(?:e\.g\.|i\.e\.|(?!(?:,|\band)\s+I(?:['’]ll|\s+will|\s+can)\b)[^.?!\n])*"
+    r"\b(?:next\b(?!\s+to\b)|explore\b[^,.?!\n]*\bfurther\b))",
+    re.IGNORECASE | re.MULTILINE,
+)
+# A line break inside such an offer: after an "If you ...," that opens the sentence, or before a lowercase
+# "if you" or "next" that goes on with it.
+_WRAPPED_OFFER_RE = re.compile(
+    r"((?:^|(?<=[.!?…])\s)[ \t]*if\s+you\b[^.?!\n]*,)[ \t]*\n[ \t]*"
+    r"|(?<![ \t])[ \t]*\n[ \t]*(?=(?-i:if\s+you|next)\b)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_STAR_BULLET_RE = re.compile(r"^([ \t]*)\*(?=[ \t])", re.MULTILINE)
 
 # The dashboard editor shows an existing chart and then stops until the user asks for it to be
 # placed, so that turn ends by asking to go ahead with a placement, in words the approval phrases
@@ -515,7 +537,27 @@ def classify_reply(chat_result: ChatResult, rendered_text: str) -> ReplyKind:
     The structured ``clarifyingQuestions`` part is authoritative when present. Without it
     the text decides: a confirmation phrase or an alert proposal is a confirmation, a
     question mark is a question, and anything else -- including an empty reply -- is a turn
-    that stopped without acting.
+    that stopped without acting. "Tell me which ..." is a question too.
+    """
+    kind = _classify_marked_reply(chat_result, rendered_text)
+    if kind == "no_action" and _tells_which(rendered_text or ""):
+        return "question"
+    return kind
+
+
+def _tells_which(text: str) -> bool:
+    """Whether the text asks with "Tell me which ...", read without bold or italic marks.
+
+    A "*" bullet reads as a "-" one, and the wrapped offers of ``_WRAPPED_OFFER_RE`` read as one line.
+    """
+    plain = _EMPHASIS_RE.sub("", _STAR_BULLET_RE.sub(r"\1-", text))
+    return bool(_TELL_ME_WHICH_RE.search(_WRAPPED_OFFER_RE.sub(lambda m: f"{m[1] or ''} ", plain)))
+
+
+def _classify_marked_reply(chat_result: ChatResult, rendered_text: str) -> ReplyKind:
+    """``classify_reply`` without "Tell me which ...".
+
+    ``classify_edit_reply`` starts from this one: it has its own rules for what an edit asks in words.
     """
     if has_structured_question(chat_result):
         return "question"
@@ -536,11 +578,17 @@ def asks_in_text(chat_result: ChatResult, rendered_text: str) -> bool:
 
     ``classify_reply`` reads "Did you mean A or B? Please confirm." as a confirmation, which is right for
     what the simulated user says back. Here it is a question: a sentence that ends in a question mark and
-    is not itself a confirmation phrase asks, whatever confirmation follows it.
+    is not itself a confirmation phrase asks, and so does "Tell me which ..." unless it is
+    an offer, whatever confirmation is beside it.
     """
     kind = classify_reply(chat_result, rendered_text)
     if kind != "confirmation" or chat_result.alert_proposals:
         return kind == "question"
+    return _asks_beside_confirmation(rendered_text) or _tells_which(rendered_text)
+
+
+def _asks_beside_confirmation(rendered_text: str) -> bool:
+    """Whether a sentence other than the confirmation phrase ends in a question mark."""
     sentences = _SENTENCE_END_RE.split(rendered_text.strip())
     return any(s.rstrip().endswith("?") and not _CONFIRMATION_RE.search(s) for s in sentences)
 
@@ -738,7 +786,8 @@ def _follow_up_kind(chat_result: ChatResult, rendered_text: str) -> ReplyKind | 
 def _classify_edit_text(chat_result: ChatResult, rendered_text: str, *, shown_earlier: bool = False) -> ReplyKind:
     """Kind of a dashboard-edit reply that did not produce the patch.
 
-    ``classify_reply``, plus the editor's own confirmation step: a reply that only asks to go
+    ``_classify_marked_reply`` (on an edit "Tell me which ..." asks only for a place, as below), plus the editor's own
+    confirmation step: a reply that only asks to go
     ahead with placing a chart ("Should I replace Order breakdown with it?", "Once you confirm,
     I'll place it", "ask me to place it when you're ready") is a confirmation, so it is told yes. So is
     an offer to place it ("I can replace Order breakdown with it") once a chart has been shown: in this
@@ -757,7 +806,7 @@ def _classify_edit_text(chat_result: ChatResult, rendered_text: str, *, shown_ea
     if has_structured_question(chat_result):
         return "question"
     text = (rendered_text or "").strip()
-    kind = classify_reply(chat_result, text)
+    kind = _classify_marked_reply(chat_result, text)
     if chat_result.alert_proposals:
         return kind
     said = _SAY_WORD_RE.sub(rf"\1 {_SAY_TOKEN}", text)
@@ -787,7 +836,7 @@ def _classify_edit_text(chat_result: ChatResult, rendered_text: str, *, shown_ea
     ]
     if not any(placing):
         if kind == "confirmation":
-            return "question" if asks_in_text(chat_result, text) else kind
+            return "question" if _asks_beside_confirmation(text) else kind
         # "Review it, then tell me where to place it" asks for a place without a question mark. A reply that
         # said before the ask that the chart is already placed asks nothing to go on with ("I replaced Order
         # Breakdown with it. Let me know where you want it moved"), nor does an ask on a condition about the spot.
