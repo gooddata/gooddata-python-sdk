@@ -29,6 +29,7 @@ from typing import ClassVar, Literal
 from gooddata_sdk import GoodDataSdk
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
+from gooddata_eval.core._expectation import require_object
 from gooddata_eval.core.agentic._clarification import (
     ClarificationForm,
     ClarifyingPick,
@@ -104,12 +105,14 @@ from gooddata_eval.core.chat.sse_client import ChatClient, ChatError, TurnIncomp
 from gooddata_eval.core.config import ReasoningEffort
 from gooddata_eval.core.evaluators._deep_subset import deep_subset
 from gooddata_eval.core.evaluators._maql import normalize_maql
+from gooddata_eval.core.evaluators.visualization import CHART_LABELS, unread_chart_parts
 from gooddata_eval.core.langfuse.item_scope import item_scope
 from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
     CreatedVisualization,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -1284,6 +1287,103 @@ def _log_failed_attempt_cleanup_skipped(
         )
 
 
+def _check_unsaved_contexts(fixture: ConversationFixture, user_context: dict | None) -> None:
+    """Refuse a turn that edits an unsaved dashboard its context does not send."""
+    # The context a turn sends follows from the run's and the turns' own.
+    planned_context = user_context
+    for planned in fixture.turns:
+        if "user_context" in planned.model_fields_set:
+            planned_context = planned.user_context
+        if planned.expected_output_type == "dashboard" and not planned.relays_open_dashboard:
+            _validate_unsaved_context(planned.expected_output or {}, planned_context)
+
+
+def fixture_of(expected_output: dict) -> dict:
+    """The conversation fixture of an item: under ``fixture``, or the expected output itself."""
+    return expected_output.get("fixture") or expected_output
+
+
+def _lists_uris(candidate: dict) -> bool:
+    """Whether an expected output is the flat ``{"metrics": [uri], "dimensions": [uri]}`` form and names an object."""
+    lists = [candidate.get(key) or [] for key in ("metrics", "dimensions")]
+    return (
+        not candidate.keys() & {"query", "visualization"}
+        and any(lists)
+        and all(isinstance(uris, list) and all(isinstance(uri, str) and uri for uri in uris) for uris in lists)
+    )
+
+
+def _output_problems(turn: TurnDefinition) -> list[str]:
+    """What a turn expects of its output that ``_check_output_correct`` would skip without a word."""
+    where = f"turn {turn.turn_id!r}"
+    problems = []
+    otype = turn.expected_output_type
+    if otype != "tool_call":
+        problems += [
+            f"{where}: {key} is read only on a tool_call turn, not on a {otype} one"
+            for key in ("expected_tool_name", "expected_tool_args")
+            if getattr(turn, key)
+        ]
+    if otype in ("text", "tool_call"):
+        if any(turn.expected_output_alternatives):
+            problems.append(f"{where}: expected_output_alternatives is not read on a {otype} turn")
+        # Next to expected_tool_args, which is graded, the output of a tool_call turn only describes it.
+        if turn.expected_output and not (otype == "tool_call" and turn.expected_tool_args):
+            problems.append(f"{where}: expected_output is not read on a {otype} turn")
+    # An empty one states no output to compare.
+    candidates = [c for c in [turn.expected_output, *turn.expected_output_alternatives] if c]
+    has_chart = turn.expected_output_type == "visualization" and any(_expected_viz(c) for c in candidates)
+    for candidate in candidates:
+        if turn.expected_output_type == "metric":
+            maql = candidate.get("maql")
+            if not isinstance(maql, str) or not maql.strip():
+                problems.append(f"{where}: its metric needs a non-empty maql, got {maql!r}")
+        elif turn.expected_output_type == "visualization":
+            if _expected_viz(candidate) is not None:
+                chart = candidate.get("visualization", candidate)
+                if unread := unread_chart_parts(chart):
+                    problems.append(f"{where}: its chart states {unread}, which the chart model does not read")
+                if switches := [key for key in ("buckets_strict", "metrics_ordered") if chart.get(key)]:
+                    problems.append(f"{where}: its chart states {switches}, which a conversation does not check")
+                if chart is not candidate and (beside := sorted(set(candidate) - {"visualization", *CHART_LABELS})):
+                    problems.append(f"{where}: it states {beside} next to its chart, which nothing reads")
+            elif not _lists_uris(candidate):
+                problems.append(f"{where}: its chart cannot be read, so it would not be compared")
+            elif unread := sorted(set(candidate) - {"metrics", "dimensions", *CHART_LABELS}):
+                problems.append(f"{where}: it states {unread} next to its lists of uris, which nothing reads")
+            elif has_chart:
+                problems.append(f"{where}: its lists of uris are not compared next to a whole chart")
+    return problems
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request.
+
+    The models ignore an unknown key, so the check a misspelt one asks for would never run; one in the fixture,
+    in a turn or in a turn's chart is refused here. Keys next to ``fixture`` are not looked at.
+    """
+    raw = fixture_of(require_object(item))
+    fixture = ConversationFixture.model_validate(raw)
+    if not fixture.turns:
+        raise ValueError("the conversation has no turns")
+    problems = []
+    # `test_kind` routes the item (langfuse_source) and is not an expectation. A bare fixture may hold a null `fixture`.
+    if unread := sorted(
+        set(raw)
+        - set(ConversationFixture.model_fields)
+        - {"test_kind"}
+        - ({"fixture"} if not raw.get("fixture") else set())
+    ):
+        problems.append(f"the fixture states {unread}, which nothing reads")
+    for turn, raw_turn in zip(fixture.turns, raw["turns"], strict=True):
+        if unread := sorted(set(raw_turn) - set(TurnDefinition.model_fields)):
+            problems.append(f"turn {turn.turn_id!r} states {unread}, which nothing reads")
+        problems += _output_problems(turn)
+    if problems:
+        raise ValueError("; ".join(problems))
+    _check_unsaved_contexts(fixture, item.user_context)
+
+
 def run_agentic_conversation(
     host: str,
     token: str,
@@ -1341,13 +1441,8 @@ def run_agentic_conversation(
         )
     if fresh_conversation_per_turn and initial_conversation_id is not None:
         raise ValueError("fresh_conversation_per_turn needs conversations this run creates itself")
-    # Before any turn is sent: the context a turn sends follows from the run's and the turns' own.
-    planned_context = user_context
-    for planned in fixture.turns:
-        if "user_context" in planned.model_fields_set:
-            planned_context = planned.user_context
-        if planned.expected_output_type == "dashboard" and not planned.relays_open_dashboard:
-            _validate_unsaved_context(planned.expected_output or {}, planned_context)
+    # Before any turn is sent.
+    _check_unsaved_contexts(fixture, user_context)
     judge = clarification_judge if clarification_judge is not None else ClarificationJudge()
     client = ChatClient(
         host=host, token=token, workspace_id=workspace_id, reasoning_effort=reasoning_effort, agent_id=agent_id

@@ -8,7 +8,7 @@ from gooddata_eval.core.evaluators.search_tool import SearchToolEvaluator
 from gooddata_eval.core.evaluators.semantic_search import SemanticSearchEvaluator
 from gooddata_eval.core.evaluators.visualization import VisualizationEvaluator
 
-__all__ = ["Evaluator", "ItemEvaluation", "get_evaluator", "supported_test_kinds"]
+__all__ = ["Evaluator", "ItemEvaluation", "evaluator_modules", "get_evaluator", "supported_test_kinds"]
 
 # Evaluators that do NOT require external credentials — imported and instantiated eagerly.
 _EAGER_EVALUATORS: dict[str, Evaluator] = {
@@ -61,6 +61,14 @@ def get_evaluator(test_kind: str) -> Evaluator:
         cls = getattr(mod, _LAZY_EVALUATOR_CLASSES[test_kind])
         return cls()
     raise KeyError(test_kind)
+
+
+def evaluator_modules() -> dict[str, str]:
+    """Every single-shot test kind and the module of its evaluator.
+
+    Unlike `supported_test_kinds`, lists the LLM-judge kinds without the `llm-judge` extra too.
+    """
+    return {**{kind: type(ev).__module__ for kind, ev in _EAGER_EVALUATORS.items()}, **_LAZY_EVALUATOR_MODULES}
 
 
 def _openai_available() -> bool:

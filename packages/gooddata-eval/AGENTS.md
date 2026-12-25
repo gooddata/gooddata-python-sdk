@@ -9,7 +9,7 @@ experiment. The newest and most actively developed package in the repo.
 
 ## Owns
 
-- The `gd-eval` CLI (`generate`, `run`, `report`, `models`)
+- The `gd-eval` CLI (`generate`, `validate`, `run`, `report`, `models`)
 - Dataset loading and the evaluation run loop
 - Per-capability evaluators and their scoring
 - Result reporting, and pushing experiments, scores and trace links to Langfuse
@@ -35,6 +35,7 @@ experiment. The newest and most actively developed package in the repo.
 | `core/langfuse/` | the whole Langfuse v4 client: `_env` (base URL + credentials), `otlp` (OTLP/JSON encoding), `experiment` (root-span construction, score targets), `item_scope` (an item's experiment scope sent to gen-ai as baggage, and which conversations joined), `observations` (trace reads), `client` (httpx calls), `sink` (single-shot results as experiments) |
 | `core/reporting/` | console and JSON output rendering |
 | `core/scoring.py`, `core/runner.py` | scoring and orchestration |
+| `core/validation.py` | `validate_item(item)`: the offline check of any item, for `gd-eval validate` and library callers |
 | `core/models.py` | `DatasetItem`, `ChatResult`, `ItemReport` and friends |
 | `core/outcome.py` | `Outcome` (PASS / FAIL / ERROR): the one fail-closed rule that labels a failing run ERROR when the harness failed (simulated user, judge), plus the item label and the recorded-only shadow verdict. Labels decide no verdict; the agentic kinds reach it through `core/agentic/_outcome.py`'s `label_runs` |
 
@@ -90,7 +91,7 @@ execution's ranking filter value named with its direction ("top 10", "bottom 5")
 
 ## Running the pipeline
 
-Four subcommands, in the order you use them. Everything runs through `uv`; never a bare
+Five subcommands, in the order you use them. Everything runs through `uv`; never a bare
 `python`. There is no build step -- `uv run` syncs the environment from `uv.lock` on first
 use, so a fresh clone needs nothing but:
 
@@ -134,7 +135,16 @@ Insights the AAC spec cannot express without guessing are skipped with a printed
 (`SKIP <id>: derived measure (previousPeriodMeasure)`). Read those — they are the
 generator telling you what it refused to invent, not noise.
 
-### 2. `run` — evaluate
+### 2. `validate` — check the items offline
+
+```bash
+uv run --package gooddata-eval gd-eval validate ./datasets/ecommerce
+```
+
+One line per item; exit 1 when any is invalid, 2 when the dataset cannot be read. `--langfuse-dataset`
+reads one by name instead, `--json` prints the results as JSON. No host, token or judge key is needed.
+
+### 3. `run` — evaluate
 
 ```bash
 uv run --package gooddata-eval gd-eval run \
@@ -154,7 +164,7 @@ experiment, needing `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_
 `--concurrency` is capped for you where it matters: kinds that create workspace objects
 run one at a time regardless, see the parallel-safety gotcha below.
 
-### 3. `report` — compare runs
+### 4. `report` — compare runs
 
 ```bash
 uv run --package gooddata-eval gd-eval report \
@@ -165,7 +175,7 @@ Several JSON reports become side-by-side columns keyed by file name. `--redact` 
 customer-safe form: conversation ids, response ids and raw reasoning dropped, model names
 replaced with "Model A", "Model B".
 
-### 4. `models` — what the org has configured
+### 5. `models` — what the org has configured
 
 ```bash
 uv run --package gooddata-eval gd-eval models --host "$GOODDATA_HOST"
@@ -195,12 +205,19 @@ A gitignored `.env` at the repo root is the normal place for these; load it with
 
 **Adding an evaluator is a registry change, not a naming convention.** Single-shot kinds go
 into `_EAGER_EVALUATORS`, or `_LAZY_EVALUATOR_MODULES` plus `_LAZY_EVALUATOR_CLASSES`, in
-`core/evaluators/__init__.py`. Agentic kinds need the string added to `AGENTIC_TEST_KINDS`
-and a new branch in `_dispatch_agentic`, and must also be classified in `core/interaction.py`:
+`core/evaluators/__init__.py`. Agentic kinds need an entry (kind and module) in
+`AGENTIC_KIND_MODULES`, `core/agentic/_kinds.py`, and a new branch in `_dispatch_agentic`, and must
+also be classified in `core/interaction.py`:
 add it to `SINGLE_TURN_AGENTIC_KINDS` (one chat message per run) or `MULTI_TURN_KINDS` (a
 simulated user or several turns). That decides which latency section its items land in;
 `test_every_agentic_kind_is_classified_on_purpose` fails until it is done. Test file naming
 follows the capability, but naming a test file correctly registers nothing.
+
+**Every kind's module has a `validate_item(item)`.** `core/validation.py` finds it by name, and
+`tests/test_validate.py` fails until a new kind has one and a valid and an invalid item there. It
+calls the checks the run makes before its first request; add a rule there and both see it. A rule the run
+must not enforce goes into `validate_item` only, never into an evaluator's `validate` method, which
+`core/runner.py` calls during a run.
 
 **Parallel-safety is a reviewed allowlist, and getting it wrong corrupts results.**
 `WORKSPACE_MUTATING_TEST_KINDS` is computed as `AGENTIC_TEST_KINDS - PARALLEL_SAFE_TEST_KINDS`,

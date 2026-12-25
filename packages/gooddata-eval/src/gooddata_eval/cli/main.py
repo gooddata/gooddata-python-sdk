@@ -16,6 +16,7 @@ from rich.console import Console
 from rich.table import Table
 
 from gooddata_eval.cli.agentic_runner import AGENTIC_TEST_KINDS, UNGATED_AGENTIC_TEST_KINDS, run_agentic_items
+from gooddata_eval.cli.validate import run_validate
 from gooddata_eval.core.catalog.http_client import CatalogMetadataClient
 from gooddata_eval.core.chat.sse_client import (
     ChatClient,
@@ -326,6 +327,23 @@ def _build_parser() -> argparse.ArgumentParser:
         "means, so a defensible answer still scores zero. Reported either way.",
     )
     gen.add_argument("--dry-run", dest="dry_run", action="store_true", help="Report only; write nothing.")
+    validate = sub.add_parser(
+        "validate",
+        help="Check that every item of a dataset can be read and graded, without running any.",
+        description="Check dataset items offline: no host, token or LLM judge is needed. Prints one line per item. "
+        "Exit code 0: every item is valid. 1: at least one is not. 2: the dataset could not be read.",
+    )
+    validate_source = validate.add_mutually_exclusive_group(required=True)
+    validate_source.add_argument("folder", nargs="?", help="Path to a folder of dataset JSON files.")
+    validate_source.add_argument(
+        "--langfuse-dataset", dest="langfuse_dataset", help="Langfuse dataset name. Only read, never written."
+    )
+    validate.add_argument(
+        "--kind",
+        metavar="TEST_KIND",
+        help="Test kind of Langfuse items that do not state or imply one. Without it such an item is an error.",
+    )
+    validate.add_argument("--json", dest="as_json", action="store_true", help="Print the results as JSON.")
     models_cmd = sub.add_parser("models", help="List LLM providers and models configured in the org.")
     models_cmd.add_argument("--host", help="GoodData host URL.")
     models_cmd.add_argument("--token", help="API token (or set GOODDATA_TOKEN).")
@@ -858,6 +876,9 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "generate":
             return _generate(args)
+
+        if args.command == "validate":
+            return run_validate(args.folder, args.langfuse_dataset, kind=args.kind, as_json=args.as_json)
 
         host, token = resolve_connection(host=args.host, token=args.token, profile=args.profile)
         if args.command == "models":

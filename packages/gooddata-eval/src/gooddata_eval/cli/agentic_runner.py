@@ -11,16 +11,18 @@ from datetime import UTC, datetime
 from typing import Any, TypedDict
 
 from gooddata_eval.core.agentic._gate import DEFAULT_GATE, EvalGate, normalize_gate
+from gooddata_eval.core.agentic._kinds import AGENTIC_TEST_KINDS
 from gooddata_eval.core.agentic._langfuse import make_langfuse_client
-from gooddata_eval.core.agentic._search_expectation import SEARCH_ARGUMENT_KEYS
+from gooddata_eval.core.agentic._search_expectation import SEARCH_ARGUMENT_KEYS as SEARCH_ARGUMENT_KEYS
+from gooddata_eval.core.agentic._search_expectation import is_item_expectation
 from gooddata_eval.core.agentic._trace_linker import BackgroundTraceLinker, SubmitTraceLink, run_trace_link_inline
 from gooddata_eval.core.agentic.agent_switcher import evaluate_agentic_agent_switcher
 from gooddata_eval.core.agentic.alert_skill import evaluate_agentic_alert_skill
 from gooddata_eval.core.agentic.anomaly_detection import evaluate_agentic_anomaly_detection
 from gooddata_eval.core.agentic.chat_summary import evaluate_agentic_summary
-from gooddata_eval.core.agentic.conversation import ConversationFixture, evaluate_agentic_conversation
+from gooddata_eval.core.agentic.conversation import ConversationFixture, evaluate_agentic_conversation, fixture_of
 from gooddata_eval.core.agentic.dashboard_skill import evaluate_agentic_dashboard_skill
-from gooddata_eval.core.agentic.dashboard_summary import evaluate_agentic_dashboard_summary
+from gooddata_eval.core.agentic.dashboard_summary import chat_summary_input, evaluate_agentic_dashboard_summary
 from gooddata_eval.core.agentic.describe_object import evaluate_agentic_describe_object
 from gooddata_eval.core.agentic.document_skill import evaluate_agentic_document_skill
 from gooddata_eval.core.agentic.forecasting import evaluate_agentic_forecasting
@@ -31,13 +33,13 @@ from gooddata_eval.core.agentic.knowledge import evaluate_agentic_knowledge
 from gooddata_eval.core.agentic.memory import evaluate_agentic_memory
 from gooddata_eval.core.agentic.metric_skill import evaluate_agentic_metric_skill
 from gooddata_eval.core.agentic.search_tool import evaluate_agentic_search_tool
-from gooddata_eval.core.agentic.visualization import evaluate_agentic_visualization
+from gooddata_eval.core.agentic.visualization import _parse_visualization_expected, evaluate_agentic_visualization
 from gooddata_eval.core.agentic.what_if import evaluate_agentic_what_if
 from gooddata_eval.core.chat.sse_client import bind_run_retention
 from gooddata_eval.core.config import ReasoningEffort
 from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError
 from gooddata_eval.core.evaluators.visualization import expectation_options
-from gooddata_eval.core.models import AgenticEvalOutcome, CreatedVisualization, DatasetItem
+from gooddata_eval.core.models import AgenticEvalOutcome, DatasetItem
 from gooddata_eval.core.runner import EvalReport, ItemReport
 from gooddata_eval.core.timing import TraceRecorder
 
@@ -51,32 +53,6 @@ class _LfKw(TypedDict, total=False):
     reasoning_effort: ReasoningEffort | None
     submit_trace_link: SubmitTraceLink
     run_metadata_extra: dict[str, Any] | None
-
-
-AGENTIC_TEST_KINDS = frozenset(
-    {
-        "vis_agentic",  # production: expected_output.visualization (single/multi CreatedVisualization)
-        "agentic_visualization",  # experimental: expected_output.expected_outputs (multi-candidate)
-        "agentic_metric_skill",
-        "agentic_alert_skill",
-        "agentic_dashboard_skill",
-        "agentic_document_skill",
-        "agentic_search",
-        "agentic_general_question",
-        "agentic_guardrail",
-        "agentic_conversation",
-        "agentic_kda_skill",
-        "agentic_forecasting",
-        "agentic_dashboard_summary",
-        "agentic_anomaly_detection",
-        "agentic_what_if",
-        "agentic_agent_switcher",
-        "agentic_knowledge",
-        "agentic_memory",
-        "agentic_summary",
-        "agentic_describe_object",
-    }
-)
 
 
 # Agentic kinds that no gate applies to: they drive their fixture exactly once, so there is
@@ -151,39 +127,6 @@ def item_runs_in_parallel(item: DatasetItem) -> bool:
     if item.test_kind == "agentic_summary" and item.agentic_summary_input is not None:
         return not (item.agentic_summary_input.question or item.agentic_summary_input.follow_ups)
     return not (item.test_kind == "agentic_search" and isinstance(eo, dict) and "setup_turns" in eo)
-
-
-def _parse_visualization_expected(expected_output: Any) -> list[CreatedVisualization]:
-    """Parse expected_output into a list of CreatedVisualization candidates.
-
-    Accepts:
-      {"expected_outputs": [{"visualization": {...}}, ...]}  <- agentic fixture format
-      {"visualization": {...}} or {"visualization": [{...}]}  <- single/multi candidate
-      [{"visualization": {...}}, ...]                          <- bare list
-    """
-    if isinstance(expected_output, dict) and expected_output.get("expects_visualization") is False:
-        return []
-    if isinstance(expected_output, dict):
-        raw_list = expected_output.get("expected_outputs")
-        if raw_list is not None:
-            return [
-                CreatedVisualization.model_validate(v.get("visualization", v) if isinstance(v, dict) else v)
-                for v in raw_list
-            ]
-        raw_viz = expected_output.get("visualization")
-        if raw_viz is not None:
-            if isinstance(raw_viz, list):
-                return [CreatedVisualization.model_validate(v) for v in raw_viz]
-            return [CreatedVisualization.model_validate(raw_viz)]
-    if isinstance(expected_output, list):
-        return [
-            CreatedVisualization.model_validate(v.get("visualization", v) if isinstance(v, dict) else v)
-            for v in expected_output
-        ]
-    raise ValueError(
-        f"Cannot parse agentic_visualization expected_output: {type(expected_output).__name__}. "
-        'Expected {"expected_outputs": [...]} or {"visualization": {...}}.'
-    )
 
 
 def _object_expectation(item: DatasetItem) -> dict[str, Any]:
@@ -308,8 +251,7 @@ def _dispatch_agentic(
         if not isinstance(eo, dict):
             raise ValueError(f"agentic_search expected_output must be an object, got {eo!r}")
         eo_dict = eo
-        # Anything but bare search_objects arguments is parsed as an item, so an unknown key fails it.
-        is_item_shape = "tool_call" in eo_dict or not eo_dict.keys() <= SEARCH_ARGUMENT_KEYS
+        is_item_shape = is_item_expectation(eo_dict)
         return evaluate_agentic_search_tool(
             host=host,
             token=token,
@@ -378,19 +320,7 @@ def _dispatch_agentic(
             **lf_kw,
         )
     elif kind == "agentic_dashboard_summary":
-        summary_input = item.summary_input
-        if summary_input is None:
-            raise ValueError(f"agentic_dashboard_summary item '{item.id}' is missing required 'summary_input'.")
-        # The chat path takes its agent from --agent-id, summarizes the dashboard's own widgets and
-        # has no response body to read noData or contextOmitted from.
-        expected = eo if isinstance(eo, dict) else {}
-        endpoint_only = [
-            key for key in ("agent_id", "exclude_visualizations") if getattr(summary_input, key) is not None
-        ] + [key for key in ("no_data", "context_omitted", "visualizations_excluded") if expected.get(key) is not None]
-        if endpoint_only:
-            raise ValueError(
-                f"agentic_dashboard_summary item '{item.id}': {endpoint_only} apply only to the dashboard_summary kind"
-            )
+        summary_input = chat_summary_input(item)
         return evaluate_agentic_dashboard_summary(
             host=host,
             token=token,
@@ -504,7 +434,7 @@ def _dispatch_agentic(
             **lf_kw,
         )
     elif kind == "agentic_conversation":
-        fixture_data = eo.get("fixture") or eo if isinstance(eo, dict) else {}
+        fixture_data = fixture_of(eo) if isinstance(eo, dict) else {}
         return evaluate_agentic_conversation(
             host=host,
             token=token,

@@ -1,6 +1,7 @@
 # (C) 2026 GoodData Corporation
 """Evaluator for general_question: LLM-as-judge scores the agent's text response."""
 
+from gooddata_eval.core._expectation import require_expectation
 from gooddata_eval.core.evaluators._llm_judge import LLMJudge, score_run
 from gooddata_eval.core.evaluators._text_utils import extract_text
 from gooddata_eval.core.evaluators.base import ItemEvaluation
@@ -42,3 +43,8 @@ class GeneralQuestionEvaluator:
         else:
             detail["judge_error"] = verdict.error
         return ItemEvaluation(passed=verdict.passed, rank_key=(verdict.rank,), detail=detail, error=verdict.error)
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    require_expectation(item)

@@ -58,6 +58,7 @@ from gooddata_eval.core.models import (
     AgenticEvalOutcome,
     DatasetItem,
     ReasoningStepEvent,
+    SummaryInput,
     ToolCallEvent,
     build_latency_breakdown,
 )
@@ -325,6 +326,35 @@ def _run_single_dashboard_summary(
         tool_call_events=list(chat_result.tool_call_events or []),
         reasoning_step_events=list(chat_result.reasoning_step_events or []),
     )
+
+
+def chat_summary_input(item: DatasetItem) -> SummaryInput:
+    """The item's `summary_input`, once it holds nothing that only the summary endpoint honours.
+
+    Raises:
+        ValueError: The item has no `summary_input`, or states a key of the `dashboard_summary` kind.
+    """
+    summary_input = item.summary_input
+    if summary_input is None:
+        raise ValueError(f"agentic_dashboard_summary item '{item.id}' is missing required 'summary_input'.")
+    # The chat path takes its agent from --agent-id, summarizes the dashboard's own widgets and
+    # has no response body to read noData or contextOmitted from.
+    expected = item.expected_output if isinstance(item.expected_output, dict) else {}
+    endpoint_only = [
+        key for key in ("agent_id", "exclude_visualizations") if getattr(summary_input, key) is not None
+    ] + [key for key in ("no_data", "context_omitted", "visualizations_excluded") if expected.get(key) is not None]
+    if endpoint_only:
+        raise ValueError(
+            f"agentic_dashboard_summary item '{item.id}': {endpoint_only} apply only to the dashboard_summary kind"
+        )
+    return summary_input
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    chat_summary_input(item)
+    # The same rubric graded by the same evaluator, so the single-shot kind's own check applies.
+    DashboardSummaryEvaluator.validate(item)
 
 
 def run_agentic_dashboard_summary(

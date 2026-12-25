@@ -28,6 +28,7 @@ that came back as ``noData`` is a failure, not an empty text to judge.
 import re
 from typing import Any
 
+from gooddata_eval.core._expectation import require_criteria, require_object_type
 from gooddata_eval.core.evaluators._llm_judge import LLMJudge
 from gooddata_eval.core.evaluators._rubric import Criterion, grade_rubric
 from gooddata_eval.core.evaluators._text_utils import count_sentences, count_words
@@ -80,6 +81,8 @@ _DEFAULT_FORMAT: dict[str, Any] = {
     "no_lists": True,
     "no_headings": True,
 }
+
+_LIMITS = frozenset({"max_headline_words", "max_sentences", "max_words"})
 
 _POSITIVE_STEPS = [
     "Read the INPUT (a label for the page the takeaway was written for) and the EXPECTED OUTPUT "
@@ -231,3 +234,23 @@ class DocumentTakeawayEvaluator:
         checks["no_ids"] = not _IDS.search(text)
         checks["no_meta"] = not _has_meta_opener(text, headline, body)
         return checks
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    if item.takeaway_input is None:
+        raise ValueError(f"document_takeaway item '{item.id}' is missing required 'takeaway_input'")
+    DocumentTakeawayEvaluator.validate(item)
+    # An item without an expectation is fine, the format is always checked; any other type would be dropped.
+    if item.expected_output is None:
+        return
+    expected = require_object_type(item)
+    require_criteria(expected, flags=("no_data", "default_rules"), envelope="takeaway_input", no_judge_flag="no_data")
+    for key, value in (expected.get("format") or {}).items():
+        if value is None or value is False:
+            continue  # The check is off.
+        if key not in _LIMITS:
+            if value is not True:
+                raise ValueError(f"format.{key} must be true, false or null, got {value!r}")
+        elif isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError(f"format.{key} must be a positive integer, false or null, got {value!r}")

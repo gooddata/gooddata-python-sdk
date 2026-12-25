@@ -51,6 +51,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
 
+from gooddata_eval.core._expectation import require_object
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._filters import same_selection, selection_of
 from gooddata_eval.core.agentic._forecast_answer import check_answer_grounded
@@ -88,6 +89,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -1215,6 +1217,12 @@ def _conversation_plan(question: str, expected_output: dict) -> list[_PlannedTur
         hints = {key: value for key, value in (expected or {}).items() if key in _CONTENT_KEYS}
         plan.append(_PlannedTurn(entry["message"], expected, waits, hints))
     return plan
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    _validate_expectation(item.expected_output)
+    require_object(item)
 
 
 def run_agentic_forecasting(

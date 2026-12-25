@@ -14,6 +14,7 @@ from typing import Any
 import jsonpatch
 from pydantic import ValidationError
 
+from gooddata_eval.core._expectation import require_object
 from gooddata_eval.core.agentic._clarification import all_questions
 from gooddata_eval.core.agentic._conversation_context import (
     CONFIRMATION_REPLY,
@@ -66,6 +67,7 @@ from gooddata_eval.core.models import (
     AgenticEvalOutcome,
     ChatResult,
     CreatedVisualization,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -4204,6 +4206,13 @@ def _run_detail(run: DashboardRunResult) -> dict[str, Any]:
 def _failed_checks(run: DashboardRunResult) -> list[dict]:
     """The checks this run failed, by name. What each one found is in the run's ``failures``."""
     return failed_checks_from(run.evaluation.strict_checks)
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    expected = require_object(item)
+    _validate_expectation(expected)
+    _validate_unsaved_context(expected, item.user_context)
 
 
 def run_agentic_dashboard_skill(

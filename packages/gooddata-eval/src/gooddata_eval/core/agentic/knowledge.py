@@ -185,6 +185,11 @@ def _run_single_knowledge(
     )
 
 
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    AgenticKnowledgeEvaluator.validate(item)
+
+
 def run_agentic_knowledge(
     host: str,
     token: str,

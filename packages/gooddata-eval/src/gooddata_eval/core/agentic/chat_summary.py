@@ -24,6 +24,7 @@ from typing import Any, cast
 
 import httpx
 
+from gooddata_eval.core._expectation import refuse_blank_criteria
 from gooddata_eval.core.agentic._afm_execution import execute_widget, fetch_result
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._gate import (
@@ -72,6 +73,7 @@ from gooddata_eval.core.models import (
     AgenticEvalOutcome,
     AgenticSummaryInput,
     ChatResult,
+    DatasetItem,
     LoopExit,
     WidgetBaseline,
     WidgetExecution,
@@ -422,6 +424,50 @@ def run_summary_conversation(
     return turns
 
 
+def _check_expectations(summary_input: AgenticSummaryInput, expected_output: Any) -> None:
+    """Refuse a malformed expectation of the summary turn or of a follow-up."""
+    validate_expected(expected_output, "item")
+    for n, follow_up in enumerate(summary_input.follow_ups, start=1):
+        validate_expected(follow_up.expected_output, f"follow-up {n}", follow_up=True)
+
+
+def _check_widgets(summary_input: AgenticSummaryInput, user_context: dict[str, Any]) -> None:
+    """Refuse an item whose stored executions do not match the widgets of its context."""
+    missing = missing_executions(user_context, summary_input.executions)
+    if missing:
+        raise ValueError(f"No stored execution for widgets {missing}; capture them with the item.")
+    sent = {str(w.get("widgetId")) for w in _widgets(user_context)}
+    if stray := sorted(set(summary_input.executions) - sent):
+        # it would run and be baseline-checked, and the agent would never see it
+        raise ValueError(f"Stored executions {stray} have no widget in the context; drop them from the item.")
+    if summary_input.scope == "widget":
+        referenced = referenced_widget_ids(user_context)
+        # executions are all context widgets (checked above), so a referenced widget with one was sent;
+        # without any the scope is empty and every figure would read as "no data"
+        if not referenced or any(w not in summary_input.executions for w in referenced):
+            raise ValueError(
+                "A widget summary needs referenced widgets (referencedObjects) that are in the context "
+                f"and have a stored execution; referenced: {referenced}"
+            )
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request.
+
+    An item without an expectation is fine: the summary's shape and figures are always checked.
+    """
+    summary_input = item.agentic_summary_input
+    if summary_input is None or item.user_context is None:
+        raise ValueError(f"agentic_summary item '{item.id}' needs both 'agentic_summary_input' and 'user_context'.")
+    _check_expectations(summary_input, item.expected_output)
+    refuse_blank_criteria(item.expected_output or {})
+    for n, follow_up in enumerate(summary_input.follow_ups, start=1):
+        refuse_blank_criteria(follow_up.expected_output or {}, f"follow-up {n}")
+    _check_widgets(summary_input, item.user_context)
+    if not summary_input.question:
+        default_question(summary_input, item.user_context)
+
+
 def run_chat_summary(
     host: str,
     token: str,
@@ -439,22 +485,7 @@ def run_chat_summary(
     read one cached result, and a result that expires between runs would fail the later ones
     for a reason unrelated to the agent.
     """
-    missing = missing_executions(user_context, summary_input.executions)
-    if missing:
-        raise ValueError(f"No stored execution for widgets {missing}; capture them with the item.")
-    sent = {str(w.get("widgetId")) for w in _widgets(user_context)}
-    if stray := sorted(set(summary_input.executions) - sent):
-        # it would run and be baseline-checked, and the agent would never see it
-        raise ValueError(f"Stored executions {stray} have no widget in the context; drop them from the item.")
-    if summary_input.scope == "widget":
-        referenced = referenced_widget_ids(user_context)
-        # executions are all context widgets (checked above), so a referenced widget with one was sent;
-        # without any the scope is empty and every figure would read as "no data"
-        if not referenced or any(w not in summary_input.executions for w in referenced):
-            raise ValueError(
-                "A widget summary needs referenced widgets (referencedObjects) that are in the context "
-                f"and have a stored execution; referenced: {referenced}"
-            )
+    _check_widgets(summary_input, user_context)
     first = question or default_question(summary_input, user_context)
     questions = [first] + [f.question for f in summary_input.follow_ups]
     # the filters a summarized widget saves itself: the agent may name them, as it names the ones on screen
@@ -776,9 +807,7 @@ def evaluate_agentic_summary(
     """
     if k < 1:
         raise ValueError(f"k must be at least 1, got {k}")
-    validate_expected(expected_output, "item")
-    for n, follow_up in enumerate(summary_input.follow_ups, start=1):
-        validate_expected(follow_up.expected_output, f"follow-up {n}", follow_up=True)
+    _check_expectations(summary_input, expected_output)
     langfuse, window_start = open_trace_window(langfuse)
     try:
         runs = run_chat_summary(

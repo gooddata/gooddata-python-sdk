@@ -4,11 +4,18 @@
 import re
 from typing import Any
 
+from gooddata_eval.core._expectation import is_number, refuse_padded_keys, require_object
 from gooddata_eval.core.evaluators._deep_subset import deep_subset
 from gooddata_eval.core.evaluators.base import ItemEvaluation
 from gooddata_eval.core.models import ChatResult, DatasetItem, build_latency_breakdown
 
 _TRIGGER_MAP = {"Every time": "ALWAYS", "One time": "ONCE"}
+# The keys `evaluate` reads; an item that states none of them passes on any alert.
+_GRADED_KEYS = frozenset(
+    {"Operator", "Threshold", "Threshold_from", "Threshold_to", "Trigger", "Filters", "Metric", "Recipient(s)"}
+)
+# Other spellings of them, lower-cased: `agentic_alert_skill` reads these, `evaluate` does not.
+_UNREAD_SPELLINGS = {**{key.lower(): key for key in _GRADED_KEYS}, "recipients": "Recipient(s)", "metric_id": "Metric"}
 
 
 def _coerce_number(value: Any) -> float | None:
@@ -156,3 +163,34 @@ class AlertSkillEvaluator:
                 ),
             },
         )
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    expected = require_object(item)
+    refuse_padded_keys(expected)
+    for key, value in expected.items():
+        graded = _UNREAD_SPELLINGS.get(str(key).lower(), key)
+        if value is not None and expected.get(graded) is None:
+            raise ValueError(f"this kind does not read the key {key!r}; write it as {graded!r}")
+    if not _GRADED_KEYS & set(expected):
+        raise ValueError(f"expected_output states none of the graded keys {sorted(_GRADED_KEYS)}")
+    for key in ("Operator", "Metric", "Recipient(s)", "Trigger"):
+        if not isinstance(expected.get(key, ""), str):
+            raise ValueError(f"{key} must be a string, got {expected[key]!r}")
+    if "Metric" in expected and _extract_metric_id(expected["Metric"]) is None:
+        raise ValueError(
+            f"Metric must end with the metric id, as in 'Net Sales (net_sales)', got {expected['Metric']!r}"
+        )
+    if not isinstance(expected.get("Filters", []), list):
+        raise ValueError(f"Filters must be a list, got {expected['Filters']!r}")
+    is_range = "Threshold_from" in expected or "Threshold_to" in expected
+    read = ("Threshold_from", "Threshold_to") if is_range else ("Threshold",)
+    if expected.get("Operator") == "ANOMALY":
+        return  # Its thresholds are not graded.
+    if is_range and expected.get("Threshold") is not None and all(expected.get(key) is None for key in read):
+        raise ValueError("Threshold is not read next to Threshold_from or Threshold_to, and those state no value")
+    for key in read:
+        # Read as "no threshold", which an alert without one would match.
+        if expected.get(key) is not None and not is_number(expected[key]):
+            raise ValueError(f"{key} must be a number, got {expected[key]!r}")

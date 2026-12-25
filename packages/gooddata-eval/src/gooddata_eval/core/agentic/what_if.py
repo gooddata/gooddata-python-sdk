@@ -68,6 +68,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -715,6 +716,11 @@ def _evaluate_run(
         asserted=asserted,
         disambiguated=disambiguated,
     )
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    _validate_expectation(item.expected_output)
 
 
 def run_agentic_what_if(

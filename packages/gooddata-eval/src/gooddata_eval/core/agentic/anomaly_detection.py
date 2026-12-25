@@ -32,6 +32,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from gooddata_eval.core._expectation import require_object
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._failure_message import failed_checks_from
 from gooddata_eval.core.agentic._gate import (
@@ -67,6 +68,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -354,6 +356,24 @@ def _evaluate_run(
         asserted=asserted,
         disambiguated=disambiguated,
     )
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    expected = require_object(item)
+    metric, granularity = expected.get("metric"), expected.get("granularity")
+    if not metric and not granularity:
+        raise ValueError("expected_output states no metric and no granularity, so nothing the agent chose is checked")
+    uris = [metric] if metric and isinstance(metric, str) else metric or []
+    if not isinstance(uris, list) or not all(
+        isinstance(uri, str) and re.match(r"(metric|fact)/\S", uri) for uri in uris
+    ):
+        raise ValueError(f"metric must be a metric/ or fact/ uri or a list of them, got {metric!r}")
+    if granularity and not (isinstance(granularity, str) and granularity.strip()):
+        raise ValueError(f"granularity must be a string, got {granularity!r}")
+    known = sorted(set(_TOKEN_TO_GRANULARITY.values()))
+    if granularity and granularity.upper() not in known:
+        raise ValueError(f"granularity must be one of {known}, got {granularity!r}")
 
 
 def run_agentic_anomaly_detection(

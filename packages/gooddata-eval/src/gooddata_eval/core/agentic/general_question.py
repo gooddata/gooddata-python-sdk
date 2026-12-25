@@ -6,6 +6,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
+from gooddata_eval.core._expectation import require_expectation
 from gooddata_eval.core.agentic._chart_values import ChartValues, agent_reading
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._failure_message import judge_failed_checks
@@ -45,6 +46,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     ReasoningStepEvent,
     ToolCallEvent,
     build_latency_breakdown,
@@ -207,6 +209,11 @@ def _run_single_general_question(
         # the charts for the judge: that is the eval's own work, not the agent's or the judge's.
         run_latency_s=total_elapsed - (judge_started - agent_started - agent_elapsed),
     )
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    require_expectation(item)
 
 
 def run_agentic_general_question(

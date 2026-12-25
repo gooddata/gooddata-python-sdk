@@ -128,7 +128,7 @@ class DashboardSummaryEvaluator:
                 `context_omitted` that is not a list of distinct context parts or is stated
                 without `summary_input.agent_id`, or no `must_include` and no `no_data: true`.
         """
-        prefix = f"dashboard_summary item '{item.id}'"
+        prefix = f"{item.test_kind} item '{item.id}'"
         raw = item.expected_output
         if raw is None:
             raise ValueError(f"{prefix}: has no expected_output; state must_include or no_data: true")
@@ -253,3 +253,10 @@ class DashboardSummaryEvaluator:
             detail=detail,
             passed=passed,
         )
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    if item.summary_input is None:
+        raise ValueError(f"dashboard_summary item '{item.id}' is missing required 'summary_input'")
+    DashboardSummaryEvaluator.validate(item)
