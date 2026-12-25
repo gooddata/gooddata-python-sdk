@@ -46,6 +46,7 @@ MULTI_TURN_KINDS = frozenset(
         "agentic_conversation",
         "agentic_kda_skill",
         "agentic_anomaly_detection",
+        "agentic_clustering",
         "agentic_what_if",
         "agentic_forecasting",
         "agentic_agent_switcher",

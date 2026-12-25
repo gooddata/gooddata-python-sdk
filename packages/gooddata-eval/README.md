@@ -335,7 +335,7 @@ their eval kind, and states latency for each:
   `agentic_describe_object`.
 - **Multi-turn** — kinds that drive a simulated user or fixture turns: `agentic_visualization` (and
   `vis_agentic`), `agentic_metric_skill`, `agentic_alert_skill`, `agentic_dashboard_skill`,
-  `agentic_document_skill`, `agentic_kda_skill`, `agentic_anomaly_detection`, `agentic_what_if`,
+  `agentic_document_skill`, `agentic_kda_skill`, `agentic_anomaly_detection`, `agentic_clustering`, `agentic_what_if`,
   `agentic_agent_switcher`, `agentic_knowledge`, `agentic_summary` and `agentic_conversation`.
 
 ```json
@@ -1728,6 +1728,7 @@ reads every reply of the turn.
 | `semantic_search` | Objects returned by the catalog search (via the `ai/search` endpoint): the expected objects within the top-k, no forbidden object, no hidden object, allowed types, a result count | `semantic_search_input` |
 | `agentic_agent_switcher` | One conversation switched between agents: each answer stamped with the active agent, one switch marker per switch, and per-turn judge, skill, alert and chart checks | `agent_switcher_input`; `[llm-judge]` for judge criteria |
 | `agentic_knowledge` | Answer from knowledge documents, after optional setup turns: retrieval checks on the knowledge tool results plus a rubric on the last answer scored by LLM | `[llm-judge]` |
+| `agentic_clustering` | By `expect_clustering`: `true` (default) — `execute_clustering` returns at least two clusters on a `scatter_chart` the user sees (not a `show_to_user: false` lookup), and the last chart is not one drawn with clusters that no clustering computed; `false` — no clusters computed on a shown chart and none drawn; `"either"` — either outcome, judged by the `rubric`, and scored as `true` when the user sees clusters. `false` and `"either"` need a `rubric`. Opt-in keys: `metrics` (one or two measures, each a reference or a list of accepted ones, any order, on two different measures), `dimension` (the `view_by` attribute or label, else `rows`/`columns`, else `segment_by`), `clustering_amount` (only an explicit count matches: without one the tool computes 5 and the chat draws 3), `clustering_threshold` (0.03 when absent), `filters`, and `rubric` (the judge also gets context lines: the chart shown and what the tool computed). Cluster membership is never checked. Needs a workspace that shares data with the LLM. Scores are named `clustering_*` | `[llm-judge]` for `rubric` |
 
 ## Optional extras
 
