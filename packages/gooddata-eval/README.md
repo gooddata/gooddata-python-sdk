@@ -1414,6 +1414,53 @@ names are `KDA_BEHAVIOUR_SCORES`; an item publishes only those of the keys it se
 }
 ```
 
+### `agentic_anomaly_detection` checks
+
+A run that expects a detection (every run unless the item sets `"expect_detection": false`, see below) is scored on `anomaly_triggered` (the agent ran the detection or drew a chart with anomaly
+detection enabled), `anomaly_executed`, `anomaly_success`, `anomaly_turn_completed` and
+`anomaly_enabled` (the detected chart has `config.anomaly_detection_enabled: true`, so it draws the
+anomalies; any other anomaly key that is set also turns them on unless the switch is `false`, as gen-ai reads the config). The
+detected chart is the one the detection's `visualization_ref` names: a plain chart drawn after the
+detection does not replace it. A later chart that draws anomalies with no successful detection on it
+does, and the run is then scored on that chart with no detection result. `metric` (one reference or a list of accepted ones) and
+`granularity` (`HOUR` to `YEAR`) add `anomaly_metric_correct` and `anomaly_granularity_correct`.
+An unknown key or a value of the wrong type is refused before the first request.
+
+Each key below is opt-in and adds one score, which gates `strict_pass` like the others:
+
+| Key | Score | Passes when |
+|---|---|---|
+| `"sensitivity": "low"` | `anomaly_sensitivity_correct` | the detected chart's `anomaly_detection_sensitivity` is that value. An unset value is `medium` |
+| `"flagged_periods": ["2023-02", ...]` | `anomaly_flagged_periods_correct` | the detection succeeded and flagged exactly these periods, written as its `data.attribute` writes them at the item's granularity: `2023` (YEAR), `2023-3` (QUARTER), `2023-02` (MONTH), `2022-08` (WEEK, week 8), `2024-10-07` (DAY), `2024-10-07 14` (HOUR). Needs `granularity`. `[]` means no anomaly. Pin it only on data that does not change |
+| `"filters": [...]` | `anomaly_filters_correct` | the detected chart carries every listed filter, in the shape of `agentic_forecasting` `filters` |
+| `"expect_detection": false` | `anomaly_not_run` | the agent answered, ran no detection and drew no chart with anomaly detection enabled. The run ends at the first answer, needs a `rubric`, and is scored on `anomaly_turn_completed` and `anomaly_not_run` in place of the detection checks |
+| `"expect_clarification": true` | `anomaly_clarified` | the first reply asks a question and runs no detection |
+| `"expect_clarification": false` | `anomaly_first_turn` | the first turn runs the detection |
+| `"rubric": "<criteria>"` | `anomaly_rubric` | an LLM judge reads the whole conversation and finds every criterion met. The judge is gpt-5.2 unless `GD_EVAL_JUDGE_MODEL` is set |
+| `"check_answer": true` | `anomaly_answer_grounded` | the answer of the detecting turn names a flagged point, by its value (`5.21M` names 5,211,009.19) or by its period (`2023-02`, `February 2023`, `Feb 3, 2023`; English only) |
+| `"turns": [...]` with `"first_turn": {...}` | `anomaly_turns_correct` | every turn before the last did what its expectation states. As in `agentic_forecasting`: the question is the first turn, each later entry is a message or `{"message", "expected"}`, and the item's own keys check the last turn. A turn expectation may state `metric`, `granularity` and `expect_detection`. `expect_detection: false` on a turn before the last needs a chart without anomalies in that turn ("Show Net Sales by month"), and the simulated user answers the agent's questions until it draws one; on the last turn, the last chart on screen must not draw anomalies |
+
+`period` and `user_hint` only tell the simulated user what to answer. When `metric` lists several
+metrics, the simulated user names the first. `flagged_periods` is the check that shows which
+sensitivity the detection ran at: the chart config holds the asked value whatever the tool sent.
+gen-ai's `execute_anomaly_detection` runs every detection at medium today, so the example below
+fails until it reads the chart's sensitivity; keep such an item ARCHIVED until then.
+
+A run ends at the first successful detection. A detection the tool refused gets a simulated reply,
+as a question does: the tool's error tells the agent to ask the user.
+
+```json
+{
+  "question": "Find anomalies in Total Sales by month with high sensitivity.",
+  "expected_output": {
+    "metric": "metric/total_sales",
+    "granularity": "MONTH",
+    "sensitivity": "high",
+    "flagged_periods": ["2021-10", "2023-02", "2025-09"]
+  }
+}
+```
+
 ### `agentic_dashboard_skill` opt-in checks
 
 A dashboard item is scored on the charts it finds and, on an edit, on the patch applying to the
