@@ -59,6 +59,8 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from gooddata_eval.core.evaluators._text_utils import SCALE_ABBREVIATIONS, SCALE_NAMES
+
 PAIRWISE_LIMIT = 60  # columns longer than this get adjacent pairs only
 PREFIX_LIMIT = 10
 SUBSET_LIMIT = 6  # rows/short columns up to this many cells get every sum of cells
@@ -99,11 +101,10 @@ _SCALE = {
 # thousands separator | decimal comma (1-2 digits: never a thousands group) | plain
 _NUM = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+,\d{1,2}(?!\d)|\d+(?:\.\d+)?"
 _DECIMAL_COMMA = re.compile(r"-?\d+,\d{1,2}")
-_SCALE_NAMES = r"thousand|million|billion|trillion|mn|bn|tisíc|tausend|millionen|milliarden|milion[uůy]?|miliard[ay]"
-_SCALE_WORD = rf"\s?(?:(?:{_SCALE_NAMES}|[KMBT])\b|(?:tis|tsd|mil|mio|mld|mrd)\b\.?)"
+_SCALE_WORD = rf"\s?(?:(?:{SCALE_NAMES}|[KMBT])\b|(?:{SCALE_ABBREVIATIONS})\b\.?)"
 # After a bare number, a letter before a hyphenated word is no scale: "1,200 T-Shirts", "4 B-grade units".
 # A range ("1.2B-1.5B") and an amount ("$2M-plus") keep theirs.
-_BARE_SCALE_WORD = rf"\s?(?:(?:{_SCALE_NAMES})\b|[KMBT]\b(?!-[^\W\d_])|(?:tis|tsd|mil|mio|mld|mrd)\b\.?)"
+_BARE_SCALE_WORD = rf"\s?(?:(?:{SCALE_NAMES})\b|[KMBT]\b(?!-[^\W\d_])|(?:{SCALE_ABBREVIATIONS})\b\.?)"
 _FIGURE = re.compile(
     # "-$76,900" is negative; "$5 - $10" is a range and "- $4.3 M" a bullet: the sign touches the symbol
     rf"(?P<neg>(?<![\w%.])-)?"
