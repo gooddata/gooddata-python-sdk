@@ -25,7 +25,8 @@ chart. That also skips a Title Case heading ("**Weakening Sales Momentum:**", "*
 Weakened:**", "**Rückläufiger Umsatzverlauf:**"), a miss kept over flagging "**Net Sales fell 2.1%:**
 Gross Profit ..." or "The Sales Over Time chart shows: Gross Profit ...". A clause or heading holding
 its own figure ("net sales slipped 2%: Gross Profit fell", "15.8 million") is about that figure and
-does not count either.
+does not count either, and neither does a clause with a figure or a semicolon between it and the
+measure's ("Revenue: $15.8 M, costs: Gross Profit fell"), a miss kept for a mislabel written that way.
 """
 
 import re
@@ -43,7 +44,9 @@ _WORD_AFTER = re.compile(r"\w*\s+([^\W\d_])")
 # A list marker opening the line a clause ending with a colon goes on: "- ", "* ", "1. ".
 _LIST_MARKER = re.compile(r"^\s*(?:[-*+•]|\d+[.)])\s+")
 # "$15.8 M", "2.1%", "250,2 K", "15,8 Mio.", "15.8 million": a figure the clause states for its own label.
-_FIGURE = re.compile(r"[$€£]\s?\d|\d[\d.,]*\s?(?:%|[KkMB]\b|(?i:mio|mrd|tsd)\.|(?i:thousand|million|billion)\b)")
+_FIGURE = re.compile(
+    r"[$€£]\s?\d|(?<![^\W\d_])\d[\d.,]*\s?(?:%|[KkMB]\b|(?i:mio|mrd|tsd)\.|(?i:thousand|million|billion)\b)"
+)
 # Opening "The Sales trend" or "Der Umsatz", an article is no part of a name.
 _ARTICLES = frozenset({"the", "a", "an", "der", "die", "das", "den", "dem", "des"})
 # How far after a heading the measure may start ("**Sales:** The Gross Profit ..."), how long the
@@ -96,6 +99,18 @@ def _headed(line: str) -> str:
     return f"**{heading.group(1)}**" if heading else line
 
 
+def _label_clause(heading: str, after: str, before_measure: str) -> str:
+    """What the label's clause says after the bold: "**Sales** fell 2%: Gross Profit" -> " fell 2%".
+
+    A heading ending with a colon or dash, or on a line of its own, is the whole clause: a figure after
+    it ("**Sales momentum weakened:** At $2.4 M, Gross Profit") is the measure's.
+    """
+    if heading.rstrip().endswith((":", "：", "–", "—", "-")) or not after.strip(" :：–—-"):
+        return ""
+    end = _CLAUSE_BREAK.search(before_measure)
+    return before_measure[: end.start()] if end else before_measure
+
+
 def _mislabels_of(text: str, measure: str, labels: Sequence[str]) -> list[str]:
     named = _measure_pattern(measure)
     patterns = [_label_pattern(label) for label in labels]
@@ -121,6 +136,9 @@ def _mislabels_of(text: str, measure: str, labels: Sequence[str]) -> list[str]:
                 figures
                 and figures.start() <= _AFTER_HEADING
                 and not _labels_in(rest[: figures.start()], patterns)
+                and not _FIGURE.search(_label_clause(heading, after, rest[: figures.start()]))
+                # "**Sales:** weakened 2.1%; Gross Profit fell" puts the measure in a clause of its own
+                and ";" not in rest[: figures.start()]
                 # the measure's first letter in view, so a break before it counts as one
                 and not breaks_sentence(rest[: figures.start() + 1].replace("**", "").replace("__", ""))
             ):
@@ -149,10 +167,10 @@ def _mislabels_of(text: str, measure: str, labels: Sequence[str]) -> list[str]:
                     breaks
                     and breaks[0].start() <= _LABEL_CLAUSE
                     and figures.start() - breaks[-1].end() <= _AFTER_BREAK
-                    # the label's clause states no figure of its own, and the measure opens the next clause
-                    and not _FIGURE.search(between[: breaks[0].start()])
-                    and not _FIGURE.search(between[breaks[-1].end() :])
-                    and ";" not in between[breaks[-1].end() :]
+                    # no figure on the way: the label's clause states none of its own, and no other clause
+                    # ("Revenue: $15.8 M, costs: Gross Profit"), or semicolon after the colon, comes first
+                    and not _FIGURE.search(between)
+                    and ";" not in between[breaks[0].start() :]
                     and not _labels_in(between, patterns)
                 ):
                     found.append(sentence[label.start() : label.end() + figures.end()])

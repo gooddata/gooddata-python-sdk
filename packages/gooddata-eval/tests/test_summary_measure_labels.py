@@ -84,6 +84,16 @@ def test_a_captured_summary_fails_the_check_exactly_when_it_mislabels(captured: 
         ("Revenue trend： Gross Profit fell.", ["Revenue trend： Gross Profit"]),
         ("Revenue trend：\nGross Profit fell.", ["Revenue trend： Gross Profit"]),
         ("**Sales momentum weakened**：\nGross Profit fell.", ["**Sales momentum weakened**： Gross Profit"]),
+        # a figure after a heading that ends its clause is the measure's; a semicolon before the colon
+        # stays in the label's clause; a letter before a digit is a name, not a figure
+        (
+            "**Sales momentum weakened:** At $2.4 M, Gross Profit was the lowest.",
+            ["**Sales momentum weakened:** At $2.4 M, Gross Profit"],
+        ),
+        ("**Sales momentum weakened**: down 4.4% as Gross Profit fell.", 1),
+        ("**Sales momentum weakened**\nAt $2.4 M, Gross Profit was the lowest.", 1),
+        ("Sales weakened in Q3; momentum faded: Gross Profit fell.", 1),
+        ("Sales weakened: B2B – Gross Profit fell.", 1),
     ],
 )
 def test_both_forms_are_flagged(text: str, hits: list[str] | int) -> None:
@@ -124,10 +134,16 @@ def test_both_forms_are_flagged(text: str, hits: list[str] | int) -> None:
         "**Sales down 2.1%:** Gross Profit fell 6%.",
         "Revenue: $15.8 M; Gross Profit: $7.5 M.",
         "Revenue: $15.8 M versus a Gross Profit of $7.5 M.",
+        "**Sales** fell 2%: Gross Profit fell 6%.",
+        "Revenue: $15.8 M; costs: Gross Profit fell.",
+        "Revenue: $15.8 M, costs: Gross Profit fell.",
         "Revenue reached 15,8 Mio. $: Gross Profit fell.",
         "Revenue reached 15.8 million: Gross Profit fell.",
         # the next clause after the colon is about something else
         "Revenue: steady; Gross Profit fell.",
+        "Revenue: steady; costs: Gross Profit fell.",
+        "**Sales** and then 5% - Gross Profit fell.",
+        "**Sales momentum:** weakened 2.1%; Gross Profit fell.",
         # an unspaced dash is a date range or an aside, not a clause break
         "The dashboard shows net sales of $15.8 M for July–September 2024, while Gross Profit declined each month.",
         "- For July–September 2024, net sales were $15.8 M—down 2.1%—while Gross Profit fell each month.",
