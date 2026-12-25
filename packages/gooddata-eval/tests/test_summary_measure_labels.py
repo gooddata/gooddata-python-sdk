@@ -115,6 +115,9 @@ def test_a_captured_summary_fails_the_check_exactly_when_it_mislabels(captured: 
         # a label quoted after "says" goes on with a verb of its own; "relative" alone is no "relative to"
         ("The title says sales weakened: Gross Profit fell from $2.6 M to $2.4 M.", 1),
         ("Analysts said sales fell sharply: Gross Profit dropped.", 1),
+        ("Analysts said sales, despite strong demand, fell: Gross Profit dropped.", 1),
+        ("Analysts said “sales” weakened: Gross Profit fell.", 1),
+        ("Analysts said sales' growth slowed: Gross Profit fell.", 1),
         ("**Our relative sales position weakened:** Gross Profit fell.", 1),
         # a figure in the measure's own cell is the measure's
         ("| **Sales momentum weakened:** | At $2.4 M, Gross Profit fell. |", 1),
@@ -245,9 +248,11 @@ def test_a_german_figure_in_the_label_clause_is_its_own(text: str) -> None:
 
 
 @pytest.mark.parametrize("verb", ["says", "said", "reads", "is called", "is named", "is titled", "is labeled"])
-@pytest.mark.parametrize("quoted", ["sales", "“sales”", '"sales"'])
+@pytest.mark.parametrize(
+    "quoted", ["sales, but", "sales, while", "sales, and", "sales, so", "“sales”, but", '"sales" and', "“sales” –"]
+)
 def test_a_label_quoted_as_a_name_is_no_subject(verb: str, quoted: str) -> None:
-    text = f"The title {verb} {quoted}, but the data differs: Gross Profit is plotted."
+    text = f"The title {verb} {quoted} the data differs: Gross Profit is plotted."
 
     assert measure_mislabels(text, {"Gross Profit": ["sales"]}) == []
 
