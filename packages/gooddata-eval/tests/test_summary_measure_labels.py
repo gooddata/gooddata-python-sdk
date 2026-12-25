@@ -112,6 +112,12 @@ def test_a_captured_summary_fails_the_check_exactly_when_it_mislabels(captured: 
         # a heading in a table cell
         ("| **Sales momentum weakened** | Gross Profit fell from $2.6 M |", 1),
         ("| Region | **Sales momentum weakened** | Gross Profit fell. |", 1),
+        # a label quoted after "says" goes on with a verb of its own; "relative" alone is no "relative to"
+        ("The title says sales weakened: Gross Profit fell from $2.6 M to $2.4 M.", 1),
+        ("Analysts said sales fell sharply: Gross Profit dropped.", 1),
+        ("**Our relative sales position weakened:** Gross Profit fell.", 1),
+        # a figure in the measure's own cell is the measure's
+        ("| **Sales momentum weakened:** | At $2.4 M, Gross Profit fell. |", 1),
     ],
 )
 def test_both_forms_are_flagged(text: str, hits: list[str] | int) -> None:
@@ -179,8 +185,11 @@ def test_both_forms_are_flagged(text: str, hits: list[str] | int) -> None:
         "**Sales** exceeded Gross Profit by $8 M.",
         # a label after a word that makes it no subject of its clause
         "**Cost efficiency versus sales:** Gross Profit fell.",
+        "**Cost efficiency versus “sales”:** Gross Profit fell.",
         "The chart does not plot sales: it shows Gross Profit.",
         "Higher margins than sales: Gross Profit rose.",
+        "**Profitability relative to sales:** Gross Profit was 47%.",
+        "**Profitability relative to the sales trend:** Gross Profit was 47%.",
         # an opener does not make a name a label: "Net sales" is another measure
         "**Monthly Net Sales:** Gross Profit fell.",
         "The Monthly sales chart shows: Gross Profit by month.",
@@ -232,6 +241,22 @@ def test_the_german_mislabel_the_check_was_written_for_is_flagged() -> None:
     ],
 )
 def test_a_german_figure_in_the_label_clause_is_its_own(text: str) -> None:
+    assert measure_mislabels(text, {"Gross Profit": ["Umsatz*"]}) == []
+
+
+@pytest.mark.parametrize("verb", ["says", "said", "reads", "is called", "is named", "is titled", "is labeled"])
+@pytest.mark.parametrize("quoted", ["sales", "“sales”", '"sales"'])
+def test_a_label_quoted_as_a_name_is_no_subject(verb: str, quoted: str) -> None:
+    text = f"The title {verb} {quoted}, but the data differs: Gross Profit is plotted."
+
+    assert measure_mislabels(text, {"Gross Profit": ["sales"]}) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Marge im Verhältnis zum Umsatz: Gross Profit stieg.", "**Marge im Verhältnis zu Umsatz:** Gross Profit stieg."],
+)
+def test_a_german_label_after_verhaeltnis_is_no_subject(text: str) -> None:
     assert measure_mislabels(text, {"Gross Profit": ["Umsatz*"]}) == []
 
 

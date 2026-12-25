@@ -76,13 +76,19 @@ _OPENERS = frozenset(
     }
 )
 # Right before a label, or one linking word before it, a word that makes the label no subject: "Cost
-# efficiency versus sales:", "The chart does not plot sales:", "Gewinn trotz Umsatzrückgang:". Further
-# back it does not count: "**Lower than expected sales:**", "No improvement in sales:" are mislabels.
+# efficiency versus sales:", "The chart does not plot sales:", "Profitability relative to sales:", "Marge
+# im Verhältnis zum Umsatz:". Further back it does not count: "**Lower than expected sales:**" and "No
+# improvement in sales:" are mislabels.
 _NOT_SUBJECT = re.compile(
     r"\b(?i:versus|vs|than|despite|unlike|against|compared|not|no|without|excluding|besides|rather|instead"
-    r"|gegenüber|trotz|als|nicht|kein\w*|ohne|statt|anstatt|verglichen)\.?"
-    r"(?:\s+(?i:with|to|the|a|plot|plots|show|shows|include|includes|mit|zum|zur|den|dem|der|die|das))?\s*$"
+    r"|relative\s+to|gegenüber|trotz|als|nicht|kein\w*|ohne|statt|anstatt|verglichen|verhältnis)\.?"
+    r"(?:\s+(?i:with|to|the|a|plot|plots|show|shows|include|includes|mit|zu|zum|zur|den|dem|der|die|das))?"
+    r"\s*[\"“'‘]?$"
 )
+# A label a text quotes as a name, after "says" or "titled" and before a comma: "The title says “sales”,
+# but". Followed by its own verb it is the subject: "The title says sales weakened:" is a mislabel.
+_QUOTING = re.compile(r"\b(?i:says|said|reads|called|named|titled|labell?ed)\s*[\"“'‘]?$")
+_QUOTED = re.compile(r"[\"”'’]?\s*,")
 # What may stand before bold that opens its line or table cell: indent, a quote, a list marker.
 _LINE_OPENING = re.compile(r"\s*(?:>\s*)*(?:(?:[-*+•]|\d+[.)])\s+)?")
 # The row under a table's header row: "|---|:---:|".
@@ -139,8 +145,13 @@ def _labels_in(text: str, patterns: Sequence[re.Pattern[str]]) -> list[re.Match[
 
 
 def _subjects_in(text: str, patterns: Sequence[re.Pattern[str]]) -> list[re.Match[str]]:
-    """The labels that can be their clause's subject: none after "versus", "than", "not" ... in it."""
-    return [label for label in _labels_in(text, patterns) if not _NOT_SUBJECT.search(text[: label.start()])]
+    """The labels that can be their clause's subject: none after "versus", "than", "not" ..., or quoted."""
+    return [
+        label
+        for label in _labels_in(text, patterns)
+        if not _NOT_SUBJECT.search(text[: label.start()])
+        and not (_QUOTING.search(text[: label.start()]) and _QUOTED.match(text, label.end()))
+    ]
 
 
 def _mentions(text: str, patterns: Sequence[re.Pattern[str]]) -> bool:
@@ -216,13 +227,14 @@ def _mislabels_of(text: str, measure: str, labels: Sequence[str]) -> list[str]:
                 and not _mentions(rest[: figures.start()], patterns)
                 # "**Sales:** weakened 2.1%; Gross Profit fell" puts the measure in a clause of its own
                 and ";" not in rest[: figures.start()]
-                # across a table cell: not a header row, no cell with the label's own figure on the way, and
-                # more than a lone label ("| July | **Revenue** | Gross Profit $2.6 M |" names its columns)
+                # across a table cell: not a header row, no cell before the measure's with the label's own
+                # figure, and more than a lone label ("| July | **Revenue** | Gross Profit $2.6 M |" names its
+                # columns); a figure in the measure's cell is the measure's ("| **Sales momentum weakened:** | At $2.4 M")
                 and not (
                     "|" in rest[: figures.start()]
                     and (
                         _TABLE_DELIMITER.fullmatch(following)
-                        or _FIGURE.search(rest[: figures.start()])
+                        or _FIGURE.search(rest[: figures.start()].rsplit("|", 1)[0])
                         or len(heading.split()) < 2
                     )
                 )
