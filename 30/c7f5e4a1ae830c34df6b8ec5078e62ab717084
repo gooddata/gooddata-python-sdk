@@ -1,0 +1,21 @@
+packages/gooddata-eval/src/gooddata_eval/core/evaluators/_measure_labels.py
+  s_0d79a276364372::t_c2e06ba6d1d9b4 88-90,92-93
+packages/gooddata-eval/tests/test_summary_measure_labels.py
+  s_0d79a276364372::t_c1a7c02be1abe2 118-120,251-253,255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "30c7f5e4a1ae830c34df6b8ec5078e62ab717084",
+  "prompts": {},
+  "sessions": {
+    "s_0d79a276364372": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3809139a-90ed-4658-b11a-04c11ae5abfc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    }
+  }
+}
