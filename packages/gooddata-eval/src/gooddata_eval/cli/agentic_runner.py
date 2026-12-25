@@ -18,6 +18,7 @@ from gooddata_eval.core.agentic.agent_switcher import evaluate_agentic_agent_swi
 from gooddata_eval.core.agentic.alert_skill import evaluate_agentic_alert_skill
 from gooddata_eval.core.agentic.anomaly_detection import evaluate_agentic_anomaly_detection
 from gooddata_eval.core.agentic.chat_summary import evaluate_agentic_summary
+from gooddata_eval.core.agentic.clustering import evaluate_agentic_clustering
 from gooddata_eval.core.agentic.conversation import ConversationFixture, evaluate_agentic_conversation
 from gooddata_eval.core.agentic.dashboard_skill import evaluate_agentic_dashboard_skill
 from gooddata_eval.core.agentic.dashboard_summary import evaluate_agentic_dashboard_summary
@@ -69,6 +70,7 @@ AGENTIC_TEST_KINDS = frozenset(
         "agentic_forecasting",
         "agentic_dashboard_summary",
         "agentic_anomaly_detection",
+        "agentic_clustering",
         "agentic_what_if",
         "agentic_agent_switcher",
         "agentic_knowledge",
@@ -461,6 +463,20 @@ def _dispatch_agentic(
             workspace_id=workspace_id,
             question=item.question,
             expected_output=eo if isinstance(eo, dict) else {},
+            k=k,
+            gate=gate,
+            agent_id=agent_id,
+            user_context=item.user_context,
+            **lf_kw,
+        )
+    elif kind == "agentic_clustering":
+        return evaluate_agentic_clustering(
+            host=host,
+            token=token,
+            workspace_id=workspace_id,
+            question=item.question,
+            # Passed as stored: the evaluator rejects a non-object expectation, None included.
+            expected_output=eo,
             k=k,
             gate=gate,
             agent_id=agent_id,
