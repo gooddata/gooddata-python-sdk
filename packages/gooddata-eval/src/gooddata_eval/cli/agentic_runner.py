@@ -460,7 +460,9 @@ def _dispatch_agentic(
             token=token,
             workspace_id=workspace_id,
             question=item.question,
-            expected_output=eo if isinstance(eo, dict) else {},
+            # Langfuse stores an empty expectation as None, which is a process-only item. Anything else
+            # is passed as stored, so the evaluator rejects a non-object expectation.
+            expected_output={} if eo is None else eo,
             k=k,
             gate=gate,
             agent_id=agent_id,

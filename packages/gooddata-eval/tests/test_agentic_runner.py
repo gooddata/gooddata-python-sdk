@@ -1737,3 +1737,23 @@ def test_the_agentic_modules_do_delete_conversations() -> None:
     sources = _agentic_module_sources()
     deleting = {name for name, src in sources.items() if "delete_conversation(" in src}
     assert len(deleting) >= 12, f"expected most agentic kinds to clean up, found {sorted(deleting)}"
+
+
+@pytest.mark.parametrize(("stored", "relayed"), [(None, {}), ("metric/spend", "metric/spend")])
+def test_dispatch_agentic_relays_an_empty_anomaly_expectation_as_an_object(stored: Any, relayed: Any) -> None:
+    """Langfuse stores an empty expectation as None; any other value reaches the evaluator to be validated."""
+    item = DatasetItem(
+        id="q1", dataset_name="ds", test_kind="agentic_anomaly_detection", question="q", expected_output=stored
+    )
+    with patch("gooddata_eval.cli.agentic_runner.evaluate_agentic_anomaly_detection") as mock_eval:
+        _dispatch_agentic(
+            item,
+            host="https://h",
+            token="tok",
+            workspace_id="ws1",
+            k=1,
+            langfuse=None,
+            run_ts="2026-01-01",
+            model_version_override=None,
+        )
+    assert mock_eval.call_args.kwargs["expected_output"] == relayed
