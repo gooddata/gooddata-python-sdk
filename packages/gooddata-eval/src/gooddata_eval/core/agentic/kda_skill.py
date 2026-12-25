@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx
 
+from gooddata_eval.core._expectation import is_exact_string, require_object_type
 from gooddata_eval.core.agentic._clarification import read_first_reply
 from gooddata_eval.core.agentic._conversation_context import asks_in_text
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
@@ -67,6 +68,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -535,6 +537,19 @@ def _check_suggestions(
         result.unscored_check("suggestions", f"judge gave no verdict: {verdict.error}")
         return
     result.checks["suggestions"] = (verdict.passed, {"actions": actions, "reasoning": verdict.reasoning})
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    expected = require_object_type(item)
+    parse_kda_expectation(expected)
+    measures = expected.get("Measure")
+    # The simulated user names these when the agent asks back, also when no field is checked.
+    for measure in measures if isinstance(measures, list) else [measures]:
+        if measure and not (
+            isinstance(measure, dict) and is_exact_string(measure.get("id")) and is_exact_string(measure.get("type"))
+        ):
+            raise ValueError(f"Measure must be an object with an id and a type, or a list of them, got {measure!r}")
 
 
 def run_agentic_kda_skill(

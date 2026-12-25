@@ -1,6 +1,7 @@
 # (C) 2026 GoodData Corporation
 """Evaluator for search_tool: agent must call the catalog search with expected parameters."""
 
+from gooddata_eval.core._expectation import check_search_lists, is_exact_string, require_object
 from gooddata_eval.core.evaluators.base import ItemEvaluation
 from gooddata_eval.core.models import ChatResult, DatasetItem, timeline_detail
 
@@ -58,3 +59,16 @@ class SearchToolEvaluator:
                 **timeline_detail(chat_result.tool_call_events, chat_result.reasoning_step_events),
             },
         )
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    call = require_object(item).get("tool_call")
+    if not isinstance(call, dict) or not call:
+        raise ValueError(f"tool_call must be an object with the expected call, got {call!r}")
+    if "function_name" in call and not is_exact_string(call["function_name"]):
+        raise ValueError(f"tool_call.function_name must be the name of a tool, got {call['function_name']!r}")
+    arguments = call.get("function_arguments", {})
+    if not isinstance(arguments, dict):
+        raise ValueError(f"tool_call.function_arguments must be an object, got {arguments!r}")
+    check_search_lists(arguments)

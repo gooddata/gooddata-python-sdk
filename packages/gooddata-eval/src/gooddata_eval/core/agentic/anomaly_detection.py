@@ -107,6 +107,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -1083,6 +1084,19 @@ def _turn_check(
         checks["granularity_correct"] = _inferred_granularity(viz_args) == str(spec["granularity"]).upper()
     failed = [name for name, ok in checks.items() if not ok]
     return not failed, {"failed": failed}
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    expected = item.expected_output
+    _validate_expectation(expected)
+    turns = [turn.get("expected") for turn in expected.get("turns") or [] if isinstance(turn, dict)]
+    for spec in (expected, expected.get("first_turn"), *turns):
+        metric = (spec or {}).get("metric")
+        for uri in [metric] if isinstance(metric, str) else metric or []:
+            # A run takes such a reference, and no metric of a chart ever equals it.
+            if not re.fullmatch(r"(metric|fact)/\S+", uri):
+                raise ValueError(f"metric must be metric/<id> or fact/<id> without a space, got {uri!r}")
 
 
 def run_agentic_anomaly_detection(

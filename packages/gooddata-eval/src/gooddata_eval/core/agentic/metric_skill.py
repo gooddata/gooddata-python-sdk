@@ -15,6 +15,7 @@ import httpx
 from gooddata_api_client.exceptions import NotFoundException
 from gooddata_sdk import GoodDataSdk
 
+from gooddata_eval.core._expectation import require_expectation
 from gooddata_eval.core.agentic._clarification import read_first_reply
 from gooddata_eval.core.agentic._conversation_context import asks_in_text
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
@@ -66,6 +67,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -1105,6 +1107,17 @@ def _execute_single_metric_run(
                     result.unscored.append("metric_scored")
                     prior = result.check_details.get("metric_scored")
                     result.check_details["metric_scored"] = f"{prior}; harness: {note}" if prior else f"harness: {note}"
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    expected = require_expectation(item)
+    if not isinstance(expected, (dict, list)):
+        raise ValueError(f"expected_output must be an object or a list of them, got {type(expected).__name__}")
+    for candidate in parse_expectation(expected).candidates:
+        maql = candidate.get("maql")
+        if not isinstance(maql, str) or not maql.strip():
+            raise ValueError(f"every candidate needs a non-empty maql, got {candidate!r}")
 
 
 def run_agentic_metric_skill(

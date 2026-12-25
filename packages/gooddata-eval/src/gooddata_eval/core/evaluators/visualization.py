@@ -11,6 +11,7 @@ from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID
 from gooddata_eval.core.evaluators.base import ItemEvaluation
 from gooddata_eval.core.models import (
+    AacQuery,
     ChatResult,
     CreatedVisualization,
     DatasetItem,
@@ -460,10 +461,15 @@ _EXPECTATION_KEYS = frozenset(
 )
 
 
+# Keys that name a candidate and ask for no check.
+CHART_LABELS = frozenset({"id", "title", "description"})
+
+
 def _candidate_charts(expected_output: dict) -> list[object]:
     """The candidate charts an expectation lists, in either the `visualization` or the `expected_outputs` form."""
     raw = expected_output.get("visualization")
-    charts = raw if isinstance(raw, list) else [raw] if raw is not None else []
+    # A copy: the loop below must not append to the item's own list.
+    charts = list(raw) if isinstance(raw, list) else [raw] if raw is not None else []
     for entry in expected_output.get("expected_outputs") or []:
         charts.append(entry.get("visualization", entry) if isinstance(entry, dict) else entry)
     return charts
@@ -488,7 +494,8 @@ def expectation_options(expected_output: object) -> ExpectationOptions:
     if not isinstance(expected_output, dict):
         return ExpectationOptions()
     # A misspelled key would otherwise be dropped, and the check it asks for would never run.
-    unknown = sorted(set(expected_output) - _EXPECTATION_KEYS)
+    # `test_kind` only routes the item (langfuse_source).
+    unknown = sorted(set(expected_output) - _EXPECTATION_KEYS - {"test_kind"})
     if unknown:
         raise ValueError(f"the expectation states {unknown}, which is not one of {sorted(_EXPECTATION_KEYS)}")
     for chart in _candidate_charts(expected_output):
@@ -924,3 +931,100 @@ class VisualizationEvaluator:
                 **timeline_detail(chat_result.tool_call_events, chat_result.reasoning_step_events),
             },
         )
+
+
+def unread_chart_parts(chart: object) -> list[str]:
+    """What a candidate chart or its `query` states and the chart model drops.
+
+    An item exported from a real chart may carry its `description` and the `parameters` of its query. No check
+    compares them, and they are left out here.
+    """
+    parts = [key for key in _unread_chart_keys(chart) if key != "description"]
+    query = chart.get("query") if isinstance(chart, dict) else None
+    if isinstance(query, dict):
+        parts += [f"query.{key}" for key in sorted(set(query) - set(AacQuery.model_fields) - {"parameters"})]
+    return parts
+
+
+_FILTER_TYPES = ("date_filter", "ranking_filter", "attribute_filter")
+
+
+def filter_problems(chart: object) -> list[str]:
+    """What the filters of a candidate chart state that the comparison drops or cannot read."""
+    query = chart.get("query") if isinstance(chart, dict) else None
+    filters = query.get("filter_by") if isinstance(query, dict) else None
+    problems = []
+    for name, entry in (filters if isinstance(filters, dict) else {}).items():
+        if not isinstance(entry, dict) or entry.get("type") not in _FILTER_TYPES:
+            problems.append(f"its filter {name!r} needs a type of {list(_FILTER_TYPES)}, got {entry!r}")
+            continue
+        state = entry.get("state")
+        if entry["type"] == "attribute_filter" and not (
+            state is None
+            or (
+                isinstance(state, dict)
+                and state.keys() <= {"include", "exclude"}
+                and all(values is None or isinstance(values, list) for values in state.values())
+            )
+        ):
+            problems.append(f"its filter {name!r} needs a state with an include or exclude list, got {state!r}")
+    return problems
+
+
+def sort_problems(chart: object) -> list[str]:
+    """What the sorts of a candidate chart state that the comparison drops or cannot read."""
+    query = chart.get("query") if isinstance(chart, dict) else None
+    sorts = query.get("sort_by") if isinstance(query, dict) else None
+    problems = []
+    for entry in sorts if isinstance(sorts, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        # As in `check_sorts`, the type decides which key names the fields; the other one is not read.
+        metrics = (entry.get("metrics") or []) if entry.get("type") != "attribute_sort" else []
+        texts = [
+            entry.get("direction"),
+            *(metrics if isinstance(metrics, list) else []),
+            None if metrics else entry.get("by"),
+        ]
+        if not isinstance(metrics, list) or not all(isinstance(text, str) for text in texts if text):
+            problems.append(f"its sort needs strings as direction and by, and a list of strings as metrics: {entry!r}")
+    return problems
+
+
+def check_every_part_is_read(expected_output: object) -> None:
+    """Refuse what a run accepts in an expectation and then never checks.
+
+    Raises:
+        ValueError: ``requires_execution`` is not a boolean or asks to run a chart the item says there is
+            none of, both candidate forms are stated, which the kinds read differently, or a candidate or its
+            chart states a key, a filter or a sort that is dropped or cannot be read.
+    """
+    if isinstance(expected_output, dict):
+        execution = expected_output.get("requires_execution")
+        if execution is not None and not isinstance(execution, bool):
+            raise ValueError(f"requires_execution must be true or false, got {execution!r}")
+        if execution and expected_output.get("expects_visualization") is False:
+            raise ValueError("requires_execution needs a chart, and expects_visualization false says there is none")
+        if expected_output.get("visualization") is not None and expected_output.get("expected_outputs"):
+            raise ValueError("the expectation states both visualization and expected_outputs; state one of them")
+    if isinstance(expected_output, dict):
+        stated = expected_output.get("visualization")
+        charts = [{"visualization": chart} for chart in (stated if isinstance(stated, list) else [stated])]
+        entries = [*charts, *(expected_output.get("expected_outputs") or [])]
+    else:
+        entries = expected_output if isinstance(expected_output, list) else []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        chart = entry.get("visualization", entry)
+        unread = sorted(set(entry) - {"visualization", *CHART_LABELS}) if "visualization" in entry else []
+        if unread := unread + unread_chart_parts(chart):
+            raise ValueError(f"a candidate states {unread}, which nothing reads")
+        if problems := filter_problems(chart) + sort_problems(chart):
+            raise ValueError(f"a candidate cannot be compared: {'; '.join(problems)}")
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    VisualizationEvaluator().validate(item)
+    check_every_part_is_read(item.expected_output)

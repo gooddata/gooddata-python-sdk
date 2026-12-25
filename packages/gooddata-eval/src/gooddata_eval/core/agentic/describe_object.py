@@ -14,6 +14,7 @@ from typing import Any
 
 import httpx
 
+from gooddata_eval.core._expectation import refuse_blank_criteria, require_object
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._gate import (
     DEFAULT_GATE,
@@ -54,7 +55,7 @@ from gooddata_eval.core.evaluators.describe_object import (
     make_judges,
     validate_expected,
 )
-from gooddata_eval.core.models import AgenticAssertionError, AgenticEvalOutcome, ChatResult, LoopExit
+from gooddata_eval.core.models import AgenticAssertionError, AgenticEvalOutcome, ChatResult, DatasetItem, LoopExit
 from gooddata_eval.core.timing import PhaseTimings, run_latency_s
 
 
@@ -163,6 +164,13 @@ def _run_detail(run: DescribeRun) -> dict[str, Any]:
 
 class DescribeObjectAssertionError(AgenticAssertionError):
     """Raised when an agentic describe-object evaluation fails."""
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    expected = require_object(item)
+    validate_expected(expected)
+    refuse_blank_criteria(expected)
 
 
 def evaluate_agentic_describe_object(

@@ -197,7 +197,19 @@ def check_arguments(args: Any) -> dict[str, Any]:
         or any(not isinstance(item, dict) for value in afm.values() for item in value or [])
     ):
         raise ValueError(f"compatible_with_afm must hold lists of measure and attribute objects, got {afm!r}")
-    return dict(args)
+    # Bare arguments may hold the `test_kind` that routes the item (langfuse_source); it is no argument.
+    return {key: value for key, value in args.items() if key != "test_kind"}
+
+
+def is_item_expectation(expected_output: dict[str, Any]) -> bool:
+    """Whether an expected output is a whole item rather than bare ``search_objects`` arguments.
+
+    Anything but bare arguments is parsed as an item, so an unknown key fails it, and so does a `test_kind`,
+    which only routes the item (langfuse_source), with nothing next to it.
+    """
+    if expected_output.keys() == {"test_kind"}:
+        return True
+    return "tool_call" in expected_output or not expected_output.keys() <= SEARCH_ARGUMENT_KEYS | {"test_kind"}
 
 
 def parse_expectation(expected_output: Any) -> SearchExpectation:
@@ -209,7 +221,8 @@ def parse_expectation(expected_output: Any) -> SearchExpectation:
     """
     if not isinstance(expected_output, dict):
         raise ValueError(f"expected_output must be an object, got {expected_output!r}")
-    unknown = sorted(set(expected_output) - _KNOWN_KEYS)
+    # `test_kind` only routes the item (langfuse_source).
+    unknown = sorted(set(expected_output) - _KNOWN_KEYS - {"test_kind"})
     if unknown:
         raise ValueError(f"expected_output has unknown keys {unknown}; known keys are {sorted(_KNOWN_KEYS)}")
     raw = expected_output

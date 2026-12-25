@@ -168,6 +168,11 @@ def test_an_item_without_mode_is_not_an_update_item() -> None:
     assert update_expectation({"operator": "LESS_THAN", "threshold": 1}) is None
 
 
+def test_an_update_item_may_name_its_kind() -> None:
+    item = _item(_COMPARISON_SETUP, threshold=60000)
+    assert update_expectation({**item, "test_kind": "agentic_alert_skill"}) == update_expectation(item)
+
+
 def test_the_expectation_reads_display_keys_aliases_and_display_values() -> None:
     expectation = update_expectation(
         {
