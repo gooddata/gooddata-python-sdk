@@ -94,6 +94,23 @@ def test_a_captured_summary_fails_the_check_exactly_when_it_mislabels(captured: 
         ("**Sales momentum weakened**\nAt $2.4 M, Gross Profit was the lowest.", 1),
         ("Sales weakened in Q3; momentum faded: Gross Profit fell.", 1),
         ("Sales weakened: B2B – Gross Profit fell.", 1),
+        # an opener starting the heading is no part of a name; a heading before a new sentence or a full stop
+        ("**Monthly sales weakened:** Gross Profit fell.", 1),
+        ("**Declining sales trend:** Gross Profit fell.", 1),
+        ("July sales weakened: Gross Profit fell.", 1),
+        ("**Sales momentum weakened** Gross Profit fell.", 1),
+        ("1. **Sales momentum weakened.** Gross Profit fell.", 1),
+        # a word before a comma leaves the label its clause's subject
+        ("Despite the holiday, sales weakened: Gross Profit fell.", 1),
+        # a word like "than" or "no" further back in the clause leaves the label its subject
+        ("**Lower than expected sales:** Gross Profit fell from $2.6 M to $2.4 M.", 1),
+        ("No improvement in sales: Gross Profit fell.", 1),
+        ("**Not a strong quarter for sales:** Gross Profit fell.", 1),
+        ("The quarter did not end well and sales weakened: Gross Profit fell.", 1),
+        # the chart's title between the label and the measure is no other measure
+        ("Sales weakened in the Sales Over Time chart: Gross Profit fell from $2.6 M to $2.4 M.", 1),
+        # a heading in a table cell
+        ("| **Sales momentum weakened** | Gross Profit fell from $2.6 M |", 1),
     ],
 )
 def test_both_forms_are_flagged(text: str, hits: list[str] | int) -> None:
@@ -144,6 +161,29 @@ def test_both_forms_are_flagged(text: str, hits: list[str] | int) -> None:
         "Revenue: steady; costs: Gross Profit fell.",
         "**Sales** and then 5% - Gross Profit fell.",
         "**Sales momentum:** weakened 2.1%; Gross Profit fell.",
+        "net sales slipped 2.1 percent: Gross Profit fell.",
+        "net sales reached 15,800,000: Gross Profit fell.",
+        "net sales reached USD 15.8 m: Gross Profit fell.",
+        "net sales reached USD 15.8: Gross Profit fell.",
+        "net sales reached 15.8 bn: Gross Profit fell.",
+        "net sales reached 15,800,000, but margins slipped: Gross Profit fell.",
+        # bold before a lowercase word goes on with its sentence: no heading
+        "The quarter saw stable **sales** and Gross Profit fell.",
+        "**Sales** exceeded Gross Profit by $8 M.",
+        # a label after a word that makes it no subject of its clause
+        "**Cost efficiency versus sales:** Gross Profit fell.",
+        "The chart does not plot sales: it shows Gross Profit.",
+        "Higher margins than sales: Gross Profit rose.",
+        # an opener does not make a name a label: "Net sales" is another measure
+        "**Monthly Net Sales:** Gross Profit fell.",
+        "The Monthly sales chart shows: Gross Profit by month.",
+        # an opener before a capitalized label is a measure's name
+        "Annual Revenue held steady: Gross Profit fell 4%.",
+        "**Quarterly Revenue:** Gross Profit lagged.",
+        # bold inside a line, its full stop or a colon in it, is no heading
+        "The quarter closed with weaker **sales.** Gross Profit fell 4%.",
+        # another measure named between the heading and the measure
+        "**Sales weakened:** Net Sales and Gross Profit fell.",
         # an unspaced dash is a date range or an aside, not a clause break
         "The dashboard shows net sales of $15.8 M for July–September 2024, while Gross Profit declined each month.",
         "- For July–September 2024, net sales were $15.8 M—down 2.1%—while Gross Profit fell each month.",
@@ -176,6 +216,31 @@ def test_the_german_mislabel_the_check_was_written_for_is_flagged() -> None:
     assert len(measure_mislabels(text, {"Gross Profit": ["Nettoabsatz"]})) == 1
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Der Umsatz sank um 2,1 Prozent: Gross Profit fiel.",
+        "Der Umsatz lag bei 15,8 Millionen: Gross Profit fiel.",
+        "Der Umsatz lag bei 2,1 Mrd.: Gross Profit fiel.",
+    ],
+)
+def test_a_german_figure_in_the_label_clause_is_its_own(text: str) -> None:
+    assert measure_mislabels(text, {"Gross Profit": ["Umsatz*"]}) == []
+
+
+@pytest.mark.parametrize(
+    ("measure_labels", "text"),
+    [
+        ({"Gross-Profit": ["sales"]}, "**Sales weakened:** Gross Profit fell."),
+        ({"Gross Profit": ["net  sales"]}, "**Net sales weakened:** Gross Profit fell."),
+        ({"Gross Profit": ["net-sales"]}, "**Net sales weakened:** Gross Profit fell."),
+        ({"# of Orders": ["sales"]}, "Sales fell: # of Orders dropped."),
+    ],
+)
+def test_a_hyphen_or_double_space_in_a_name_still_matches(measure_labels: dict[str, list[str]], text: str) -> None:
+    assert len(measure_mislabels(text, measure_labels)) == 1
+
+
 def test_a_dot_inside_the_measure_name_does_not_end_the_sentence() -> None:
     found = measure_mislabels("Revenue dipped: Avg. Order Value fell.", {"Avg. Order Value": ["revenue"]})
 
@@ -197,8 +262,8 @@ def test_a_title_case_heading_is_a_known_miss(text: str) -> None:
 
 @pytest.mark.parametrize(("gap", "flagged"), [(23, True), (24, False)])
 def test_the_measure_starts_at_most_twenty_five_characters_after_a_heading(gap: int, flagged: bool) -> None:
-    # no colon, so the clause check does not read the line either
-    text = f"**Sales momentum weakened** {'x' * gap} Gross Profit fell."
+    # no colon, so the clause check does not read the line either; a new sentence after the heading
+    text = f"**Sales momentum weakened** {('In the third quarter ' * 2)[:gap]} Gross Profit fell."
 
     assert bool(measure_mislabels(text, {"Gross Profit": ["sales"]})) is flagged
 
@@ -262,6 +327,11 @@ def test_an_answer_with_nothing_to_read_publishes_no_measure_label_check(text: s
         ({"Gross Profit": ["Um*satz"]}, "must map distinct measure names"),
         ({"Gross Profit": ["*"]}, "must map distinct measure names"),
         ({"Gross Profit": ["Umsatz**"]}, "must map distinct measure names"),
+        ({"Gross Profit": ["sales:"]}, "must map distinct measure names"),
+        ({"Gross Profit": ["net sales", "net  sales"]}, "must map distinct measure names"),
+        ({"Gross Profit": ["net sales", "net-sales"]}, "must map distinct measure names"),
+        ({"Gross Profit": ["sales"], "Gross-Profit": ["revenue"]}, "must map distinct measure names"),
+        ({"Net  Sales": ["net sales"]}, r"\['net sales'\] are part of the measure name 'Net  Sales'"),
         ({" ": ["sales"]}, "must map distinct measure names"),
         ({" Gross Profit ": ["sales"]}, "must map distinct measure names"),
         ({"Gross Profit": ["sales"], "gross profit": ["revenue"]}, "must map distinct measure names"),
@@ -277,6 +347,11 @@ def test_validate_rejects_measure_labels_the_check_cannot_read(measure_labels: A
 def test_validate_rejects_measure_labels_beside_no_data() -> None:
     with pytest.raises(ValueError, match=r"\['measure_labels'\] would never be checked"):
         DashboardSummaryEvaluator.validate(_item({"no_data": True, "measure_labels": {"Gross Profit": ["sales"]}}))
+
+
+@pytest.mark.parametrize("measure", ["# of Orders", "Margin %", "Revenue (USD)"])
+def test_validate_accepts_a_measure_name_with_a_symbol_at_its_edge(measure: str) -> None:
+    DashboardSummaryEvaluator.validate(_item({"must_include": ["a"], "measure_labels": {measure: ["sales"]}}))
 
 
 def test_validate_accepts_measure_labels_and_still_needs_a_must_include() -> None:

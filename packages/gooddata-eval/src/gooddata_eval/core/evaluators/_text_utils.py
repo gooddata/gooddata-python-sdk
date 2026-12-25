@@ -13,6 +13,10 @@ def extract_text(chat_result: ChatResult) -> str:
     return render_answer_text(chat_result)
 
 
+# Scale words after a number, for the evaluators that read figures: "15.8 million", "2,1 Mrd.", "15 tis.".
+SCALE_NAMES = r"thousand|million|billion|trillion|mn|bn|tisíc|tausend|millionen|milliarden|milion[uůy]?|miliard[ay]"
+SCALE_ABBREVIATIONS = r"tis|tsd|mil|mio|mld|mrd"
+
 # A terminator, any closing quotes or brackets, then whitespace before the next sentence.
 _SENTENCE_BREAK = re.compile(r"[.!?]+[\"'”’»)\]]*\s+(?=\S)")
 _SENTENCE_OPENERS = "\"'“‘„«(["
