@@ -118,6 +118,9 @@ def test_a_captured_summary_fails_the_check_exactly_when_it_mislabels(captured: 
         ("Analysts said sales, despite strong demand, fell: Gross Profit dropped.", 1),
         ("Analysts said “sales” weakened: Gross Profit fell.", 1),
         ("Analysts said sales' growth slowed: Gross Profit fell.", 1),
+        ("The report mentions sales weakened: Gross Profit fell.", 1),
+        ("This refers to sales, which fell sharply: Gross Profit dropped.", 1),
+        ("**The chart mentions sales, which weakened:** Gross Profit fell.", 1),
         ("**Our relative sales position weakened:** Gross Profit fell.", 1),
         # a figure in the measure's own cell is the measure's
         ("| **Sales momentum weakened:** | At $2.4 M, Gross Profit fell. |", 1),
@@ -247,7 +250,13 @@ def test_a_german_figure_in_the_label_clause_is_its_own(text: str) -> None:
     assert measure_mislabels(text, {"Gross Profit": ["Umsatz*"]}) == []
 
 
-@pytest.mark.parametrize("verb", ["says", "said", "reads", "is called", "is named", "is titled", "is labeled"])
+@pytest.mark.parametrize(
+    "verb",
+    [
+        *("says", "said", "reads", "mentions", "mentioned", "refers to", "is referred to", "references", "cites"),
+        *("is called", "is named", "is titled", "is labeled"),
+    ],
+)
 @pytest.mark.parametrize(
     "quoted", ["sales, but", "sales, while", "sales, and", "sales, so", "“sales”, but", '"sales" and', "“sales” –"]
 )

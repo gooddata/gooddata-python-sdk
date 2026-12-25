@@ -85,11 +85,15 @@ _NOT_SUBJECT = re.compile(
     r"(?:\s+(?i:with|to|the|a|plot|plots|show|shows|include|includes|mit|zu|zum|zur|den|dem|der|die|das))?"
     r"\s*[\"“'‘]?$"
 )
-# A label a text quotes as a name, after "says" or "titled", then punctuation or a joining word: "The
-# title says “sales” –", "The title says sales, but". Followed by its own verb, quoted or not, it is the
-# subject: "The title says sales weakened:", "said “sales” weakened:", "said sales, despite demand, fell:".
-_QUOTING = re.compile(r"\b(?i:says|said|reads|called|named|titled|labell?ed)\s*[\"“'‘]?$")
-_JOINING = r"(?i:and|or|so|which|but|yet|while|whereas|although|though|und|oder|aber|doch|während|obwohl)\b"
+# A label a text quotes as a name, after "says", "mentions", "refers to" or "titled", then punctuation or
+# a joining word: "The title says “sales” –", "The title says sales, but". Followed by its own verb, quoted
+# or not, it is the subject: "The title says sales weakened:", "said “sales” weakened:", "said sales,
+# despite demand, fell:", "refers to sales, which fell:".
+_QUOTING = re.compile(
+    r"\b(?i:says|said|reads|mentions|mentioned|refers\s+to|referred\s+to|references|referenced|cites|cited|called"
+    r"|named|titled|labell?ed)\s*[\"“'‘]?$"
+)
+_JOINING = r"(?i:and|or|so|but|yet|while|whereas|although|though|und|oder|aber|doch|während|obwohl)\b"
 _QUOTED = re.compile(rf"[\"”'’](?=\s*(?:[,;:.)–—-]|$|{_JOINING}))|\s*,\s*{_JOINING}")
 # What may stand before bold that opens its line or table cell: indent, a quote, a list marker.
 _LINE_OPENING = re.compile(r"\s*(?:>\s*)*(?:(?:[-*+•]|\d+[.)])\s+)?")
