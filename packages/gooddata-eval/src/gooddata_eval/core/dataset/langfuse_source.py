@@ -351,6 +351,36 @@ def _matches_metadata(raw: dict, metadata_filter: Mapping[str, str]) -> bool:
     return all(key in metadata and str(metadata[key]) == value for key, value in metadata_filter.items())
 
 
+def fetch_raw_items(name: str) -> list[dict]:
+    """Every item of a Langfuse dataset as the REST API returns it; reads only.
+
+    Raises:
+        RuntimeError: Missing Langfuse credentials or dataset not found.
+    """
+    items: list[dict] = []
+    page = 1
+    with _make_client() as client:
+        while True:
+            resp = client.get(
+                "/api/public/dataset-items",
+                params={"datasetName": name, "limit": _PAGE_SIZE, "page": page},
+            )
+            if resp.status_code == 404:
+                raise RuntimeError(
+                    f"Langfuse dataset '{name}' not found. "
+                    "Check the dataset name and that your credentials are correct."
+                )
+            resp.raise_for_status()
+            data = resp.json()
+            batch = data.get("data", [])
+            items.extend(batch)
+            total = (data.get("meta") or {}).get("totalItems", len(items))
+            if len(items) >= total or len(batch) < _PAGE_SIZE:
+                break
+            page += 1
+    return items
+
+
 def load_langfuse_dataset(
     name: str,
     *,
@@ -383,27 +413,7 @@ def load_langfuse_dataset(
         ValueError: The dataset is empty, or the filters selected nothing from it.
         DatasetItemNotFoundError: `item_ids` named an id the dataset does not have.
     """
-    items: list[dict] = []
-    page = 1
-    with _make_client() as client:
-        while True:
-            resp = client.get(
-                "/api/public/dataset-items",
-                params={"datasetName": name, "limit": _PAGE_SIZE, "page": page},
-            )
-            if resp.status_code == 404:
-                raise RuntimeError(
-                    f"Langfuse dataset '{name}' not found. "
-                    "Check the dataset name and that your credentials are correct."
-                )
-            resp.raise_for_status()
-            data = resp.json()
-            batch = data.get("data", [])
-            items.extend(batch)
-            total = (data.get("meta") or {}).get("totalItems", len(items))
-            if len(items) >= total or len(batch) < _PAGE_SIZE:
-                break
-            page += 1
+    items = fetch_raw_items(name)
 
     # Ids are checked before the empty-dataset check: asking an empty dataset for an id is
     # still a missing id, and the caller should hear which one.

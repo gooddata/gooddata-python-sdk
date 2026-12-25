@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx
 
+from gooddata_eval.core._expectation import require_object
 from gooddata_eval.core.agentic._clarification import read_first_reply
 from gooddata_eval.core.agentic._conversation_context import asks_in_text
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
@@ -67,6 +68,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -535,6 +537,11 @@ def _check_suggestions(
         result.unscored_check("suggestions", f"judge gave no verdict: {verdict.error}")
         return
     result.checks["suggestions"] = (verdict.passed, {"actions": actions, "reasoning": verdict.reasoning})
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    parse_kda_expectation(require_object(item))
 
 
 def run_agentic_kda_skill(

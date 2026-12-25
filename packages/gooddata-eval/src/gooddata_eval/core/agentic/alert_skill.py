@@ -15,6 +15,7 @@ from typing import Any
 import httpx
 from gooddata_sdk import GoodDataSdk
 
+from gooddata_eval.core._expectation import is_number, refuse_padded_keys, require_object
 from gooddata_eval.core.agentic._alert_update import (
     SETUP_ID_PREFIX,
     UPDATE_CHECKS,
@@ -68,6 +69,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -1773,6 +1775,38 @@ def _read_saved_recipients(
     if saved is None:
         print(f"[RECIPIENTS] Alert {alert_id} was reported created, but the workspace does not hold it")
     return saved, None
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    expected = require_object(item)
+    if update_expectation(expected) is not None:
+        return
+    alert = _normalize_expected_output(expected)
+    if not alert.expect_alert:
+        return  # Only the absence of an alert is graded.
+    for stated in [_merge_option(expected, o) for o in _case_insensitive_get(expected, *_ANY_OF_KEYS) or [{}]]:
+        refuse_padded_keys(stated)
+        metric = _case_insensitive_get(stated, "metric")
+        if metric and not alert.metric_id:
+            raise ValueError(f"Metric must end with the metric id, as in 'Net Sales (net_sales)', got {metric!r}")
+        # Prose leaves the filters unasserted on purpose; an object, or a list under another key, is dropped.
+        asserted = _normalize_expected_filters(stated) is not None
+        for key, value in stated.items():
+            name = str(key).lower()
+            if name not in _FILTER_KEYS or value is None or isinstance(value, str):
+                continue
+            if name == "filters" and isinstance(value, list):
+                continue
+            if value or not asserted:
+                raise ValueError(f"the filters must be a list under 'Filters', got {key!r}: {value!r}")
+    for option in alert.alternatives or (alert,):
+        # The ones `_check_threshold` reads.
+        is_range = option.operator in ("BETWEEN", "NOT_BETWEEN")
+        for threshold in (option.threshold_from, option.threshold_to) if is_range else (option.threshold,):
+            # Read as "no threshold", which an alert without one would match.
+            if threshold is not None and option.operator != "ANOMALY" and not is_number(threshold):
+                raise ValueError(f"a threshold must be a number, got {threshold!r}")
 
 
 def run_agentic_alert_skill(

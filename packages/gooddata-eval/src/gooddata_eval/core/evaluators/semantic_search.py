@@ -275,3 +275,8 @@ class SemanticSearchEvaluator:
         detail.update(checks)
         passed = bool(checks) and all(checks.values())
         return ItemEvaluation(passed=passed, rank_key=(sum(checks.values()),), detail=detail)
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    SemanticSearchEvaluator.validate(item)

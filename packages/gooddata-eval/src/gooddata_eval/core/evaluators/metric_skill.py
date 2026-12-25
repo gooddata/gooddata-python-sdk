@@ -1,6 +1,7 @@
 # (C) 2026 GoodData Corporation
 """Evaluator for metric_skill: agent must create the correct metric via create_metric tool call."""
 
+from gooddata_eval.core._expectation import require_object
 from gooddata_eval.core.evaluators._maql import normalize_maql
 from gooddata_eval.core.evaluators.base import ItemEvaluation
 from gooddata_eval.core.models import ChatResult, DatasetItem, build_latency_breakdown
@@ -73,3 +74,13 @@ class MetricSkillEvaluator:
                 ),
             },
         )
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    expected = require_object(item)
+    maql = expected.get("maql")
+    if not isinstance(maql, str) or not maql.strip():
+        raise ValueError(f"maql must be a non-empty string, got {maql!r}")
+    if not isinstance(expected.get("format", ""), str):
+        raise ValueError(f"format must be a string, got {expected['format']!r}")

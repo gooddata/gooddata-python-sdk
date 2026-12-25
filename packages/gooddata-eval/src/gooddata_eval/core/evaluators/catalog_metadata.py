@@ -25,6 +25,7 @@ plain words.
 import re
 from typing import Any
 
+from gooddata_eval.core._expectation import require_criteria, require_object_type
 from gooddata_eval.core.evaluators._llm_judge import LLMJudge
 from gooddata_eval.core.evaluators._rubric import Criterion, grade_rubric
 from gooddata_eval.core.evaluators._text_utils import count_sentences, count_words
@@ -198,3 +199,13 @@ class CatalogMetadataEvaluator:
         if fmt["no_ids"]:
             checks["no_ids"] = not _IDS.search(text)
         return checks
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    CatalogMetadataEvaluator.validate(item)
+    # An item without an expectation is fine, the format is always checked; any other type would be dropped.
+    if item.expected_output is not None:
+        require_criteria(
+            require_object_type(item), flags=("expect_note",), envelope="catalog_input", no_judge_flag="expect_note"
+        )

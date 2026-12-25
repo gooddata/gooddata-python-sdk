@@ -6,6 +6,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
+from gooddata_eval.core._expectation import require_expectation
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._failure_message import judge_failed_checks
 from gooddata_eval.core.agentic._gate import (
@@ -43,6 +44,7 @@ from gooddata_eval.core.langfuse.item_scope import item_scope
 from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
+    DatasetItem,
     ReasoningStepEvent,
     ToolCallEvent,
     timeline_detail,
@@ -150,6 +152,11 @@ def _run_single_guardrail(
         judge_error=verdict.error,
         run_latency_s=time.monotonic() - run_started,
     )
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    require_expectation(item)
 
 
 def run_agentic_guardrail(

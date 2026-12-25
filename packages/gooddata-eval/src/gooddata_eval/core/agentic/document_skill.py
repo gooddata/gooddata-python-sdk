@@ -57,6 +57,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     ReasoningStepEvent,
     ToolCallEvent,
     build_latency_breakdown,
@@ -579,6 +580,16 @@ def _clarification_replies(expected_output: dict) -> list[str]:
     if isinstance(reply, str):
         return [reply]
     return reply if isinstance(reply, list) else []
+
+
+def _check_replies_fit(expected_output: dict, max_iterations: int) -> None:
+    """Refuse a list of replies longer than the run can send."""
+    replies = _clarification_replies(expected_output)
+    if isinstance(expected_output.get("clarification_reply"), list) and len(replies) >= max_iterations:
+        raise ValueError(
+            f"clarification_reply lists {len(replies)} replies, which need {len(replies) + 1} turns, "
+            f"but the run stops after max_iterations={max_iterations}"
+        )
 
 
 def _forbidden_charts(expected_output: dict) -> list[dict]:
@@ -2569,6 +2580,14 @@ def _execute_single_document_run(
     )
 
 
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    _validate_expectation(item.expected_output)
+    _validate_user_context(item.user_context)
+    _validate_rework_target(item.expected_output, item.user_context)
+    _check_replies_fit(item.expected_output, _DEFAULT_MAX_ITERATIONS)
+
+
 def run_agentic_document_skill(
     host: str,
     token: str,
@@ -2607,12 +2626,7 @@ def run_agentic_document_skill(
     _validate_expectation(expected_output)
     _validate_user_context(user_context)
     _validate_rework_target(expected_output, user_context)
-    replies = _clarification_replies(expected_output)
-    if isinstance(expected_output.get("clarification_reply"), list) and len(replies) >= max_iterations:
-        raise ValueError(
-            f"clarification_reply lists {len(replies)} replies, which need {len(replies) + 1} turns, "
-            f"but the run stops after max_iterations={max_iterations}"
-        )
+    _check_replies_fit(expected_output, max_iterations)
     document_format = normalize_document_format(document_format)
     if judge is None and _has_narrative(expected_output):
         judge = LLMJudge(_NARRATIVE_EVALUATION_STEPS)

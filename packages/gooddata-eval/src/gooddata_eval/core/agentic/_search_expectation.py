@@ -200,6 +200,14 @@ def check_arguments(args: Any) -> dict[str, Any]:
     return dict(args)
 
 
+def is_item_expectation(expected_output: dict[str, Any]) -> bool:
+    """Whether an expected output is a whole item rather than bare ``search_objects`` arguments.
+
+    Anything but bare arguments is parsed as an item, so an unknown key fails it.
+    """
+    return "tool_call" in expected_output or not expected_output.keys() <= SEARCH_ARGUMENT_KEYS
+
+
 def parse_expectation(expected_output: Any) -> SearchExpectation:
     """Read an item's whole expected output.
 

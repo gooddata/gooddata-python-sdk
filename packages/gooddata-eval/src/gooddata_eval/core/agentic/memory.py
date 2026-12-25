@@ -21,6 +21,7 @@ from typing import Any
 
 import httpx
 
+from gooddata_eval.core._expectation import require_expectation
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._failure_message import FailedCheck, failed_check_records
 from gooddata_eval.core.agentic._gate import (
@@ -312,6 +313,12 @@ def _dataset_item(dataset_item: DatasetItem | dict, dataset_name: str) -> Datase
     return DatasetItem.model_validate(
         {"id": "", "test_kind": _TEST_KIND, "expected_output": "", **dataset_item, "dataset_name": dataset_name}
     )
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    _memory_spec(item)
+    require_expectation(item, envelope="memory_input")
 
 
 def run_agentic_memory(

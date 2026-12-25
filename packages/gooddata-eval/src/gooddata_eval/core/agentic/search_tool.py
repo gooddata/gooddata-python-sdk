@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from gooddata_eval.core._expectation import require_object
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._failure_message import FailedCheck, failed_check_records
 from gooddata_eval.core.agentic._gate import (
@@ -34,6 +35,7 @@ from gooddata_eval.core.agentic._search_expectation import (
     call_args,
     check_arguments,
     deterministic_checks,
+    is_item_expectation,
     parse_expectation,
     search_calls,
 )
@@ -55,6 +57,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -379,6 +382,15 @@ def _open_harness_error(spec: SearchExpectation) -> JudgeErrorOf:
         return run.harness_error if gate_ok and failing <= set(run.harness_checks) else None
 
     return _read
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    expected = require_object(item)
+    if is_item_expectation(expected):
+        parse_expectation(expected)
+    else:
+        check_arguments(expected)
 
 
 def run_agentic_search_tool(

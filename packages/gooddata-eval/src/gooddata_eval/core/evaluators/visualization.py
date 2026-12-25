@@ -11,6 +11,7 @@ from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID
 from gooddata_eval.core.evaluators.base import ItemEvaluation
 from gooddata_eval.core.models import (
+    AacQuery,
     ChatResult,
     CreatedVisualization,
     DatasetItem,
@@ -458,6 +459,10 @@ _EXPECTATION_KEYS = frozenset(
         "rejected_definition_is_no_chart",
     }
 )
+
+
+# Keys that name a candidate and ask for no check.
+CHART_LABELS = frozenset({"id", "title", "description"})
 
 
 def _candidate_charts(expected_output: dict) -> list[object]:
@@ -924,3 +929,53 @@ class VisualizationEvaluator:
                 **timeline_detail(chat_result.tool_call_events, chat_result.reasoning_step_events),
             },
         )
+
+
+def unread_chart_parts(chart: object) -> list[str]:
+    """What a candidate chart or its `query` states and the chart model drops.
+
+    An item exported from a real chart may carry its `description` and the `parameters` of its query. No check
+    compares them, and they are left out here.
+    """
+    parts = [key for key in _unread_chart_keys(chart) if key != "description"]
+    query = chart.get("query") if isinstance(chart, dict) else None
+    if isinstance(query, dict):
+        parts += [f"query.{key}" for key in sorted(set(query) - set(AacQuery.model_fields) - {"parameters"})]
+    return parts
+
+
+def check_every_part_is_read(expected_output: object) -> None:
+    """Refuse what a run accepts in an expectation and then never checks.
+
+    Raises:
+        ValueError: ``requires_execution`` is not a boolean or asks to run a chart the item says there is
+            none of, both candidate forms are stated, which the kinds read differently, or a candidate or its
+            chart states a key that is dropped.
+    """
+    if isinstance(expected_output, dict):
+        execution = expected_output.get("requires_execution")
+        if execution is not None and not isinstance(execution, bool):
+            raise ValueError(f"requires_execution must be true or false, got {execution!r}")
+        if execution and expected_output.get("expects_visualization") is False:
+            raise ValueError("requires_execution needs a chart, and expects_visualization false says there is none")
+        if expected_output.get("visualization") is not None and expected_output.get("expected_outputs"):
+            raise ValueError("the expectation states both visualization and expected_outputs; state one of them")
+    if isinstance(expected_output, dict):
+        stated = expected_output.get("visualization")
+        charts = [{"visualization": chart} for chart in (stated if isinstance(stated, list) else [stated])]
+        entries = [*charts, *(expected_output.get("expected_outputs") or [])]
+    else:
+        entries = expected_output if isinstance(expected_output, list) else []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        chart = entry.get("visualization", entry)
+        unread = sorted(set(entry) - {"visualization", *CHART_LABELS}) if "visualization" in entry else []
+        if unread := unread + unread_chart_parts(chart):
+            raise ValueError(f"a candidate states {unread}, which nothing reads")
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    VisualizationEvaluator().validate(item)
+    check_every_part_is_read(item.expected_output)
