@@ -111,6 +111,7 @@ def test_a_captured_summary_fails_the_check_exactly_when_it_mislabels(captured: 
         ("Sales weakened in the Sales Over Time chart: Gross Profit fell from $2.6 M to $2.4 M.", 1),
         # a heading in a table cell
         ("| **Sales momentum weakened** | Gross Profit fell from $2.6 M |", 1),
+        ("| Region | **Sales momentum weakened** | Gross Profit fell. |", 1),
     ],
 )
 def test_both_forms_are_flagged(text: str, hits: list[str] | int) -> None:
@@ -167,6 +168,12 @@ def test_both_forms_are_flagged(text: str, hits: list[str] | int) -> None:
         "net sales reached USD 15.8: Gross Profit fell.",
         "net sales reached 15.8 bn: Gross Profit fell.",
         "net sales reached 15,800,000, but margins slipped: Gross Profit fell.",
+        # bold inside a table cell's text is no heading
+        "| Region | Stable **sales** | Gross Profit fell. |",
+        # a table's header row, a lone label naming a column or row, a cell with the label's own figure
+        "| Period | **Sales momentum** | **Gross Profit** |\n|---|---|---|\n| Q3 | $15.8 M | $7.5 M |",
+        "| July | **Revenue** | Gross Profit $2.6 M |",
+        "| Region | **Sales momentum** | $15.8 M | Gross Profit | $7.5 M |",
         # bold before a lowercase word goes on with its sentence: no heading
         "The quarter saw stable **sales** and Gross Profit fell.",
         "**Sales** exceeded Gross Profit by $8 M.",
@@ -337,6 +344,7 @@ def test_an_answer_with_nothing_to_read_publishes_no_measure_label_check(text: s
         ({"Gross Profit": ["sales"], "gross profit": ["revenue"]}, "must map distinct measure names"),
         ({"Net Sales": ["sales", "revenue"]}, r"\['sales'\] are part of the measure name 'Net Sales'"),
         ({"Net Sales": ["sal*"]}, r"\['sal\*'\] are part of the measure name 'Net Sales'"),
+        ({"Net-Sales": ["sales"]}, r"\['sales'\] are part of the measure name 'Net-Sales'"),
     ],
 )
 def test_validate_rejects_measure_labels_the_check_cannot_read(measure_labels: Any, message: str) -> None:
@@ -349,8 +357,8 @@ def test_validate_rejects_measure_labels_beside_no_data() -> None:
         DashboardSummaryEvaluator.validate(_item({"no_data": True, "measure_labels": {"Gross Profit": ["sales"]}}))
 
 
-@pytest.mark.parametrize("measure", ["# of Orders", "Margin %", "Revenue (USD)"])
-def test_validate_accepts_a_measure_name_with_a_symbol_at_its_edge(measure: str) -> None:
+@pytest.mark.parametrize("measure", ["# of Orders", "Margin %", "Revenue (USD)", "Presales Revenue"])
+def test_validate_accepts_a_measure_name_with_a_symbol_at_its_edge_or_a_label_inside_a_word(measure: str) -> None:
     DashboardSummaryEvaluator.validate(_item({"must_include": ["a"], "measure_labels": {measure: ["sales"]}}))
 
 

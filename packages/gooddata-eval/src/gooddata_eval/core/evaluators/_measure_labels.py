@@ -7,8 +7,9 @@ the reader takes a Gross Profit drop for a sales drop, although every value is r
 misses this often (it reads the measure name right after the label and calls the figures named),
 so the text is checked in code for the two forms summaries were seen to use:
 
-- a heading (a markdown `#` line, or bold opening the line and ending its clause: with a colon or
-  dash, on a line of its own, or before a new sentence) that names a label, not the measure,
+- a heading (a markdown `#` line, or bold opening its line or table cell and ending its clause: with
+  a colon or dash, with its cell, on a line of its own, or before a new sentence) that names a label,
+  not the measure,
   with the measure in the first sentence after it, on the same line or, for a headline on a line of
   its own, the next one: "**Sales momentum weakened:** Gross Profit fell ...";
 - a clause whose subject is a label, then a colon or a spaced dash, then the measure opening the
@@ -82,8 +83,10 @@ _NOT_SUBJECT = re.compile(
     r"|gegenüber|trotz|als|nicht|kein\w*|ohne|statt|anstatt|verglichen)\.?"
     r"(?:\s+(?i:with|to|the|a|plot|plots|show|shows|include|includes|mit|zum|zur|den|dem|der|die|das))?\s*$"
 )
-# What may stand before bold that opens its line: indent, a quote, a table cell's bar, a list marker.
-_LINE_OPENING = re.compile(r"\s*(?:[>|]\s*)*(?:(?:[-*+•]|\d+[.)])\s+)?")
+# What may stand before bold that opens its line or table cell: indent, a quote, a list marker.
+_LINE_OPENING = re.compile(r"\s*(?:>\s*)*(?:(?:[-*+•]|\d+[.)])\s+)?")
+# The row under a table's header row: "|---|:---:|".
+_TABLE_DELIMITER = re.compile(r"\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*")
 # How far after a heading the measure may start ("**Sales:** The Gross Profit ..."), how long the
 # label's clause may run before its colon or dash ("Revenue fell each month:"), and how far after that
 # break the measure may start ("Der im Zeitverlauf gezeigte Gross Profit"). They must still flag
@@ -161,14 +164,15 @@ def _headed(line: str) -> str:
 
 
 def _is_heading(line: str, bold: re.Match[str]) -> bool:
-    """Bold that opens its line and ends its clause: "**Sales momentum weakened:** Gross Profit".
+    """Bold that opens its line or table cell and ends its clause: "**Sales momentum weakened:** Gross Profit".
 
     It ends the clause with a colon or dash, inside the bold or right after it, with its table cell, by
-    standing on its line alone, or before a new sentence ("**Sales momentum weakened** Gross Profit fell"). Bold
-    inside a sentence ("stable **sales** and Gross Profit", "**Sales** exceeded Gross Profit") is none.
+    standing on its line alone, or before a new sentence ("**Sales momentum weakened** Gross Profit fell").
+    Bold inside a sentence ("stable **sales** and Gross Profit", "**Sales** exceeded Gross Profit") is none.
     A figure after a heading ("**Sales momentum weakened:** At $2.4 M, Gross Profit") is the measure's.
     """
-    if not _LINE_OPENING.fullmatch(line[: bold.start()]):
+    # the text after the last bar on the line, a table cell's: "| Region | **Sales momentum weakened** |"
+    if not _LINE_OPENING.fullmatch(line[: bold.start()].rsplit("|", 1)[-1]):
         return False
     heading, after = bold.group(1) or bold.group(2), line[bold.end() :]
     return (
@@ -212,6 +216,16 @@ def _mislabels_of(text: str, measure: str, labels: Sequence[str]) -> list[str]:
                 and not _mentions(rest[: figures.start()], patterns)
                 # "**Sales:** weakened 2.1%; Gross Profit fell" puts the measure in a clause of its own
                 and ";" not in rest[: figures.start()]
+                # across a table cell: not a header row, no cell with the label's own figure on the way, and
+                # more than a lone label ("| July | **Revenue** | Gross Profit $2.6 M |" names its columns)
+                and not (
+                    "|" in rest[: figures.start()]
+                    and (
+                        _TABLE_DELIMITER.fullmatch(following)
+                        or _FIGURE.search(rest[: figures.start()])
+                        or len(heading.split()) < 2
+                    )
+                )
                 # the measure's first letter in view, so a break before it counts as one
                 and not breaks_sentence(rest[: figures.start() + 1].replace("**", "").replace("__", ""))
             ):
@@ -307,5 +321,6 @@ def validate_measure_labels(prefix: str, measure_labels: Any) -> None:
             or len({_words(label) for label in labels}) < len(labels)
         ):
             raise ValueError(shape)
-        if inside := [label for label in labels if _words(label.removesuffix("*")) in _words(measure)]:
+        # matched as the check matches it: "sales" is in "Net Sales" and "Net-Sales", not in "Presales Revenue"
+        if inside := [label for label in labels if _label_pattern(label).search(_words(measure))]:
             raise ValueError(f"{prefix}: measure_labels {inside} are part of the measure name '{measure}'")
