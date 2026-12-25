@@ -145,6 +145,11 @@ _CASES: dict[str, tuple[dict[str, Any], dict[str, Any], str]] = {
         {"expected_output": {"metrics": "metric/spend"}},
         "expected_output has unknown keys ['metrics']",
     ),
+    "agentic_clustering": (
+        {"expected_output": {"metrics": ["metric/net_sales", "metric/of_orders"], "clustering_amount": 4}},
+        {"expected_output": {"clustering_amounts": 4}},
+        "expected_output has unknown keys ['clustering_amounts']",
+    ),
     "agentic_dashboard_summary": (
         {"summary_input": {"dashboard_id": "d1"}, "expected_output": {"must_include": ["The trend."]}},
         {"expected_output": {"no_data": True}},
@@ -290,6 +295,7 @@ _EMPTY_OBJECT_IS_FINE = {
     "agentic_kda_skill",
     "agentic_forecasting",
     "agentic_anomaly_detection",
+    "agentic_clustering",
 }
 # Of those, the ones that need the object itself: null is most likely a forgotten expectation.
 _NULL_IS_REFUSED = {
@@ -297,6 +303,7 @@ _NULL_IS_REFUSED = {
     "agentic_kda_skill",
     "agentic_forecasting",
     "agentic_anomaly_detection",
+    "agentic_clustering",
 }
 
 

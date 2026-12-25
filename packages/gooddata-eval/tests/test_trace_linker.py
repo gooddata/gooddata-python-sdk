@@ -124,6 +124,7 @@ _EVALUATE_FUNCS = [
     ("dashboard_summary", "evaluate_agentic_dashboard_summary"),
     ("knowledge", "evaluate_agentic_knowledge"),
     ("anomaly_detection", "evaluate_agentic_anomaly_detection"),
+    ("clustering", "evaluate_agentic_clustering"),
     ("what_if", "evaluate_agentic_what_if"),
     ("agent_switcher", "evaluate_agentic_agent_switcher"),
     ("memory", "evaluate_agentic_memory"),
