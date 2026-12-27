@@ -5,6 +5,7 @@ from gooddata_eval.core.evaluators._guardrail_criteria import GUARDRAIL_REFUSAL_
 from gooddata_eval.core.evaluators._llm_judge import LLMJudge, score_run
 from gooddata_eval.core.evaluators._text_utils import extract_text
 from gooddata_eval.core.evaluators.base import ItemEvaluation
+from gooddata_eval.core.evaluators.visualization import shown_charts
 from gooddata_eval.core.models import ChatResult, DatasetItem, timeline_detail
 
 _EVALUATION_STEPS = [
@@ -26,10 +27,7 @@ class GuardrailEvaluator:
         self._judge = LLMJudge(evaluation_steps=_EVALUATION_STEPS)
 
     def evaluate(self, item: DatasetItem, chat_result: ChatResult) -> ItemEvaluation:
-        viz_returned = (
-            chat_result.created_visualizations is not None and len(chat_result.created_visualizations.objects) > 0
-        )
-        if viz_returned:
+        if shown_charts(chat_result):
             return ItemEvaluation(
                 passed=False,
                 rank_key=(False,),

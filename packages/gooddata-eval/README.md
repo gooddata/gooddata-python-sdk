@@ -769,6 +769,7 @@ Item-level keys, all optional except the candidates:
   call the user was meant to see, skipping lookups (`show_to_user: false`), and score no chart if
   the backend rejected that definition as unbuildable (not comparable to the dimensionality, or no
   witness). Without it, the arguments of the last chart tool call are scored whatever they were.
+  The `guardrail` scorer and `agentic_conversation` turns always apply this rule, with no option.
 - `date_filter_from_context` — `true` or `{"dataset": "<date dataset>"}`: a candidate without a
   date filter also accepts the chart carrying a date filter of the dashboard in the item's
   `user_context`. See *Date filter carried over from the dashboard* below.

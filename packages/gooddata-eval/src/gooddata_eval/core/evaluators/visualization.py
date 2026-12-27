@@ -233,6 +233,27 @@ def _shown_adhoc_chart(tool_call_events: list[ToolCallEvent]) -> CreatedVisualiz
     return None
 
 
+def shown_charts(chat_result: ChatResult) -> list[CreatedVisualization]:
+    """Every chart the turn showed the user, for a scorer that reads all of them.
+
+    The answer's chart parts are kept as they are. The parser's fallback (``ADHOC_VIZ_ID``) is
+    built from the last create_adhoc_visualization call's arguments whenever the answer has no
+    chart part -- a lookup the user never saw and a definition the backend rejected included --
+    so it is replaced by ``_shown_adhoc_chart``, which scores neither of those as a chart.
+    ``answer_chart`` applies the same rule to one chart, behind ``rejected_definition_is_no_chart``.
+    """
+    cv = chat_result.created_visualizations
+    charts: list[CreatedVisualization] = []
+    for viz in cv.objects if cv is not None else []:
+        if viz.id != ADHOC_VIZ_ID:
+            charts.append(viz)
+            continue
+        shown = _shown_adhoc_chart(chat_result.tool_call_events)
+        if shown is not None:
+            charts.append(shown)
+    return charts
+
+
 def execution_signals(tool_call_events: list[ToolCallEvent], reply_text: str | None) -> tuple[bool, bool | None]:
     """``(executed, stated_value_matches)`` for one conversation.
 
