@@ -11,7 +11,8 @@ at most two short sentences, one paragraph, ≤ 50 words whatever ``maxCharacter
       "default_rules":    true,
       "must_include":     ["...criteria the takeaway must satisfy..."],
       "must_not_include": ["...characteristics the takeaway must not show..."],
-      "rubric":           ["...soft quality dimensions..."]
+      "rubric":           ["...soft quality dimensions..."],
+      "measure_labels":   {"Gross Profit": ["sales", "revenue"]}
     }
 
 Every key is optional. The format checks need no judge and gate the verdict. A ``format``
@@ -19,6 +20,10 @@ value of ``false`` or ``null`` switches its check off, for an item whose instruc
 for another shape (a list, no headline). Unless ``default_rules`` is false, the
 DEFAULT_MUST_INCLUDE / DEFAULT_MUST_NOT_INCLUDE judge criteria are added to the item's
 own, under ``default_`` keys. Judge criteria grade like ``dashboard_summary``.
+
+``measure_labels`` is checked in code, as for ``dashboard_summary``: the takeaway must not put a
+measure's figures under a label it names ("**Sales momentum weakened** Gross Profit fell ..."),
+published as ``measure_labels_correct`` with the hits in ``measure_mislabels``, not for an empty takeaway.
 
 ``no_data`` decides the item alone: the endpoint's ``noData`` must equal it, and a
 ``noData`` answer carries no takeaway, so nothing else is graded. An expected takeaway
@@ -29,6 +34,7 @@ import re
 from typing import Any
 
 from gooddata_eval.core.evaluators._llm_judge import LLMJudge
+from gooddata_eval.core.evaluators._measure_labels import measure_mislabels, validate_measure_labels
 from gooddata_eval.core.evaluators._rubric import Criterion, grade_rubric
 from gooddata_eval.core.evaluators._text_utils import count_sentences, count_words
 from gooddata_eval.core.evaluators.base import ItemEvaluation
@@ -97,6 +103,11 @@ _VIOLATION_STEPS = [
     "Score 0 if it does not exhibit it.",
 ]
 
+_KNOWN_KEYS = frozenset(
+    {"format", "default_rules", "must_include", "must_not_include", "rubric", "no_data", "measure_labels"}
+)
+# The dataset loader reads an item's kind and takeaway_input from its expected_output too.
+_ENVELOPE_KEYS = frozenset({"test_kind", "takeaway_input"})
 _HEADLINE = re.compile(r"^\s*\*\*(.+?)\*\*", re.DOTALL)
 _ABBREVIATIONS = frozenset({"vs", "e.g", "i.e", "u.s", "cca", "např", "tj", "tzn", "apod", "resp", "atd"})
 _BLANK_LINE = re.compile(r"\n\s*\n")
@@ -143,10 +154,17 @@ class DocumentTakeawayEvaluator:
         """Reject an item whose `expected_output` this evaluator cannot read, before any request.
 
         Raises:
-            ValueError: `format` is not an object, carries a key the checks do not know, or a criteria key
-                is not a JSON array.
+            ValueError: an `expected_output` key the evaluator does not read, `format` is not an object or
+                carries a key the checks do not know, a criteria key is not a JSON array, or `measure_labels`
+                cannot be read or sits beside `no_data: true`, which grades nothing else.
         """
         expected = item.expected_output if isinstance(item.expected_output, dict) else {}
+        # a misspelled key ("measure_label") would switch its check off and still pass the item
+        unknown_keys = sorted(set(expected) - _KNOWN_KEYS - _ENVELOPE_KEYS)
+        if unknown_keys:
+            raise ValueError(
+                f"document_takeaway item '{item.id}': unknown key(s) {unknown_keys}; known: {sorted(_KNOWN_KEYS)}"
+            )
         overrides = expected.get("format") or {}
         if not isinstance(overrides, dict):
             raise ValueError(f"document_takeaway item '{item.id}': format must be a JSON object")
@@ -158,6 +176,13 @@ class DocumentTakeawayEvaluator:
         for key in ("must_include", "must_not_include", "rubric"):
             if not isinstance(expected.get(key, []), list):
                 raise ValueError(f"document_takeaway item '{item.id}': {key} must be a JSON array")
+        if "measure_labels" in expected:
+            prefix = f"document_takeaway item '{item.id}'"
+            if expected.get("no_data") is True:
+                raise ValueError(
+                    f"{prefix}: no_data: true grades nothing else, so measure_labels would never be checked"
+                )
+            validate_measure_labels(prefix, expected["measure_labels"])
 
     def evaluate(self, item: DatasetItem, chat_result: ChatResult) -> ItemEvaluation:
         self.validate(item)
@@ -174,6 +199,10 @@ class DocumentTakeawayEvaluator:
 
         detail = {"actual_output": text}
         detail.update(self._format_checks(item, expected, text))
+        if expected.get("measure_labels") and text.strip():
+            mislabels = measure_mislabels(text, expected["measure_labels"])
+            detail["measure_labels_correct"] = not mislabels
+            detail["measure_mislabels"] = mislabels
         passed = all(v for v in detail.values() if isinstance(v, bool))
 
         must_include: list[Criterion] = []
