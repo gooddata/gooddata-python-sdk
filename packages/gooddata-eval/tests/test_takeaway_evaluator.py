@@ -428,3 +428,93 @@ def test_validate_accepts_absent_and_empty_criteria() -> None:
 
 def test_validate_accepts_a_valid_item() -> None:
     _make_evaluator().validate(_item({"format": {"no_lists": False}, "must_include": ["x"]}))
+
+
+# Takeaways of a chart titled "Total Sales Over Time" that plots Gross Profit, captured on staging.
+_GROSS_PROFIT_TAKEAWAYS = [
+    "**Gross Profit continued to soften**\nGross Profit fell by roughly one-twentieth versus the previous month. Total Discounts, Total Returns, and COGS also declined in the latest month.",
+    "**Gross Profit softened in the latest month**\nGross Profit declined by roughly one-twentieth from the previous month. COGS and Total Returns also decreased, while Total Discounts edged lower.",
+    "**Gross Profit eased in the latest month** Gross Profit declined modestly versus the prior month, alongside lower Total Discounts, Total Returns, and COGS.",
+    "**Gross Profit softened in the latest month** Gross Profit declined modestly versus the prior month, alongside a similar decrease in COGS. Total Returns also eased, while Total Discounts remained broadly stable.",
+    "**Gross Profit eased in the latest month** Gross Profit declined modestly versus the previous month, while Total Returns also decreased and Total Discounts remained broadly stable.",
+    "**Gross Profit eased in the latest month** Gross Profit declined modestly versus the previous month, while Total Discounts, Total Returns, and COGS also edged lower.",
+    "**Gross Profit eased this period** Gross Profit declined modestly from the previous month, while Total Returns and COGS also decreased.",
+    "**Gross Profit softened in the latest month**\nGross Profit fell modestly compared with the previous month, alongside slight declines in Total Discounts, Total Returns, and COGS.",
+    "**Gross Profit declined throughout the period** Gross Profit fell each month, ending below the prior month. Total Returns also eased slightly in the latest month.",
+    "**Gross Profit eased in the latest month**\nGross Profit declined modestly from the previous month, continuing the downward movement across the period. Total Returns remained broadly stable by comparison.",
+    "**Gross Profit eased in the latest month**\nGross Profit declined modestly from the previous month to the latest month, while COGS moved down at a similar pace.",
+    "**Gross Profit declined for a second straight month**The latest month was roughly four percent below the previous month. COGS, Total Returns, and Total Discounts also edged lower.",
+]
+_LABELS = {"Gross Profit": ["sales", "revenue"]}
+
+
+def _body(text: str) -> str:
+    return text[text.index("**", 2) + 2 :]
+
+
+# composed: a captured takeaway headline over a sentence of a captured clean summary, so a label sits
+# next to Gross Profit without standing for it
+_GROSS_PROFIT_BESIDE_SALES = [
+    "**Gross Profit eased in the latest month** COGS fell in September, but Gross Profit still declined, so the "
+    "business should investigate whether lower sales volume or other pricing and mix effects are offsetting it.",
+    "**Gross Profit softened in the latest month**\nCost efficiency versus sales: September COGS improved month "
+    "over month, but the combination of lower Gross Profit and lower Orchid sales warrants monitoring.",
+    "**Gross Profit eased this period** Overall revenue performance was soft: Orchid sales of $15.8 M were below "
+    "the previous period’s $16.1 M, consistent with the weakening Gross Profit trend seen from August to September.",
+]
+
+
+@pytest.mark.parametrize("text", _GROSS_PROFIT_TAKEAWAYS + _GROSS_PROFIT_BESIDE_SALES)
+def test_measure_labels_pass_a_takeaway_naming_gross_profit(text: str) -> None:
+    res = _make_evaluator().evaluate(_item({"measure_labels": _LABELS, "default_rules": False}), _chat(text))
+
+    assert res.detail["measure_labels_correct"] is True, res.detail["measure_mislabels"]
+
+
+# the sales headline is written for the test over captured bodies: only a body that opens with
+# Gross Profit turns into a mislabel under it
+@pytest.mark.parametrize("text", [t for t in _GROSS_PROFIT_TAKEAWAYS if _body(t).lstrip().startswith("Gross Profit")])
+def test_measure_labels_fail_the_same_takeaway_under_a_sales_headline(text: str) -> None:
+    res = _make_evaluator().evaluate(
+        _item({"measure_labels": _LABELS, "default_rules": False}),
+        _chat("**Sales momentum weakened**" + _body(text)),
+    )
+
+    assert res.detail["measure_labels_correct"] is False
+    assert res.detail["measure_mislabels"][0].startswith("**Sales momentum weakened**")
+    assert res.passed is False
+
+
+def test_a_takeaway_item_without_measure_labels_gets_no_check() -> None:
+    res = _make_evaluator().evaluate(_item({}), _chat("**Sales momentum weakened** Gross Profit fell."))
+
+    assert "measure_labels_correct" not in res.detail
+
+
+def test_an_empty_takeaway_publishes_no_measure_label_check() -> None:
+    res = _make_evaluator().evaluate(_item({"measure_labels": _LABELS}), _chat(""))
+
+    assert "measure_labels_correct" not in res.detail
+
+
+def test_validate_reads_the_kind_and_input_the_loader_keeps_in_expected_output() -> None:
+    DocumentTakeawayEvaluator.validate(
+        _item({"test_kind": "document_takeaway", "takeaway_input": {"visualizations": ["v1"]}, "must_include": []})
+    )
+
+
+@pytest.mark.parametrize(
+    ("expected_output", "message"),
+    [
+        ({"measure_label": {"Gross Profit": ["sales"]}}, r"unknown key\(s\) \['measure_label'\]"),
+        ({"measure_labels": None}, "must map distinct measure names"),
+        ({"measure_labels": {"Gross Profit": []}}, "must map distinct measure names"),
+        ({"measure_labels": {"Net Sales": ["sales"]}}, "are part of the measure name"),
+        ({"no_data": True, "measure_labels": _LABELS}, "measure_labels would never be checked"),
+    ],
+)
+def test_validate_rejects_measure_labels_the_takeaway_check_cannot_read(
+    expected_output: dict[str, Any], message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        DocumentTakeawayEvaluator.validate(_item(expected_output))

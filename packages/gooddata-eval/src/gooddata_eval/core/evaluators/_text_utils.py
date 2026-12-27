@@ -13,6 +13,10 @@ def extract_text(chat_result: ChatResult) -> str:
     return render_answer_text(chat_result)
 
 
+# Scale words after a number, for the evaluators that read figures: "15.8 million", "2,1 Mrd.", "15 tis.".
+SCALE_NAMES = r"thousand|million|billion|trillion|mn|bn|tisíc|tausend|millionen|milliarden|milion[uůy]?|miliard[ay]"
+SCALE_ABBREVIATIONS = r"tis|tsd|mil|mio|mld|mrd"
+
 # A terminator, any closing quotes or brackets, then whitespace before the next sentence.
 _SENTENCE_BREAK = re.compile(r"[.!?]+[\"'”’»)\]]*\s+(?=\S)")
 _SENTENCE_OPENERS = "\"'“‘„«(["
@@ -31,13 +35,19 @@ def count_sentences(text: str, abbreviations: Collection[str]) -> int:
     break either. Each evaluator passes its own list, so tuning one cannot move another's verdicts.
     """
     plain = text.replace("**", "").strip()
-    if not plain:
-        return 0
-    breaks = 0
-    for match in _SENTENCE_BREAK.finditer(plain):
-        nxt = plain[match.end()]
-        token = (plain[: match.start()].rsplit(maxsplit=1) or [""])[-1].lstrip("\"'“‘„«([").lower()
+    return len(split_sentences(plain, abbreviations)) if plain else 0
+
+
+def split_sentences(text: str, abbreviations: Collection[str]) -> list[str]:
+    """`text` cut at the sentence breaks `count_sentences` counts; the pieces keep their own spacing."""
+    pieces = []
+    start = 0
+    for match in _SENTENCE_BREAK.finditer(text):
+        nxt = text[match.end()]
+        token = (text[: match.start()].rsplit(maxsplit=1) or [""])[-1].lstrip("\"'“‘„«([").lower()
         if token in abbreviations:
             continue
-        breaks += nxt.isupper() or nxt.isdigit() or nxt in _SENTENCE_OPENERS
-    return breaks + 1
+        if nxt.isupper() or nxt.isdigit() or nxt in _SENTENCE_OPENERS:
+            pieces.append(text[start : match.end()])
+            start = match.end()
+    return [*pieces, text[start:]]
