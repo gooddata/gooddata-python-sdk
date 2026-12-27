@@ -16,6 +16,6 @@ ignore=all
 
 # add the most likely scopes for each package
 [gdc-title-conventional-commits]
-scopes=gooddata-api-client,gooddata-dbt,gooddata-eval,gooddata-fdw,gooddata-flexconnect,
+scopes=gooddata-a2a-client,gooddata-api-client,gooddata-dbt,gooddata-eval,gooddata-fdw,gooddata-flexconnect,
        gooddata-flight-server,gooddata-pandas,gooddata-pipelines,gooddata-sdk,tests-support,
        ci,docs,repo

@@ -37,6 +37,7 @@ jobs:
           - { path: packages/gooddata-flexconnect,   project: gooddata-flexconnect }
           - { path: packages/gooddata-pipelines,     project: gooddata-pipelines }
           - { path: packages/gooddata-eval,          project: gooddata-eval }
+          - { path: packages/gooddata-a2a-client,    project: gooddata-a2a-client }
           - { path: gooddata-api-client,             project: gooddata-api-client }
     steps:
       - name: Checkout the code

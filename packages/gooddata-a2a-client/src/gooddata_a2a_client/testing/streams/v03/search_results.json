@@ -1,0 +1,781 @@
+{
+ "protocol": "0.3",
+ "source": "recorded 2026-12-05, GoodData Cloud, ecommerce demo workspace",
+ "turns": [
+  {
+   "question": "Which metrics about orders and sales exist in this workspace? Just list them.",
+   "events": [
+    {
+     "contextId": "bfa4ede5-79b3-4500-88c5-9c7e4293a19f",
+     "final": false,
+     "kind": "status-update",
+     "status": {
+      "message": {
+       "contextId": "bfa4ede5-79b3-4500-88c5-9c7e4293a19f",
+       "kind": "message",
+       "messageId": "521b5756-a6b8-435f-9179-ee158c08e7ee",
+       "parts": [
+        {
+         "kind": "text",
+         "text": "**Setting search skills**\n\nI need to set my search skills first, so I’m going to use `set_skills([\"search\"])`. After that, I'll need to make sure I can use the tools from that skill, but it seems like the tool list isn't available just yet. So, I guess my first step is to confirm those search skills before I can proceed further. Let's get this set up!"
+        }
+       ],
+       "role": "agent",
+       "taskId": "ed19ed1f-ec34-4225-bca0-0d298c39c325"
+      },
+      "state": "working"
+     },
+     "taskId": "ed19ed1f-ec34-4225-bca0-0d298c39c325"
+    },
+    {
+     "contextId": "bfa4ede5-79b3-4500-88c5-9c7e4293a19f",
+     "final": false,
+     "kind": "status-update",
+     "status": {
+      "message": {
+       "contextId": "bfa4ede5-79b3-4500-88c5-9c7e4293a19f",
+       "kind": "message",
+       "messageId": "e60a6147-90ce-4b43-90f7-aa9cb37ef5c6",
+       "parts": [
+        {
+         "kind": "text",
+         "text": "Using skills: Object search"
+        }
+       ],
+       "role": "agent",
+       "taskId": "ed19ed1f-ec34-4225-bca0-0d298c39c325"
+      },
+      "state": "working"
+     },
+     "taskId": "ed19ed1f-ec34-4225-bca0-0d298c39c325"
+    },
+    {
+     "contextId": "bfa4ede5-79b3-4500-88c5-9c7e4293a19f",
+     "final": false,
+     "kind": "status-update",
+     "status": {
+      "message": {
+       "contextId": "bfa4ede5-79b3-4500-88c5-9c7e4293a19f",
+       "kind": "message",
+       "messageId": "68e5798a-1481-4b3f-bb1d-9bd1ca9d94b8",
+       "parts": [
+        {
+         "kind": "text",
+         "text": "**Exploring metrics search**\n\nI'm considering creating one widget for orders metrics and another for sales metrics. However, using a single search with keywords like [\"orders\", \"sales\"] might return combined results, but it could also grab some unrelated metrics. I wonder if I should conduct two separate searches and provide two widgets instead. Still, it’s probably best to consolidate and use just one widget. I'll set the keywords to [\"orders\", \"sales\"], targeting object types \"metric,\" and limit to maybe 100 results. Then, I'll call search_objects."
+        }
+       ],
+       "role": "agent",
+       "taskId": "ed19ed1f-ec34-4225-bca0-0d298c39c325"
+      },
+      "state": "working"
+     },
+     "taskId": "ed19ed1f-ec34-4225-bca0-0d298c39c325"
+    },
+    {
+     "append": false,
+     "artifact": {
+      "artifactId": "f6e713a3-8a7a-49d3-9fbc-280ba256c726",
+      "description": "Object search results",
+      "name": "search-results",
+      "parts": [
+       {
+        "data": {
+         "objects": [
+          {
+           "workspace_id": "ecommerce_demo_dev",
+           "created_at": "2026-10-23T15:29:20+00:00",
+           "visualization_url": "",
+           "id": "total_sales",
+           "certification_message": null,
+           "modified_at": null,
+           "dataset_title": null,
+           "title": "Total Sales",
+           "score": 0.8250465393066406,
+           "tags": [],
+           "is_hidden": false,
+           "dataset_id": null,
+           "type": "metric",
+           "dataset_type": null,
+           "certification": null,
+           "description": "The sum of all transacted orders"
+          },
+          {
+           "workspace_id": "ecommerce_demo_dev",
+           "created_at": "2026-10-23T15:29:20+00:00",
+           "visualization_url": "",
+           "id": "net_sales",
+           "certification_message": null,
+           "modified_at": null,
+           "dataset_title": null,
+           "title": "Net Sales",
+           "score": 0.798797607421875,
+           "tags": [],
+           "is_hidden": false,
+           "dataset_id": null,
+           "type": "metric",
+           "dataset_type": null,
+           "certification": null,
+           "description": "The sum of all transacted orders adjusted by discounts and returns"
+          },
+          {
+           "workspace_id": "ecommerce_demo_dev",
+           "created_at": "2026-10-23T15:29:20+00:00",
+           "visualization_url": "",
+           "id": "net_orders",
+           "certification_message": null,
+           "modified_at": null,
+           "dataset_title": null,
+           "title": "Net Orders",
+           "score": 0.7861976623535156,
+           "tags": [],
+           "is_hidden": false,
+           "dataset_id": null,
+           "type": "metric",
+           "dataset_type": null,
+           "certification": null,
+           "description": "Total number of orders that have been processed"
+          },
+          {
+           "workspace_id": "ecommerce_demo_dev",
+           "created_at": "2026-10-23T15:29:20+00:00",
+           "visualization_url": "",
+           "id": "sell_through",
+           "certification_message": null,
+           "modified_at": null,
+           "dataset_title": null,
+           "title": "% Sell Through",
+           "score": 0.764923095703125,
+           "tags": [],
+           "is_hidden": false,
+           "dataset_id": null,
+           "type": "metric",
+           "dataset_type": null,
+           "certification": null,
+           "description": ""
+          },
+          {
+           "workspace_id": "ecommerce_demo_dev",
+           "created_at": "2026-10-23T15:29:20+00:00",
+           "visualization_url": "",
+           "id": "of_orders",
+           "certification_message": null,
+           "modified_at": null,
+           "dataset_title": null,
+           "title": "# of Orders",
+           "score": 0.75579833984375,
+           "tags": [],
+           "is_hidden": false,
+           "dataset_id": null,
+           "type": "metric",
+           "dataset_type": null,
+           "certification": null,
+           "description": "Total number of orders in any status"
+          },
+          {
+           "workspace_id": "ecommerce_demo_dev",
+           "created_at": "2026-10-23T15:29:20+00:00",
+           "visualization_url": "",
+           "id": "orders_all_time",
+           "certification_message": null,
+           "modified_at": null,
+           "dataset_title": null,
+           "title": "Orders all time",
+           "score": 0.7514114379882812,
+           "tags": [],
+           "is_hidden": false,
+           "dataset_id": null,
+           "type": "metric",
+           "dataset_type": null,
+           "certification": null,
+           "description": "Number of orders ignoring parent (dashboard) filters, i.e. the all-time total."
+          },
+          {
+           "workspace_id": "ecommerce_demo_dev",
+           "created_at": "2026-10-23T15:29:20+00:00",
+           "visualization_url": "",
+           "id": "order_amount",
+           "certification_message": null,
+           "modified_at": null,
+           "dataset_title": null,
+           "title": "Order Amount",
+           "score": 0.7022609710693359,
+           "tags": [],
+           "is_hidden": false,
+           "dataset_id": null,
+           "type": "metric",
+           "dataset_type": null,
+           "certification": null,
+           "description": "Total order amount irrespective of order status"
+          },
+          {
+           "workspace_id": "ecommerce_demo_dev",
+           "created_at": "2026-10-23T15:29:20+00:00",
+           "visualization_url": "",
+           "id": "of_orders_1",
+           "certification_message": null,
+           "modified_at": null,
+           "dataset_title": null,
+           "title": "# of Single Orders",
+           "score": 0.6624088287353516,
+           "tags": [],
+           "is_hidden": false,
+           "dataset_id": null,
+           "type": "metric",
+           "dataset_type": null,
+           "certification": null,
+           "description": ""
+          },
+          {
+           "workspace_id": "ecommerce_demo_dev",
+           "created_at": "2026-10-23T15:29:20+00:00",
+           "visualization_url": "",
+           "id": "cogs_orders",
+           "certification_message": null,
+           "modified_at": null,
+           "dataset_title": null,
+           "title": "COGS [Orders]",
+           "score": 0.6362571716308594,
+           "tags": [],
+           "is_hidden": false,
+           "dataset_id": null,
+           "type": "metric",
+           "dataset_type": null,
+           "certification": null,
+           "description": "Cost of goods sold"
+          },
+          {
+           "workspace_id": "ecommerce_demo_dev",
+           "created_at": "2026-10-23T15:29:20+00:00",
+           "visualization_url": "",
+           "id": "of_orders_by_customer",
+           "certification_message": null,
+           "modified_at": null,
+           "dataset_title": null,
+           "title": "# of Orders by Customer",
+           "score": 0.6192951202392578,
+           "tags": [],
+           "is_hidden": false,
+           "dataset_id": null,
+           "type": "metric",
+           "dataset_type": null,
+           "certification": null,
+           "description": ""
+          }
+         ],
+         "type": "searchResults",
+         "relationships": [
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "% of Net Sales",
+           "source_type": "metric",
+           "source_id": "of_net_sales"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "ARPU",
+           "source_type": "metric",
+           "source_id": "arpu"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Gross Profit Margin",
+           "source_type": "metric",
+           "source_id": "gross_profit_margin"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Net Sales Goal",
+           "source_type": "metric",
+           "source_id": "net_sales_goal"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Net Sales Over Time",
+           "source_type": "visualization",
+           "source_id": "60dd3592-1322-4260-aaad-bd51cdcb1343"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Revenue Trend",
+           "source_type": "visualization",
+           "source_id": "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Net Sales by Product Category Seasonality",
+           "source_type": "visualization",
+           "source_id": "09a05f3f-d0cd-423a-8844-eba4ba7ca0c4"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Net Sales by Product Category (v2)",
+           "source_type": "visualization",
+           "source_id": "e32644ad-1921-4b89-a7d2-79f31826e5cf"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Sales detail",
+           "source_type": "visualization",
+           "source_id": "469e8936-ca67-4987-8c70-0e35be24be4d"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Net Sales",
+           "source_type": "visualization",
+           "source_id": "700d732d-67e1-4658-a6e0-c6b8edbb6d49"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Top 10 Spenders",
+           "source_type": "visualization",
+           "source_id": "607e9724-37ed-44f6-9fb4-55676d58df6e"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Net Sales vs Orders",
+           "source_type": "visualization",
+           "source_id": "2da13424-2a6b-4ed4-916c-9bbc002fdd1b"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Revenue Trend Detail",
+           "source_type": "visualization",
+           "source_id": "ddc4be59-1ea8-4b9d-86a2-6f389ae217b9"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Gross Profit",
+           "source_type": "metric",
+           "source_id": "gross_profit"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Total Sales Trend",
+           "source_type": "visualization",
+           "source_id": "a178265c-53ba-4c15-8c1f-d7e168506c92"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Net Sales Breakdown",
+           "source_type": "visualization",
+           "source_id": "643699f3-f980-44f6-b618-4b3d3f3f560e"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Net Sales by Product Category",
+           "source_type": "visualization",
+           "source_id": "6e336114-d0b6-4287-acc4-be6e39e13e30"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Product Details",
+           "source_type": "visualization",
+           "source_id": "65120fa4-2805-4f70-b576-01d138117cf4"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_sales",
+           "target_type": "metric",
+           "source_title": "Sales Goal",
+           "source_type": "visualization",
+           "source_id": "8a07a527-d091-43b0-8e73-9259d8a4995c"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "# of Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "of_orders",
+           "target_type": "metric",
+           "source_title": "Delivered",
+           "source_type": "metric",
+           "source_id": "delivered"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "# of Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "of_orders",
+           "target_type": "metric",
+           "source_title": "Order Status",
+           "source_type": "visualization",
+           "source_id": "bc9120de-8d50-4c92-be62-6bbbda34208d"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "# of Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "of_orders",
+           "target_type": "metric",
+           "source_title": "Order Breakdown",
+           "source_type": "visualization",
+           "source_id": "b4497110-8d8a-4ab3-9cd5-471b60d8e561"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "# of Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "of_orders",
+           "target_type": "metric",
+           "source_title": "# of Orders by Customer",
+           "source_type": "metric",
+           "source_id": "of_orders_by_customer"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "# of Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "of_orders",
+           "target_type": "metric",
+           "source_title": "Activity by Hour",
+           "source_type": "visualization",
+           "source_id": "f1027458-1123-4f4d-af20-0e21b1d5e009"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "# of Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "of_orders",
+           "target_type": "metric",
+           "source_title": "Customer Detail",
+           "source_type": "visualization",
+           "source_id": "543cadbb-10b4-4153-b810-52586df7aa0e"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "# of Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "of_orders",
+           "target_type": "metric",
+           "source_title": "Net Orders",
+           "source_type": "metric",
+           "source_id": "net_orders"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "# of Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "of_orders",
+           "target_type": "metric",
+           "source_title": "Orders all time",
+           "source_type": "metric",
+           "source_id": "orders_all_time"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "# of Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "of_orders",
+           "target_type": "metric",
+           "source_title": "Orders by Customer City",
+           "source_type": "visualization",
+           "source_id": "71d6d37b-77d6-4225-af37-d24760200874"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "# of Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "of_orders",
+           "target_type": "metric",
+           "source_title": "# of Single Orders",
+           "source_type": "metric",
+           "source_id": "of_orders_1"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "# of Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "of_orders",
+           "target_type": "metric",
+           "source_title": "Orders Over Time",
+           "source_type": "visualization",
+           "source_id": "a2b50fff-c7eb-444c-95e6-67037d2544d6"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_orders",
+           "target_type": "metric",
+           "source_title": "Orders Paid",
+           "source_type": "visualization",
+           "source_id": "3ac5e106-b43e-4c87-9ef0-9315e02282bd"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_orders",
+           "target_type": "metric",
+           "source_title": "Revenue Trend",
+           "source_type": "visualization",
+           "source_id": "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_orders",
+           "target_type": "metric",
+           "source_title": "Net Sales vs Orders",
+           "source_type": "visualization",
+           "source_id": "2da13424-2a6b-4ed4-916c-9bbc002fdd1b"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_orders",
+           "target_type": "metric",
+           "source_title": "Revenue Trend Detail",
+           "source_type": "visualization",
+           "source_id": "ddc4be59-1ea8-4b9d-86a2-6f389ae217b9"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_orders",
+           "target_type": "metric",
+           "source_title": "Top 10 Sellers",
+           "source_type": "visualization",
+           "source_id": "603bbd58-ea50-4607-ad20-418bd95c06c8"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_orders",
+           "target_type": "metric",
+           "source_title": "Product Sales Breakdown",
+           "source_type": "visualization",
+           "source_id": "509384d4-aab3-4052-b201-441e2d9c1a31"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Net Orders",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "net_orders",
+           "target_type": "metric",
+           "source_title": "Top 10 Buyers",
+           "source_type": "visualization",
+           "source_id": "8e8f236e-1bb2-48b3-828e-48706c684629"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "COGS [Orders]",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "cogs_orders",
+           "target_type": "metric",
+           "source_title": "COGS",
+           "source_type": "metric",
+           "source_id": "cogs"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Order Amount",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "order_amount",
+           "target_type": "metric",
+           "source_title": "Brands by Gross Profit and Avg Price of Product",
+           "source_type": "visualization",
+           "source_id": "405034d6-ab9c-462a-a88e-3172598adc65"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Order Amount",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "order_amount",
+           "target_type": "metric",
+           "source_title": "Customer Detail",
+           "source_type": "visualization",
+           "source_id": "543cadbb-10b4-4153-b810-52586df7aa0e"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Order Amount",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "order_amount",
+           "target_type": "metric",
+           "source_title": "Total Sales",
+           "source_type": "metric",
+           "source_id": "total_sales"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Order Amount",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "order_amount",
+           "target_type": "metric",
+           "source_title": "Product Category Rating",
+           "source_type": "visualization",
+           "source_id": "06f23fe2-edcf-4b6c-9163-8fa26c8ef45f"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Total Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "total_sales",
+           "target_type": "metric",
+           "source_title": "Total Sales",
+           "source_type": "visualization",
+           "source_id": "adf2b786-32bd-4864-b251-7e2cfe9a006f"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Total Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "total_sales",
+           "target_type": "metric",
+           "source_title": "Total Sales",
+           "source_type": "visualization",
+           "source_id": "86193049-01b6-438d-bd13-070b71459147"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Total Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "total_sales",
+           "target_type": "metric",
+           "source_title": "Product Sales Breakdown",
+           "source_type": "visualization",
+           "source_id": "509384d4-aab3-4052-b201-441e2d9c1a31"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Total Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "total_sales",
+           "target_type": "metric",
+           "source_title": "Net Sales Breakdown",
+           "source_type": "visualization",
+           "source_id": "68ddf963-edce-4f88-a8d5-09bf3825b124"
+          },
+          {
+           "source_workspace_id": "ecommerce_demo_dev",
+           "target_title": "Total Sales",
+           "target_workspace_id": "ecommerce_demo_dev",
+           "target_id": "total_sales",
+           "target_type": "metric",
+           "source_title": "Net Sales",
+           "source_type": "metric",
+           "source_id": "net_sales"
+          }
+         ],
+         "requested_object_type": "metric",
+         "keywords": [
+          "orders",
+          "sales"
+         ]
+        },
+        "kind": "data",
+        "metadata": {
+         "artifact_name": "search-results"
+        }
+       }
+      ]
+     },
+     "contextId": "bfa4ede5-79b3-4500-88c5-9c7e4293a19f",
+     "kind": "artifact-update",
+     "lastChunk": true,
+     "taskId": "ed19ed1f-ec34-4225-bca0-0d298c39c325"
+    },
+    {
+     "contextId": "bfa4ede5-79b3-4500-88c5-9c7e4293a19f",
+     "final": true,
+     "kind": "status-update",
+     "status": {
+      "message": {
+       "contextId": "bfa4ede5-79b3-4500-88c5-9c7e4293a19f",
+       "kind": "message",
+       "messageId": "fdf8f13d-1a4e-4c06-bbea-0590bf9957af",
+       "parts": [
+        {
+         "kind": "text",
+         "text": "Found **10** metrics related to orders and sales. They’re listed in the results below."
+        }
+       ],
+       "role": "agent",
+       "taskId": "ed19ed1f-ec34-4225-bca0-0d298c39c325"
+      },
+      "state": "completed"
+     },
+     "taskId": "ed19ed1f-ec34-4225-bca0-0d298c39c325"
+    }
+   ]
+  }
+ ]
+}
