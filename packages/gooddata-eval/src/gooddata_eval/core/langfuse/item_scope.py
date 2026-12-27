@@ -15,9 +15,10 @@ from __future__ import annotations
 
 import contextvars
 import hashlib
+import logging
 import os
 import threading
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
@@ -25,6 +26,8 @@ from urllib.parse import quote
 
 from gooddata_eval.core.config import env_flag
 from gooddata_eval.core.langfuse.experiment import experiment_id_for
+
+_log = logging.getLogger(__name__)
 
 JOIN_ENV_VAR = "GOODDATA_EVAL_JOIN_GENAI_TRACE"
 
@@ -67,6 +70,9 @@ class ItemTraceScope:
     dataset_id: str
     item_id: str
     run_metadata: dict[str, Any] = field(default_factory=dict, compare=False)
+    # Called with the conversations that joined when the item raises before it is scored, so
+    # their roots are exported anyway. Set by whoever can export a root; None does nothing.
+    on_abort: Callable[[list[str]], None] | None = field(default=None, compare=False, repr=False)
 
     def run_name(self, run_idx: int) -> str:
         """Dataset-run name for one run of this item."""
@@ -74,18 +80,35 @@ class ItemTraceScope:
 
 
 _SCOPE: contextvars.ContextVar[ItemTraceScope | None] = contextvars.ContextVar("gd_eval_item_scope", default=None)
+# The conversations that joined inside the current item_scope block, in the order they joined.
+_SCOPE_JOINS: contextvars.ContextVar[list[str] | None] = contextvars.ContextVar("gd_eval_scope_joins", default=None)
 
 
 @contextmanager
 def item_scope(scope: ItemTraceScope | None) -> Generator[None, None, None]:
-    """Make ``scope`` the current item's scope for the duration of the block. None is a no-op."""
+    """Make ``scope`` the current item's scope for the duration of the block. None is a no-op.
+
+    When the block raises, the item never reaches the scoring task that exports its joined
+    roots and releases its joins. The conversations that joined inside the block go to
+    ``scope.on_abort`` instead, so gen-ai's turns do not wait for a parent that never comes.
+    """
     if scope is None:
         yield
         return
     token = _SCOPE.set(scope)
+    joins_token = _SCOPE_JOINS.set([])
     try:
         yield
+    except Exception:
+        joined = list(_SCOPE_JOINS.get() or [])
+        if joined and scope.on_abort is not None:
+            try:
+                scope.on_abort(joined)
+            except Exception as exc:  # noqa: BLE001 -- the item's own error is the one to raise
+                _log.warning("Failed to export the joined roots of item %s: %s", scope.item_id, exc)
+        raise
     finally:
+        _SCOPE_JOINS.reset(joins_token)
         _SCOPE.reset(token)
 
 
@@ -140,6 +163,9 @@ def mark_joined(conversation_id: str, run: JoinedRun) -> None:
     with _JOINED_LOCK:
         turns = _JOINED.get(conversation_id, (run, 0))[1]
         _JOINED[conversation_id] = (run, turns + 1)
+    joins = _SCOPE_JOINS.get()
+    if joins is not None and conversation_id not in joins:
+        joins.append(conversation_id)
 
 
 def joined_run(conversation_id: str | None) -> JoinedRun | None:

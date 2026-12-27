@@ -16,7 +16,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
@@ -122,14 +122,25 @@ def open_item_trace(
 
     The scope is None unless ``GOODDATA_EVAL_JOIN_GENAI_TRACE`` is on and the item can be
     assembled into an experiment; then the run name and dataset are resolved here, before
-    the run, rather than in the deferred task.
+    the run, rather than in the deferred task. Its ``on_abort`` exports the roots of the
+    conversations that joined when the item raises before it is scored.
     """
     langfuse, window_start = open_trace_window(langfuse)
     if not (join_enabled() and langfuse is not None and dataset_item_id):
         return langfuse, window_start, None
     from gooddata_eval.core.agentic._langfuse import resolve_item_scope  # noqa: PLC0415
 
-    return langfuse, window_start, resolve_item_scope(langfuse, identity, dataset_item_id, suffix_runs=suffix_runs)
+    scope = resolve_item_scope(langfuse, identity, dataset_item_id, suffix_runs=suffix_runs)
+    if scope is None:
+        return langfuse, window_start, None
+
+    def _export_aborted(conversation_ids: list[str]) -> None:
+        from gooddata_eval.core.agentic._langfuse import export_aborted_roots  # noqa: PLC0415
+
+        window = (window_start, utc_now())
+        export_aborted_roots(langfuse, dataset_item_id, scope.run_metadata, window, conversation_ids)
+
+    return langfuse, window_start, replace(scope, on_abort=_export_aborted)
 
 
 @dataclass(frozen=True)
