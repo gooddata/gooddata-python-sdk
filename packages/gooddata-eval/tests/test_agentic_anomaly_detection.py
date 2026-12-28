@@ -45,6 +45,7 @@ def _viz_args(*, metric="metric/spend", dimension="label/process_date.month", fi
             "type": "line_chart",
             "title": "Monthly Spend - anomaly detection",
             "query": query,
+            "config": {"anomaly_detection_enabled": True, "anomaly_detection_sensitivity": "medium"},
             "metrics": ["m_spend"],
             "view_by": ["d_month"],
         }
@@ -95,6 +96,12 @@ def _pair(**kw):
     ]
 
 
+def _plain(viz_args: dict) -> dict:
+    """The chart without anomaly detection enabled, as the agent draws one to explain an anomaly."""
+    viz_args["visualization"]["config"] = {}
+    return viz_args
+
+
 def _viz(**kw):
     return _viz_args(**kw)["visualization"]
 
@@ -103,17 +110,17 @@ def _viz(**kw):
 
 
 def test_extract_pairs_the_detection_with_the_chart_it_followed():
-    """A new chart clears the previous detection: scoring a fresh series against a run
-    that never touched it would credit work the agent redid."""
+    """A chart drawn after the detection, e.g. to explain an anomaly, does not replace the chart
+    the detection ran on."""
     calls = [
         _tc("create_adhoc_visualization", _viz_args(metric="metric/orders")),
         _tc("execute_anomaly_detection", {}, _OK_DETECT),
-        _tc("create_adhoc_visualization", _viz_args(metric="metric/spend")),
+        _tc("create_adhoc_visualization", _plain(_viz_args(metric="metric/spend"))),
     ]
     viz, result = _extract_anomaly_calls(calls)
 
-    assert viz["query"]["fields"]["m_spend"]["using"] == "metric/spend"
-    assert result is None
+    assert viz["query"]["fields"]["m_spend"]["using"] == "metric/orders"
+    assert result is not None
 
 
 def test_point_count_is_read_off_the_result():
