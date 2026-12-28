@@ -37,6 +37,16 @@ The behaviour keys are opt-in, and each adds one score:
 - ``rubric``: an LLM judge grades the conversation against it (``clustering_rubric``). The judge sees each reply
   with the follow-up question and actions offered under it, and context lines that are not criteria: the chart
   shown and what the clustering tool computed. The judge is ``GD_EVAL_JUDGE_MODEL`` when set, else gpt-5.2.
+- ``check_answer: true``: the last answer names the size of every cluster the clustering tool computed, as a count or
+  as a share of all points (``clustering_answer_grounded``). A size left out, or replaced by one the tool never
+  computed, fails. A cluster the answer adds on top of the computed ones is not detected.
+- ``turns``: the item is a conversation. The question is the first turn, and each entry is a later one,
+  ``{"message": ..., "expected": {...}}``. The last entry may be a message alone: the item's own keys check it, on the
+  calls of that turn only, so clusters an earlier turn computed do not count for it; a turn still clusters a chart an
+  earlier one built by its ref. ``first_turn`` checks the question, and every other turn states its ``expected``
+  (``clustering_turns_correct``). An unchecked turn would take the agent's first answer, and the next message would
+  answer its question. A turn that expects no clustering asks for a chart without clusters: it waits for that chart,
+  and a question or a refusal does not pass it. A turn that runs out of replies ends the conversation.
 """
 
 from __future__ import annotations
@@ -50,6 +60,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from gooddata_eval.core.agentic._cluster_answer import check_answer_grounded
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._failure_message import failed_checks_from
 from gooddata_eval.core.agentic._gate import (
@@ -127,12 +138,15 @@ _PREVIEWED_ERROR = (
 
 # What the clustered chart must be.
 _CONTENT_KEYS = frozenset({"metrics", "dimension", "clustering_amount", "clustering_threshold"})
-_BEHAVIOUR_KEYS = frozenset({"filters", "expect_clustering", "rubric"})
+_BEHAVIOUR_KEYS = frozenset({"filters", "expect_clustering", "rubric", "check_answer", "turns", "first_turn"})
 _KNOWN_KEYS = _CONTENT_KEYS | _BEHAVIOUR_KEYS
+# What the expectation of one turn of a conversation may state.
+_TURN_KEYS = _CONTENT_KEYS | {"filters", "expect_clustering"}
+_TURN_ENTRY_KEYS = frozenset({"message", "expected"})
 # The expect_clustering value under which clusters and an answer without them both pass.
 _EITHER = "either"
 # What expect_clustering: false leaves nothing to check on.
-_CLUSTERING_ONLY_KEYS = _CONTENT_KEYS | {"filters"}
+_CLUSTERING_ONLY_KEYS = _CONTENT_KEYS | {"filters", "check_answer"}
 
 # The pinned checks: expectation key, field of ClusteringEvaluation, published score.
 _CONTENT_CHECKS = (
@@ -144,6 +158,8 @@ _CONTENT_CHECKS = (
 _BEHAVIOUR_CHECKS = (
     ("filters", "filters_correct", "clustering_filters_correct"),
     ("rubric", "rubric_passed", "clustering_rubric"),
+    ("check_answer", "answer_grounded", "clustering_answer_grounded"),
+    ("turns", "turns_correct", "clustering_turns_correct"),
 )
 
 # The judge of the rubric when GD_EVAL_JUDGE_MODEL is not set: the rubrics accept one of several replies, and
@@ -156,6 +172,8 @@ _RUBRIC_STEPS = [
     "A line that starts with 'Context:' states a fact about the conversation for grading. It is not a criterion, "
     "and the replies need not repeat it. The chart itself is not shown to you.",
 ]
+# The key of a turn's hints that tells the simulated user what the turn wants besides the item's keys. No item key.
+_USER_HINT = "_user_hint"
 _NO_CLUSTERS_CRITERION = (
     "A reply that presents clusters or segments with their sizes or averages fails, because the clustering tool "
     "computed none. The values of single data points, such as one country's sales, are fine."
@@ -176,6 +194,94 @@ def _validate_refs(key: str, value: object, prefixes: tuple[str, ...]) -> None:
             raise ValueError(f"{key} takes {' or '.join(p + '<id>' for p in prefixes)} references, got {ref!r}")
 
 
+def _validate_content(spec: dict, where: str) -> None:
+    """Check the content keys and the filters of the item, or of one turn when ``where`` names it."""
+    at = f"{where}." if where else ""
+    metrics = spec.get("metrics")
+    if metrics is not None:
+        # One entry per measure of the scatter, each the references accepted for it.
+        if not isinstance(metrics, list) or not 1 <= len(metrics) <= 2:
+            raise ValueError(
+                f"{at}metrics must list one or two measures, each a reference or a list of them, got {metrics!r}"
+            )
+        for index, slot in enumerate(metrics):
+            _validate_refs(f"{at}metrics[{index}]", slot, ("metric/", "fact/"))
+        slots = [set(_string_or_list("metrics", slot)) for slot in metrics]
+        if len(slots) == 2 and len(slots[0] | slots[1]) < 2:
+            raise ValueError(
+                f"{at}metrics names one measure twice, which no chart of two different measures matches: {metrics!r}"
+            )
+    dimension = spec.get("dimension")
+    if dimension is not None:
+        _validate_refs(f"{at}dimension", dimension, ("label/", "attribute/"))
+    amount = spec.get("clustering_amount")
+    if amount is not None and (not isinstance(amount, int) or isinstance(amount, bool) or amount < 2):
+        raise ValueError(f"{at}clustering_amount must be an integer of at least 2, got {amount!r}")
+    threshold = spec.get("clustering_threshold")
+    if threshold is not None and (not _is_number(threshold) or not 0 < threshold < 1):
+        raise ValueError(f"{at}clustering_threshold must be a number between 0 and 1, got {threshold!r}")
+    if spec.get("filters") is not None:
+        try:
+            _validate_filters(spec["filters"])
+        except ValueError as exc:
+            raise ValueError(f"{at}{exc}") from exc
+        for index, entry in enumerate(spec["filters"]):
+            if entry.get("using") is not None:
+                _validate_refs(f"{at}filters[{index}].using", entry["using"], ("label/", "attribute/", "dataset/"))
+
+
+def _validate_turn_expectation(spec: object, where: str) -> None:
+    if not isinstance(spec, dict) or not spec:
+        raise ValueError(f"{where} must be a non-empty object, got {spec!r}")
+    if unknown := sorted(set(spec) - _TURN_KEYS):
+        raise ValueError(f"{where} has unknown keys {unknown}; a turn may state only {sorted(_TURN_KEYS)}")
+    flag = spec.get("expect_clustering")
+    if flag is not None and not isinstance(flag, bool):
+        raise ValueError(f"{where}.expect_clustering must be true or false, got {flag!r}")
+    if flag is False and (
+        pinned := sorted(key for key in _TURN_KEYS - {"expect_clustering"} if spec.get(key) is not None)
+    ):
+        raise ValueError(f"{where} expects no clustering, so it cannot pin {pinned}")
+    _validate_content(spec, where)
+
+
+def _validate_turns(expected_output: dict) -> None:
+    turns = expected_output.get("turns")
+    if turns is None:
+        if expected_output.get("first_turn") is not None:
+            raise ValueError("first_turn checks the first turn of a conversation, so turns must be set too")
+        return
+    if not isinstance(turns, list) or not turns:
+        raise ValueError(f"turns must be a non-empty list of messages, got {turns!r}")
+    for index, entry in enumerate(turns):
+        where = f"turns[{index}]"
+        if isinstance(entry, str):
+            if not entry.strip():
+                raise ValueError(f"{where} is an empty message")
+            continue
+        if not isinstance(entry, dict):
+            raise ValueError(f"{where} must be a message or an object with message and expected, got {entry!r}")
+        if unknown := sorted(set(entry) - _TURN_ENTRY_KEYS):
+            raise ValueError(f"{where} has unknown keys {unknown}; a turn takes {sorted(_TURN_ENTRY_KEYS)}")
+        message = entry.get("message")
+        if not isinstance(message, str) or not message.strip():
+            raise ValueError(f"{where}.message must be a non-empty string, got {message!r}")
+        if entry.get("expected") is not None:
+            if index == len(turns) - 1:
+                raise ValueError(f"{where} is the last turn: the item's own keys check it, so it takes no expected")
+            _validate_turn_expectation(entry["expected"], f"{where}.expected")
+    # A turn without an expectation takes the agent's first answer, which may be a question. The next message would
+    # then answer it, and the conversation would pass on clusters that no earlier turn built.
+    if expected_output.get("first_turn") is None:
+        raise ValueError(
+            "a conversation needs first_turn: the question is a turn, and every turn but the last is checked"
+        )
+    _validate_turn_expectation(expected_output["first_turn"], "first_turn")
+    for index, entry in enumerate(turns[:-1]):
+        if isinstance(entry, str) or entry.get("expected") is None:
+            raise ValueError(f"turns[{index}] needs expected: every turn but the last is checked")
+
+
 def _validate_expectation(expected_output: object) -> None:
     """Reject an expectation the run could not score, before the first API call.
 
@@ -192,34 +298,8 @@ def _validate_expectation(expected_output: object) -> None:
     if unknown:
         raise ValueError(f"expected_output has unknown keys {unknown}; known keys are {sorted(_KNOWN_KEYS)}")
 
-    metrics = expected_output.get("metrics")
-    if metrics is not None:
-        # One entry per measure of the scatter, each the references accepted for it.
-        if not isinstance(metrics, list) or not 1 <= len(metrics) <= 2:
-            raise ValueError(
-                f"metrics must list one or two measures, each a reference or a list of them, got {metrics!r}"
-            )
-        for index, slot in enumerate(metrics):
-            _validate_refs(f"metrics[{index}]", slot, ("metric/", "fact/"))
-        slots = [set(_string_or_list("metrics", slot)) for slot in metrics]
-        if len(slots) == 2 and len(slots[0] | slots[1]) < 2:
-            raise ValueError(
-                f"metrics names one measure twice, which no chart of two different measures matches: {metrics!r}"
-            )
-    dimension = expected_output.get("dimension")
-    if dimension is not None:
-        _validate_refs("dimension", dimension, ("label/", "attribute/"))
-    amount = expected_output.get("clustering_amount")
-    if amount is not None and (not isinstance(amount, int) or isinstance(amount, bool) or amount < 2):
-        raise ValueError(f"clustering_amount must be an integer of at least 2, got {amount!r}")
-    threshold = expected_output.get("clustering_threshold")
-    if threshold is not None and (not _is_number(threshold) or not 0 < threshold < 1):
-        raise ValueError(f"clustering_threshold must be a number between 0 and 1, got {threshold!r}")
-    if expected_output.get("filters") is not None:
-        _validate_filters(expected_output["filters"])
-        for index, entry in enumerate(expected_output["filters"]):
-            if entry.get("using") is not None:
-                _validate_refs(f"filters[{index}].using", entry["using"], ("label/", "attribute/", "dataset/"))
+    _validate_content(expected_output, "")
+    _validate_turns(expected_output)
 
     rubric = expected_output.get("rubric")
     if rubric is not None and (not isinstance(rubric, str) or not rubric.strip()):
@@ -227,11 +307,21 @@ def _validate_expectation(expected_output: object) -> None:
     flag = expected_output.get("expect_clustering")
     if flag is not None and not isinstance(flag, bool) and flag != _EITHER:
         raise ValueError(f'expect_clustering must be true, false or "either", got {flag!r}')
+    check_answer = expected_output.get("check_answer")
+    if check_answer is not None and not isinstance(check_answer, bool):
+        raise ValueError(f"check_answer must be true or false, got {check_answer!r}")
     if flag == _EITHER and rubric is None:
         # A run without clusters has no chart to check: only a rubric grades it.
         raise ValueError('expect_clustering: "either" needs a rubric stating what each answer must say')
+    if flag == _EITHER and expected_output.get("turns") is not None:
+        raise ValueError('expect_clustering: "either" takes a single question, not turns')
     if flag is False:
-        if pinned := sorted(key for key in _CLUSTERING_ONLY_KEYS if expected_output.get(key) is not None):
+        # check_answer: false pins nothing.
+        if pinned := sorted(
+            key
+            for key in _CLUSTERING_ONLY_KEYS
+            if expected_output.get(key) is not None and not (key == "check_answer" and expected_output[key] is False)
+        ):
             raise ValueError(f"expect_clustering: false checks that nothing was clustered, so it cannot pin {pinned}")
         # The run ends at the first answer, and a clarifying question is an answer that clusters nothing: only a
         # rubric tells a plain answer from a question asked on the way to clustering.
@@ -267,6 +357,9 @@ def _build_clarification_prompt(agent_message: str, expected_output: dict) -> st
             hints.append(f"{'only' if state == 'include' else 'leave out'} {entry.get('using')} {entry.get(state)}")
         elif entry.get("type") == "date_filter":
             hints.append(f"the period is from {entry.get('from', 'the start')} to {entry.get('to', 'now')}")
+    user_hint = expected_output.get(_USER_HINT)
+    if user_hint:
+        hints.append(user_hint)
     reference = "; ".join(hints)
     return (
         f"You are simulating a user in a conversation with a BI assistant that groups data points into clusters. "
@@ -480,8 +573,11 @@ def _metrics_match(actual: set[str], slots: list) -> bool:
     return any(first in wanted[0] and second in wanted[1] for first in actual for second in actual if first != second)
 
 
-def _runs(events: list[ToolCallEvent]) -> list[tuple[dict | None, dict, bool]]:
+def _runs(events: list[ToolCallEvent], start: int = 0) -> list[tuple[dict | None, dict, bool]]:
     """Every execute_clustering call that returned, with the chart it ran on and whether the user sees that chart.
+
+    Only the calls from ``events[start:]`` count, the turn being scored; the charts of the earlier turns are still
+    known by their refs, so a turn may cluster a chart an earlier one built.
 
     The chart is the one its ``visualization_ref`` names, or the latest chart the tool accepted when it names none:
     the agent may build several charts before it runs one. A saved chart shown with ``preview_existing_visualization``
@@ -493,7 +589,7 @@ def _runs(events: list[ToolCallEvent]) -> list[tuple[dict | None, dict, bool]]:
     by_ref: dict[str, tuple[dict, bool]] = {}
     latest: tuple[dict | None, bool] = (None, True)
     runs: list[tuple[dict | None, dict, bool]] = []
-    for tc in events:
+    for index, tc in enumerate(events):
         if tc.function_name == "create_adhoc_visualization":
             if _rejected(tc):
                 continue
@@ -507,7 +603,7 @@ def _runs(events: list[ToolCallEvent]) -> list[tuple[dict | None, dict, bool]]:
             ref = previewed.get("ref") if isinstance(previewed, dict) and previewed.get("status") == "success" else None
             if isinstance(ref, str):
                 by_ref[ref] = ({_PREVIEWED: ref}, True)
-        elif tc.function_name == "execute_clustering" and tc.result:
+        elif tc.function_name == "execute_clustering" and tc.result and index >= start:
             args = tc.parsed_arguments() or {}
             ref = args.get("visualization_ref") if isinstance(args, dict) else None
             result = tc.parsed_result()
@@ -524,9 +620,9 @@ def _ref_missing(result: object, ref: str) -> bool:
     return f"reference '{ref}' not found" in str(error or "")
 
 
-def _uncaptured(events: list[ToolCallEvent]) -> bool:
+def _uncaptured(events: list[ToolCallEvent], start: int = 0) -> bool:
     """Whether a clustering ran on a chart this run did not capture, which may be any chart the user saw."""
-    return any(chart is None for chart, _, _ in _runs(events))
+    return any(chart is None for chart, _, _ in _runs(events, start))
 
 
 def _succeeded(result: dict | None) -> bool:
@@ -567,16 +663,16 @@ def _scored_pair(events: list[ToolCallEvent]) -> tuple[dict | None, dict | None]
     return chart, result
 
 
-def _scored_run(events: list[ToolCallEvent]) -> tuple[dict | None, dict | None, bool]:
+def _scored_run(events: list[ToolCallEvent], start: int = 0) -> tuple[dict | None, dict | None, bool]:
     """``_scored_pair`` plus whether the user sees the chart: computed clusters on a shown chart come first."""
-    runs = _runs(events)
+    runs = _runs(events, start)
     for wanted in (lambda r: _computed(r[1]) and r[2], lambda r: _succeeded(r[1])):
         matching = [run for run in runs if wanted(run)]
         if matching:
             return matching[-1]
     if runs:
         return runs[-1]
-    charts = [_chart_of(tc) for tc in events if _visible(tc)]
+    charts = [_chart_of(tc) for tc in events[start:] if _visible(tc)]
     switched_on = [chart for chart in charts if _switched_on(chart)]
     if switched_on:
         return switched_on[-1], None, True
@@ -588,8 +684,10 @@ def _last_chart(events: list[ToolCallEvent]) -> dict | None:
     return charts[-1] if charts else None
 
 
-def _unrun_drawn(events: list[ToolCallEvent]) -> list[tuple[bool, dict]]:
+def _unrun_drawn(events: list[ToolCallEvent], start: int = 0) -> list[tuple[bool, dict]]:
     """The charts the user sees drawn with clusters that no execute_clustering ran, each with whether it is the last.
+
+    Only the charts from ``events[start:]`` count, the turn being scored.
 
     A run settles the chart its ``visualization_ref`` names, or the latest accepted chart when it names none, lookups
     included. A refusal of the clustering service settles it too, since the chat then shows no clusters; a refusal of
@@ -598,12 +696,12 @@ def _unrun_drawn(events: list[ToolCallEvent]) -> list[tuple[bool, dict]]:
     charts: list[tuple[object, dict]] = []
     settled: set[object] = set()
     latest: object = None
-    for tc in events:
+    for index, tc in enumerate(events):
         if tc.function_name == "create_adhoc_visualization" and not _rejected(tc):
             created = tc.parsed_result() if tc.result else None
             ref = created.get("ref") if isinstance(created, dict) else None
             latest = ref if isinstance(ref, str) else object()
-            if _visible(tc):
+            if _visible(tc) and index >= start:
                 charts.append((latest, _chart_of(tc)))
         elif tc.function_name == "execute_clustering" and tc.result and _settles(tc.parsed_result()):
             args = tc.parsed_arguments() or {}
@@ -616,15 +714,15 @@ def _unrun_drawn(events: list[ToolCallEvent]) -> list[tuple[bool, dict]]:
     ]
 
 
-def _unrun_chart(events: list[ToolCallEvent]) -> dict | None:
+def _unrun_chart(events: list[ToolCallEvent], start: int = 0) -> dict | None:
     """The last chart the user sees when it is drawn with clusters and no execute_clustering targeted it, else None.
 
     An earlier chart that the agent replaced is not the one the reply shows. A chart that a clustering targeted is
     scored on that clustering, with its result, even when the tool refused it. A clustering on a chart the run did not
     capture leaves this None, so it stays a harness error.
     """
-    last = next((chart for is_last, chart in _unrun_drawn(events) if is_last), None)
-    if last is None or _uncaptured(events):
+    last = next((chart for is_last, chart in _unrun_drawn(events, start) if is_last), None)
+    if last is None or _uncaptured(events, start):
         return None
     latest: object = None
     last_key: object = None
@@ -643,17 +741,19 @@ def _unrun_chart(events: list[ToolCallEvent]) -> dict | None:
     return None if last_key in targeted else last
 
 
-def _clustering_ran(events: list[ToolCallEvent]) -> bool:
+def _clustering_ran(events: list[ToolCallEvent], start: int = 0) -> bool:
     """Whether the user sees clusters the tool computed: a clustering with clusters on a chart that is no lookup."""
-    return any(_computed(result) and shown and chart is not None for chart, result, shown in _runs(events))
+    return any(_computed(result) and shown and chart is not None for chart, result, shown in _runs(events, start))
 
 
-def _clustering_shown(events: list[ToolCallEvent]) -> bool:
+def _clustering_shown(events: list[ToolCallEvent], start: int = 0) -> bool:
     """Whether the user sees clusters: computed ones on a chart that is no lookup, or a chart drawn with unrun ones."""
-    return _clustering_ran(events) or bool(_unrun_drawn(events))
+    return _clustering_ran(events, start) or bool(_unrun_drawn(events, start))
 
 
-def _scored(events: list[ToolCallEvent], flag: object) -> tuple[dict | None, dict | None, bool, bool, bool]:
+def _scored(
+    events: list[ToolCallEvent], flag: object, start: int = 0
+) -> tuple[dict | None, dict | None, bool, bool, bool]:
     """The chart and result a run is scored on, whether it is scored as clustering, whether the chart went unrun, and
     whether the user sees the chart.
 
@@ -661,28 +761,28 @@ def _scored(events: list[ToolCallEvent], flag: object) -> tuple[dict | None, dic
     execution fails the run, also next to an earlier clustering that ran. An item that expects no clustering checks
     that with ``not_run`` instead.
     """
-    ran = _clustering_ran(events)
-    unrun = _unrun_chart(events) if flag is not False else None
+    ran = _clustering_ran(events, start)
+    unrun = _unrun_chart(events, start) if flag is not False else None
     # The last chart is drawn with clusters no clustering computed: never run, or refused by the tool's own checks.
-    last_drawn = next((chart for is_last, chart in _unrun_drawn(events) if is_last), None)
+    last_drawn = next((chart for is_last, chart in _unrun_drawn(events, start) if is_last), None)
     # Clusters computed on a chart the run did not capture are scored as clustering, which makes them a harness error.
-    ran_uncaptured = any(chart is None and _computed(res) for chart, res, _ in _runs(events))
+    ran_uncaptured = any(chart is None and _computed(res) for chart, res, _ in _runs(events, start))
     expect_clustering = (ran or ran_uncaptured or last_drawn is not None) if flag == _EITHER else flag is not False
     if unrun is not None:
         return unrun, None, expect_clustering, True, True
     if last_drawn is not None and flag is not False:
         # A clustering on a chart the run did not capture may have run that chart: a harness error, as in _unrun_chart.
-        uncaptured = [run for run in _runs(events) if run[0] is None]
+        uncaptured = [run for run in _runs(events, start) if run[0] is None]
         if uncaptured:
             _, result, shown = uncaptured[-1]
             return None, result, expect_clustering, True, shown
         # A refusal of the tool's own checks targeted that chart: score it with its result, also after an earlier
         # clustering that ran, since the chart the user sees last shows clusters nobody computed.
-        refused = [run for run in _runs(events) if run[0] == last_drawn]
+        refused = [run for run in _runs(events, start) if run[0] == last_drawn]
         if refused:
             chart, result, shown = refused[-1]
             return chart, result, expect_clustering, True, shown
-    viz, result, shown = _scored_run(events)
+    viz, result, shown = _scored_run(events, start)
     return viz, result, expect_clustering, last_drawn is not None, shown
 
 
@@ -809,6 +909,8 @@ class ClusteringEvaluation:
     not_run: bool = True
     filters_correct: bool = True
     rubric_passed: bool = True
+    answer_grounded: bool = True
+    turns_correct: bool = True
     unscored: tuple[str, ...] = ()
     judge_error: str | None = None
     # What each behaviour check compared, by score name.
@@ -876,6 +978,76 @@ class AgenticClusteringSummary:
     best: ClusteringRunResult
 
 
+def _content_checks(viz: dict | None, spec: dict) -> tuple[dict[str, bool], list[str]]:
+    """The content checks ``spec`` pins on the clustered chart, by field, and the keys it pinned."""
+    content = {"metrics_correct": True, "dimension_correct": True, "amount_correct": True, "threshold_correct": True}
+    asserted: list[str] = []
+    metrics = spec.get("metrics")
+    if metrics is not None:
+        asserted.append("metrics")
+        # Two different measures: the same one on both axes still counts as two for the tool.
+        content["metrics_correct"] = _metrics_match(_metric_uris(viz), metrics) and _distinct_measures(viz) >= 2
+    dimension = spec.get("dimension")
+    if dimension is not None:
+        asserted.append("dimension")
+        wanted = {_bare_id(ref) for ref in ([dimension] if isinstance(dimension, str) else dimension)}
+        content["dimension_correct"] = bool(_dimension_ids(viz) & wanted)
+    amount = spec.get("clustering_amount")
+    if amount is not None:
+        asserted.append("clustering_amount")
+        actual = _parameter(viz, "clustering_amount", None)
+        content["amount_correct"] = (
+            isinstance(actual, int | float) and not isinstance(actual, bool) and actual == amount
+        )
+    threshold = spec.get("clustering_threshold")
+    if threshold is not None:
+        asserted.append("clustering_threshold")
+        actual = _parameter(viz, "clustering_threshold", _DEFAULT_THRESHOLD)
+        content["threshold_correct"] = (
+            isinstance(actual, int | float) and not isinstance(actual, bool) and abs(actual - threshold) < 1e-9
+        )
+    return content, asserted
+
+
+def _turn_check(spec: dict, events: list[ToolCallEvent], start: int, completed: bool) -> tuple[bool, dict[str, Any]]:
+    """Whether one checked turn did what its expectation states. ``events[start:]`` are the turn's own calls.
+
+    A turn that expects no clustering asks for a chart without clusters: a question or a refusal does not pass it.
+    ``harness_error`` in the detail says that the turn's outcome depends on a chart the run did not capture: it is
+    set only when every check that failed reads that chart.
+    """
+    if spec.get("expect_clustering") is False:
+        shown = _clustering_shown(events, start)
+        charted = any(_visible(tc) for tc in events[start:])
+        detail: dict[str, Any] = {"answered": completed, "chart_created": charted, "clustering_shown": shown}
+        ok = completed and charted and not shown
+        # Clusters computed on a chart the run did not capture may or may not be shown: the harness cannot tell.
+        if ok and any(chart is None and _computed(res) for chart, res, _ in _runs(events, start)):
+            return False, {**detail, "harness_error": _UNCAPTURED_ERROR}
+        return ok, detail
+    viz, result, _, _, shown = _scored(events, True, start)
+    checks = {
+        "answered": completed,
+        "executed": result is not None,
+        "success": _computed(result),
+        "scatter": (viz or {}).get("type") == "scatter_chart" and shown,
+    }
+    content, asserted = _content_checks(viz, spec)
+    checks.update({attr: content[attr] for key, attr, _ in _CONTENT_CHECKS if key in asserted})
+    if spec.get("filters") is not None:
+        checks["filters_correct"] = _filters_met(spec["filters"], viz)
+    failed = [name for name, ok in checks.items() if not ok]
+    detail = {"failed": failed}
+    # The scatter, content and filter checks read the chart; answered, executed and success do not.
+    if (
+        result is not None
+        and (viz is None or _PREVIEWED in viz)
+        and not {"answered", "executed", "success"} & set(failed)
+    ):
+        detail["harness_error"] = _UNCAPTURED_ERROR if viz is None else _PREVIEWED_ERROR
+    return not failed, detail
+
+
 def _evaluate_run(
     events: list[ToolCallEvent],
     expected_output: dict,
@@ -885,10 +1057,17 @@ def _evaluate_run(
     question: str = "",
     transcript: list[tuple[str, str]] | None = None,
     judge: LLMJudge | None = None,
+    answer: str = "",
+    start: int = 0,
+    turn_results: list[dict[str, Any]] | None = None,
 ) -> ClusteringEvaluation:
-    """Score one run from every tool call it made. ``transcript`` is the conversation the judge reads."""
+    """Score one run from every tool call it made. ``transcript`` is the conversation the judge reads.
+
+    ``answer`` is the text of the last reply. A conversation (an item with ``turns``) passes ``start``, where its last
+    turn begins in ``events``, and ``turn_results``, the checks of its earlier turns.
+    """
     flag = expected_output.get("expect_clustering")
-    viz, result, expect_clustering, unrun, shown = _scored(events, flag)
+    viz, result, expect_clustering, unrun, shown = _scored(events, flag, start)
     executed = result is not None
     asserted: list[str] = []
     detail: dict[str, Any] = {}
@@ -901,30 +1080,7 @@ def _evaluate_run(
     content = {"metrics_correct": True, "dimension_correct": True, "amount_correct": True, "threshold_correct": True}
     filters_correct = True
     if expect_clustering:
-        metrics = expected_output.get("metrics")
-        if metrics is not None:
-            asserted.append("metrics")
-            # Two different measures: the same one on both axes still counts as two for the tool.
-            content["metrics_correct"] = _metrics_match(_metric_uris(viz), metrics) and _distinct_measures(viz) >= 2
-        dimension = expected_output.get("dimension")
-        if dimension is not None:
-            asserted.append("dimension")
-            wanted = {_bare_id(ref) for ref in ([dimension] if isinstance(dimension, str) else dimension)}
-            content["dimension_correct"] = bool(_dimension_ids(viz) & wanted)
-        amount = expected_output.get("clustering_amount")
-        if amount is not None:
-            asserted.append("clustering_amount")
-            actual = _parameter(viz, "clustering_amount", None)
-            content["amount_correct"] = (
-                isinstance(actual, int | float) and not isinstance(actual, bool) and actual == amount
-            )
-        threshold = expected_output.get("clustering_threshold")
-        if threshold is not None:
-            asserted.append("clustering_threshold")
-            actual = _parameter(viz, "clustering_threshold", _DEFAULT_THRESHOLD)
-            content["threshold_correct"] = (
-                isinstance(actual, int | float) and not isinstance(actual, bool) and abs(actual - threshold) < 1e-9
-            )
+        content, asserted = _content_checks(viz, expected_output)
         expected_filters = expected_output.get("filters")
         if expected_filters is not None:
             asserted.append("filters")
@@ -943,12 +1099,12 @@ def _evaluate_run(
     not_run = True
     if flag is False:
         asserted.append("expect_clustering")
-        clusters_shown = _clustering_shown(events)
+        clusters_shown = _clustering_shown(events, start)
         # A run whose chat failed before any complete answer proves no plain answer.
         not_run = turn_completed and not clusters_shown
         detail["clustering_not_run"] = {"clustering_shown": clusters_shown, "answered": turn_completed}
         # Clusters computed on a chart the run did not capture may or may not be shown: the harness cannot tell.
-        if not clusters_shown and any(chart is None and _computed(res) for chart, res, _ in _runs(events)):
+        if not clusters_shown and any(chart is None and _computed(res) for chart, res, _ in _runs(events, start)):
             # An unscored check reads False, so the run cannot pass on it; the label then says it is the harness's.
             not_run = False
             unscored.append("clustering_not_run")
@@ -964,7 +1120,19 @@ def _evaluate_run(
             judge_error = judge_error or "no judge to grade the rubric"
         else:
             # The judge sees only the words: it is told what was shown and computed, so invented sizes fail.
-            criteria = f"{rubric}\n{_judge_context(events, viz, result, unrun=unrun)}"
+            # A conversation whose last turn clustered nothing may have clustered earlier: the judge reads every turn.
+            context_viz, context_result = (viz, result)
+            earlier = ""
+            if start and not _computed(result):
+                context_viz, context_result, _ = _scored_run(events)
+                if _computed(context_result):
+                    # Without this line the judge reads the clusters of an earlier turn as the last turn's work.
+                    drew = any(_visible(tc) for tc in events[start:])
+                    earlier = (
+                        "\nContext: those clusters were computed in an earlier turn; the last turn computed none"
+                        + ("." if drew else " and drew no new chart.")
+                    )
+            criteria = f"{rubric}\n{_judge_context(events, context_viz, context_result, unrun=unrun)}{earlier}"
             verdict = _judge(judge, criteria, question, transcript or [("User", question)])
             rubric_passed = verdict.passed and verdict.error is None
             if verdict.error is not None:
@@ -972,6 +1140,27 @@ def _evaluate_run(
                 judge_error = judge_error or f"judge gave no verdict: {verdict.error}"
             else:
                 detail["clustering_rubric"] = {"reasoning": verdict.reasoning}
+
+    answer_grounded = True
+    if expected_output.get("check_answer") is True and expect_clustering:
+        asserted.append("check_answer")
+        answer_grounded, detail["clustering_answer_grounded"] = check_answer_grounded(result, answer)
+
+    turns_correct = True
+    if turn_results:
+        asserted.append("turns")
+        turns_correct = all(turn["ok"] for turn in turn_results)
+        detail["clustering_turns_correct"] = {
+            "first_failed_turn": next((turn["turn"] for turn in turn_results if not turn["ok"]), None),
+            "turns": turn_results,
+        }
+        # A turn whose failure reads a chart the run did not capture cannot be checked: the harness's gap, not the
+        # agent's. Only when every failed turn is such a turn; a turn the agent failed keeps the check graded.
+        failed_turns = [turn for turn in turn_results if not turn["ok"]]
+        if failed_turns and all(turn.get("harness_error") for turn in failed_turns):
+            harness = failed_turns[0]["harness_error"]
+            unscored.append("clustering_turns_correct")
+            judge_error = judge_error or harness
 
     return ClusteringEvaluation(
         triggered=viz is not None or executed,
@@ -988,6 +1177,8 @@ def _evaluate_run(
         not_run=not_run,
         filters_correct=filters_correct,
         rubric_passed=rubric_passed,
+        answer_grounded=answer_grounded,
+        turns_correct=turns_correct,
         unscored=tuple(unscored),
         judge_error=judge_error,
         behaviour_detail=detail,
@@ -1021,10 +1212,11 @@ def run_agentic_clustering(
 ) -> AgenticClusteringSummary:
     """Run the clustering agentic evaluation K times and return a summary.
 
-    A run ends when a clustering succeeds. Short of that it keeps sending simulated replies up to
-    ``max_iterations``, without classifying whether the agent's text was a question: missing a genuine one
-    hard-fails the run, while answering a final answer costs one harmless extra turn. A clustering the service
-    refused does not end the run, since the agent may build a new chart and retry.
+    A run ends when a clustering succeeds. Short of that it keeps sending simulated replies up to ``max_iterations``
+    messages, without classifying whether the agent's text was a question: missing a genuine one hard-fails the run,
+    while answering a final answer costs one harmless extra turn. A clustering the service refused does not end the
+    run, since the agent may build a new chart and retry. A conversation item (``turns``) has that budget for each
+    turn, so it may send ``max_iterations`` messages per turn.
 
     An item with ``expect_clustering: false`` or ``"either"`` ends at the agent's first answer instead: a simulated
     reply would only push it towards clustering.
@@ -1068,6 +1260,7 @@ def run_agentic_clustering(
         reasoning_index_offset = 0
         transcript: list[tuple[str, str]] = [("User", question)]
         replies = 0
+        answer = ""
 
         def _accumulate(result: ChatResult) -> None:
             nonlocal turn_offset, tool_index_offset, reasoning_index_offset
@@ -1085,6 +1278,8 @@ def run_agentic_clustering(
         exit_reason = LoopExit.BUDGET_EXHAUSTED
 
         for iteration in range(max_iterations):
+            # The answer of this turn only: a turn whose chat failed has none to check.
+            answer = ""
             try:
                 chat_result = client.send_message(conv_id, current_question)
             except Exception as exc:  # noqa: BLE001 -- end this run, not the whole item
@@ -1101,6 +1296,7 @@ def run_agentic_clustering(
             response_id = chat_result.response_id or response_id
             _accumulate(chat_result)
             response_text = render_answer_text(chat_result)
+            answer = response_text
             reply = _reply_text(chat_result)
             if reply:
                 transcript.append(("Assistant", reply))
@@ -1145,6 +1341,7 @@ def run_agentic_clustering(
                 question=question,
                 transcript=transcript,
                 judge=judge,
+                answer=answer,
             ),
             actual_visualization=viz_args,
             actual_execute_result=execute_result,
@@ -1158,10 +1355,151 @@ def run_agentic_clustering(
             simulated_replies=replies,
         )
 
+    def _run_turns(conv_id: str) -> ClusteringRunResult:
+        plan = _conversation_plan(question, expected_output)
+        reasoning_steps: list[str] = []
+        response_id: str | None = None
+        all_tool_call_events: list[ToolCallEvent] = []
+        all_reasoning_step_events: list[ReasoningStepEvent] = []
+        turn_offset = 0.0
+        tool_index_offset = 0
+        reasoning_index_offset = 0
+        transcript: list[tuple[str, str]] = []
+        # Where each turn that ran begins and ends in all_tool_call_events, and whether it completed.
+        bounds: list[tuple[int, int]] = []
+        completed_turns: list[bool] = []
+        answer = ""
+        replies = 0
+        turn_wall_clock_sec: float | None = None
+        # Set where the conversation breaks off; otherwise decided by how its last turn ended.
+        exit_reason: LoopExit | None = None
+        replies_per_turn = max(max_iterations - 1, 0)
+
+        def _accumulate(result: ChatResult) -> None:
+            nonlocal turn_offset, tool_index_offset, reasoning_index_offset
+            turn_offset, tool_index_offset, reasoning_index_offset = shift_and_index_events(
+                result,
+                turn_offset=turn_offset,
+                tool_index_offset=tool_index_offset,
+                reasoning_index_offset=reasoning_index_offset,
+            )
+            all_tool_call_events.extend(result.tool_call_events or [])
+            all_reasoning_step_events.extend(result.reasoning_step_events or [])
+
+        run_started = time.monotonic()
+        for turn in plan:
+            start = len(all_tool_call_events)
+            current = turn.message
+            completed = False
+            stopped = False
+            for attempt in range(replies_per_turn + 1):
+                transcript.append(("User", current))
+                answer = ""
+                try:
+                    chat_result = client.send_message(conv_id, current)
+                except Exception as exc:  # noqa: BLE001 -- end this run, not the whole item
+                    _log.warning("Clustering send_message failed for conversation %s: %s", conv_id, exc)
+                    partial = getattr(exc, "partial_result", None)
+                    if partial is not None:
+                        reasoning_steps.extend(partial.reasoning_steps or [])
+                        response_id = partial.response_id or response_id
+                        _accumulate(partial)
+                    completed = False
+                    stopped = True
+                    exit_reason = chat_failure_exit(exc)
+                    break
+                reasoning_steps.extend(chat_result.reasoning_steps or [])
+                response_id = chat_result.response_id or response_id
+                _accumulate(chat_result)
+                answer = render_answer_text(chat_result)
+                reply = _reply_text(chat_result)
+                if reply:
+                    transcript.append(("Assistant", reply))
+                # A reply that is a chart without prose is an answer too.
+                completed = chat_result.stream_ended and bool(answer or _shown_charts(chat_result))
+                turn_wall_clock_sec = chat_result.turn_wall_clock_sec
+                done = (
+                    any(_succeeded(result) for _, result, _ in _runs(all_tool_call_events, start))
+                    if turn.waits == "clusters"
+                    else any(_visible(tc) for tc in all_tool_call_events[start:])
+                    if turn.waits == "chart"
+                    else True
+                )
+                if not chat_result.stream_ended:
+                    # A reply cut off before the stream ended is not one to answer: the turn ends incomplete.
+                    exit_reason = LoopExit.TURN_INCOMPLETE
+                    break
+                if done or not reply:
+                    break
+                if attempt == replies_per_turn:
+                    # The turn ran out of replies without clusters: a later turn would build on nothing.
+                    stopped = True
+                    exit_reason = LoopExit.BUDGET_EXHAUSTED
+                    break
+                try:
+                    # The reply as shown, so a question asked only in a follow-up chip gets its answer too.
+                    current = generate_simulated_clustering_response(reply, turn.hints)
+                    replies += 1
+                except Exception as exc:  # noqa: BLE001 -- harness-side fault; end only this run
+                    _log.warning("Simulated clustering user reply failed for conversation %s: %s", conv_id, exc)
+                    stopped = True
+                    exit_reason = LoopExit.SIMULATED_USER_FAILED
+                    break
+            bounds.append((start, len(all_tool_call_events)))
+            completed_turns.append(completed)
+            # A later turn builds on this one, so a turn that broke off ends the conversation.
+            if stopped or not completed:
+                break
+
+        reached_last = len(bounds) == len(plan)
+        if exit_reason is None:
+            exit_reason = LoopExit.SUCCESS if reached_last and completed_turns[-1] else LoopExit.AGENT_SILENT
+        turn_results: list[dict[str, Any]] = []
+        for index, turn in enumerate(plan[:-1]):
+            if index < len(bounds):
+                start, end = bounds[index]
+                spec = turn.expected or {}
+                ok, turn_detail = _turn_check(spec, all_tool_call_events[:end], start, completed_turns[index])
+            else:
+                ok, turn_detail = False, {"reached": False}
+            turn_results.append({"turn": index + 1, "message": turn.message, "ok": ok, **turn_detail})
+        # A conversation that broke off before its last turn has nothing for the item's own keys to check.
+        final_start = bounds[-1][0] if reached_last else len(all_tool_call_events)
+        flag = expected_output.get("expect_clustering")
+        viz_args, execute_result, _, _, _ = _scored(all_tool_call_events, flag, final_start)
+        return ClusteringRunResult(
+            conversation_id=conv_id,
+            evaluation=_evaluate_run(
+                all_tool_call_events,
+                expected_output,
+                reached_last and completed_turns[-1],
+                replies > 0,
+                question=question,
+                transcript=transcript,
+                judge=judge,
+                answer=answer if reached_last else "",
+                start=final_start,
+                turn_results=turn_results or None,
+            ),
+            actual_visualization=viz_args,
+            actual_execute_result=execute_result,
+            turn_wall_clock_sec=turn_wall_clock_sec,
+            reasoning_steps=reasoning_steps,
+            response_id=response_id,
+            tool_call_events=all_tool_call_events,
+            reasoning_step_events=all_reasoning_step_events,
+            run_latency_s=time.monotonic() - run_started,
+            exit_reason=exit_reason,
+            simulated_replies=replies,
+        )
+
+    # A conversation item runs turn by turn; a single question runs the clarification loop.
+    run = _run_turns if expected_output.get("turns") is not None else _run_once
+
     try:
         conv_id_0 = initial_conversation_id if initial_conversation_id is not None else client.create_conversation()
         try:
-            run_results.append(_run_once(conv_id_0))
+            run_results.append(run(conv_id_0))
         finally:
             if initial_conversation_id is None:  # only delete conversations we created
                 client.delete_conversation(conv_id_0)
@@ -1169,7 +1507,7 @@ def run_agentic_clustering(
         for _ in range(1, k):
             conv_id = client.create_conversation()
             try:
-                run_results.append(_run_once(conv_id))
+                run_results.append(run(conv_id))
             finally:
                 client.delete_conversation(conv_id)
     finally:
@@ -1227,6 +1565,46 @@ def _failed_checks(run: ClusteringRunResult) -> list[dict]:
     """The checks this run failed, by name. A check the judge could not grade is the run's error, not a failure."""
     ev = run.evaluation
     return failed_checks_from({name: ok for name, ok in ev.checks.items() if name not in ev.unscored})
+
+
+@dataclass(frozen=True)
+class _PlannedTurn:
+    """One user turn of a conversation item: its message, what is checked after it, and how it is run."""
+
+    message: str
+    # The expectation checked right after this turn. None for the last turn, which the item's own keys check;
+    # validation gives every other turn one.
+    expected: dict | None
+    # What the turn waits for: "clusters" until a clustering succeeds, "chart" until a chart the user sees is drawn,
+    # "" for nothing. The simulated user answers the turn's questions until then.
+    waits: str
+    # The keys the simulated user answers this turn's questions from.
+    hints: dict
+
+
+def _conversation_plan(question: str, expected_output: dict) -> list[_PlannedTurn]:
+    """The turns of a conversation item: the question with ``first_turn``, then each of ``turns``."""
+    entries: list[dict] = [{"message": question, "expected": expected_output.get("first_turn")}]
+    entries += [{"message": entry} if isinstance(entry, str) else entry for entry in expected_output["turns"]]
+    plan: list[_PlannedTurn] = []
+    for index, entry in enumerate(entries):
+        if index == len(entries) - 1:
+            # A last turn that expects no clustering ends at its answer, which the rubric grades.
+            if expected_output.get("expect_clustering") is False:
+                hints = {**expected_output, _USER_HINT: "for now you want no clustering"}
+                plan.append(_PlannedTurn(entry["message"], None, "", hints))
+            else:
+                plan.append(_PlannedTurn(entry["message"], None, "clusters", expected_output))
+            continue
+        expected = entry["expected"]
+        if expected.get("expect_clustering") is False:
+            # The simulated user would otherwise let the agent choose, and so push it into the clustering that
+            # fails the turn.
+            hints = {**expected, _USER_HINT: "for now you want only the chart, without clustering"}
+            plan.append(_PlannedTurn(entry["message"], expected, "chart", hints))
+        else:
+            plan.append(_PlannedTurn(entry["message"], expected, "clusters", expected))
+    return plan
 
 
 def validate_item(item: DatasetItem) -> None:
