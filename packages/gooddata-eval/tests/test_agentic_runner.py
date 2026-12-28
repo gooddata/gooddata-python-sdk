@@ -110,6 +110,7 @@ _ALL_AGENTIC_KIND_CASES = [
         "evaluate_agentic_dashboard_summary",
     ),
     ("agentic_anomaly_detection", {"metric": "metric/spend"}, "evaluate_agentic_anomaly_detection"),
+    ("agentic_clustering", {"clustering_amount": 4}, "evaluate_agentic_clustering"),
     ("agentic_what_if", {"metric_id": "spend"}, "evaluate_agentic_what_if"),
     ("agentic_agent_switcher", {}, "evaluate_agentic_agent_switcher"),
     ("agentic_knowledge", {"expected_documents": ["Discount Policy"]}, "evaluate_agentic_knowledge"),
@@ -936,6 +937,7 @@ _KIND_EVALUATORS = [
     ("agentic_kda_skill", "evaluate_agentic_kda_skill", {}),
     ("agentic_what_if", "evaluate_agentic_what_if", {}),
     ("agentic_anomaly_detection", "evaluate_agentic_anomaly_detection", {}),
+    ("agentic_clustering", "evaluate_agentic_clustering", {}),
     ("agentic_document_skill", "evaluate_agentic_document_skill", {}),
     ("agentic_forecasting", "evaluate_agentic_forecasting", {}),
     ("agentic_dashboard_summary", "evaluate_agentic_dashboard_summary", {}),
@@ -1080,6 +1082,7 @@ _CLIENT_CONTEXT_KINDS = [
     ("kda_skill", "run_agentic_kda_skill", "evaluate_agentic_kda_skill", {}),
     ("what_if", "run_agentic_what_if", "evaluate_agentic_what_if", {"metric_id": "spend"}),
     ("anomaly_detection", "run_agentic_anomaly_detection", "evaluate_agentic_anomaly_detection", {}),
+    ("clustering", "run_agentic_clustering", "evaluate_agentic_clustering", {}),
     ("document_skill", "run_agentic_document_skill", "evaluate_agentic_document_skill", {}),
     ("knowledge", "run_agentic_knowledge", "evaluate_agentic_knowledge", {}),
 ]

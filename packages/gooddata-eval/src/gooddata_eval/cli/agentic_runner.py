@@ -20,6 +20,7 @@ from gooddata_eval.core.agentic.agent_switcher import evaluate_agentic_agent_swi
 from gooddata_eval.core.agentic.alert_skill import evaluate_agentic_alert_skill
 from gooddata_eval.core.agentic.anomaly_detection import evaluate_agentic_anomaly_detection
 from gooddata_eval.core.agentic.chat_summary import evaluate_agentic_summary
+from gooddata_eval.core.agentic.clustering import evaluate_agentic_clustering
 from gooddata_eval.core.agentic.conversation import ConversationFixture, evaluate_agentic_conversation, fixture_of
 from gooddata_eval.core.agentic.dashboard_skill import evaluate_agentic_dashboard_skill
 from gooddata_eval.core.agentic.dashboard_summary import chat_summary_input, evaluate_agentic_dashboard_summary
@@ -393,6 +394,20 @@ def _dispatch_agentic(
             # Langfuse stores an empty expectation as None, which is a process-only item. Anything else
             # is passed as stored, so the evaluator rejects a non-object expectation.
             expected_output={} if eo is None else eo,
+            k=k,
+            gate=gate,
+            agent_id=agent_id,
+            user_context=item.user_context,
+            **lf_kw,
+        )
+    elif kind == "agentic_clustering":
+        return evaluate_agentic_clustering(
+            host=host,
+            token=token,
+            workspace_id=workspace_id,
+            question=item.question,
+            # Passed as stored: the evaluator rejects a non-object expectation, None included.
+            expected_output=eo,
             k=k,
             gate=gate,
             agent_id=agent_id,
