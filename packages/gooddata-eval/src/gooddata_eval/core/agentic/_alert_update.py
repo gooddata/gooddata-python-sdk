@@ -225,7 +225,8 @@ def update_expectation(expected: dict) -> AlertUpdateExpectation | None:
     mode = _get(expected, "mode")
     if not isinstance(mode, str) or mode.strip().lower() != _MODE_UPDATE:
         raise ValueError(f"mode must be {_MODE_UPDATE!r}, got {mode!r}")
-    unknown = sorted(k for k in expected if _canonical(k) not in _ITEM_KEYS)
+    # `test_kind` only routes the item (langfuse_source).
+    unknown = sorted(k for k in expected if _canonical(k) not in _ITEM_KEYS and k != "test_kind")
     if unknown:
         # A creation key next to update mode would be ignored, and the item would read green without it.
         raise ValueError(f"an update item takes only {list(_ITEM_KEYS)}, got also {unknown}")

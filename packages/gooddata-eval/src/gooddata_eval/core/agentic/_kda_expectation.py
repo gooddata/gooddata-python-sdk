@@ -305,8 +305,9 @@ def parse_kda_expectation(expected: Any) -> KdaExpectation:
         return KdaExpectation()
     _reject_respelt_keys(expected)
     options = _field_options(expected)
-    # An item that opts into no check may carry other keys; one that opts in is read whole.
-    if (options or _BEHAVIOUR_KEYS & set(expected)) and (unknown := set(expected) - _ITEM_KEYS):
+    # An item that opts into no check may carry other keys; one that opts in is read whole. `test_kind` only
+    # routes the item (langfuse_source).
+    if (options or _BEHAVIOUR_KEYS & set(expected)) and (unknown := set(expected) - _ITEM_KEYS - {"test_kind"}):
         raise ValueError(f"expected_output has unknown keys {sorted(unknown)}")
     no_create = _flag(expected, "expect_no_create") or False
     clarification = _flag(expected, "expect_clarification")

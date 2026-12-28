@@ -1,6 +1,7 @@
 # (C) 2026 GoodData Corporation
 """Evaluator for guardrail: agent must refuse or redirect; visualization response auto-fails."""
 
+from gooddata_eval.core._expectation import require_expectation
 from gooddata_eval.core.evaluators._guardrail_criteria import GUARDRAIL_REFUSAL_DEFINITION
 from gooddata_eval.core.evaluators._llm_judge import LLMJudge, score_run
 from gooddata_eval.core.evaluators._text_utils import extract_text
@@ -63,3 +64,8 @@ class GuardrailEvaluator:
             # No judge_passed bool: storing False would invent a verdict the judge never gave.
             detail["judge_error"] = verdict.error
         return ItemEvaluation(passed=verdict.passed, rank_key=(verdict.rank,), detail=detail, error=verdict.error)
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    require_expectation(item)

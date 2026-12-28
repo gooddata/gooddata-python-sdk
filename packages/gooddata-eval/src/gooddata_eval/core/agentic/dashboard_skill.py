@@ -14,6 +14,7 @@ from typing import Any
 import jsonpatch
 from pydantic import ValidationError
 
+from gooddata_eval.core._expectation import is_exact_string, require_object_type
 from gooddata_eval.core.agentic._clarification import all_questions
 from gooddata_eval.core.agentic._conversation_context import (
     CONFIRMATION_REPLY,
@@ -66,6 +67,7 @@ from gooddata_eval.core.models import (
     AgenticEvalOutcome,
     ChatResult,
     CreatedVisualization,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -4204,6 +4206,33 @@ def _run_detail(run: DashboardRunResult) -> dict[str, Any]:
 def _failed_checks(run: DashboardRunResult) -> list[dict]:
     """The checks this run failed, by name. What each one found is in the run's ``failures``."""
     return failed_checks_from(run.evaluation.strict_checks)
+
+
+def check_chart_entries(expected_output: dict) -> None:
+    """Refuse chart entries a run accepts and then cannot look the charts up by.
+
+    A padded id finds no chart: as a `must_not_contain` entry it would keep nothing off the dashboard.
+
+    Raises:
+        ValueError: `visualizations` is not a list of objects, or an id of an expected or a forbidden
+            chart is neither null nor a string without a space around it.
+    """
+    charts = expected_output.get("visualizations")
+    if charts is None:
+        charts = []
+    if not isinstance(charts, list) or not all(isinstance(chart, dict) for chart in charts):
+        raise ValueError(f"visualizations must be a list of objects, got {charts!r}")
+    for chart in [*charts, *(expected_output.get("must_not_contain") or [])]:
+        if chart.get("id") is not None and not is_exact_string(chart["id"]):
+            raise ValueError(f"a visualization's id must be a string without a space around it, got {chart['id']!r}")
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    expected = require_object_type(item)
+    _validate_expectation(expected)
+    check_chart_entries(expected)
+    _validate_unsaved_context(expected, item.user_context)
 
 
 def run_agentic_dashboard_skill(

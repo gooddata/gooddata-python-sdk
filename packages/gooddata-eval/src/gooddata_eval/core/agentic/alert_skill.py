@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import math
 import os
 import re
 import string
@@ -15,6 +16,7 @@ from typing import Any
 import httpx
 from gooddata_sdk import GoodDataSdk
 
+from gooddata_eval.core._expectation import is_exact_string, is_number, refuse_padded_keys, require_object
 from gooddata_eval.core.agentic._alert_update import (
     SETUP_ID_PREFIX,
     UPDATE_CHECKS,
@@ -68,6 +70,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -199,6 +202,13 @@ def _to_number(value: object) -> float | int | None:
         return int(f) if f == int(f) else f
     except (ValueError, TypeError):
         return None
+
+
+def _is_infinite(value: object) -> bool:
+    try:
+        return math.isinf(float(str(value)))
+    except ValueError:
+        return False
 
 
 def _parse_metric_id(metric_display: str | None) -> str | None:
@@ -1773,6 +1783,54 @@ def _read_saved_recipients(
     if saved is None:
         print(f"[RECIPIENTS] Alert {alert_id} was reported created, but the workspace does not hold it")
     return saved, None
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    expected = require_object(item)
+    if update_expectation(expected) is not None:
+        return
+    # Before the item without an alert: its setup turns are read too.
+    refuse_padded_keys(expected)
+    alert = _normalize_expected_output(expected)
+    if not alert.expect_alert:
+        return  # Only the absence of an alert is graded.
+    for stated in [_merge_option(expected, o) for o in _case_insensitive_get(expected, *_ANY_OF_KEYS) or [{}]]:
+        refuse_padded_keys(stated)
+        metric_id = _case_insensitive_get(stated, "metric_id")
+        if metric_id and not is_exact_string(metric_id):
+            raise ValueError(f"metric_id must be a string without a space around it, got {metric_id!r}")
+        recipients = _case_insensitive_get(stated, "recipients", "recipient(s)") or ""
+        if not isinstance(recipients, str) and not (
+            isinstance(recipients, list)
+            and all(is_exact_string(r) or str(r).strip().lower() in _CURRENT_USER_MARKERS for r in recipients)
+        ):
+            raise ValueError(
+                f"the recipients must be a string or a list of emails without a space around them, got {recipients!r}"
+            )
+        metric = _case_insensitive_get(stated, "metric")
+        if metric and not alert.metric_id:
+            raise ValueError(f"Metric must end with the metric id, as in 'Net Sales (net_sales)', got {metric!r}")
+        # Prose leaves the filters unasserted on purpose; an object, or a list under another key, is dropped.
+        asserted = _normalize_expected_filters(stated) is not None
+        for key, value in stated.items():
+            name = str(key).lower()
+            if name not in _FILTER_KEYS or value is None or isinstance(value, str):
+                continue
+            if name == "filters" and isinstance(value, list):
+                continue
+            if value or not asserted:
+                raise ValueError(f"the filters must be a list under 'Filters', got {key!r}: {value!r}")
+    for option in alert.alternatives or (alert,):
+        # The ones `_check_threshold` reads.
+        is_range = option.operator in ("BETWEEN", "NOT_BETWEEN")
+        for threshold in (option.threshold_from, option.threshold_to) if is_range else (option.threshold,):
+            # Read as "no threshold", which an alert without one would match. An anomaly alert has none, so
+            # it may say "auto", but the comparison fails on an infinite one.
+            if threshold is None or is_number(threshold):
+                continue
+            if option.operator != "ANOMALY" or _is_infinite(threshold):
+                raise ValueError(f"a threshold must be a finite number, got {threshold!r}")
 
 
 def run_agentic_alert_skill(
