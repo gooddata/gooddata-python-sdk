@@ -1,0 +1,46 @@
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_document_figures.py
+  s_9e43778d572478::t_e4fc59219c32d8 358-365,367-372
+  s_9e43778d572478::t_91169eae03529d 412-413,438-443,447-449,451
+  s_9e43778d572478::t_ce67a0c0b848db 13-15,17-23,26-29,34-37,41,78-80,107-110,193,200-201,238-239,241-242,366,420-425,453-456,459-461,487-504,510-513,527-528
+  s_6a93f36ffac68f::t_8ee63ff6eefee3 42-43,76,340,355-357,415-419,450
+packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
+  s_9e43778d572478::t_3385dc61b0bb97 246-251,276-279
+  s_9e43778d572478::t_4ea119d1be0b95 195-199,219-223
+  s_6a93f36ffac68f::t_56106d75a03985 254-263,270-272
+  s_9e43778d572478::t_eef370303bb2ce 252-253
+packages/gooddata-eval/tests/test_agentic_document_figures.py
+  s_6a93f36ffac68f::t_da1335fde0a597 355-360,469-472,528,532-534
+  s_9e43778d572478::t_ac673003a63a15 76,81-95,110-140,263-266,597-715
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_new_charts.py
+  s_9e43778d572478::t_71d203be1f7781 103,110-111,130-131,140
+packages/gooddata-eval/tests/test_agentic_document_skill_measured_keys.py
+  s_9e43778d572478::t_e32b7e18194af3 512-528,562-576,906-927
+packages/gooddata-eval/tests/fixtures/document_skill_reply_figures.json
+  s_9e43778d572478::t_693dbbe291c51d 2,2933-2971
+packages/gooddata-eval/tests/fixtures/document_skill_ask_texts.json
+  s_6a93f36ffac68f::t_2fcc3d7310738f 68-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "44c5029d52af54e8083f9aad1b531b1aa24e730a",
+  "prompts": {},
+  "sessions": {
+    "s_6a93f36ffac68f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc2d6aca-b13e-4865-bcbe-baeae559dfa1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_9e43778d572478": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dcb96645-bf91-4f60-ac17-674e51eb439a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    }
+  }
+}
