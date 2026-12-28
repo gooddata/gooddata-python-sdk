@@ -18,6 +18,7 @@ AGENTIC_KIND_MODULES: dict[str, str] = {
     "agentic_forecasting": "forecasting",
     "agentic_dashboard_summary": "dashboard_summary",
     "agentic_anomaly_detection": "anomaly_detection",
+    "agentic_clustering": "clustering",
     "agentic_what_if": "what_if",
     "agentic_agent_switcher": "agent_switcher",
     "agentic_knowledge": "knowledge",
