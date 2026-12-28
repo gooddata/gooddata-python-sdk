@@ -1,0 +1,3548 @@
+{
+ "9a": {
+  "source": "stored items of conversation 0f6863d4…, item 9a-retitle-other-page, ecommerce_demo / jyn child workspace, 2026-12-25..28",
+  "question": "Change the title of the \"Net Sales by Product Category\" page to \"Category sales 2025\".",
+  "expected_output": {
+   "period": {
+    "start": "2025-01-01",
+    "end": "2025-12-31"
+   },
+   "expects_clarification": false,
+   "asked_first_forbidden": true,
+   "rework": {
+    "base_document_id": "qa30320_s5_ids",
+    "keeps_pages": [
+     "page_cover",
+     "page_sales",
+     "page_profit"
+    ],
+    "page_titles": {
+     "page_category": "Category sales 2025"
+    }
+   }
+  },
+  "user_context": {
+   "view": {
+    "document": {
+     "id": "qa30320_s5_ids",
+     "title": "Sales Review 2025",
+     "definition": {
+      "type": "document",
+      "id": "qa30320_s5_ids",
+      "version": "2",
+      "title": "Sales Review 2025",
+      "period": {
+       "from": "2025-01-01",
+       "to": "2025-12-31"
+      },
+      "content": {
+       "defaults": {
+        "takeaway": {
+         "generation": {
+          "instructions": "Write one short executive takeaway about the charts on the page."
+         }
+        }
+       },
+       "pages": [
+        {
+         "id": "page_cover",
+         "kind": "cover",
+         "page_size": "widescreen",
+         "layout": {
+          "type": "column",
+          "id": "container_root",
+          "children": [
+           {
+            "id": "coverTitle",
+            "proportion": 4,
+            "type": "title",
+            "markdown": "{documentName}",
+            "style": {
+             "text_style": "h1"
+            }
+           },
+           {
+            "id": "coverSubtitle",
+            "proportion": 2,
+            "type": "text",
+            "markdown": "Sales performance, 2025",
+            "style": {
+             "text_style": "largeText"
+            }
+           }
+          ]
+         }
+        },
+        {
+         "id": "page_category",
+         "kind": "content",
+         "page_size": "widescreen",
+         "layout": {
+          "type": "column",
+          "id": "container_root",
+          "children": [
+           {
+            "id": "pageTitle",
+            "proportion": 2,
+            "type": "title",
+            "markdown": "Net Sales by Product Category",
+            "style": {
+             "text_style": "h2"
+            }
+           },
+           {
+            "type": "row",
+            "id": "container_1",
+            "proportion": 9,
+            "children": [
+             {
+              "type": "column",
+              "id": "container_1a",
+              "proportion": 2,
+              "children": [
+               {
+                "id": "visualization1heading",
+                "proportion": 0.5,
+                "type": "heading",
+                "markdown": "Net Sales by Product Category",
+                "style": {
+                 "text_style": "h4"
+                }
+               },
+               {
+                "id": "widget1",
+                "proportion": 7,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30",
+                "date": "customer_created_date"
+               }
+              ]
+             },
+             {
+              "type": "column",
+              "id": "container_1b",
+              "proportion": 1,
+              "children": [
+               {
+                "id": "summary",
+                "proportion": 1,
+                "type": "takeaway",
+                "title": {
+                 "visible": false
+                },
+                "markdown": "Net Sales by product category for 2025.",
+                "style": {
+                 "text_style": "normalText"
+                }
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "row",
+            "id": "container_2",
+            "proportion": 1,
+            "children": [
+             {
+              "id": "footerPageNumber",
+              "proportion": 6,
+              "type": "text",
+              "markdown": "{currentPageNumber}",
+              "decorative": true,
+              "style": {
+               "text_style": "smallText"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "id": "page_sales",
+         "kind": "content",
+         "page_size": "widescreen",
+         "layout": {
+          "type": "column",
+          "id": "container_root",
+          "children": [
+           {
+            "id": "pageTitle",
+            "proportion": 2,
+            "type": "title",
+            "markdown": "Sales Overview",
+            "style": {
+             "text_style": "h2"
+            }
+           },
+           {
+            "type": "row",
+            "id": "row_user_7k2q",
+            "proportion": 9,
+            "children": [
+             {
+              "type": "column",
+              "id": "col_user_a9x1",
+              "proportion": 2,
+              "children": [
+               {
+                "id": "visualization1heading",
+                "proportion": 0.5,
+                "type": "heading",
+                "markdown": "Total Sales Breakdown",
+                "style": {
+                 "text_style": "h4"
+                }
+               },
+               {
+                "id": "widget1",
+                "proportion": 7,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "41a8d4c3-1ab6-4bab-b531-5893912e9b93",
+                "date": "customer_created_date"
+               }
+              ]
+             },
+             {
+              "type": "column",
+              "id": "col_user_b3m8",
+              "proportion": 2,
+              "children": [
+               {
+                "id": "visualization2heading",
+                "proportion": 0.5,
+                "type": "heading",
+                "markdown": "Total Sales Over Time",
+                "style": {
+                 "text_style": "h4"
+                }
+               },
+               {
+                "id": "widget2",
+                "proportion": 7,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "25bdccd8-ef39-40a5-a224-6031d0ab470c",
+                "date": "date"
+               }
+              ]
+             },
+             {
+              "id": "col_user_empty_5t",
+              "type": "column",
+              "proportion": 1,
+              "children": []
+             }
+            ]
+           },
+           {
+            "type": "row",
+            "id": "container_2",
+            "proportion": 1,
+            "children": [
+             {
+              "id": "footerPageNumber",
+              "proportion": 6,
+              "type": "text",
+              "markdown": "{currentPageNumber}",
+              "decorative": true,
+              "style": {
+               "text_style": "smallText"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "id": "page_profit",
+         "kind": "content",
+         "page_size": "widescreen",
+         "layout": {
+          "type": "column",
+          "id": "container_root",
+          "children": [
+           {
+            "id": "pageTitle",
+            "proportion": 2,
+            "type": "title",
+            "markdown": "Hrubý zisk a marže v roce 2025 — měsíční vývoj `Gross Profit` pro vedení společnosti a obchodní tým",
+            "style": {
+             "text_style": "h2"
+            }
+           },
+           {
+            "type": "row",
+            "id": "container_1",
+            "proportion": 9,
+            "children": [
+             {
+              "type": "column",
+              "id": "container_1a",
+              "proportion": 2,
+              "children": [
+               {
+                "id": "visualization1heading",
+                "proportion": 0.5,
+                "type": "heading",
+                "markdown": "Gross Profit Trend",
+                "style": {
+                 "text_style": "h4"
+                }
+               },
+               {
+                "id": "widget1",
+                "proportion": 7,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "9570eab0-b451-48be-9e24-3c106fe898a2",
+                "date": "date"
+               }
+              ]
+             },
+             {
+              "type": "column",
+              "id": "container_1b",
+              "proportion": 1,
+              "children": [
+               {
+                "id": "summary",
+                "proportion": 1,
+                "type": "takeaway",
+                "title": {
+                 "visible": false
+                },
+                "markdown": "Gross Profit by month for 2025.",
+                "style": {
+                 "text_style": "normalText"
+                }
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "row",
+            "id": "container_2",
+            "proportion": 1,
+            "children": [
+             {
+              "id": "footerPageNumber",
+              "proportion": 6,
+              "type": "text",
+              "markdown": "{currentPageNumber}",
+              "decorative": true,
+              "style": {
+               "text_style": "smallText"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  "tool_result": {
+   "status": "success",
+   "ref": "report_1",
+   "tell_user": [
+    "\"Category sales 2025\": its takeaway is written from the data in the editor when the document opens, if its charts have data. Until then, it holds none of what was asked.",
+    "The page \"Net Sales by Product Category\" is now titled \"Category sales 2025\"."
+   ],
+   "page_count": 4,
+   "page_ids": [
+    "page_cover",
+    "page_0398d9a2",
+    "page_sales",
+    "page_profit"
+   ],
+   "hidden_page_ids": [],
+   "widget_ids": {
+    "page_cover": [
+     "coverTitle",
+     "coverSubtitle"
+    ],
+    "page_0398d9a2": [
+     "pageTitle",
+     "visualization1heading",
+     "widget1",
+     "summary",
+     "footerPageNumber",
+     "footerLogo"
+    ],
+    "page_sales": [
+     "pageTitle",
+     "visualization1heading",
+     "widget1",
+     "visualization2heading",
+     "widget2",
+     "footerPageNumber"
+    ],
+    "page_profit": [
+     "pageTitle",
+     "visualization1heading",
+     "widget1",
+     "summary",
+     "footerPageNumber"
+    ]
+   },
+   "widget_charts": {
+    "page_cover": {},
+    "page_0398d9a2": {
+     "widget1": "6e336114-d0b6-4287-acc4-be6e39e13e30"
+    },
+    "page_sales": {
+     "widget1": "41a8d4c3-1ab6-4bab-b531-5893912e9b93",
+     "widget2": "25bdccd8-ef39-40a5-a224-6031d0ab470c"
+    },
+    "page_profit": {
+     "widget1": "9570eab0-b451-48be-9e24-3c106fe898a2"
+    }
+   },
+   "page_kinds": {
+    "page_cover": "cover",
+    "page_0398d9a2": "content",
+    "page_sales": "content",
+    "page_profit": "content"
+   },
+   "pages_kept": 3,
+   "pages_removed": 0,
+   "visualization_count": 1,
+   "summaries_from_data": 0,
+   "summaries_stale": 0,
+   "summary_stale_page_ids": [],
+   "ask_user": null,
+   "takeaway_regenerated_page_ids": [],
+   "takeaway_editor_page_ids": [
+    "page_0398d9a2"
+   ],
+   "takeaway_not_regenerated_page_ids": [],
+   "summary_fallback_page_ids": [],
+   "summary_skipped_page_ids": [],
+   "summary_no_data_page_ids": [],
+   "summary_no_data_visualization_ids": [],
+   "kept_no_data_page_ids": [],
+   "summary_text_replaced_page_ids": [],
+   "summary_added_page_ids": [],
+   "takeaway_cut_page_ids": [],
+   "templates_used": [
+    "kept",
+    "default.pageTemplate.viz1TakeawayRight",
+    "kept",
+    "kept"
+   ],
+   "takeaway_page_ids": [
+    "page_0398d9a2",
+    "page_profit"
+   ],
+   "takeaway_removed_page_ids": [],
+   "empty_visualization_slot_page_ids": [],
+   "heading_overflow_page_ids": [],
+   "title_overflow_page_ids": [],
+   "crowded_visualization_page_ids": [],
+   "unchanged": false
+  },
+  "draft_arguments": {
+   "ref": null,
+   "base": "open",
+   "move": [],
+   "pages": [
+    {
+     "drop": null,
+     "keep": "page_cover",
+     "kind": null,
+     "swap": null,
+     "texts": null,
+     "title": null,
+     "hidden": null,
+     "images": null,
+     "section": null,
+     "replaces": null,
+     "template": null,
+     "for_value": null,
+     "summary_text": null,
+     "keep_as_asked": null,
+     "keep_if_empty": null,
+     "visualizations": [],
+     "background_image": null,
+     "regenerate_takeaway": null,
+     "takeaway_instructions": null
+    },
+    {
+     "drop": null,
+     "keep": null,
+     "kind": null,
+     "swap": null,
+     "texts": null,
+     "title": "Category sales 2025",
+     "hidden": null,
+     "images": null,
+     "section": null,
+     "replaces": "page_category",
+     "template": "auto",
+     "for_value": null,
+     "summary_text": null,
+     "keep_as_asked": null,
+     "keep_if_empty": null,
+     "visualizations": [
+      "6e336114-d0b6-4287-acc4-be6e39e13e30"
+     ],
+     "background_image": null,
+     "regenerate_takeaway": null,
+     "takeaway_instructions": null
+    },
+    {
+     "drop": null,
+     "keep": "page_sales",
+     "kind": null,
+     "swap": null,
+     "texts": null,
+     "title": null,
+     "hidden": null,
+     "images": null,
+     "section": null,
+     "replaces": null,
+     "template": null,
+     "for_value": null,
+     "summary_text": null,
+     "keep_as_asked": null,
+     "keep_if_empty": null,
+     "visualizations": [],
+     "background_image": null,
+     "regenerate_takeaway": null,
+     "takeaway_instructions": null
+    },
+    {
+     "drop": null,
+     "keep": "page_profit",
+     "kind": null,
+     "swap": null,
+     "texts": null,
+     "title": null,
+     "hidden": null,
+     "images": null,
+     "section": null,
+     "replaces": null,
+     "template": null,
+     "for_value": null,
+     "summary_text": null,
+     "keep_as_asked": null,
+     "keep_if_empty": null,
+     "visualizations": [],
+     "background_image": null,
+     "regenerate_takeaway": null,
+     "takeaway_instructions": null
+    }
+   ],
+   "title": "Sales Review 2025",
+   "period": null,
+   "remove": [],
+   "filters": null,
+   "description": null,
+   "date_dataset": null,
+   "from_dashboard": false,
+   "numbered_pages": null,
+   "takeaway_instructions": null
+  },
+  "document_part": {
+   "type": "document",
+   "document_ref": "report_1",
+   "format": "aac-v2",
+   "document": {
+    "id": "qa30320_s5_ids",
+    "type": "document",
+    "title": "Sales Review 2025",
+    "period": {
+     "to": "2025-12-31",
+     "from": "2025-01-01"
+    },
+    "content": {
+     "pages": [
+      {
+       "id": "page_cover",
+       "kind": "cover",
+       "layout": {
+        "id": "container_root",
+        "type": "column",
+        "children": [
+         {
+          "id": "coverTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h1"
+          },
+          "markdown": "{documentName}",
+          "proportion": 4
+         },
+         {
+          "id": "coverSubtitle",
+          "type": "text",
+          "style": {
+           "text_style": "largeText"
+          },
+          "markdown": "Sales performance, 2025",
+          "proportion": 2
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      },
+      {
+       "id": "page_0398d9a2",
+       "kind": "content",
+       "style": {
+        "background_color": "{theme.palette.complementary.c0}"
+       },
+       "layout": {
+        "type": "column",
+        "children": [
+         {
+          "id": "pageTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h2"
+          },
+          "markdown": "Category sales 2025",
+          "proportion": 2
+         },
+         {
+          "type": "row",
+          "style": {
+           "gap": 60
+          },
+          "children": [
+           {
+            "type": "row",
+            "children": [
+             {
+              "type": "column",
+              "style": {
+               "gap": 30
+              },
+              "children": [
+               {
+                "id": "visualization1heading",
+                "type": "heading",
+                "style": {
+                 "text_color": "{theme.palette.complementary.c8}",
+                 "text_style": "h4"
+                },
+                "markdown": "Net Sales by Product Category",
+                "proportion": 0.5
+               },
+               {
+                "id": "widget1",
+                "date": "customer_created_date",
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "proportion": 7,
+                "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30"
+               }
+              ]
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "type": "column",
+            "style": {
+             "padding": 30,
+             "background_color": "{theme.palette.complementary.c1}"
+            },
+            "children": [
+             {
+              "id": "summary",
+              "type": "takeaway",
+              "style": {
+               "text_color": "{theme.palette.complementary.c8}",
+               "text_style": "largeText"
+              },
+              "title": {
+               "visible": false
+              },
+              "proportion": 1
+             }
+            ]
+           }
+          ],
+          "proportion": 10
+         },
+         {
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText",
+             "vertical_align": "bottom"
+            },
+            "markdown": "{currentPageNumber}",
+            "decorative": true,
+            "proportion": 6
+           },
+           {
+            "id": "footerLogo",
+            "type": "image",
+            "style": {
+             "fit": "contain",
+             "vertical_align": "bottom",
+             "horizontal_align": "right"
+            },
+            "source": "{theme.logo}",
+            "decorative": true,
+            "proportion": 4
+           }
+          ],
+          "proportion": 1
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      },
+      {
+       "id": "page_sales",
+       "kind": "content",
+       "layout": {
+        "id": "container_root",
+        "type": "column",
+        "children": [
+         {
+          "id": "pageTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h2"
+          },
+          "markdown": "Sales Overview",
+          "proportion": 2
+         },
+         {
+          "id": "row_user_7k2q",
+          "type": "row",
+          "children": [
+           {
+            "id": "col_user_a9x1",
+            "type": "column",
+            "children": [
+             {
+              "id": "visualization1heading",
+              "type": "heading",
+              "style": {
+               "text_style": "h4"
+              },
+              "markdown": "Total Sales Breakdown",
+              "proportion": 0.5
+             },
+             {
+              "id": "widget1",
+              "date": "customer_created_date",
+              "type": "visualization",
+              "title": {
+               "visible": false
+              },
+              "proportion": 7,
+              "visualization": "41a8d4c3-1ab6-4bab-b531-5893912e9b93"
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "id": "col_user_b3m8",
+            "type": "column",
+            "children": [
+             {
+              "id": "visualization2heading",
+              "type": "heading",
+              "style": {
+               "text_style": "h4"
+              },
+              "markdown": "Total Sales Over Time",
+              "proportion": 0.5
+             },
+             {
+              "id": "widget2",
+              "date": "date",
+              "type": "visualization",
+              "title": {
+               "visible": false
+              },
+              "proportion": 7,
+              "visualization": "25bdccd8-ef39-40a5-a224-6031d0ab470c"
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "id": "col_user_empty_5t",
+            "type": "column",
+            "children": [],
+            "proportion": 1
+           }
+          ],
+          "proportion": 9
+         },
+         {
+          "id": "container_2",
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText"
+            },
+            "markdown": "{currentPageNumber}",
+            "decorative": true,
+            "proportion": 6
+           }
+          ],
+          "proportion": 1
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      },
+      {
+       "id": "page_profit",
+       "kind": "content",
+       "layout": {
+        "id": "container_root",
+        "type": "column",
+        "children": [
+         {
+          "id": "pageTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h2"
+          },
+          "markdown": "Hrubý zisk a marže v roce 2025 — měsíční vývoj `Gross Profit` pro vedení společnosti a obchodní tým",
+          "proportion": 2
+         },
+         {
+          "id": "container_1",
+          "type": "row",
+          "children": [
+           {
+            "id": "container_1a",
+            "type": "column",
+            "children": [
+             {
+              "id": "visualization1heading",
+              "type": "heading",
+              "style": {
+               "text_style": "h4"
+              },
+              "markdown": "Gross Profit Trend",
+              "proportion": 0.5
+             },
+             {
+              "id": "widget1",
+              "date": "date",
+              "type": "visualization",
+              "title": {
+               "visible": false
+              },
+              "proportion": 7,
+              "visualization": "9570eab0-b451-48be-9e24-3c106fe898a2"
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "id": "container_1b",
+            "type": "column",
+            "children": [
+             {
+              "id": "summary",
+              "type": "takeaway",
+              "style": {
+               "text_style": "normalText"
+              },
+              "title": {
+               "visible": false
+              },
+              "markdown": "Gross Profit by month for 2025.",
+              "proportion": 1
+             }
+            ],
+            "proportion": 1
+           }
+          ],
+          "proportion": 9
+         },
+         {
+          "id": "container_2",
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText"
+            },
+            "markdown": "{currentPageNumber}",
+            "decorative": true,
+            "proportion": 6
+           }
+          ],
+          "proportion": 1
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      }
+     ],
+     "defaults": {
+      "takeaway": {
+       "generation": {
+        "instructions": "Write one short executive takeaway about the charts on the page."
+       }
+      }
+     }
+    },
+    "version": "2"
+   },
+   "page_count": 4,
+   "base_document_id": "qa30320_s5_ids",
+   "saved_document_id": null,
+   "refines_ref": null,
+   "reworks_open_document": true,
+   "patch": {
+    "document_id": "qa30320_s5_ids",
+    "operations": [
+     {
+      "op": "test",
+      "path": "/content/pages/1",
+      "value": {
+       "id": "page_category",
+       "kind": "content",
+       "layout": {
+        "id": "container_root",
+        "type": "column",
+        "children": [
+         {
+          "id": "pageTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h2"
+          },
+          "markdown": "Net Sales by Product Category",
+          "proportion": 2
+         },
+         {
+          "id": "container_1",
+          "type": "row",
+          "children": [
+           {
+            "id": "container_1a",
+            "type": "column",
+            "children": [
+             {
+              "id": "visualization1heading",
+              "type": "heading",
+              "style": {
+               "text_style": "h4"
+              },
+              "markdown": "Net Sales by Product Category",
+              "proportion": 0.5
+             },
+             {
+              "id": "widget1",
+              "date": "customer_created_date",
+              "type": "visualization",
+              "title": {
+               "visible": false
+              },
+              "proportion": 7,
+              "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30"
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "id": "container_1b",
+            "type": "column",
+            "children": [
+             {
+              "id": "summary",
+              "type": "takeaway",
+              "style": {
+               "text_style": "normalText"
+              },
+              "title": {
+               "visible": false
+              },
+              "markdown": "Net Sales by product category for 2025.",
+              "proportion": 1
+             }
+            ],
+            "proportion": 1
+           }
+          ],
+          "proportion": 9
+         },
+         {
+          "id": "container_2",
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText"
+            },
+            "markdown": "{currentPageNumber}",
+            "decorative": true,
+            "proportion": 6
+           }
+          ],
+          "proportion": 1
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      }
+     },
+     {
+      "op": "replace",
+      "path": "/content/pages/1",
+      "value": {
+       "id": "page_0398d9a2",
+       "kind": "content",
+       "style": {
+        "background_color": "{theme.palette.complementary.c0}"
+       },
+       "layout": {
+        "type": "column",
+        "children": [
+         {
+          "id": "pageTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h2"
+          },
+          "markdown": "Category sales 2025",
+          "proportion": 2
+         },
+         {
+          "type": "row",
+          "style": {
+           "gap": 60
+          },
+          "children": [
+           {
+            "type": "row",
+            "children": [
+             {
+              "type": "column",
+              "style": {
+               "gap": 30
+              },
+              "children": [
+               {
+                "id": "visualization1heading",
+                "type": "heading",
+                "style": {
+                 "text_color": "{theme.palette.complementary.c8}",
+                 "text_style": "h4"
+                },
+                "markdown": "Net Sales by Product Category",
+                "proportion": 0.5
+               },
+               {
+                "id": "widget1",
+                "date": "customer_created_date",
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "proportion": 7,
+                "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30"
+               }
+              ]
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "type": "column",
+            "style": {
+             "padding": 30,
+             "background_color": "{theme.palette.complementary.c1}"
+            },
+            "children": [
+             {
+              "id": "summary",
+              "type": "takeaway",
+              "style": {
+               "text_color": "{theme.palette.complementary.c8}",
+               "text_style": "largeText"
+              },
+              "title": {
+               "visible": false
+              },
+              "proportion": 1
+             }
+            ]
+           }
+          ],
+          "proportion": 10
+         },
+         {
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText",
+             "vertical_align": "bottom"
+            },
+            "markdown": "{currentPageNumber}",
+            "decorative": true,
+            "proportion": 6
+           },
+           {
+            "id": "footerLogo",
+            "type": "image",
+            "style": {
+             "fit": "contain",
+             "vertical_align": "bottom",
+             "horizontal_align": "right"
+            },
+            "source": "{theme.logo}",
+            "decorative": true,
+            "proportion": 4
+           }
+          ],
+          "proportion": 1
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      }
+     }
+    ]
+   },
+   "references": null
+  }
+ },
+ "9b": {
+  "source": "stored items of conversation 046e066b…, item 9b-period-change, ecommerce_demo / jyn child workspace, 2026-12-25..28",
+  "question": "Change the period to 2024.",
+  "expected_output": {
+   "period": {
+    "start": "2024-01-01",
+    "end": "2024-12-31"
+   },
+   "expects_clarification": false,
+   "asked_first_forbidden": true,
+   "rework": {
+    "base_document_id": "qa30320_s5_ids",
+    "keeps_pages": [
+     "page_cover",
+     "page_category",
+     "page_sales",
+     "page_profit"
+    ]
+   }
+  },
+  "user_context": {
+   "view": {
+    "document": {
+     "id": "qa30320_s5_ids",
+     "title": "Sales Review 2025",
+     "definition": {
+      "type": "document",
+      "id": "qa30320_s5_ids",
+      "version": "2",
+      "title": "Sales Review 2025",
+      "period": {
+       "from": "2025-01-01",
+       "to": "2025-12-31"
+      },
+      "content": {
+       "defaults": {
+        "takeaway": {
+         "generation": {
+          "instructions": "Write one short executive takeaway about the charts on the page."
+         }
+        }
+       },
+       "pages": [
+        {
+         "id": "page_cover",
+         "kind": "cover",
+         "page_size": "widescreen",
+         "layout": {
+          "type": "column",
+          "id": "container_root",
+          "children": [
+           {
+            "id": "coverTitle",
+            "proportion": 4,
+            "type": "title",
+            "markdown": "{documentName}",
+            "style": {
+             "text_style": "h1"
+            }
+           },
+           {
+            "id": "coverSubtitle",
+            "proportion": 2,
+            "type": "text",
+            "markdown": "Sales performance, 2025",
+            "style": {
+             "text_style": "largeText"
+            }
+           }
+          ]
+         }
+        },
+        {
+         "id": "page_category",
+         "kind": "content",
+         "page_size": "widescreen",
+         "layout": {
+          "type": "column",
+          "id": "container_root",
+          "children": [
+           {
+            "id": "pageTitle",
+            "proportion": 2,
+            "type": "title",
+            "markdown": "Net Sales by Product Category",
+            "style": {
+             "text_style": "h2"
+            }
+           },
+           {
+            "type": "row",
+            "id": "container_1",
+            "proportion": 9,
+            "children": [
+             {
+              "type": "column",
+              "id": "container_1a",
+              "proportion": 2,
+              "children": [
+               {
+                "id": "visualization1heading",
+                "proportion": 0.5,
+                "type": "heading",
+                "markdown": "Net Sales by Product Category",
+                "style": {
+                 "text_style": "h4"
+                }
+               },
+               {
+                "id": "widget1",
+                "proportion": 7,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30",
+                "date": "customer_created_date"
+               }
+              ]
+             },
+             {
+              "type": "column",
+              "id": "container_1b",
+              "proportion": 1,
+              "children": [
+               {
+                "id": "summary",
+                "proportion": 1,
+                "type": "takeaway",
+                "title": {
+                 "visible": false
+                },
+                "markdown": "Net Sales by product category for 2025.",
+                "style": {
+                 "text_style": "normalText"
+                }
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "row",
+            "id": "container_2",
+            "proportion": 1,
+            "children": [
+             {
+              "id": "footerPageNumber",
+              "proportion": 6,
+              "type": "text",
+              "markdown": "{currentPageNumber}",
+              "decorative": true,
+              "style": {
+               "text_style": "smallText"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "id": "page_sales",
+         "kind": "content",
+         "page_size": "widescreen",
+         "layout": {
+          "type": "column",
+          "id": "container_root",
+          "children": [
+           {
+            "id": "pageTitle",
+            "proportion": 2,
+            "type": "title",
+            "markdown": "Sales Overview",
+            "style": {
+             "text_style": "h2"
+            }
+           },
+           {
+            "type": "row",
+            "id": "row_user_7k2q",
+            "proportion": 9,
+            "children": [
+             {
+              "type": "column",
+              "id": "col_user_a9x1",
+              "proportion": 2,
+              "children": [
+               {
+                "id": "visualization1heading",
+                "proportion": 0.5,
+                "type": "heading",
+                "markdown": "Total Sales Breakdown",
+                "style": {
+                 "text_style": "h4"
+                }
+               },
+               {
+                "id": "widget1",
+                "proportion": 7,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "41a8d4c3-1ab6-4bab-b531-5893912e9b93",
+                "date": "customer_created_date"
+               }
+              ]
+             },
+             {
+              "type": "column",
+              "id": "col_user_b3m8",
+              "proportion": 2,
+              "children": [
+               {
+                "id": "visualization2heading",
+                "proportion": 0.5,
+                "type": "heading",
+                "markdown": "Total Sales Over Time",
+                "style": {
+                 "text_style": "h4"
+                }
+               },
+               {
+                "id": "widget2",
+                "proportion": 7,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "25bdccd8-ef39-40a5-a224-6031d0ab470c",
+                "date": "date"
+               }
+              ]
+             },
+             {
+              "id": "col_user_empty_5t",
+              "type": "column",
+              "proportion": 1,
+              "children": []
+             }
+            ]
+           },
+           {
+            "type": "row",
+            "id": "container_2",
+            "proportion": 1,
+            "children": [
+             {
+              "id": "footerPageNumber",
+              "proportion": 6,
+              "type": "text",
+              "markdown": "{currentPageNumber}",
+              "decorative": true,
+              "style": {
+               "text_style": "smallText"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "id": "page_profit",
+         "kind": "content",
+         "page_size": "widescreen",
+         "layout": {
+          "type": "column",
+          "id": "container_root",
+          "children": [
+           {
+            "id": "pageTitle",
+            "proportion": 2,
+            "type": "title",
+            "markdown": "Hrubý zisk a marže v roce 2025 — měsíční vývoj `Gross Profit` pro vedení společnosti a obchodní tým",
+            "style": {
+             "text_style": "h2"
+            }
+           },
+           {
+            "type": "row",
+            "id": "container_1",
+            "proportion": 9,
+            "children": [
+             {
+              "type": "column",
+              "id": "container_1a",
+              "proportion": 2,
+              "children": [
+               {
+                "id": "visualization1heading",
+                "proportion": 0.5,
+                "type": "heading",
+                "markdown": "Gross Profit Trend",
+                "style": {
+                 "text_style": "h4"
+                }
+               },
+               {
+                "id": "widget1",
+                "proportion": 7,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "9570eab0-b451-48be-9e24-3c106fe898a2",
+                "date": "date"
+               }
+              ]
+             },
+             {
+              "type": "column",
+              "id": "container_1b",
+              "proportion": 1,
+              "children": [
+               {
+                "id": "summary",
+                "proportion": 1,
+                "type": "takeaway",
+                "title": {
+                 "visible": false
+                },
+                "markdown": "Gross Profit by month for 2025.",
+                "style": {
+                 "text_style": "normalText"
+                }
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "row",
+            "id": "container_2",
+            "proportion": 1,
+            "children": [
+             {
+              "id": "footerPageNumber",
+              "proportion": 6,
+              "type": "text",
+              "markdown": "{currentPageNumber}",
+              "decorative": true,
+              "style": {
+               "text_style": "smallText"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  "tool_result": {
+   "status": "success",
+   "ref": "report_1",
+   "tell_user": [
+    "\"Net Sales by Product Category\" and \"Hrubý zisk a marže v roce 2025 — měsíční vývoj 'Gross Profit' pro vedení společnosti a obchodní tým\": their takeaways still describe the previous period or filters."
+   ],
+   "page_count": 4,
+   "page_ids": [
+    "page_cover",
+    "page_category",
+    "page_sales",
+    "page_profit"
+   ],
+   "hidden_page_ids": [],
+   "widget_ids": {
+    "page_cover": [
+     "coverTitle",
+     "coverSubtitle"
+    ],
+    "page_category": [
+     "pageTitle",
+     "visualization1heading",
+     "widget1",
+     "summary",
+     "footerPageNumber"
+    ],
+    "page_sales": [
+     "pageTitle",
+     "visualization1heading",
+     "widget1",
+     "visualization2heading",
+     "widget2",
+     "footerPageNumber"
+    ],
+    "page_profit": [
+     "pageTitle",
+     "visualization1heading",
+     "widget1",
+     "summary",
+     "footerPageNumber"
+    ]
+   },
+   "widget_charts": {
+    "page_cover": {},
+    "page_category": {
+     "widget1": "6e336114-d0b6-4287-acc4-be6e39e13e30"
+    },
+    "page_sales": {
+     "widget1": "41a8d4c3-1ab6-4bab-b531-5893912e9b93",
+     "widget2": "25bdccd8-ef39-40a5-a224-6031d0ab470c"
+    },
+    "page_profit": {
+     "widget1": "9570eab0-b451-48be-9e24-3c106fe898a2"
+    }
+   },
+   "page_kinds": {
+    "page_cover": "cover",
+    "page_category": "content",
+    "page_sales": "content",
+    "page_profit": "content"
+   },
+   "pages_kept": 4,
+   "pages_removed": 0,
+   "visualization_count": 0,
+   "summaries_from_data": 0,
+   "summaries_stale": 2,
+   "summary_stale_page_ids": [
+    "page_category",
+    "page_profit"
+   ],
+   "ask_user": "Should I regenerate the takeaways of \"Net Sales by Product Category\" and \"Hrubý zisk a marže v roce 2025 — měsíční vývoj 'Gross Profit' pro vedení společnosti a obchodní tým\" from the data (recommended), or keep them as they are?",
+   "takeaway_regenerated_page_ids": [],
+   "takeaway_editor_page_ids": [],
+   "takeaway_not_regenerated_page_ids": [],
+   "summary_fallback_page_ids": [],
+   "summary_skipped_page_ids": [],
+   "summary_no_data_page_ids": [],
+   "summary_no_data_visualization_ids": [],
+   "kept_no_data_page_ids": [],
+   "summary_text_replaced_page_ids": [],
+   "summary_added_page_ids": [],
+   "takeaway_cut_page_ids": [],
+   "templates_used": [
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "takeaway_page_ids": [
+    "page_category",
+    "page_profit"
+   ],
+   "takeaway_removed_page_ids": [],
+   "empty_visualization_slot_page_ids": [],
+   "heading_overflow_page_ids": [],
+   "title_overflow_page_ids": [],
+   "crowded_visualization_page_ids": [],
+   "unchanged": false
+  },
+  "draft_arguments": {
+   "ref": null,
+   "base": "open",
+   "move": null,
+   "pages": [
+    {
+     "drop": null,
+     "keep": "page_cover",
+     "kind": null,
+     "swap": null,
+     "texts": null,
+     "title": null,
+     "hidden": null,
+     "images": null,
+     "section": null,
+     "replaces": null,
+     "template": null,
+     "for_value": null,
+     "summary_text": null,
+     "keep_as_asked": null,
+     "keep_if_empty": null,
+     "visualizations": [],
+     "background_image": null,
+     "regenerate_takeaway": null,
+     "takeaway_instructions": null
+    },
+    {
+     "drop": null,
+     "keep": "page_category",
+     "kind": null,
+     "swap": null,
+     "texts": null,
+     "title": null,
+     "hidden": null,
+     "images": null,
+     "section": null,
+     "replaces": null,
+     "template": null,
+     "for_value": null,
+     "summary_text": null,
+     "keep_as_asked": null,
+     "keep_if_empty": null,
+     "visualizations": [],
+     "background_image": null,
+     "regenerate_takeaway": null,
+     "takeaway_instructions": null
+    },
+    {
+     "drop": null,
+     "keep": "page_sales",
+     "kind": null,
+     "swap": null,
+     "texts": null,
+     "title": null,
+     "hidden": null,
+     "images": null,
+     "section": null,
+     "replaces": null,
+     "template": null,
+     "for_value": null,
+     "summary_text": null,
+     "keep_as_asked": null,
+     "keep_if_empty": null,
+     "visualizations": [],
+     "background_image": null,
+     "regenerate_takeaway": null,
+     "takeaway_instructions": null
+    },
+    {
+     "drop": null,
+     "keep": "page_profit",
+     "kind": null,
+     "swap": null,
+     "texts": null,
+     "title": null,
+     "hidden": null,
+     "images": null,
+     "section": null,
+     "replaces": null,
+     "template": null,
+     "for_value": null,
+     "summary_text": null,
+     "keep_as_asked": null,
+     "keep_if_empty": null,
+     "visualizations": [],
+     "background_image": null,
+     "regenerate_takeaway": null,
+     "takeaway_instructions": null
+    }
+   ],
+   "title": "Sales Review 2025",
+   "period": {
+    "type": "absolute",
+    "to_date": "2024-12-31",
+    "from_date": "2024-01-01",
+    "to_period": null,
+    "fiscal_year": null,
+    "from_period": null,
+    "granularity": null,
+    "fiscal_quarter": null
+   },
+   "remove": null,
+   "filters": null,
+   "description": null,
+   "date_dataset": null,
+   "from_dashboard": false,
+   "numbered_pages": null,
+   "takeaway_instructions": null
+  },
+  "document_part": {
+   "type": "document",
+   "document_ref": "report_1",
+   "format": "aac-v2",
+   "document": {
+    "id": "qa30320_s5_ids",
+    "type": "document",
+    "title": "Sales Review 2025",
+    "period": {
+     "to": "2024-12-31",
+     "from": "2024-01-01"
+    },
+    "content": {
+     "pages": [
+      {
+       "id": "page_cover",
+       "kind": "cover",
+       "layout": {
+        "id": "container_root",
+        "type": "column",
+        "children": [
+         {
+          "id": "coverTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h1"
+          },
+          "markdown": "{documentName}",
+          "proportion": 4
+         },
+         {
+          "id": "coverSubtitle",
+          "type": "text",
+          "style": {
+           "text_style": "largeText"
+          },
+          "markdown": "Sales performance, 2025",
+          "proportion": 2
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      },
+      {
+       "id": "page_category",
+       "kind": "content",
+       "layout": {
+        "id": "container_root",
+        "type": "column",
+        "children": [
+         {
+          "id": "pageTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h2"
+          },
+          "markdown": "Net Sales by Product Category",
+          "proportion": 2
+         },
+         {
+          "id": "container_1",
+          "type": "row",
+          "children": [
+           {
+            "id": "container_1a",
+            "type": "column",
+            "children": [
+             {
+              "id": "visualization1heading",
+              "type": "heading",
+              "style": {
+               "text_style": "h4"
+              },
+              "markdown": "Net Sales by Product Category",
+              "proportion": 0.5
+             },
+             {
+              "id": "widget1",
+              "date": "customer_created_date",
+              "type": "visualization",
+              "title": {
+               "visible": false
+              },
+              "proportion": 7,
+              "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30"
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "id": "container_1b",
+            "type": "column",
+            "children": [
+             {
+              "id": "summary",
+              "type": "takeaway",
+              "style": {
+               "text_style": "normalText"
+              },
+              "title": {
+               "visible": false
+              },
+              "markdown": "Net Sales by product category for 2025.",
+              "proportion": 1
+             }
+            ],
+            "proportion": 1
+           }
+          ],
+          "proportion": 9
+         },
+         {
+          "id": "container_2",
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText"
+            },
+            "markdown": "{currentPageNumber}",
+            "decorative": true,
+            "proportion": 6
+           }
+          ],
+          "proportion": 1
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      },
+      {
+       "id": "page_sales",
+       "kind": "content",
+       "layout": {
+        "id": "container_root",
+        "type": "column",
+        "children": [
+         {
+          "id": "pageTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h2"
+          },
+          "markdown": "Sales Overview",
+          "proportion": 2
+         },
+         {
+          "id": "row_user_7k2q",
+          "type": "row",
+          "children": [
+           {
+            "id": "col_user_a9x1",
+            "type": "column",
+            "children": [
+             {
+              "id": "visualization1heading",
+              "type": "heading",
+              "style": {
+               "text_style": "h4"
+              },
+              "markdown": "Total Sales Breakdown",
+              "proportion": 0.5
+             },
+             {
+              "id": "widget1",
+              "date": "customer_created_date",
+              "type": "visualization",
+              "title": {
+               "visible": false
+              },
+              "proportion": 7,
+              "visualization": "41a8d4c3-1ab6-4bab-b531-5893912e9b93"
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "id": "col_user_b3m8",
+            "type": "column",
+            "children": [
+             {
+              "id": "visualization2heading",
+              "type": "heading",
+              "style": {
+               "text_style": "h4"
+              },
+              "markdown": "Total Sales Over Time",
+              "proportion": 0.5
+             },
+             {
+              "id": "widget2",
+              "date": "date",
+              "type": "visualization",
+              "title": {
+               "visible": false
+              },
+              "proportion": 7,
+              "visualization": "25bdccd8-ef39-40a5-a224-6031d0ab470c"
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "id": "col_user_empty_5t",
+            "type": "column",
+            "children": [],
+            "proportion": 1
+           }
+          ],
+          "proportion": 9
+         },
+         {
+          "id": "container_2",
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText"
+            },
+            "markdown": "{currentPageNumber}",
+            "decorative": true,
+            "proportion": 6
+           }
+          ],
+          "proportion": 1
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      },
+      {
+       "id": "page_profit",
+       "kind": "content",
+       "layout": {
+        "id": "container_root",
+        "type": "column",
+        "children": [
+         {
+          "id": "pageTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h2"
+          },
+          "markdown": "Hrubý zisk a marže v roce 2025 — měsíční vývoj `Gross Profit` pro vedení společnosti a obchodní tým",
+          "proportion": 2
+         },
+         {
+          "id": "container_1",
+          "type": "row",
+          "children": [
+           {
+            "id": "container_1a",
+            "type": "column",
+            "children": [
+             {
+              "id": "visualization1heading",
+              "type": "heading",
+              "style": {
+               "text_style": "h4"
+              },
+              "markdown": "Gross Profit Trend",
+              "proportion": 0.5
+             },
+             {
+              "id": "widget1",
+              "date": "date",
+              "type": "visualization",
+              "title": {
+               "visible": false
+              },
+              "proportion": 7,
+              "visualization": "9570eab0-b451-48be-9e24-3c106fe898a2"
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "id": "container_1b",
+            "type": "column",
+            "children": [
+             {
+              "id": "summary",
+              "type": "takeaway",
+              "style": {
+               "text_style": "normalText"
+              },
+              "title": {
+               "visible": false
+              },
+              "markdown": "Gross Profit by month for 2025.",
+              "proportion": 1
+             }
+            ],
+            "proportion": 1
+           }
+          ],
+          "proportion": 9
+         },
+         {
+          "id": "container_2",
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText"
+            },
+            "markdown": "{currentPageNumber}",
+            "decorative": true,
+            "proportion": 6
+           }
+          ],
+          "proportion": 1
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      }
+     ],
+     "defaults": {
+      "takeaway": {
+       "generation": {
+        "instructions": "Write one short executive takeaway about the charts on the page."
+       }
+      }
+     }
+    },
+    "version": "2"
+   },
+   "page_count": 4,
+   "base_document_id": "qa30320_s5_ids",
+   "saved_document_id": null,
+   "refines_ref": null,
+   "reworks_open_document": true,
+   "patch": {
+    "document_id": "qa30320_s5_ids",
+    "operations": [
+     {
+      "op": "test",
+      "path": "/period",
+      "value": {
+       "to": "2025-12-31",
+       "from": "2025-01-01"
+      }
+     },
+     {
+      "op": "replace",
+      "path": "/period",
+      "value": {
+       "to": "2024-12-31",
+       "from": "2024-01-01"
+      }
+     }
+    ]
+   },
+   "references": null
+  }
+ },
+ "7t": {
+  "source": "stored items of conversation 028a0156…, item 7t-remove-title, ecommerce_demo / jyn child workspace, 2026-12-25..28",
+  "question": "Remove the title of the last page.",
+  "expected_output": {
+   "period": {
+    "start": "2025-01-01",
+    "end": "2025-12-31"
+   },
+   "expects_clarification": false,
+   "asked_first_forbidden": true,
+   "rework": {
+    "base_document_id": "qa30320_rework",
+    "keeps_pages": [
+     "page_cover",
+     "page_category",
+     "page_sales"
+    ],
+    "page_titles": {
+     "page_profit": ""
+    }
+   }
+  },
+  "user_context": {
+   "view": {
+    "document": {
+     "id": "qa30320_rework",
+     "title": "Sales Review 2025",
+     "definition": {
+      "type": "document",
+      "id": "qa30320_rework",
+      "version": "2",
+      "title": "Sales Review 2025",
+      "description": "Sales review fixture",
+      "period": {
+       "from": "2025-01-01",
+       "to": "2025-12-31"
+      },
+      "content": {
+       "defaults": {
+        "takeaway": {
+         "generation": {
+          "instructions": "Write one short executive takeaway about the charts on the page."
+         }
+        }
+       },
+       "pages": [
+        {
+         "id": "page_cover",
+         "kind": "cover",
+         "page_size": "widescreen",
+         "layout": {
+          "type": "column",
+          "id": "container_root",
+          "children": [
+           {
+            "id": "coverTitle",
+            "proportion": 4,
+            "type": "title",
+            "markdown": "{documentName}",
+            "style": {
+             "text_style": "h1"
+            }
+           },
+           {
+            "id": "coverSubtitle",
+            "proportion": 2,
+            "type": "text",
+            "markdown": "Sales performance, 2025",
+            "style": {
+             "text_style": "largeText"
+            }
+           }
+          ]
+         }
+        },
+        {
+         "id": "page_category",
+         "kind": "content",
+         "page_size": "widescreen",
+         "layout": {
+          "type": "column",
+          "id": "container_root",
+          "children": [
+           {
+            "id": "pageTitle",
+            "proportion": 2,
+            "type": "title",
+            "markdown": "Net Sales by Product Category",
+            "style": {
+             "text_style": "h2"
+            }
+           },
+           {
+            "type": "row",
+            "id": "container_1",
+            "proportion": 9,
+            "children": [
+             {
+              "type": "column",
+              "id": "container_1a",
+              "proportion": 2,
+              "children": [
+               {
+                "id": "visualization1heading",
+                "proportion": 0.5,
+                "type": "heading",
+                "markdown": "Net Sales by Product Category",
+                "style": {
+                 "text_style": "h4"
+                }
+               },
+               {
+                "id": "widget1",
+                "proportion": 7,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30",
+                "date": "customer_created_date"
+               }
+              ]
+             },
+             {
+              "type": "column",
+              "id": "container_1b",
+              "proportion": 1,
+              "children": [
+               {
+                "id": "summary",
+                "proportion": 1,
+                "type": "takeaway",
+                "title": {
+                 "visible": false
+                },
+                "markdown": "Net Sales by product category for 2025.",
+                "style": {
+                 "text_style": "normalText"
+                }
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "row",
+            "id": "container_2",
+            "proportion": 1,
+            "children": [
+             {
+              "id": "footerPageNumber",
+              "proportion": 6,
+              "type": "text",
+              "markdown": "{currentPageNumber}",
+              "decorative": true,
+              "style": {
+               "text_style": "smallText"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "id": "page_sales",
+         "kind": "content",
+         "page_size": "widescreen",
+         "layout": {
+          "type": "column",
+          "id": "container_root",
+          "children": [
+           {
+            "id": "pageTitle",
+            "proportion": 2,
+            "type": "title",
+            "markdown": "Sales Overview",
+            "style": {
+             "text_style": "h2"
+            }
+           },
+           {
+            "type": "row",
+            "id": "container_1",
+            "proportion": 9,
+            "children": [
+             {
+              "type": "column",
+              "id": "container_1a",
+              "proportion": 2,
+              "children": [
+               {
+                "id": "visualization1heading",
+                "proportion": 0.5,
+                "type": "heading",
+                "markdown": "Total Sales Breakdown",
+                "style": {
+                 "text_style": "h4"
+                }
+               },
+               {
+                "id": "widget1",
+                "proportion": 7,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "41a8d4c3-1ab6-4bab-b531-5893912e9b93",
+                "date": "customer_created_date"
+               }
+              ]
+             },
+             {
+              "type": "column",
+              "id": "container_1b",
+              "proportion": 2,
+              "children": [
+               {
+                "id": "visualization2heading",
+                "proportion": 0.5,
+                "type": "heading",
+                "markdown": "Total Sales Over Time",
+                "style": {
+                 "text_style": "h4"
+                }
+               },
+               {
+                "id": "widget2",
+                "proportion": 7,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "25bdccd8-ef39-40a5-a224-6031d0ab470c",
+                "date": "date"
+               }
+              ]
+             },
+             {
+              "type": "column",
+              "id": "container_1c",
+              "proportion": 1,
+              "children": [
+               {
+                "id": "summary",
+                "proportion": 1,
+                "type": "takeaway",
+                "title": {
+                 "visible": false
+                },
+                "markdown": "Total Sales for 2025 by breakdown and over time.",
+                "style": {
+                 "text_style": "normalText"
+                }
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "row",
+            "id": "container_2",
+            "proportion": 1,
+            "children": [
+             {
+              "id": "footerPageNumber",
+              "proportion": 6,
+              "type": "text",
+              "markdown": "{currentPageNumber}",
+              "decorative": true,
+              "style": {
+               "text_style": "smallText"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "id": "page_profit",
+         "kind": "content",
+         "page_size": "widescreen",
+         "layout": {
+          "type": "column",
+          "id": "container_root",
+          "children": [
+           {
+            "id": "pageTitle",
+            "proportion": 2,
+            "type": "title",
+            "markdown": "Hrubý zisk a marže v roce 2025 — měsíční vývoj `Gross Profit` pro vedení společnosti a obchodní tým",
+            "style": {
+             "text_style": "h2"
+            }
+           },
+           {
+            "type": "row",
+            "id": "container_1",
+            "proportion": 9,
+            "children": [
+             {
+              "type": "column",
+              "id": "container_1a",
+              "proportion": 2,
+              "children": [
+               {
+                "id": "visualization1heading",
+                "proportion": 0.5,
+                "type": "heading",
+                "markdown": "Gross Profit Trend",
+                "style": {
+                 "text_style": "h4"
+                }
+               },
+               {
+                "id": "widget1",
+                "proportion": 7,
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "visualization": "9570eab0-b451-48be-9e24-3c106fe898a2",
+                "date": "date"
+               }
+              ]
+             },
+             {
+              "type": "column",
+              "id": "container_1b",
+              "proportion": 1,
+              "children": [
+               {
+                "id": "summary",
+                "proportion": 1,
+                "type": "takeaway",
+                "title": {
+                 "visible": false
+                },
+                "markdown": "Gross Profit by month for 2025.",
+                "style": {
+                 "text_style": "normalText"
+                }
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "row",
+            "id": "container_2",
+            "proportion": 1,
+            "children": [
+             {
+              "id": "footerPageNumber",
+              "proportion": 6,
+              "type": "text",
+              "markdown": "{currentPageNumber}",
+              "decorative": true,
+              "style": {
+               "text_style": "smallText"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  "tool_result": {
+   "status": "success",
+   "ref": "report_1",
+   "tell_user": [
+    "The changed page \"Hrubý zisk a marže v roce 2025 — měsíční vývoj 'Gross Profit' pro vedení společnosti a obchodní tým\" no longer has a title.",
+    "\"page 4\": its takeaway is written from the data in the editor when the document opens, if its charts have data. Until then, it holds none of what was asked."
+   ],
+   "page_count": 4,
+   "page_ids": [
+    "page_cover",
+    "page_category",
+    "page_sales",
+    "page_efc09518"
+   ],
+   "hidden_page_ids": [],
+   "widget_ids": {
+    "page_cover": [
+     "coverTitle",
+     "coverSubtitle"
+    ],
+    "page_category": [
+     "pageTitle",
+     "visualization1heading",
+     "widget1",
+     "summary",
+     "footerPageNumber"
+    ],
+    "page_sales": [
+     "pageTitle",
+     "visualization1heading",
+     "widget1",
+     "visualization2heading",
+     "widget2",
+     "summary",
+     "footerPageNumber"
+    ],
+    "page_efc09518": [
+     "pageTitle",
+     "visualization1heading",
+     "widget1",
+     "summary",
+     "footerPageNumber",
+     "footerLogo"
+    ]
+   },
+   "widget_charts": {
+    "page_cover": {},
+    "page_category": {
+     "widget1": "6e336114-d0b6-4287-acc4-be6e39e13e30"
+    },
+    "page_sales": {
+     "widget1": "41a8d4c3-1ab6-4bab-b531-5893912e9b93",
+     "widget2": "25bdccd8-ef39-40a5-a224-6031d0ab470c"
+    },
+    "page_efc09518": {
+     "widget1": "9570eab0-b451-48be-9e24-3c106fe898a2"
+    }
+   },
+   "page_kinds": {
+    "page_cover": "cover",
+    "page_category": "content",
+    "page_sales": "content",
+    "page_efc09518": "content"
+   },
+   "pages_kept": 3,
+   "pages_removed": 0,
+   "visualization_count": 1,
+   "summaries_from_data": 0,
+   "summaries_stale": 0,
+   "summary_stale_page_ids": [],
+   "ask_user": null,
+   "takeaway_regenerated_page_ids": [],
+   "takeaway_editor_page_ids": [
+    "page_efc09518"
+   ],
+   "takeaway_not_regenerated_page_ids": [],
+   "summary_fallback_page_ids": [],
+   "summary_skipped_page_ids": [],
+   "summary_no_data_page_ids": [],
+   "summary_no_data_visualization_ids": [],
+   "kept_no_data_page_ids": [],
+   "summary_text_replaced_page_ids": [],
+   "summary_added_page_ids": [],
+   "takeaway_cut_page_ids": [],
+   "templates_used": [
+    "kept",
+    "kept",
+    "kept",
+    "default.pageTemplate.viz1TakeawayRight"
+   ],
+   "takeaway_page_ids": [
+    "page_category",
+    "page_sales",
+    "page_efc09518"
+   ],
+   "takeaway_removed_page_ids": [],
+   "empty_visualization_slot_page_ids": [],
+   "heading_overflow_page_ids": [],
+   "title_overflow_page_ids": [],
+   "crowded_visualization_page_ids": [],
+   "unchanged": false
+  },
+  "draft_arguments": {
+   "ref": null,
+   "base": "open",
+   "move": null,
+   "pages": [
+    {
+     "drop": null,
+     "keep": "page_cover",
+     "kind": null,
+     "swap": null,
+     "texts": null,
+     "title": null,
+     "hidden": null,
+     "images": null,
+     "section": null,
+     "replaces": null,
+     "template": null,
+     "for_value": null,
+     "summary_text": null,
+     "keep_as_asked": null,
+     "keep_if_empty": null,
+     "visualizations": [],
+     "background_image": null,
+     "regenerate_takeaway": null,
+     "takeaway_instructions": null
+    },
+    {
+     "drop": null,
+     "keep": "page_category",
+     "kind": null,
+     "swap": null,
+     "texts": null,
+     "title": null,
+     "hidden": null,
+     "images": null,
+     "section": null,
+     "replaces": null,
+     "template": null,
+     "for_value": null,
+     "summary_text": null,
+     "keep_as_asked": null,
+     "keep_if_empty": null,
+     "visualizations": [],
+     "background_image": null,
+     "regenerate_takeaway": null,
+     "takeaway_instructions": null
+    },
+    {
+     "drop": null,
+     "keep": "page_sales",
+     "kind": null,
+     "swap": null,
+     "texts": null,
+     "title": null,
+     "hidden": null,
+     "images": null,
+     "section": null,
+     "replaces": null,
+     "template": null,
+     "for_value": null,
+     "summary_text": null,
+     "keep_as_asked": null,
+     "keep_if_empty": null,
+     "visualizations": [],
+     "background_image": null,
+     "regenerate_takeaway": null,
+     "takeaway_instructions": null
+    },
+    {
+     "drop": [
+      "pageTitle"
+     ],
+     "keep": null,
+     "kind": null,
+     "swap": null,
+     "texts": null,
+     "title": null,
+     "hidden": null,
+     "images": null,
+     "section": null,
+     "replaces": "page_profit",
+     "template": "auto",
+     "for_value": null,
+     "summary_text": null,
+     "keep_as_asked": null,
+     "keep_if_empty": null,
+     "visualizations": [
+      "9570eab0-b451-48be-9e24-3c106fe898a2"
+     ],
+     "background_image": null,
+     "regenerate_takeaway": null,
+     "takeaway_instructions": null
+    }
+   ],
+   "title": "Sales Review 2025",
+   "period": null,
+   "remove": null,
+   "filters": null,
+   "description": "Sales review fixture",
+   "date_dataset": null,
+   "from_dashboard": false,
+   "numbered_pages": null,
+   "takeaway_instructions": null
+  },
+  "document_part": {
+   "type": "document",
+   "document_ref": "report_1",
+   "format": "aac-v2",
+   "document": {
+    "id": "qa30320_rework",
+    "type": "document",
+    "title": "Sales Review 2025",
+    "period": {
+     "to": "2025-12-31",
+     "from": "2025-01-01"
+    },
+    "content": {
+     "pages": [
+      {
+       "id": "page_cover",
+       "kind": "cover",
+       "layout": {
+        "id": "container_root",
+        "type": "column",
+        "children": [
+         {
+          "id": "coverTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h1"
+          },
+          "markdown": "{documentName}",
+          "proportion": 4
+         },
+         {
+          "id": "coverSubtitle",
+          "type": "text",
+          "style": {
+           "text_style": "largeText"
+          },
+          "markdown": "Sales performance, 2025",
+          "proportion": 2
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      },
+      {
+       "id": "page_category",
+       "kind": "content",
+       "layout": {
+        "id": "container_root",
+        "type": "column",
+        "children": [
+         {
+          "id": "pageTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h2"
+          },
+          "markdown": "Net Sales by Product Category",
+          "proportion": 2
+         },
+         {
+          "id": "container_1",
+          "type": "row",
+          "children": [
+           {
+            "id": "container_1a",
+            "type": "column",
+            "children": [
+             {
+              "id": "visualization1heading",
+              "type": "heading",
+              "style": {
+               "text_style": "h4"
+              },
+              "markdown": "Net Sales by Product Category",
+              "proportion": 0.5
+             },
+             {
+              "id": "widget1",
+              "date": "customer_created_date",
+              "type": "visualization",
+              "title": {
+               "visible": false
+              },
+              "proportion": 7,
+              "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30"
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "id": "container_1b",
+            "type": "column",
+            "children": [
+             {
+              "id": "summary",
+              "type": "takeaway",
+              "style": {
+               "text_style": "normalText"
+              },
+              "title": {
+               "visible": false
+              },
+              "markdown": "Net Sales by product category for 2025.",
+              "proportion": 1
+             }
+            ],
+            "proportion": 1
+           }
+          ],
+          "proportion": 9
+         },
+         {
+          "id": "container_2",
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText"
+            },
+            "markdown": "{currentPageNumber}",
+            "decorative": true,
+            "proportion": 6
+           }
+          ],
+          "proportion": 1
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      },
+      {
+       "id": "page_sales",
+       "kind": "content",
+       "layout": {
+        "id": "container_root",
+        "type": "column",
+        "children": [
+         {
+          "id": "pageTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h2"
+          },
+          "markdown": "Sales Overview",
+          "proportion": 2
+         },
+         {
+          "id": "container_1",
+          "type": "row",
+          "children": [
+           {
+            "id": "container_1a",
+            "type": "column",
+            "children": [
+             {
+              "id": "visualization1heading",
+              "type": "heading",
+              "style": {
+               "text_style": "h4"
+              },
+              "markdown": "Total Sales Breakdown",
+              "proportion": 0.5
+             },
+             {
+              "id": "widget1",
+              "date": "customer_created_date",
+              "type": "visualization",
+              "title": {
+               "visible": false
+              },
+              "proportion": 7,
+              "visualization": "41a8d4c3-1ab6-4bab-b531-5893912e9b93"
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "id": "container_1b",
+            "type": "column",
+            "children": [
+             {
+              "id": "visualization2heading",
+              "type": "heading",
+              "style": {
+               "text_style": "h4"
+              },
+              "markdown": "Total Sales Over Time",
+              "proportion": 0.5
+             },
+             {
+              "id": "widget2",
+              "date": "date",
+              "type": "visualization",
+              "title": {
+               "visible": false
+              },
+              "proportion": 7,
+              "visualization": "25bdccd8-ef39-40a5-a224-6031d0ab470c"
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "id": "container_1c",
+            "type": "column",
+            "children": [
+             {
+              "id": "summary",
+              "type": "takeaway",
+              "style": {
+               "text_style": "normalText"
+              },
+              "title": {
+               "visible": false
+              },
+              "markdown": "Total Sales for 2025 by breakdown and over time.",
+              "proportion": 1
+             }
+            ],
+            "proportion": 1
+           }
+          ],
+          "proportion": 9
+         },
+         {
+          "id": "container_2",
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText"
+            },
+            "markdown": "{currentPageNumber}",
+            "decorative": true,
+            "proportion": 6
+           }
+          ],
+          "proportion": 1
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      },
+      {
+       "id": "page_efc09518",
+       "kind": "content",
+       "style": {
+        "background_color": "{theme.palette.complementary.c0}"
+       },
+       "layout": {
+        "type": "column",
+        "children": [
+         {
+          "id": "pageTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h2"
+          },
+          "proportion": 2
+         },
+         {
+          "type": "row",
+          "style": {
+           "gap": 60
+          },
+          "children": [
+           {
+            "type": "row",
+            "children": [
+             {
+              "type": "column",
+              "style": {
+               "gap": 30
+              },
+              "children": [
+               {
+                "id": "visualization1heading",
+                "type": "heading",
+                "style": {
+                 "text_color": "{theme.palette.complementary.c8}",
+                 "text_style": "h4"
+                },
+                "markdown": "Gross Profit Trend",
+                "proportion": 0.5
+               },
+               {
+                "id": "widget1",
+                "date": "date",
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "proportion": 7,
+                "visualization": "9570eab0-b451-48be-9e24-3c106fe898a2"
+               }
+              ]
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "type": "column",
+            "style": {
+             "padding": 30,
+             "background_color": "{theme.palette.complementary.c1}"
+            },
+            "children": [
+             {
+              "id": "summary",
+              "type": "takeaway",
+              "style": {
+               "text_color": "{theme.palette.complementary.c8}",
+               "text_style": "largeText"
+              },
+              "title": {
+               "visible": false
+              },
+              "proportion": 1
+             }
+            ]
+           }
+          ],
+          "proportion": 10
+         },
+         {
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText",
+             "vertical_align": "bottom"
+            },
+            "markdown": "{currentPageNumber}",
+            "decorative": true,
+            "proportion": 6
+           },
+           {
+            "id": "footerLogo",
+            "type": "image",
+            "style": {
+             "fit": "contain",
+             "vertical_align": "bottom",
+             "horizontal_align": "right"
+            },
+            "source": "{theme.logo}",
+            "decorative": true,
+            "proportion": 4
+           }
+          ],
+          "proportion": 1
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      }
+     ],
+     "defaults": {
+      "takeaway": {
+       "generation": {
+        "instructions": "Write one short executive takeaway about the charts on the page."
+       }
+      }
+     }
+    },
+    "version": "2",
+    "description": "Sales review fixture"
+   },
+   "page_count": 4,
+   "base_document_id": "qa30320_rework",
+   "saved_document_id": null,
+   "refines_ref": null,
+   "reworks_open_document": true,
+   "patch": {
+    "document_id": "qa30320_rework",
+    "operations": [
+     {
+      "op": "test",
+      "path": "/content/pages/3",
+      "value": {
+       "id": "page_profit",
+       "kind": "content",
+       "layout": {
+        "id": "container_root",
+        "type": "column",
+        "children": [
+         {
+          "id": "pageTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h2"
+          },
+          "markdown": "Hrubý zisk a marže v roce 2025 — měsíční vývoj `Gross Profit` pro vedení společnosti a obchodní tým",
+          "proportion": 2
+         },
+         {
+          "id": "container_1",
+          "type": "row",
+          "children": [
+           {
+            "id": "container_1a",
+            "type": "column",
+            "children": [
+             {
+              "id": "visualization1heading",
+              "type": "heading",
+              "style": {
+               "text_style": "h4"
+              },
+              "markdown": "Gross Profit Trend",
+              "proportion": 0.5
+             },
+             {
+              "id": "widget1",
+              "date": "date",
+              "type": "visualization",
+              "title": {
+               "visible": false
+              },
+              "proportion": 7,
+              "visualization": "9570eab0-b451-48be-9e24-3c106fe898a2"
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "id": "container_1b",
+            "type": "column",
+            "children": [
+             {
+              "id": "summary",
+              "type": "takeaway",
+              "style": {
+               "text_style": "normalText"
+              },
+              "title": {
+               "visible": false
+              },
+              "markdown": "Gross Profit by month for 2025.",
+              "proportion": 1
+             }
+            ],
+            "proportion": 1
+           }
+          ],
+          "proportion": 9
+         },
+         {
+          "id": "container_2",
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText"
+            },
+            "markdown": "{currentPageNumber}",
+            "decorative": true,
+            "proportion": 6
+           }
+          ],
+          "proportion": 1
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      }
+     },
+     {
+      "op": "replace",
+      "path": "/content/pages/3",
+      "value": {
+       "id": "page_efc09518",
+       "kind": "content",
+       "style": {
+        "background_color": "{theme.palette.complementary.c0}"
+       },
+       "layout": {
+        "type": "column",
+        "children": [
+         {
+          "id": "pageTitle",
+          "type": "title",
+          "style": {
+           "text_style": "h2"
+          },
+          "proportion": 2
+         },
+         {
+          "type": "row",
+          "style": {
+           "gap": 60
+          },
+          "children": [
+           {
+            "type": "row",
+            "children": [
+             {
+              "type": "column",
+              "style": {
+               "gap": 30
+              },
+              "children": [
+               {
+                "id": "visualization1heading",
+                "type": "heading",
+                "style": {
+                 "text_color": "{theme.palette.complementary.c8}",
+                 "text_style": "h4"
+                },
+                "markdown": "Gross Profit Trend",
+                "proportion": 0.5
+               },
+               {
+                "id": "widget1",
+                "date": "date",
+                "type": "visualization",
+                "title": {
+                 "visible": false
+                },
+                "proportion": 7,
+                "visualization": "9570eab0-b451-48be-9e24-3c106fe898a2"
+               }
+              ]
+             }
+            ],
+            "proportion": 2
+           },
+           {
+            "type": "column",
+            "style": {
+             "padding": 30,
+             "background_color": "{theme.palette.complementary.c1}"
+            },
+            "children": [
+             {
+              "id": "summary",
+              "type": "takeaway",
+              "style": {
+               "text_color": "{theme.palette.complementary.c8}",
+               "text_style": "largeText"
+              },
+              "title": {
+               "visible": false
+              },
+              "proportion": 1
+             }
+            ]
+           }
+          ],
+          "proportion": 10
+         },
+         {
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText",
+             "vertical_align": "bottom"
+            },
+            "markdown": "{currentPageNumber}",
+            "decorative": true,
+            "proportion": 6
+           },
+           {
+            "id": "footerLogo",
+            "type": "image",
+            "style": {
+             "fit": "contain",
+             "vertical_align": "bottom",
+             "horizontal_align": "right"
+            },
+            "source": "{theme.logo}",
+            "decorative": true,
+            "proportion": 4
+           }
+          ],
+          "proportion": 1
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      }
+     }
+    ]
+   },
+   "references": null
+  }
+ },
+ "16c": {
+  "source": "stored items of conversation 01c1f3fd…, item 16c-rename, ecommerce_demo / jyn child workspace, 2026-12-25..28",
+  "question": "Rename it to Board pack Q1.",
+  "expected_output": {
+   "expected_skill": "document_builder",
+   "period": {
+    "start": "2024-10-01",
+    "end": "2024-12-31"
+   },
+   "expects_clarification": false,
+   "asked_first_forbidden": true,
+   "rework": {
+    "base_document_id": "qa30320_s5_empty",
+    "title": "Board pack Q1"
+   }
+  },
+  "user_context": {
+   "view": {
+    "document": {
+     "id": "qa30320_s5_empty",
+     "title": "Quarterly sales pack",
+     "definition": {
+      "type": "document",
+      "id": "qa30320_s5_empty",
+      "version": "2",
+      "title": "Quarterly sales pack",
+      "period": {
+       "from": "2024-10-01",
+       "to": "2024-12-31"
+      },
+      "content": {
+       "pages": []
+      }
+     }
+    }
+   }
+  },
+  "tool_result": {
+   "status": "success",
+   "ref": "report_1",
+   "tell_user": [],
+   "page_count": 1,
+   "page_ids": [
+    "page_de858334"
+   ],
+   "hidden_page_ids": [],
+   "widget_ids": {
+    "page_de858334": [
+     "coverTitle",
+     "coverSubtitle",
+     "footerPageNumber",
+     "footerLogo"
+    ]
+   },
+   "widget_charts": {
+    "page_de858334": {}
+   },
+   "page_kinds": {
+    "page_de858334": "cover"
+   },
+   "pages_kept": 0,
+   "pages_removed": 0,
+   "visualization_count": 0,
+   "summaries_from_data": 0,
+   "summaries_stale": 0,
+   "summary_stale_page_ids": [],
+   "ask_user": null,
+   "takeaway_regenerated_page_ids": [],
+   "takeaway_editor_page_ids": [],
+   "takeaway_not_regenerated_page_ids": [],
+   "summary_fallback_page_ids": [],
+   "summary_skipped_page_ids": [],
+   "summary_no_data_page_ids": [],
+   "summary_no_data_visualization_ids": [],
+   "kept_no_data_page_ids": [],
+   "summary_text_replaced_page_ids": [],
+   "summary_added_page_ids": [],
+   "takeaway_cut_page_ids": [],
+   "templates_used": [
+    "default.pageTemplate.cover"
+   ],
+   "takeaway_page_ids": [],
+   "takeaway_removed_page_ids": [],
+   "empty_visualization_slot_page_ids": [],
+   "heading_overflow_page_ids": [],
+   "title_overflow_page_ids": [],
+   "crowded_visualization_page_ids": [],
+   "unchanged": false
+  },
+  "draft_arguments": {
+   "ref": null,
+   "base": "open",
+   "move": [],
+   "pages": [
+    {
+     "drop": null,
+     "keep": null,
+     "kind": "cover",
+     "swap": null,
+     "texts": null,
+     "title": null,
+     "hidden": null,
+     "images": null,
+     "section": null,
+     "replaces": null,
+     "template": "auto",
+     "for_value": null,
+     "summary_text": null,
+     "keep_as_asked": null,
+     "keep_if_empty": null,
+     "visualizations": [],
+     "background_image": null,
+     "regenerate_takeaway": null,
+     "takeaway_instructions": null
+    }
+   ],
+   "title": "Board pack Q1",
+   "period": null,
+   "remove": [],
+   "filters": null,
+   "description": null,
+   "date_dataset": null,
+   "from_dashboard": false,
+   "numbered_pages": null,
+   "takeaway_instructions": null
+  },
+  "document_part": {
+   "type": "document",
+   "document_ref": "report_1",
+   "format": "aac-v2",
+   "document": {
+    "id": "qa30320_s5_empty",
+    "type": "document",
+    "title": "Board pack Q1",
+    "period": {
+     "to": "2024-12-31",
+     "from": "2024-10-01"
+    },
+    "content": {
+     "pages": [
+      {
+       "id": "page_de858334",
+       "kind": "cover",
+       "style": {
+        "background_color": "{theme.palette.complementary.c0}"
+       },
+       "layout": {
+        "type": "column",
+        "children": [
+         {
+          "id": "coverTitle",
+          "type": "title",
+          "style": {
+           "text_color": "{theme.palette.complementary.c9}",
+           "text_style": "h1",
+           "vertical_align": "bottom"
+          },
+          "markdown": "{documentName}",
+          "proportion": 4
+         },
+         {
+          "id": "coverSubtitle",
+          "type": "text",
+          "style": {
+           "text_color": "{theme.palette.complementary.c7}",
+           "text_style": "largeText"
+          },
+          "proportion": 4
+         },
+         {
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText",
+             "vertical_align": "center"
+            },
+            "decorative": true,
+            "proportion": 1
+           },
+           {
+            "id": "footerLogo",
+            "type": "image",
+            "style": {
+             "fit": "contain",
+             "vertical_align": "bottom",
+             "horizontal_align": "right"
+            },
+            "source": "{theme.logo}",
+            "decorative": true,
+            "proportion": 1
+           }
+          ],
+          "proportion": 1.3
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      }
+     ]
+    },
+    "version": "2"
+   },
+   "page_count": 1,
+   "base_document_id": "qa30320_s5_empty",
+   "saved_document_id": null,
+   "refines_ref": null,
+   "reworks_open_document": true,
+   "patch": {
+    "document_id": "qa30320_s5_empty",
+    "operations": [
+     {
+      "op": "test",
+      "path": "/title",
+      "value": "Quarterly sales pack"
+     },
+     {
+      "op": "replace",
+      "path": "/title",
+      "value": "Board pack Q1"
+     },
+     {
+      "op": "add",
+      "path": "/content/pages/0",
+      "value": {
+       "id": "page_de858334",
+       "kind": "cover",
+       "style": {
+        "background_color": "{theme.palette.complementary.c0}"
+       },
+       "layout": {
+        "type": "column",
+        "children": [
+         {
+          "id": "coverTitle",
+          "type": "title",
+          "style": {
+           "text_color": "{theme.palette.complementary.c9}",
+           "text_style": "h1",
+           "vertical_align": "bottom"
+          },
+          "markdown": "{documentName}",
+          "proportion": 4
+         },
+         {
+          "id": "coverSubtitle",
+          "type": "text",
+          "style": {
+           "text_color": "{theme.palette.complementary.c7}",
+           "text_style": "largeText"
+          },
+          "proportion": 4
+         },
+         {
+          "type": "row",
+          "children": [
+           {
+            "id": "footerPageNumber",
+            "type": "text",
+            "style": {
+             "text_style": "smallText",
+             "vertical_align": "center"
+            },
+            "decorative": true,
+            "proportion": 1
+           },
+           {
+            "id": "footerLogo",
+            "type": "image",
+            "style": {
+             "fit": "contain",
+             "vertical_align": "bottom",
+             "horizontal_align": "right"
+            },
+            "source": "{theme.logo}",
+            "decorative": true,
+            "proportion": 1
+           }
+          ],
+          "proportion": 1.3
+         }
+        ]
+       },
+       "page_size": "widescreen"
+      }
+     }
+    ]
+   },
+   "references": null
+  }
+ }
+}

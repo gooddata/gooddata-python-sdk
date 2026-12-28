@@ -27,7 +27,11 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 from typing import Any
 
+from pydantic import ValidationError
+
 from gooddata_eval.core.granularity import canonical_date_uri
+from gooddata_eval.core.models import AacBucketRef, CreatedVisualization
+from gooddata_eval.core.scoring import get_metric_uri_set, resolve_alias_to_uri
 
 NEW_CHART_FILTERS_KEY = "new_chart_filters"
 _FILTER_LISTS = ("must_use", "must_not_use")
@@ -94,6 +98,70 @@ def chart_filter_labels(body: dict) -> set[str]:
             if isinstance(using, str) and (label := _label_id(using)) is not None and _selects_values(entry):
                 labels.add(label)
     return labels
+
+
+def chart_attribute_selections(body: dict) -> dict[str, list[str]]:
+    """The values each label of a chart body keeps, by label id, from the ``include`` lists of its filters.
+
+    Read from ``query.filter_by``, with a filter on a field alias resolved to the field's label, as
+    ``chart_filter_labels`` reads it. A metric field's own ``filter_by`` restricts that metric only, so it
+    counts for the chart when every metric field its buckets show carries the same selection (a field only a
+    sort or a ranking uses is not shown; a field written as a bare uri carries none). A value listed twice is kept
+    once. A filter that excludes values, or keeps every row, selects nothing here: the chart then shows more
+    than any one value.
+    """
+    query = body.get("query")
+    if not isinstance(query, dict):
+        return {}
+    fields = query.get("fields")
+    aliases = fields if isinstance(fields, dict) else {}
+    selections = _include_selections(query.get("filter_by"), aliases)
+    per_metric = [
+        _include_selections(field.get("filter_by"), aliases) if isinstance(field := aliases.get(alias), dict) else {}
+        for alias in _shown_metric_aliases(body)
+    ]
+    for label, values in (per_metric[0] if per_metric else {}).items():
+        if all(other.get(label) == values for other in per_metric[1:]) and label not in selections:
+            selections[label] = values
+    return selections
+
+
+def _include_selections(filter_by: Any, aliases: dict) -> dict[str, list[str]]:
+    selections: dict[str, list[str]] = {}
+    for entry in _filters(filter_by):
+        using, state = entry.get("using"), entry.get("state")
+        if isinstance(using, str) and isinstance(field := aliases.get(using), dict):
+            using = field.get("using")
+        label = _label_id(using) if isinstance(using, str) else None
+        include = state.get("include") if isinstance(state, dict) else None
+        if label is not None and isinstance(include, list) and include:
+            kept = selections.setdefault(label, [])
+            kept.extend(value for value in include if isinstance(value, str) and value not in kept)
+    return selections
+
+
+def _shown_metric_aliases(body: dict) -> list[str]:
+    """The aliases of the metric fields a chart body's buckets show; none for a body that is no readable chart."""
+    try:
+        visualization = CreatedVisualization.model_validate({**body, "type": body.get("type") or ""})
+    except ValidationError:
+        return []
+    fields = visualization.query.fields
+    refs = [*visualization.metrics, *visualization.size_by, *visualization.columns]
+    shown = [ref.field if isinstance(ref, AacBucketRef) else ref for ref in refs if ref is not None]
+    return [alias for alias in dict.fromkeys(shown) if resolve_alias_to_uri(alias, fields).startswith("metric/")]
+
+
+def chart_metrics(body: dict) -> set[str]:
+    """The ``metric/<id>`` references a chart body's buckets show, as the visualization checks read them.
+
+    A field only a sort or a ranking uses is not shown; a body that is no readable chart shows none.
+    """
+    try:
+        visualization = CreatedVisualization.model_validate({**body, "type": body.get("type") or ""})
+    except ValidationError:
+        return set()
+    return {uri for uri in get_metric_uri_set(visualization) if uri.startswith("metric/")}
 
 
 def _selects_values(entry: dict) -> bool:

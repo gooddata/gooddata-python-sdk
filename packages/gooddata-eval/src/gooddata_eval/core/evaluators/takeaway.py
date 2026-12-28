@@ -86,6 +86,8 @@ _DEFAULT_FORMAT: dict[str, Any] = {
     "single_paragraph": True,
     "no_lists": True,
     "no_headings": True,
+    # The editor shows the text as it comes: a leading blank line or a trailing space is on the page.
+    "no_outer_whitespace": True,
 }
 
 _LIMITS = frozenset({"max_headline_words", "max_sentences", "max_words"})
@@ -258,6 +260,9 @@ class DocumentTakeawayEvaluator:
             checks["length"] = len(text) <= max_characters
         if fmt["no_headings"]:
             checks["no_headings"] = not _HEADING_LINE.search(text)
+        if fmt["no_outer_whitespace"]:
+            # Read before any strip: every other check but ``length`` strips or ignores the outer whitespace.
+            checks["no_outer_whitespace"] = text == text.strip()
         if fmt["no_lists"]:
             checks["no_lists"] = not _LIST_LINE.search(text)
         checks["no_ids"] = not _IDS.search(text)

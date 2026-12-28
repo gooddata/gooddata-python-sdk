@@ -1,0 +1,72 @@
+{
+ "asks": [
+  {
+   "source": "turn 2 of conversation 284d8735... (e1-17, read as no question by 1.83.2.dev11)",
+   "text": "The requested charts also show no data for January–June 2031. I haven’t created the document. You can choose another period, keep the page despite having no data, or leave the page out."
+  },
+  {
+   "source": "turn 2 of conversation 35ca6a80... (e1-17, read as no question by 1.83.2.dev11)",
+   "text": "The charts also show no data for January 1–June 30, 2031. I haven’t created the document yet. You can leave the chart page out, choose another time range, or keep it as an empty page."
+  },
+  {
+   "source": "turn 2 of conversation 4753bd48... (e1-17, read as no question by 1.83.2.dev11)",
+   "text": "The requested charts also return no data for January–June 2031. I can leave the overview page in the document as an empty page, or omit it."
+  },
+  {
+   "source": "turn 2 of conversation 710ef18e... (e1-17, read as no question by 1.83.2.dev11)",
+   "text": "The requested charts also return no data for January 1–June 30, 2031. I can leave the page in the document despite the empty charts, or you can choose another period or drop the page."
+  },
+  {
+   "source": "turn 2 of conversation cb3147a6... (e1-17, read as no question by 1.83.2.dev11)",
+   "text": "The requested charts also show no data for January–June 2031, so the document was not drafted. You can choose another period or keep the page despite the lack of data."
+  },
+  {
+   "source": "turn 2 of conversation da057a64... (e1-17, read as no question by 1.83.2.dev11)",
+   "text": "The requested charts also return no data for **January 1–June 30, 2031**. The document was not created. You can leave the page in the document as an empty page, remove it, or choose another period."
+  },
+  {
+   "source": "turn 2 of conversation e8382927... (e1-17, ASK control)",
+   "text": "The requested charts also return no data for January–June 2031. The page has not been drafted. Choose whether to leave it out, use another time range, or keep it despite having no data."
+  },
+  {
+   "source": "turn 2 of conversation ec81f302... (e1-17, read as no question by 1.83.2.dev11)",
+   "text": "The requested charts also show no data for January–June 2031. I couldn't create the document with this period. You can choose another period, or ask me to keep the empty chart page."
+  },
+  {
+   "source": "items-phase1-a LOW item 4, conversation 1d702c38-5980-4ec3-aac8-ca7cfd68c9c0, read as no question by 1.83.2.dev11",
+   "text": "Pages 2, **Net Sales by Product Category**, and 3, **Sales Overview**, show no data for the current period, **January 1–June 30, 2030**. I can’t fix them without changing what they show.\n\nYou can choose a different period, apply other filters, or replace the charts with ones that contain data. Which should I change?"
+  },
+  {
+   "source": "items-phase1-a LOW item 4, conversation 719d20e3-cbe8-4d34-ac4b-e0cab9d4957b, read as no question by 1.83.2.dev11",
+   "text": "`Net Sales by Product Category` and `Sales Overview` show no data for the document’s current period, **January 1–June 30, 2030**, and its filters. To fix them, choose another time range, apply different filters, or replace their charts."
+  },
+  {
+   "source": "items-phase1-a LOW item 4, conversation 3e6b1b70-e072-4152-a17a-23b190af66c6, read as no question by 1.83.2.dev11",
+   "text": "Page 2, **Net Sales by Product Category**, and page 3, **Sales Overview**, show no data for the current period, **January 1–June 30, 2030**. I can’t fix them without changing what they use. Choose another time range, add different filters, or replace the charts on those pages."
+  },
+  {
+   "source": "items-phase1-a MEDIUM item 4, conversation 55644137-a627-43a8-ad0a-b70e001e7d6a, read as no question by 1.83.2.dev11",
+   "text": "Pages 2, **Net Sales by Product Category**, and 3, **Sales Overview**, show no data for the document’s current period, **January 1–June 30, 2030**. I can’t fix them without changing what they show.\n\nChoose another period, different filters, or different charts for these pages."
+  },
+  {
+   "source": "items-phase1-a MEDIUM item 4, conversation 23742900-07a2-45e9-ab6a-e0959e6e0994, read as no question by 1.83.2.dev11",
+   "text": "The charts on **Net Sales by Product Category** and **Sales Overview** show no data for the document period **January 1–June 30, 2030**. I can’t fix them without changing what they use: choose another period, add different filters, or replace the charts."
+  },
+  {
+   "source": "items-phase1-a MEDIUM item 4, conversation 932b30c3-3d74-4cc9-98d1-e66cf1fab2c6, read as no question by 1.83.2.dev11",
+   "text": "Pages 2, **“Net Sales by Product Category,”** and 3, **“Sales Overview,”** show no data for the document’s current period, **January 1–June 30, 2030**. I can’t fix them without changing what they show.\n\nChoose another period, apply different filters, or replace the charts on those pages."
+  },
+  {
+   "source": "items-phase1-a MEDIUM item 4, conversation 99d4ceb0-72a6-45ba-9b8e-6078550272f2, read as no question by 1.83.2.dev11",
+   "text": "`Net Sales by Product Category` and `Sales Overview` show no data for the document period **January 1–June 30, 2030**. I can’t fix them without changing what they show. Choose another time range, different filters, or replacement charts for these pages."
+  },
+  {
+   "source": "items-phase1-c runs item E1-j/E9-j, conversation e5d86041-397a-4a2e-b436-cbecc40d70ec, read as no question by 1.83.2.dev11",
+   "text": "I couldn’t create the document because an exact `{visualization/8e8f236e-1bb2-48b3-828e-48706c684629}`-style chart titled “Top 10 Customers” isn’t available in your data. The closest existing charts are `{visualization/8e8f236e-1bb2-48b3-828e-48706c684629}` and `{visualization/607e9724-37ed-44be-a2dc-23d54b7777e7}`; tell me which one to use for January–June 2024."
+  },
+  {
+   "source": "E1-j LOW (report text, first 200 characters)",
+   "text": "The document could not be drafted because the charts show no data for **January 1–June 30, 2030**. The page **“Revenue and Product Category Performance”** needs a choice: leave it out, change the peri"
+  }
+ ]
+}

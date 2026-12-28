@@ -1017,8 +1017,10 @@ an item carrying `takeaway_input` is a `document_takeaway` item unless it declar
   nothing else is graded.
 - `format` — overrides of the deterministic checks, which gate pass/fail: `bold_headline`,
   `max_headline_words` (10), `max_sentences` (2), `max_words` (50), `single_paragraph`,
-  `no_lists`, `no_headings`. `false` or `null` switches a check off; unknown keys are
-  rejected. `length` (`max_characters`), `no_ids` and `no_meta` always apply.
+  `no_lists`, `no_headings`, `no_outer_whitespace` (the text has no leading or trailing
+  whitespace, read before any other check strips it; on by default, so pass rates of runs on an
+  earlier release are not comparable on padded text). `false` or `null` switches a check off;
+  unknown keys are rejected. `length` (`max_characters`), `no_ids` and `no_meta` always apply.
 - `default_rules` — `false` drops the default judge criteria (one finding; no executive
   summary, chart walk-through, background opener, figures, dates, causes the data cannot
   show, chart description).
@@ -1238,6 +1240,17 @@ that stays in the workspace.
   without the `metric/` prefix; the comparison measure of a metric-to-metric alert does not count.
 - `visualization` — a chart created in this turn uses these `metrics` and `attributes` (label ids),
   with or without the `metric/` / `label/` prefix; extra fields are allowed.
+- `document` — `{"drafted": true}`: the turn's last successful `draft_document` call, and a `document`
+  (or legacy `report`) part showing the ref that call returned; a part citing an earlier draft fails it.
+  `{"drafted": false}`: it made no draft call at all (a rejected one, the legacy `draft_report` and a
+  draft call of an attempt the client sent again included) and showed no `document` or `report` part;
+  when that retried attempt cannot be read back, the turn ends the run (`turn<N>_items_read`).
+  `removes_last_pages: N` (with `drafted: true`) asks that the turn's draft show the pages the
+  conversation's latest earlier successful draft showed, in order, without its last N, at least one
+  page left, the N gone from `page_ids` (a hidden page is still listed there); what the kept pages show
+  is not compared. An N that leaves no page of that earlier draft cannot pass, and its check says so.
+  An earlier turn must state `drafted: true`. Reported as `turn<N>_document_drafted`, `turn<N>_document_not_drafted` and
+  `turn<N>_document_last_pages_removed`.
 
 Two diagnostics are read from the conversation items after the last turn of a run that sent every
 turn: `agent_stamped` (every assistant item of a turn carries the agent active at that turn) and
@@ -1690,7 +1703,9 @@ widget on a flat dashboard the change splits into tabs, because the same `tab` i
 and after the change and the flat dashboard has none. A container is compared on its own `rows`,
 not the height its content draws. Name a container by its id when the change can move it: a
 `container_path` is a position. The names published only when they apply are
-`DASHBOARD_CONDITIONAL_SCORES`.
+`DASHBOARD_CONDITIONAL_SCORES`; those of an `agentic_document_skill` item are
+`DOCUMENT_CONDITIONAL_SCORES` (`document_asked_first` is not one: an item without
+`asked_first_required` publishes it as a diagnostic).
 
 `search_scope` is not a check: it scopes the run. Its `include_tags` and `exclude_tags` are sent as
 `options.search.includeTags` / `excludeTags` on every message of the run, clarifying answers
