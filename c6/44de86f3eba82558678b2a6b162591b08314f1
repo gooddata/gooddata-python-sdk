@@ -1,0 +1,45 @@
+packages/gooddata-eval/tests/fixtures/document_skill_ask_texts.json
+  s_6a93f36ffac68f::t_2fcc3d7310738f 68-69
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_document_figures.py
+  s_9e43778d572478::t_91169eae03529d 409-410,435-440,444-446,448
+  s_6a93f36ffac68f::t_8ee63ff6eefee3 42-43,76,340,355-357,412-416,447
+  s_9e43778d572478::t_ce67a0c0b848db 13-15,17-23,26-29,34-37,41,78-80,107-110,193,200-201,238-239,241-242,366,417-422,450-453,456-458,484-501,507-510,524-525
+  s_9e43778d572478::t_e4fc59219c32d8 358-365,367-369
+packages/gooddata-eval/tests/test_agentic_document_figures.py
+  s_9e43778d572478::t_ac673003a63a15 76,81-95,110-140,263-266,594-711
+  s_6a93f36ffac68f::t_da1335fde0a597 355-360,525
+packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
+  s_6a93f36ffac68f::t_56106d75a03985 255-256
+  s_9e43778d572478::t_3385dc61b0bb97 246-248,261-266
+  s_9e43778d572478::t_4ea119d1be0b95 195-199,219-223
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_new_charts.py
+  s_9e43778d572478::t_71d203be1f7781 103,110-111,130-131,140
+packages/gooddata-eval/tests/test_agentic_document_skill_measured_keys.py
+  s_9e43778d572478::t_e32b7e18194af3 512-525,559-570,900-921
+packages/gooddata-eval/tests/fixtures/document_skill_reply_figures.json
+  s_9e43778d572478::t_693dbbe291c51d 2,2933-2971
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c644de86f3eba82558678b2a6b162591b08314f1",
+  "prompts": {},
+  "sessions": {
+    "s_6a93f36ffac68f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc2d6aca-b13e-4865-bcbe-baeae559dfa1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_9e43778d572478": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dcb96645-bf91-4f60-ac17-674e51eb439a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    }
+  }
+}
