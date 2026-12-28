@@ -1,0 +1,143 @@
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_new_charts.py
+  s_a6c22356010c0a::t_39e342506b92f7 30-31,33-34
+  s_6a93f36ffac68f::t_f80f8a2cf61550 103-166
+packages/gooddata-eval/src/gooddata_eval/core/models.py
+  s_6a93f36ffac68f::t_43823a334f7be9 663-684,696,725-737
+packages/gooddata-eval/tests/test_validate.py
+  s_a6c22356010c0a::t_3f936d037affb8 27-28
+  s_a6c22356010c0a::t_52052e0097fd7c 1509-1594
+packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
+  s_c6107c234f98a8::t_8d49e53c2c5f85 3266-3273
+  s_c6107c234f98a8::t_6198b9b4dfb1be 992-993
+  s_8b544ed7b15981::t_b8a552d9d5617b 2736-2744
+  s_b4ef09eebe7513::t_62b9a0db7803cc 1638,2062,2065,3274
+  s_c6107c234f98a8::t_5d954fd7d47dd0 1220,1222-1226,3173
+  s_b5c816acbe676c::t_7785cd18c1d4f7 192-203,205-217,1199,1394-1396,3050-3052,3245-3247
+  s_750b5b19ab135e::t_02c30e1a9aa4cd 3032
+  s_c6107c234f98a8::t_f06030f8d7777f 485-505,557
+  s_c6107c234f98a8::t_a7ad03e0bbbdd3 2016,2333-2344,2381-2383,2400-2522
+  s_c6107c234f98a8::t_8eb5b006655600 943-949
+  s_6a93f36ffac68f::t_ab445c2e4f4777 11,182,346-352,699-708,717-721,988-991,1259-1264,1266-1293,1347-1358,1932,1946,2003-2012,2014,2057-2061,2182,2197,2331-2332,2734-2735,3111-3115,3117-3120,3170-3171
+  s_6a93f36ffac68f::t_56106d75a03985 220-276,1344-1346,2230
+  s_a6c22356010c0a::t_7ff6c52196aadf 277-278,506-510,711-716,1121-1123,2066,2069-2071,2142,2201-2229,3260-3262
+  s_b4ef09eebe7513::t_5959eee05a8f55 1639-1644
+  s_8b544ed7b15981::t_df40a7ec5cdf19 2231-2232
+  s_1fed2936afd5a3::t_dccd9140b491d0 709-710,1076-1087,1416,2067-2068
+  s_6a93f36ffac68f::t_c1b8767015c34a 20-32,44,46-47,52,123,129-132,135-165,766-769,1243-1258,1265,1294,1448-1451,1484-1486,1521-1526,1572-1573,1608,1622-1623,1637,1645-1676,1678-1679,2013,2898-2899,2903-2905,2925-2926,2953-2963,2975-2976,2989,2992-2996,2999,3012,3028-3030,3055-3059,3083-3084,3086-3110,3116,3172,3174-3177,3208-3209,3251-3252,3257-3258,3275-3277,3279-3293,3296,3301,3310-3311,3315-3340,3512-3514,3516-3517,3567
+packages/gooddata-eval/src/gooddata_eval/core/agentic/agent_switcher.py
+  s_6a93f36ffac68f::t_f770926852c472 16-22,73,98-102,298-394,595-596,627-628,656-666
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_run_as.py
+  s_a6c22356010c0a::t_053a79ecc69439 114-119
+  s_a6c22356010c0a::t_b3879b76e065cc 106-113
+  s_6a93f36ffac68f::t_0d0193b4ca939b 1-105
+packages/gooddata-eval/tests/fixtures/document_skill_reply_figures.json
+  s_6a93f36ffac68f::t_bb0ed1dbf8d2e2 1-5473
+packages/gooddata-eval/src/gooddata_eval/core/evaluators/takeaway.py
+  s_6a93f36ffac68f::t_da822ad92bca18 89-90,263-265
+packages/gooddata-eval/tests/fixtures/document_skill_rework_drafts.json
+  s_6a93f36ffac68f::t_10c35872c1b77f 1-3548
+packages/gooddata-eval/tests/fixtures/document_skill_no_draft_turns.json
+  s_6a93f36ffac68f::t_28dfae7af3079a 1-1047
+packages/gooddata-eval/src/gooddata_eval/core/chat/failed_attempts.py
+  s_6a93f36ffac68f::t_de0bc8d93f2738 10,12-14
+packages/gooddata-eval/README.md
+  s_6a93f36ffac68f::t_6c1ce56db64a6b 1020-1023,1243-1253
+  s_a6c22356010c0a::t_a1d5612077db15 1706-1708
+packages/gooddata-eval/tests/test_takeaway_evaluator.py
+  s_6a93f36ffac68f::t_12571a2f3439c6 62,169-201
+packages/gooddata-eval/tests/test_agentic_document_skill.py
+  s_6a93f36ffac68f::t_7bc2fdac58f587 343-344,491
+  s_6a93f36ffac68f::t_a49a77414fa025 1652-1654
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_document_figures.py
+  s_6a93f36ffac68f::t_8ee63ff6eefee3 1-457
+packages/gooddata-eval/tests/test_agentic_document_skill_measured_keys.py
+  s_6a93f36ffac68f::t_17e1e95017f0c7 1-1163,1177,1185-1186,1193,1197,1223
+  s_a6c22356010c0a::t_3ccf11205b42da 1164-1176,1178-1184,1187-1192,1194-1196,1198-1222,1224-1225
+packages/gooddata-eval/tests/test_agentic_document_figures.py
+  s_6a93f36ffac68f::t_da1335fde0a597 1-597
+packages/gooddata-eval/tests/fixtures/document_skill_region_pages.json
+  s_6a93f36ffac68f::t_466c15e7921735 1-2343
+packages/gooddata-eval/tests/test_agentic_document_skill_no_draft.py
+  s_a6c22356010c0a::t_886bf4de78720b 614-617,620-624,626,628
+  s_6a93f36ffac68f::t_9b83dbc23f4b0d 1-613,618-619,625,627
+packages/gooddata-eval/tests/_fixtures.py
+  s_a6c22356010c0a::t_241ba62d9afdd0 1-18
+packages/gooddata-eval/tests/test_agentic_agent_switcher_document.py
+  s_6a93f36ffac68f::t_94e2a63ae47c66 1-363
+packages/gooddata-eval/tests/fixtures/document_skill_ask_texts.json
+  s_6a93f36ffac68f::t_2fcc3d7310738f 1-72
+packages/gooddata-eval/tests/fixtures/agent_switcher_document_turns.json
+  s_6a93f36ffac68f::t_91eb264f2d6d78 1-948
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ab7916da10e207f8478e83cf24f4b3f8404b4568",
+  "prompts": {},
+  "sessions": {
+    "s_1fed2936afd5a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d42b9dc6-fb71-4a42-a9da-d456943b3ffd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_6a93f36ffac68f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc2d6aca-b13e-4865-bcbe-baeae559dfa1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_750b5b19ab135e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "39d34a9b-ae5e-4236-96d5-4f4f24a95ace",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Roman Rakus <roman.rakus@gooddata.com>"
+    },
+    "s_8b544ed7b15981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b640fc3d-e3e0-4896-8d94-d49ee64bd491",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "duongthimy <my.duong@gooddata.com>"
+    },
+    "s_a6c22356010c0a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2cb7b144-b1d5-402d-910a-82a08646b5ea",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_b4ef09eebe7513": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "268bdd55-d372-4f2e-8232-aec2c184bb9e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Roman Rakus <roman.rakus@gooddata.com>"
+    },
+    "s_b5c816acbe676c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5da90938-89d3-4002-9b25-427c8ca75707",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_c6107c234f98a8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b61526d1-3e90-496d-afb9-dcfd239c7ec5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "duongthimy <my.duong@gooddata.com>"
+    }
+  }
+}
