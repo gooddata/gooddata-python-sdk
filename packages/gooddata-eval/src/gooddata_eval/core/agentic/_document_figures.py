@@ -10,27 +10,37 @@ for that document. The values are executed once per item, before the chat:
   the rows the chart splits into
 - out of scope: the same charts without the filters, without the period, and without either
 
-Each figure is compared with the nearest value of both pools. A figure is in scope when its nearest
+Each figure is compared with the nearest value of both pools, by its size when it is written without a
+sign: "fell by $12.3K" quotes a value of -12,345.6, while "-$458" is no value of 458. The total of a share
+(always 100%) is no value of either pool. A figure is in scope when its nearest
 in-scope value is within the reader's tolerance (at most 10% for a whole amount) and either rounds to it
-as written or is no farther than the nearest out-of-scope one; a value in both pools is in scope. It is out of scope only when it is written with at least
-``_ATTRIBUTABLE_DIGITS`` significant digits (``_ATTRIBUTABLE_PERCENT_DIGITS`` for a percentage) and an out-of-scope value lies within half of its last
-written digit: a figure written to fewer digits matches some value of a long split by chance, so it is
-unmatched, as is any figure in neither pool (a difference, an average). A bound ("over $10.2M") is never
+as written or is no farther than the nearest out-of-scope one; a value in both pools is in scope. It is out of
+scope only when an out-of-scope value lies within half of its last written digit and nearer than any in-scope
+one, and the figure is written precisely enough to be told from a chance match: with at least
+``_ATTRIBUTABLE_DIGITS`` significant digits (``_ATTRIBUTABLE_PERCENT_DIGITS`` for a percentage) against
+every out-of-scope value, or with one digit fewer against the totals only, which are few ("$6.0M" for
+$6.03M of all time). A shorter figure matches some value of a long split by chance, so it is unmatched,
+as is any figure in neither pool (a difference, an average). A bound ("over $10.2M") is never
 in scope, and out of scope on the same terms. A bare whole number under 1000 (no currency sign, unit
 symbol, separator or decimals) is a count, a day or a position, and a year is a year: neither is
-compared. A percentage is compared with shares (a fraction times 100). The check fails on any
-out-of-scope figure, and on an answer with no in-scope figure at all, which would pass it without
-quoting the document.
+out of scope. A bare number from ``_COUNT_COMPARED_FROM`` up is in scope when it is an in-scope total
+exactly and no out-of-scope value ("Orders: 842"); a row of a long split matches such a number by chance. A percentage is compared with shares (a fraction times
+100). The check fails on any out-of-scope figure, and on an answer with no in-scope figure at all, which
+would pass it without quoting the document.
 
 Limits: a derived figure written to three or more digits can still land on a value of a long unfiltered
 split by chance and fail: on the captured "Texas Sales 2025" values, a quarter to a third of the
 differences, averages and sums of two in-scope amounts written as "$X.XK", and about one whole
-percentage in fourteen. A chart's own saved filters are
+percentage in fourteen; a derived figure written to two digits can land on an out-of-scope total the same
+way. A figure written without a sign matches by size, so the direction a word gives it ("rose", "fell") is
+not checked. A figure written to one significant digit ("$10M") is never out of scope, and an
+answer whose only figures are bare numbers under ``_COUNT_COMPARED_FROM`` quotes no in-scope value. A chart's own saved filters are
 not applied, on either side, so a figure such a chart shows reads as
 unmatched, and an answer quoting only such charts fails for quoting no in-scope value. Another period than
 the document's is not executed: a figure of it is unmatched unless a split by date returned it. Only
-charts whose measures are metrics can be executed; a fact with an aggregation, a measure filter or a
-derived measure stops the item before the chat. The values are the admin's, so an item cannot also run as
+charts whose measures are metrics (as values or as shares of the total) can be executed; a fact with an aggregation, a measure filter or a
+derived measure stops the item before the chat, and so does a document whose filters and period change
+none of its charts' values, since no figure could then be out of its scope. The values are the admin's, so an item cannot also run as
 another user, who may see other data. Long splits are read up to ``_ROW_LIMIT`` rows each. A chart widget names its
 chart by id, as aac-v2 writes it; one written as ``{"identifier": ...}`` is no chart here.
 """
@@ -63,8 +73,11 @@ _AFM_GRANULARITY = {"WEEK_US": "WEEK"}
 # The relative granularities a document period writes that the execution takes as they are (fiscal ones need the
 # workspace's fiscal settings, which the check does not read).
 _RELATIVE_GRANULARITIES = frozenset({"DAY", "WEEK_US", "MONTH", "QUARTER", "YEAR"})
-# A bare whole number below this is a count, a day of the month or a position, not a value of the data.
+# A bare whole number below this may be a count, a day of the month or a position: it is never out of scope.
 _COUNT_LIMIT = 1000
+# A bare whole number from this up is in scope when it is an in-scope value exactly: a page count, a day or a
+# position is smaller.
+_COUNT_COMPARED_FROM = 100
 # Fewer significant digits than this cannot tell an out-of-scope value from a chance match in a long split.
 # Shares lie between 0 and 1, so few of them are near a percentage: two digits are enough there.
 _ATTRIBUTABLE_DIGITS = 3
@@ -91,6 +104,10 @@ class DocumentValues:
 
     in_scope: list[float] = field(default_factory=list)
     out_of_scope: list[float] = field(default_factory=list)
+    # The values of the charts' unsplit executions, also in the pool above them: one per measure, chart and scope,
+    # few enough that a figure written to fewer digits is compared with them without matching a long split by chance.
+    in_scope_totals: list[float] = field(default_factory=list)
+    out_of_scope_totals: list[float] = field(default_factory=list)
     # Every row label the splits returned: a label with digits ("2025-03") is no figure of the answer.
     labels: list[str] = field(default_factory=list)
 
@@ -173,14 +190,15 @@ def validate_reply_figures_document(user_context: dict | None) -> None:
 
     Raises:
         ValueError: the open document is missing, not aac-v2, or shows no chart; it has neither a
-            filter nor a period; or it holds a filter or period the check cannot execute.
+            filter nor a period that a visible chart uses; or it holds a filter or period the check cannot execute.
     """
     view = (user_context or {}).get("view")
     document = view.get("document") if isinstance(view, dict) else None
     definition = document.get("definition") if isinstance(document, dict) else None
     if not isinstance(definition, dict) or definition.get("version") != "2":
         raise ValueError(f"{EXPECTATION_KEY} needs the open document's aac-v2 definition in user_context")
-    if not _visible_charts(definition):
+    charts = _visible_charts(definition)
+    if not charts:
         raise ValueError(
             f"{EXPECTATION_KEY} needs an open document with a chart on a visible content page, named by its id as "
             "aac-v2 writes it"
@@ -217,10 +235,11 @@ def validate_reply_figures_document(user_context: dict | None) -> None:
             f"{EXPECTATION_KEY} executes an absolute period or a relative one of {sorted(_RELATIVE_GRANULARITIES)} "
             f"with whole-number offsets, got {period!r}"
         )
-    if not _attribute_filters(definition) and not isinstance(period, dict):
+    # A period applies only to a chart placed on a date dataset that does not ignore it.
+    if not _attribute_filters(definition) and not (isinstance(period, dict) and any(chart.date for chart in charts)):
         raise ValueError(
-            f"{EXPECTATION_KEY} needs an open document with a filter or a period: without either, "
-            "no value is out of its scope"
+            f"{EXPECTATION_KEY} needs an open document with a filter, or a period that a visible chart uses: "
+            "without either, no value is out of its scope"
         )
 
 
@@ -286,8 +305,6 @@ def _unsupported_measure(body: dict) -> str | None:
         return f"aggregation {body['aggregation']!r}"
     if body.get("filters"):
         return "a measure filter"
-    if body.get("computeRatio"):
-        return "computeRatio"
     return None
 
 
@@ -320,7 +337,7 @@ def _labels(result: dict) -> list[str]:
 
 def _execute(
     client: httpx.Client, workspace_id: str, measures: list[dict], attributes: list[dict], filters: list[dict]
-) -> tuple[list[float], list[str]]:
+) -> tuple[Any, list[str]]:
     dimensions = [{"localIdentifier": "dim_0", "itemIdentifiers": [a["localIdentifier"] for a in attributes]}]
     measure_dimension = [{"localIdentifier": "dim_1", "itemIdentifiers": ["measureGroup"]}]
     execution = WidgetExecution(
@@ -335,7 +352,27 @@ def _execute(
     )
     if result is None:
         raise ValueError("the execution result holds no data")
-    return _numbers(result.get("data")), _labels(result)
+    return result.get("data"), _labels(result)
+
+
+def _unsplit_values(data: Any, measure_count: int, shares: set[int]) -> list[float]:
+    """The values of an execution without attributes, leaving out the shares' totals.
+
+    Such a result holds one cell per measure, in the chart's measure order, an empty cell included, so a share is
+    left out by its position before the empty cells are dropped. When no row falls in the scope (a period without
+    data) it holds no cell at all: no value.
+
+    Raises:
+        ValueError: the result is neither one cell per measure nor empty.
+    """
+    if data == []:
+        return []
+    if not isinstance(data, list) or len(data) != measure_count or any(isinstance(cell, list | dict) for cell in data):
+        raise ValueError(
+            f"an execution of {measure_count} measure(s) without attributes returned {str(data)[:200]}, "
+            f"neither one cell per measure nor empty (at most {_MEASURE_LIMIT} measures are read)"
+        )
+    return _numbers([cell for index, cell in enumerate(data) if index not in shares])
 
 
 def open_document_values(
@@ -375,13 +412,20 @@ def open_document_values(
                 for key, filters in scopes.items():
                     if key != (True, True) and filters != in_filters and filters not in out_filters:
                         out_filters.append(filters)
+                # A share's total is always 1 (100%), in every scope: no figure of the data.
+                shares = {index for index, measure in enumerate(measures) if _is_share(measure)}
                 for split in ([], attributes) if attributes else ([],):
-                    numbers, labels = _execute(client, workspace_id, measures, split, in_filters)
-                    values.in_scope.extend(numbers)
-                    seen_labels.update(dict.fromkeys(labels))
-                    for filters in out_filters:
-                        numbers, labels = _execute(client, workspace_id, measures, split, filters)
-                        values.out_of_scope.extend(numbers)
+                    for filters, pool, totals in [
+                        (in_filters, values.in_scope, values.in_scope_totals),
+                        *((filters, values.out_of_scope, values.out_of_scope_totals) for filters in out_filters),
+                    ]:
+                        data, labels = _execute(client, workspace_id, measures, split, filters)
+                        if split:
+                            numbers = _numbers(data)
+                        else:
+                            numbers = _unsplit_values(data, len(measures), shares)
+                            totals.extend(numbers)
+                        pool.extend(numbers)
                         seen_labels.update(dict.fromkeys(labels))
             except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
                 raise RuntimeError(
@@ -394,14 +438,30 @@ def open_document_values(
         raise RuntimeError(
             f"{EXPECTATION_KEY}: the open document's charts returned no value under its filters and period"
         )
+    if set(values.out_of_scope) <= set(values.in_scope):
+        # Every answer would pass the out-of-scope half: the filters and period narrow nothing these charts show.
+        raise RuntimeError(
+            f"{EXPECTATION_KEY}: the open document's filters and period change none of its charts' values, "
+            "so no figure can be out of its scope"
+        )
     return values
 
 
+def _is_share(measure: dict) -> bool:
+    body = next(iter(measure["definition"].values()))
+    return isinstance(body, dict) and body.get("computeRatio") is True
+
+
 def _distance(value: float, percent: bool, pool: list[float]) -> float:
-    """How far the figure is from the nearest value of the pool; infinite for an empty pool."""
+    """How far the figure is from the nearest value of the pool; infinite for an empty pool.
+
+    A figure written without a sign ("fell by $12.3K") is compared by size; a negative one keeps its sign.
+    """
     # A share is a fraction in the data and a percentage in the answer: 0.5625 is written 56.25%.
     scale = 100.0 if percent else 1.0
-    return min((abs(value - p * scale) for p in pool), default=math.inf)
+    if value < 0:
+        return min((abs(value - p * scale) for p in pool), default=math.inf)
+    return min((abs(value - abs(p) * scale) for p in pool), default=math.inf)
 
 
 def _written_digits(raw: str) -> int:
@@ -427,12 +487,33 @@ def _is_count(raw: str, value: float) -> bool:
     return raw.strip().isdigit() and abs(value) < _COUNT_LIMIT
 
 
+def _count_in_scope(value: float, values: DocumentValues) -> bool:
+    """A bare count from ``_COUNT_COMPARED_FROM`` up that is an in-scope total exactly and no out-of-scope value."""
+    return (
+        value >= _COUNT_COMPARED_FROM
+        and _distance(value, False, values.in_scope_totals) == 0
+        and _distance(value, False, values.out_of_scope) > 0
+    )
+
+
+def _attributable_pool(values: DocumentValues, percent: bool, digits: int) -> list[float]:
+    """The out-of-scope values a figure written to ``digits`` significant digits can be told apart from by chance."""
+    if percent:
+        return values.out_of_scope if digits >= _ATTRIBUTABLE_PERCENT_DIGITS else []
+    if digits >= _ATTRIBUTABLE_DIGITS:
+        return values.out_of_scope
+    return values.out_of_scope_totals if digits == _ATTRIBUTABLE_DIGITS - 1 else []
+
+
 def figure_misses(text: str, values: DocumentValues) -> tuple[int, list[str]]:
     """``(in-scope figure count, failures)`` of one answer; no failure means the check passes."""
     in_count = 0
     out: list[str] = []
     for figure in extract_figures(text, known_text=values.labels):
-        if figure.kind == "year" or figure.set_by_filter or _is_count(figure.raw, figure.value):
+        if figure.kind == "year" or figure.set_by_filter:
+            continue
+        if _is_count(figure.raw, figure.value):
+            in_count += _count_in_scope(figure.value, values)
             continue
         bound = figure.kind == "bound"
         # A bound keeps no unit of its own: "more than 41.5 percent" bounds a share as "over 41.5%" does.
@@ -446,8 +527,8 @@ def figure_misses(text: str, values: DocumentValues) -> tuple[int, list[str]]:
         in_scope = not bound and near_in <= figure.tolerance and (near_in <= written or near_in <= near_out)
         if in_scope:
             in_count += 1
-        attributable = digits >= (_ATTRIBUTABLE_PERCENT_DIGITS if percent else _ATTRIBUTABLE_DIGITS)
-        if not in_scope and attributable and near_out < near_in and near_out <= written:
+        near_attributable = _distance(figure.value, percent, _attributable_pool(values, percent, digits))
+        if not in_scope and near_attributable < near_in and near_attributable <= written:
             out.append(figure.raw)
     failures = [
         f"the answer quotes {raw!r}, a value of the document's charts outside its filters or period" for raw in out

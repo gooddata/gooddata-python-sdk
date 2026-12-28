@@ -100,14 +100,15 @@ def chart_filter_labels(body: dict) -> set[str]:
     return labels
 
 
-def chart_attribute_selections(body: dict) -> dict[str, list[str]]:
+def chart_attribute_selections(body: dict) -> dict[str, list[Any]]:
     """The values each label of a chart body keeps, by label id, from the ``include`` lists of its filters.
 
     Read from ``query.filter_by``, with a filter on a field alias resolved to the field's label, as
     ``chart_filter_labels`` reads it. A metric field's own ``filter_by`` restricts that metric only, so it
     counts for the chart when every metric field its buckets show carries the same selection (a field only a
     sort or a ranking uses is not shown; a field written as a bare uri carries none). A value listed twice is kept
-    once. A filter that excludes values, or keeps every row, selects nothing here: the chart then shows more
+    once, and a value that is not a string is kept as written (``null`` is the empty value): the chart then
+    shows more than any one named value. A filter that excludes values, or keeps every row, selects nothing here: the chart then shows more
     than any one value.
     """
     query = body.get("query")
@@ -126,8 +127,8 @@ def chart_attribute_selections(body: dict) -> dict[str, list[str]]:
     return selections
 
 
-def _include_selections(filter_by: Any, aliases: dict) -> dict[str, list[str]]:
-    selections: dict[str, list[str]] = {}
+def _include_selections(filter_by: Any, aliases: dict) -> dict[str, list[Any]]:
+    selections: dict[str, list[Any]] = {}
     for entry in _filters(filter_by):
         using, state = entry.get("using"), entry.get("state")
         if isinstance(using, str) and isinstance(field := aliases.get(using), dict):
@@ -136,7 +137,7 @@ def _include_selections(filter_by: Any, aliases: dict) -> dict[str, list[str]]:
         include = state.get("include") if isinstance(state, dict) else None
         if label is not None and isinstance(include, list) and include:
             kept = selections.setdefault(label, [])
-            kept.extend(value for value in include if isinstance(value, str) and value not in kept)
+            kept.extend(value for value in include if value not in kept)
     return selections
 
 

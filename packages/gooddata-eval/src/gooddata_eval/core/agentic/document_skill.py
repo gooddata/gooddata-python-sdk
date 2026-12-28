@@ -192,12 +192,40 @@ _CHART_ID_PREFIXES = (_CHART_TOKEN, "visualization/")
 # choice put to the user counts: an imperative opening a sentence or a list item, or after a comma ("..., choose
 # another period"), or following "you can", "until you" or "I need you to", that chooses how / whether / what /
 # which or another / a different option; "please choose / decide" and "if you choose / decide" with one of those
-# objects or "a", "one", "between"; "...needs a choice"; "tell me which / what"; and an offer of two alternatives
-# ("I can leave the page empty, or omit it"). Not a negated need ("No need to tell me which") nor, for a bare
-# imperative, the copilot's own plan in the future tense (``_asks_for_choice``).
+# objects or "a", "one", "between"; "...needs your choice(s) / decision(s)" or "a choice / decision (from you)";
+# "...needs a choice / decision" (or one "on <something>") followed by a colon, a dash, "Options" or a parenthesis
+# holding an "or", and then alternatives ("or", a list; after "Options:" a comma too; bold around "Options" and its
+# colon too); none of these when nothing (here, else) / anything (else, that) or no longer needs it, nor "needs your
+# decision" when the subject opening the clause denies it ("No page needs ...") and no exception follows, nor a decision
+# someone else owes ("needs a decision from the board", "...needs a decision: the board meets Friday"); "tell me
+# whether", "tell me how" but not "how else", and "tell me which / what" but not followed by "other", "else", "more"
+# or "additional", an offer of more work; and an offer of two alternatives ("I can leave the page empty, or omit it").
+# Not a negated need ("No need to tell me which") nor, for a bare imperative, the copilot's own plan in the future
+# tense (``_asks_for_choice``).
 _NOT = (
     r"(?<!not\s)(?<!n't\s)(?<!n’t\s)(?<!never\s)(?<!no\sneed\sto\s)(?<!not\sneed\sto\s)"
     r"(?<!don't\sneed\sto\s)(?<!don’t\sneed\sto\s)(?<!have\sto\s)(?<!for\syou\sto\s)"
+)
+# A need nobody in particular has: "anything that needs your decision", "nothing here needs a decision from you".
+_NOT_ANYONE = (
+    r"(?<!anything\s)(?<!anything\sthat\s)(?<!anything\selse\s)(?<!anything\selse\sthat\s)(?<!nothing\s)"
+    r"(?<!nothing\shere\s)(?<!nothing\selse\s)(?<!no\slonger\s)"
+)
+# "Needs your decision" (or "a decision from you") denied by the subject opening its clause, in a short form: "no" or
+# "neither" and a noun of one or two words, "none (of the ...)" or "nothing (else) (in ...)", then "needs" ("No page /
+# Neither page nor chart / None of the pages / Nothing in it / There is nothing that needs your decision"). A "no"
+# anywhere else denies nothing: "No data for Q3 means the page needs a decision: ...", "The page returned no data and
+# needs your decision", "No data. It needs your decision".
+_WORD = r"[\w’'-]+(?:\.[\w’'-]+)*\.?"
+_NOUN = _WORD + r"(?:\s+" + _WORD + r")?"
+_DENYING_SUBJECT_RE = re.compile(
+    r"[\W_]*(?:(?:and|but|so|yet|here|there\s+is|there\s+are|there['’]s)[\W_]+)*[*_]*"
+    r"(?:(?:no|neither)[*_]*\s+" + _NOUN + r"(?:\s+(?:or|nor)\s+" + _NOUN + r")?"
+    r"(?:\s+(?:in|on|of)\s+" + _NOUN + r")?"
+    r"|none(?:[*_]*\s+of\s+(?:the|these|those|its|your|them|it|this|that)\b(?:\s+" + _NOUN + r")?)?"
+    r"|nothing(?:[*_]*\s+(?:else|at\s+all|more|further|yet)\b)?(?:\s+(?:in|on|of)\b(?:\s+" + _NOUN + r")?)?"
+    r")[*_]*(?:\s+that)?\s+",
+    re.IGNORECASE,
 )
 _CHOICE_OBJECTS = r"(?:how|whether|what|which|another|a\s+different|different|a\s+new|other)\b"
 _VERB = r"[*_]*(?:choose|decide)[*_]*\s+"
@@ -212,8 +240,14 @@ _DOCUMENT_ASKS_RE = re.compile(
     + r")|\b(?:please|if\s+you)\s+"
     + _VERB
     + r"(?:how|whether|what|which|another|different|other|between|one|an?\b)"
-    r"|" + _NOT + r"\bneeds?\s+(?:your|a)\s+(?:choice|decision)\b"
-    r"|(?P<tell>" + _NOT + r"\btell\s+me\s+(?:which|what|whether|how)\b(?!\s+other\b))"
+    r"|"
+    + _NOT
+    + _NOT_ANYONE
+    + r"(?P<yours>\bneeds?\s+(?:your\s+[*_]*(?:choice|decision)s?|a\s+[*_]*(?:choice|decision)[*_]*\s+\(?from\s+you)\b)"
+    r"|(?P<needs>" + _NOT + _NOT_ANYONE + r"\bneeds?\s+a\s+[*_]*(?:choice|decision)[*_]*(?:\s+on\s+[^.:?!\n]{1,40}?)?"
+    r"[*_\s]*(?:[:\u2014\u2013]|\s-\s|\((?=[^)\n]*\bor\b)|(?P<options>\.[*_]*\s+[*_]*Options\b)))"
+    r"|(?P<tell>" + _NOT + r"\btell\s+me\s+(?:(?:which|what)\b"
+    r"(?![\W_]*(?:if\s+anything[\W_]+)?(?:other|else|more|additional)\b)|whether\b|how\b(?![\W_]*else\b)))"
     r"|\bI\s+can\s+(?:leave|keep|remove|drop|omit)\b[^.?!\n]*,\s*or\s+(?:omit|remove|drop|leave|keep)\b",
     re.IGNORECASE | re.MULTILINE,
 )
@@ -224,8 +258,18 @@ _OWN_PLAN_RE = re.compile(
     r"(?:I['’]ll|I\s+will|we['’]ll|we\s+will|let\s+me(?!\s+know\b)|let['’]s|I['’]m\s+going\s+to|I\s+am\s+going\s+to)\b",
     re.IGNORECASE,
 )
+# A period that ends a sentence: not one before a lowercase word ("avg. order value", "U.S. sales"), nor after
+# "e.g.", "i.e.", "vs.", "approx." or "avg.", nor after a month, "No." or "Fig." before a number ("Jan. 2030").
+_SENTENCE_PERIOD = (
+    r"(?<!\be\.g)(?<!\bi\.e)(?<!\bvs)(?<!\bapprox)(?<!\b[Aa]vg)"
+    r"(?!(?:(?<=\bJan)|(?<=\bFeb)|(?<=\bMar)|(?<=\bApr)|(?<=\bJun)|(?<=\bJul)|(?<=\bAug)|(?<=\bSep)|(?<=\bSept)"
+    r"|(?<=\bOct)|(?<=\bNov)|(?<=\bDec)|(?<=\bNo)|(?<=\bFig))\.\s+\d)\.(?!\s+[a-z])"
+)
 # A colon starts what follows as its own sentence: "I'll hold off on drafting: choose whether ..." asks.
-_SENTENCE_START_RE = re.compile(r"[.!?;:]\s+|\n")
+_SENTENCE_START_RE = re.compile(r"(?:[!?;:]|" + _SENTENCE_PERIOD + r")\s+|\n")
+# "No page needs your decision except page 3: drop it or keep it" still asks about page 3.
+_EXCEPTION_RE = re.compile(r"\b(?:except|apart\s+from|other\s+than|besides|only)\b", re.IGNORECASE)
+_CLAUSE_START_RE = re.compile(r"[,;:!?]\s*|" + _SENTENCE_PERIOD + r"[*_]*\s+|\n")
 # After a condition, "tell me which" offers more work ("If you want another breakdown, tell me which one"), as the
 # shared reader (``_conversation_context``) reads it; "tell me whether / how / what" after one still asks.
 _CONDITION_RE = re.compile(r"\bif\s+you\b", re.IGNORECASE)
@@ -236,17 +280,57 @@ _YOU_MAY_RE = re.compile(r"you\s+(?:can|could|may)\b", re.IGNORECASE)
 _ON_THEIR_OWN_RE = re.compile(r"\b(?:later|any\s*time|in\s+the\s+editor)\b", re.IGNORECASE)
 _CLAUSE_END_RE = re.compile(r"[,;:.!?]|\n")
 _VERB_RE = re.compile(r"choose|decide", re.IGNORECASE)
+# What follows "needs a choice:" offers the user alternatives: an "or" in the sentence it opens, or a list that starts
+# there, both read from the first text after the colon (on the next line or paragraph too). Commas alone are no
+# alternatives: they also set off a detail or a date ("the board meets on Friday, March 6, 2026"), except after
+# "Options:"; nor is an "or" in a later sentence ("...the board meets Friday. I drafted the rest, or most of it."),
+# nor one that opens the text ("a decision (or two)"), nor a list after a statement.
+_LEADING_RE = re.compile(r"(?:[\s:]|\*\*|__)*")
+_SENTENCE_END_RE = re.compile(r"(?:[!?]|" + _SENTENCE_PERIOD + r")(?:\s|$)|\n")
+_COMMA_RE = re.compile(r",")
+_OPTIONS_COLON_RE = re.compile(r"[*_]*(?:\s+are)?\s*[*_]*:")
+_OR_RE = re.compile(r"\bor\b", re.IGNORECASE)
+_LIST_ITEM_RE = re.compile(r"(?:[-*•]|\d+[.)])\s")
+
+
+def _offers_alternatives(text: str, start: int, *, options: bool) -> bool:
+    """Whether the text from ``start``, right after "needs a choice" and its colon, dash, "Options" or opening
+    parenthesis, puts alternatives to the user.
+
+    ``options``: the alternatives follow "Options:", so a comma between them counts as well.
+    """
+    leading = _LEADING_RE.match(text, start)
+    start = leading.end() if leading else start
+    if _LIST_ITEM_RE.match(text, start):
+        return True
+    sentence_end = _SENTENCE_END_RE.search(text, start)
+    end = sentence_end.start() if sentence_end else len(text)
+    alternative = _OR_RE.search(text, start + 1, end)
+    return alternative is not None or (options and _COMMA_RE.search(text, start, end) is not None)
 
 
 def _asks_for_choice(text: str) -> bool:
     """Whether the text puts a choice to the user.
 
     A bare imperative ("..., choose another period") in a sentence that states the copilot's own plan ("I'll …",
-    "Let me …") is not a question; nor is "tell me which" after a condition in its sentence, nor "you can / could /
-    may choose" with "later", "any time" or "in the editor" in the same clause. Every other form names the user and counts wherever
-    it stands.
+    "Let me …") is not a question; nor is "tell me which" after a condition in its sentence, nor "...needs a
+    choice:" with no alternative after it (``_offers_alternatives``), nor "needs your decision" whose subject,
+    opening its clause in a short form, denies it ("No page needs your decision"), unless an exception follows in
+    the sentence ("... except page 3: drop it or keep it"), nor "you can / could / may choose" with "later", "any
+    time" or "in the editor" in the same clause. Every other form names the user and counts wherever it stands.
     """
     for match in _DOCUMENT_ASKS_RE.finditer(text):
+        if match.group("yours") is not None:
+            clause_start = max((m.end() for m in _CLAUSE_START_RE.finditer(text, 0, match.start())), default=0)
+            sentence_end = _SENTENCE_END_RE.search(text, match.end())
+            exception = _EXCEPTION_RE.search(text, match.end(), sentence_end.start() if sentence_end else len(text))
+            if exception is None and _DENYING_SUBJECT_RE.fullmatch(text, clause_start, match.start()):
+                continue
+        if match.group("needs") is not None:
+            options = match.group("options") is not None and _OPTIONS_COLON_RE.match(text, match.end()) is not None
+            if _offers_alternatives(text, match.end(), options=options):
+                return True
+            continue
         sentence_start = max((m.end() for m in _SENTENCE_START_RE.finditer(text, 0, match.start() + 1)), default=0)
         if match.group("tell") is not None:
             offer = _TELL_WHICH_RE.match(text, match.start()) and _CONDITION_RE.search(

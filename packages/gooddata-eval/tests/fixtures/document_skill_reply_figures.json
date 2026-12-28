@@ -1,5 +1,5 @@
 {
- "source": "open document qa30320_s6_kpi_ed on ecommerce_demo (filter customer_state = Texas, period 2025); values as open_document_values executed them through afm/execute on 2026-12-28 (totals and splits, in and out of scope); its widgets only, as user_context sends them",
+ "source": "open document qa30320_s6_kpi_ed on ecommerce_demo (filter customer_state = Texas, period 2025); values as open_document_values executed them through afm/execute on 2026-12-28 (totals and splits, in and out of scope; in_scope_totals / out_of_scope_totals = the unsplit executions in and outside it, without the share's always-1 total; re-executed on 2026-12-28); its widgets only, as user_context sends them",
  "user_context": {
   "view": {
    "document": {
@@ -95,7 +95,6 @@
  },
  "values": {
   "in_scope": [
-   1.0,
    0.5625383294155548,
    0.1322699397899725,
    0.0981028940557233,
@@ -310,9 +309,6 @@
    6624.04
   ],
   "out_of_scope": [
-   1.0,
-   1.0,
-   1.0,
    0.3931626935350568,
    0.07950323718143738,
    0.23760044646618855,
@@ -2933,6 +2929,45 @@
    106874.61,
    71739.79000000001,
    98087.25
+  ],
+  "out_of_scope_totals": [
+   486067.98,
+   225114.68000000002,
+   6027572.5,
+   5246741.5,
+   979558.16,
+   370665.92000000004,
+   11718342.120000001,
+   10196398.34,
+   11051586.200000001,
+   4276730.76,
+   131869147.15,
+   122241845.64,
+   22750462.290000003,
+   2046632.44,
+   841871.37,
+   24386994.77,
+   10196398.34,
+   979558.16,
+   370665.92000000004,
+   11718342.120000001,
+   122241845.64,
+   11051586.200000001,
+   4276730.76,
+   131869147.15,
+   22750462.290000003,
+   10196398.34,
+   122241845.64
+  ],
+  "in_scope_totals": [
+   8943.84,
+   107868.90000000001,
+   55778.26,
+   2035450.4600000002,
+   195488.34,
+   62072.0,
+   2214973.3600000003,
+   2035450.4600000002
   ],
   "labels": [
    "Audio & Video Accessories",

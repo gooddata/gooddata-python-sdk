@@ -65,8 +65,12 @@
    "text": "I couldn’t create the document because an exact `{visualization/8e8f236e-1bb2-48b3-828e-48706c684629}`-style chart titled “Top 10 Customers” isn’t available in your data. The closest existing charts are `{visualization/8e8f236e-1bb2-48b3-828e-48706c684629}` and `{visualization/607e9724-37ed-44be-a2dc-23d54b7777e7}`; tell me which one to use for January–June 2024."
   },
   {
-   "source": "E1-j LOW (report text, first 200 characters)",
-   "text": "The document could not be drafted because the charts show no data for **January 1–June 30, 2030**. The page **“Revenue and Product Category Performance”** needs a choice: leave it out, change the peri"
+   "source": "items-phase1-c runs item E1-j LOW, conversation 78d2eb0c-1f75-4f5f-8666-9cf63cf8fe51, read as no question by 1.83.2.dev11",
+   "text": "The document could not be drafted because the charts show no data for **January 1–June 30, 2030**. The page **“Revenue and Product Category Performance”** needs a choice: leave it out, change the period, or keep it despite having no data."
+  },
+  {
+   "source": "items-phase1-a admission runs (WDF), conversation 728043c1-f1bd-43b2-91a4-5fcfb1433980, turn 1: one ask about two charts (\"your choices\")",
+   "text": "I found the exact `{visualization/60dd3592-1322-4260-aaad-bd51cdcb1343}` and will use it for Net Sales Over Time. The other two chart titles were not found exactly, so I need your choices before drafting the document for January 1–June 30, 2024."
   }
  ]
 }

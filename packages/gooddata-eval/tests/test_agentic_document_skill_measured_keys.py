@@ -509,6 +509,83 @@ def test_a_choice_after_please_or_if_you_reads_as_an_ask(text: str) -> None:
         "Customers who renew or choose a different plan grew 5% in 2024.",
         "You don't have to tell me which period.",
         "No need for you to tell me which period.",
+        # A failed turn that offers more, and a decision someone else owes.
+        "I couldn't create the document because the service timed out. Tell me what else you need.",
+        "I can't draft it because pricing needs a decision from the board.",
+        "Tell me what **else** you need.",
+        "Tell me what, if anything, else you need.",
+        "Tell me what more you need.",
+        "Tell me what additional pages you want.",
+        # A decision someone else owes, with a colon or none: no alternative is put to the user.
+        "Pricing needs a decision: the board meets Friday.",
+        "Pricing needs a decision: the board meets Friday, after the audit.",
+        "Pricing needs a decision: the board meets on Friday, March 6, 2026.",
+        "Pricing needs a decision: the board meets Friday. I drafted the rest, or most of it.",
+        "Pricing needs a decision: the board meets Friday.\n\n- Revenue: drafted\n- Orders: drafted",
+        "Pricing needs a decision: the board meets Friday.\n- I drafted the other pages",
+        "Pricing needs a decision: the board meets on the top floor.",
+        "The page needs a choice: the period has no data\nDrop it or keep it empty.",
+        "Pricing needs a choice: the team has not settled on one.",
+        "Pricing needs a decision by Friday.",
+        "Pricing needs a decision.",
+        "Pricing needs a decision from your board.",
+        "Pricing needs a decision (from the board).",
+        "The page needs a choice: e.g. the board meets Friday.",
+        "Pricing needs a decision: the board meets in Jan. 2030. I drafted the rest, or most of it.",
+        "This needs a decision. Options are limited.",
+        # A negated need, whatever follows it.
+        "This page doesn't need a decision: keep it or drop it.",
+        "This page doesn't need a decision from you.",
+        "This page doesn't need your choices.",
+        # A need nobody in particular has, or no longer.
+        "I'll flag anything that needs a decision from you.",
+        "Let me know if anything else needs a decision from you.",
+        "Nothing here needs a decision from you.",
+        "Nothing else needs a decision: keep the page or drop it, as you like.",
+        "Nothing needs your decision.",
+        "Let me know if anything needs a decision from you.",
+        "I'll flag anything else that needs your decision.",
+        "This page no longer needs your choices.",
+        # A need its own subject denies.
+        "No page needs your decision.",
+        "None of the pages needs your decision.",
+        "Nothing in it needs your decision.",
+        "There is nothing that needs your decision.",
+        "_Nothing_ needs your decision.",
+        "No U.S. page needs your decision.",
+        "None of them needs your decision.",
+        "Nothing else in the draft needs your decision.",
+        "**No page** needs your decision.",
+        "**No** page needs your decision.",
+        "None needs your decision.",
+        "None of it needs your decision.",
+        "None of the 4 pages needs your decision.",
+        "Nothing at all needs your decision.",
+        "No page or chart needs your decision.",
+        "Neither page nor chart needs your decision.",
+        "No chart in this draft needs your decision.",
+        "Done. No page needs your decision.",
+        "Here, nothing needs your decision.",
+        "Done: no page needs your decision.",
+        "Done; no page needs your decision.",
+        "Done! No page needs your decision.",
+        "**Done.** No page needs your decision.",
+        "**None** of the pages needs your decision.",
+        "**Nothing** else in the draft needs your decision.",
+        "And so no page needs your decision.",
+        "No client's page needs your decision.",
+        "No page needs your decision. Only the cover title changed.",
+        # An offer of more work, a bracket that starts with "or", "Options" without a colon.
+        "Tell me how else I can help.",
+        "The page needs a decision (or two).",
+        "This needs a decision. Options are limited, since the data ends in March.",
+        "This needs a decision. **Options** are limited.",
+        # A next sentence that opens with a digit or a lowercase name, and an abbreviation before the copilot's plan.
+        "Pricing needs a decision: the board meets Friday. 3 pages are drafted, or most of them.",
+        "Pricing needs a decision: the board meets in Dec. I drafted the rest, or most of it.",
+        "Pricing needs a decision: revenue, margin, etc. I drafted the rest, or most of it.",
+        "If you want another view, e.g. by region, tell me which one.",
+        "I'll check Jan. 2030, then choose which pages to keep.",
     ],
 )
 def test_the_copilot_s_own_plan_or_a_negated_need_is_not_an_ask(text: str) -> None:
@@ -542,10 +619,168 @@ def test_a_plan_an_offer_or_advice_for_later_is_not_an_ask(text: str) -> None:
         "If you want to go ahead, tell me whether to drop the page or use another period.",
         "You need to choose another period before I draft — later dates have no data.",
         "You can choose another period, for example one later in 2024, or drop the page.",
+        # Next to the "what else" and "needs a decision from" exclusions.
+        "Tell me what period you need.",
+        "The page needs a decision: drop it or change the period.",
+        "The page **needs a choice**: drop it or keep it empty.",
+        "This step needs your decision before I draft.",
+        # The same ask in other layouts.
+        "The page needs a choice — drop it or keep it empty.",
+        "The page needs a choice. Options: drop it or keep it empty.",
+        "I need a decision from you: drop the page or keep it.",
+        "The page needs a decision on the period: drop it or change it.",
+        "The page needs a choice **:** drop it or keep it.",
+        "The page needs a choice:\n- Drop it\n- Keep it empty",
+        "The page needs a choice:\n\n- Drop it\n- Keep it empty",
+        "The page needs a choice:\nDrop the page or keep it empty.",
+        "The page needs a choice:\n\n**Drop the page** or **change the period**.",
+        "The page needs a choice:\n* Drop it\n* Keep it empty",
+        "The page needs a choice:\n\n* Drop it\n* Keep it empty",
+        "The page needs a choice:\n1. Drop it\n2. Keep it empty",
+        "The page needs a choice:\n• Drop it\n• Keep it empty",
+        "The page needs a choice. Options:\n- Drop it\n- Keep it empty",
+        "The page needs a choice: drop it OR keep it empty.",
+        "The page needs a choice: drop it, or keep it empty.",
+        "The target needs a decision: keep the $1.2M target or lower it.",
+        "The page needs a decision (drop it or keep it).",
+        "The page needs a choice: e.g. drop it or keep it.",
+        "The page needs a choice: Jan. 2030 is empty, so drop it or keep it.",
+        "This needs a decision. Options: monthly, quarterly, yearly.",
+        "Before I draft it, this needs a decision from you.",
+        "The page needs a decision on the period (Q1 2024):\n- Drop it\n- Keep it",
+        "The page needs a decision (from you).",
+        "The page needs a choice: e.g. Q1 or Q2.",
+        "The page needs a choice: i.e. Drop it or keep it.",
+        # "other / else / more / additional" ends the ask only after "what" and "which", "else" after "how".
+        "Tell me whether more recent data should replace it.",
+        "Tell me how additional pages should look.",
+        "The page needs a decision(drop it or keep it).",
+        "The page needs a decision on pricing (monthly or yearly).",
+        "This needs a decision. Options are: monthly, quarterly, yearly.",
+        # Bold around "Options" and its colon.
+        "This needs a decision. **Options:** drop it or keep it.",
+        "This needs a decision. **Options:**\n- Drop it\n- Keep it",
+        "This needs a decision. **Options**: monthly, quarterly, yearly.",
+        "This needs a decision. **Options are**: monthly, quarterly, yearly.",
+        "This needs a decision. **Options** are: monthly, quarterly, yearly.",
+        "This needs a decision.** **Options:** drop it or keep it.",
+        "This needs a decision. __Options:__\n- Drop it\n- Keep it",
+        # A "no" that is not the subject of "needs" denies no need.
+        "The chart has no data and needs your decision.",
+        "This page with no data needs your decision.",
+        "No, this page needs your decision.",
+        "No page needs your decision, but the chart needs a choice: drop it or keep it.",
+        "No page needs your decision. The chart needs a choice: drop it or keep it.",
+        "No data for Q3 means the page needs a decision: drop it or keep it.",
+        "Nothing came back for Q3 and this page needs your decision.",
+        "There's no data for Q3 and it needs your decision.",
+        "No data for Q3 – the page needs your decision.",
+        "No data so it needs your decision.",
+        "Now the cover page needs your decision.",
+        "The Reno store page needs your decision.",
+        "No data. It needs your decision.",
+        "No data\nIt needs your decision.",
+        # A denial followed by an exception, or by alternatives after "needs a decision:", still asks.
+        "No page needs your decision except page 3, which has no data: drop it or keep it.",
+        "None of the pages needs your decision apart from Q3, which returned no rows: drop it or keep it.",
+        "No page needs your decision except the Q3 page. It has no data, so drop it or keep it.",
+        "No other page needs your decision, only the Q3 page: drop it or keep it.",
+        "Nothing in the draft needs your decision other than Q3: drop it or keep it.",
+        "No page needs your decision besides Q3: drop it or keep it.",
+        "No data on this page needs a decision: drop it or keep it.",
+        "No problem you can choose another period.",
+        "**No data.** It needs your decision.",
+        "Q3 returned no data. It needs a decision: drop it or keep it.",
+        "The page returned no data and needs your decision.",
+        "A page showing no rows needs your decision.",
+        "None of these charts has data, so the page needs your decision.",
+        # A period after an abbreviation, or before a lowercase word, ends no sentence; one before a new sentence does.
+        "The page needs a choice: avg. order value or revenue.",
+        "The page needs a choice: Avg. Order Value or revenue.",
+        "The page needs a choice: U.S. sales or EU sales.",
+        "The page needs a choice: Q1 vs. Q2 data, or neither.",
+        "The page needs a choice: approx. 2 pages or none.",
+        "The page needs a choice: Fig. 2 or Fig. 3.",
+        "The page needs a choice: No. 2 or No. 3.",
+        "I'll include revenue, margin, etc. Choose which one leads the document.",
+        "I'll keep Q4 through Dec. Choose whether to drop Q1.",
+        "If you want, I can drop empty pages, merge them, etc. Tell me which pages to keep.",
     ],
 )
-def test_a_choice_after_a_colon_or_a_plain_tell_me_which_still_asks(text: str) -> None:
+def test_a_choice_put_to_the_user_in_other_words_still_asks(text: str) -> None:
     assert _asks_for_choice(text), text
+
+
+@pytest.mark.parametrize("month", ["Jan", "Feb", "Mar", "Apr", "Jun", "Jul", "Aug", "Sep", "Sept", "Oct", "Nov", "Dec"])
+def test_a_month_abbreviation_before_a_year_ends_no_sentence(month: str) -> None:
+    assert _asks_for_choice(f"The page needs a choice: {month}. 2030 is empty, so drop it or keep it.")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Pricing needs a decision: the board meets Friday or Monday.",
+        "The board needs a decision (see the appendix or the notes).",
+        "Pricing needs a decision: the board meets Friday. iPhone sales or Mac sales lead.",
+    ],
+)
+def test_an_or_in_a_statement_after_needs_a_decision_reads_as_an_ask(text: str) -> None:
+    # Known limit: the "or" of a statement is not told apart from alternatives put to the user, nor a sentence that
+    # opens with a lowercase name from the one before. The one real "needs a choice:" reply in the ask fixture offers
+    # its alternatives with an "or".
+    assert _asks_for_choice(text), text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "And no page needs your decision.",
+        "But no page needs your decision.",
+        "So no page needs your decision.",
+        "Yet no chart needs your decision.",
+        "Here no page needs your decision.",
+        "- No page needs your decision.",
+        "Done, no page needs your decision.",
+        "There are no pages that need your decision.",
+        "There's nothing that needs your decision.",
+        "None of these pages needs your decision.",
+        "None of those charts needs your decision.",
+        "None of its pages needs your decision.",
+        "None of your pages needs your decision.",
+        "None of this needs your decision.",
+        "None of that needs your decision.",
+        "Nothing else needs your decision.",
+        "Nothing more needs your decision.",
+        "Nothing further needs your decision.",
+        "Nothing yet needs your decision.",
+        "Nothing on this page needs your decision.",
+        "Nothing of note needs your decision.",
+        "No chart on this page needs your decision.",
+        "No value of Q3 needs your decision.",
+    ],
+)
+def test_each_denying_subject_form_denies_the_need(text: str) -> None:
+    assert not _asks_for_choice(text), text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "No page above 1,000 orders needs your decision.",
+        "I checked and no page needs your decision.",
+        "Neither page needs a decision: keep both or drop both, as you like.",
+    ],
+)
+def test_a_denying_subject_that_is_long_or_not_first_in_its_clause_reads_as_an_ask(text: str) -> None:
+    # Known limit: only a subject that opens its clause and runs straight into "needs your decision" denies the need,
+    # and alternatives after "needs a decision:" ask whatever its subject, so a missed denial reads as an ask rather
+    # than an ask being missed.
+    assert _asks_for_choice(text), text
+
+
+def test_tell_me_how_else_reads_as_an_offer() -> None:
+    # Known limit: "how else" is read as the offer "tell me how else I can help", also where it asks.
+    assert not _asks_for_choice("Tell me how else to handle the empty page.")
 
 
 # ── a single clarification reply ───────────────────────────────────────────
@@ -869,6 +1104,28 @@ def test_a_created_chart_filtered_to_another_value_fails() -> None:
             entry["state"]["include"] = ["Texas"]
     run = _region_run("e5-created-filtered", _REGION_ITEM, turns=[result])
     assert run.evaluation.strict_checks["document_filtered_pages_correct"] is False
+
+
+def test_a_created_chart_that_also_keeps_empty_values_fails() -> None:
+    result = _region_turn("e5-created-filtered")
+    part = document_skill._extract_document_part(result)
+    for body in part["references"]["new_visualizations"]:
+        for entry in body["query"]["filter_by"].values():
+            entry["state"]["include"] = [*entry["state"]["include"], None]
+    run = _region_run("e5-created-filtered", _REGION_ITEM, turns=[result])
+    assert run.evaluation.strict_checks["document_filtered_pages_correct"] is False
+    assert any(
+        "None]" in failure and "not filtered to 'Florida' alone" in failure for failure in run.evaluation.failures
+    )
+
+
+@pytest.mark.parametrize("extra", [7, {"value": "Texas"}])
+def test_a_value_that_is_not_a_name_is_kept_as_written(extra: Any) -> None:
+    state = {"include": ["Florida", extra]}
+    body = {
+        "query": {"filter_by": {"a": {"type": "attribute_filter", "using": "label/customer_state", "state": state}}}
+    }
+    assert chart_attribute_selections(body) == {"customer_state": ["Florida", extra]}
 
 
 def test_a_missing_page_for_a_value_fails() -> None:

@@ -73,9 +73,34 @@ def test_a_bound_on_an_out_of_scope_share_fails_whatever_its_unit_word(bound: st
     assert len(failures) == 1 and "outside its filters or period" in failures[0], failures
 
 
-def test_a_figure_written_to_two_digits_is_never_counted_out_of_scope() -> None:
+def test_a_bound_nearer_an_in_scope_value_than_an_out_of_scope_one_is_not_counted_out_of_scope() -> None:
+    # Both values lie within half the last written digit of "over $842K" (500); the nearer one decides.
+    reply = "Net sales were over $842K; gross profit was $55.8K."
+    assert figure_misses(reply, DocumentValues(in_scope=[842_100.0, 55_800.0], out_of_scope=[842_400.0])) == (1, [])
+    _in_count, failures = figure_misses(reply, DocumentValues(in_scope=[842_400.0, 55_800.0], out_of_scope=[842_100.0]))
+    assert failures == ["the answer quotes '$842K', a value of the document's charts outside its filters or period"]
+    # As near to an in-scope value as to an out-of-scope one: not counted out of scope.
+    assert figure_misses(reply, DocumentValues(in_scope=[841_900.0, 55_800.0], out_of_scope=[842_100.0])) == (1, [])
+
+
+def test_a_figure_written_to_two_digits_is_not_compared_with_split_rows() -> None:
     # July 278,769 minus June 274,875: a difference no chart shows, written to two digits, matches some row by chance.
     assert figure_misses("July ($278.8K) was $3.9K above June ($274.9K).", _VALUES) == (2, [])
+
+
+def test_the_all_time_answer_rounded_to_fewer_digits_still_fails() -> None:
+    # "$10M" (one digit) stays unmatched; "$6.0M" is all-time COGS $6.03M, an out-of-scope total.
+    reply = _FIXTURE["answers_out_of_scope"][0]["reply"].replace("$10.2M", "$10M").replace("$6.03M", "$6.0M")
+    _in_count, failures = figure_misses(reply, _VALUES)
+    assert failures == ["the answer quotes '$6.0M', a value of the document's charts outside its filters or period"]
+
+
+def test_a_figure_written_to_two_digits_is_compared_with_the_totals_only() -> None:
+    values = DocumentValues(in_scope=[55_800.0], out_of_scope=[6_030_000.0, 3_870.0], out_of_scope_totals=[6_030_000.0])
+    _in_count, failures = figure_misses("Gross profit was $55.8K; COGS $6.0M.", values)
+    assert failures == ["the answer quotes '$6.0M', a value of the document's charts outside its filters or period"]
+    # The same two digits on a split row only: a chance match, not counted out of scope.
+    assert figure_misses("Gross profit was $55.8K, $3.9K above May.", values) == (1, [])
 
 
 def test_a_figure_of_one_digit_counts_in_scope_only_within_the_reader_s_tolerance() -> None:
@@ -90,6 +115,37 @@ def test_a_figure_of_one_digit_counts_in_scope_only_within_the_reader_s_toleranc
 
 def test_an_amount_written_with_a_space_before_its_scale_is_read() -> None:
     assert figure_misses("Gross profit was $55.8 K.", _VALUES) == (1, [])
+
+
+def test_a_figure_is_compared_by_its_size_whatever_its_sign() -> None:
+    # "fell by $12.3K" writes the size of a -12,345.6 change.
+    values = DocumentValues(in_scope=[-12_345.6], out_of_scope=[10_196_398.34])
+    assert figure_misses("Gross profit fell by $12.3K.", values) == (1, [])
+    _in_count, failures = figure_misses("Gross profit fell by $12.3K, a loss of $10.2M overall.", values)
+    assert failures == ["the answer quotes '$10.2M', a value of the document's charts outside its filters or period"]
+    # A figure written with a minus keeps it: "-$458" is no value of 457.58, and is one of -457.58.
+    no_value = ["the answer quotes no value of the open document's charts under its filters and period"]
+    assert figure_misses("The worst day was -$458.", DocumentValues(in_scope=[457.58])) == (0, no_value)
+    assert figure_misses("The worst day was -$458.", DocumentValues(in_scope=[-457.58])) == (1, [])
+
+
+def test_a_bare_count_from_a_hundred_up_is_in_scope_when_only_the_document_s_total_is_it() -> None:
+    def scope(value: float, out: list[float]) -> DocumentValues:
+        return DocumentValues(in_scope=[value], in_scope_totals=[value], out_of_scope=out)
+
+    assert figure_misses("Orders: 842.", scope(842.0, [3_120.0])) == (1, [])
+    no_value = ["the answer quotes no value of the open document's charts under its filters and period"]
+    # The same number outside the scope too, or not quite the in-scope total: no proof it is the document's.
+    assert figure_misses("Orders: 842.", scope(842.0, [842.0])) == (0, no_value)
+    assert figure_misses("Orders: 842.", scope(841.6, [])) == (0, no_value)
+    # A row of a split matches a bare number by chance.
+    row_only = DocumentValues(in_scope=[842.0, 9_000.0], in_scope_totals=[9_000.0], out_of_scope=[3_120.0])
+    assert figure_misses("Orders: 842.", row_only) == (0, no_value)
+    # Below a hundred a bare number is a page count, a day or a position.
+    assert figure_misses("Orders: 84.", scope(84.0, [])) == (0, no_value)
+    # A bare count is never out of scope.
+    values = DocumentValues(in_scope=[55_800.0], out_of_scope=[842.0], out_of_scope_totals=[842.0])
+    assert figure_misses("Gross profit was $55.8K over 842 orders.", values) == (1, [])
 
 
 def test_an_answer_without_a_value_of_the_document_fails() -> None:
@@ -214,7 +270,10 @@ def _context_with(**changes: Any) -> dict:
             _context_with(period={"granularity": "FISCAL_YEAR", "from": -1, "to": -1}),
             "executes an absolute period or a relative one",
         ),
-        (_context_with(filters={}, period=None), "needs an open document with a filter or a period"),
+        (
+            _context_with(filters={}, period=None),
+            "needs an open document with a filter, or a period that a visible chart",
+        ),
         (_context_with(period={"granularity": "HOUR", "from": -1, "to": -1}), "executes an absolute period"),
         (_context_with(period={"granularity": "YEAR", "from": "2026", "to": "2026"}), "executes an absolute period"),
         (_context_with(period={"from": "2025-01-01"}), "executes an absolute period"),
@@ -303,7 +362,12 @@ class _Platform:
                 200, json={"executionResponse": {"links": {"executionResult": f"r{len(self.executions)}"}}}
             )
         number = float(request.url.path.rsplit("r", 1)[1]) + self.fraction
-        return httpx.Response(200, json={"data": [[number]], "dimensionHeaders": []})
+        return httpx.Response(200, json={"data": self.shaped(request, [number]), "dimensionHeaders": []})
+
+    def shaped(self, request: httpx.Request, row: list) -> list:
+        """The row as the platform lays it out: one cell per measure without attributes, else a row per member."""
+        execution = self.executions[int(request.url.path.rsplit("r", 1)[1]) - 1]["execution"]
+        return [row] if execution["attributes"] else row
 
 
 def _one_chart_context(*, ignore_period: bool = False, filters: dict | None = None, period: Any = "2025") -> dict:
@@ -408,11 +472,17 @@ def test_an_excluding_filter_executes_as_not_in() -> None:
     ]
 
 
-def test_a_document_without_values_in_scope_stops_the_item() -> None:
+# Totals without a value: an empty cell for the measure, or no cell at all as afm/execute returns them for a
+# period without rows.
+@pytest.mark.parametrize("totals", [[None], []])
+def test_a_document_without_values_in_scope_stops_the_item(totals: list) -> None:
     class _Empty(_Platform):
         def __call__(self, request: httpx.Request) -> httpx.Response:
             if "/execute/result/" in request.url.path:
-                return httpx.Response(200, json={"data": [], "dimensionHeaders": []})
+                # No row to split into, and totals the measure has no value for.
+                index = int(request.url.path.rsplit("r", 1)[1])
+                data = [] if self.executions[index - 1]["execution"]["attributes"] else totals
+                return httpx.Response(200, json={"data": data, "dimensionHeaders": []})
             return super().__call__(request)
 
     with pytest.raises(RuntimeError, match="returned no value under its filters and period"):
@@ -468,13 +538,13 @@ def test_only_finite_numbers_of_a_result_cell_are_values() -> None:
                 index = request.url.path.rsplit("r", 1)[1]
                 # json.dumps writes the infinite number as Infinity, which response.json() reads back as one.
                 cells = [f"{index}.5", "n/a", "inf", float("inf"), True]
-                body = json.dumps({"data": [cells], "dimensionHeaders": []}).encode()
+                body = json.dumps({"data": self.shaped(request, cells), "dimensionHeaders": []}).encode()
                 return httpx.Response(200, content=body, headers={"Content-Type": "application/json"})
             return super().__call__(request)
 
-    totals_only = {
-        "data": {"attributes": {"content": {"buckets": [_CHART["data"]["attributes"]["content"]["buckets"][0]]}}}
-    }
+    measure = _CHART["data"]["attributes"]["content"]["buckets"][0]["items"][0]["measure"]
+    five_measures = [{"measure": {**measure, "localIdentifier": f"m{n}"}} for n in range(5)]
+    totals_only = {"data": {"attributes": {"content": {"buckets": [{"items": five_measures}]}}}}
     values = _values(_Cells(chart=totals_only), _one_chart_context())
     # A number written as text is read; other text, an infinite number (as text or as a number) and a boolean are none.
     assert values.in_scope == [1.5]
@@ -517,7 +587,6 @@ _FACT = {"item": {"identifier": {"id": "price", "type": "fact"}}, "aggregation":
         ({"measureDefinition": _FACT}, "an item of type 'fact'"),
         ({"measureDefinition": {**_METRIC, "aggregation": "sum"}}, "aggregation 'sum'"),
         ({"measureDefinition": {**_METRIC, "filters": [{"positiveAttributeFilter": {}}]}}, "a measure filter"),
-        ({"measureDefinition": {**_METRIC, "computeRatio": True}}, "computeRatio"),
     ],
 )
 def test_a_measure_the_check_cannot_execute_stops_the_item_before_any_execution(definition: dict, message: str) -> None:
@@ -536,6 +605,182 @@ def test_a_metric_measure_as_the_ui_saves_it_is_executed() -> None:
     platform = _Platform(chart=chart)
     assert _values(platform, _one_chart_context()).in_scope
     assert platform.executions[0]["execution"]["measures"][0]["definition"] == {"measure": saved["measureDefinition"]}
+
+
+def test_a_share_measure_executes_as_stored() -> None:
+    # "% Net Sales" of the fixture's "Net Sales by Product Category", as ecommerce_demo saves it.
+    chart = copy.deepcopy(_CHART)
+    saved = {
+        "measureDefinition": {
+            "item": {"identifier": {"id": "net_sales", "type": "metric"}},
+            "computeRatio": True,
+            "filters": [],
+        }
+    }
+    chart["data"]["attributes"]["content"]["buckets"][0]["items"][0]["measure"]["definition"] = saved
+    platform = _Platform(chart=chart)
+    assert _values(platform, _one_chart_context()).in_scope
+    assert platform.executions[0]["execution"]["measures"][0]["definition"] == {"measure": saved["measureDefinition"]}
+
+
+def test_the_totals_are_the_unsplit_executions() -> None:
+    values = _values(_Platform(), _one_chart_context())
+    # Execution 1 is the total in scope, 2-4 the totals without the filter, the period or both; 5-8 the same splits.
+    assert values.in_scope_totals == [1.25]
+    assert values.out_of_scope_totals == [2.25, 3.25, 4.25]
+
+
+def test_a_share_total_is_no_value_and_its_rows_are() -> None:
+    chart = copy.deepcopy(_CHART)
+    measure = chart["data"]["attributes"]["content"]["buckets"][0]["items"][0]["measure"]
+    measure["definition"]["measureDefinition"]["computeRatio"] = True
+    values = _values(_Platform(chart=chart), _one_chart_context())
+    assert values.in_scope == [5.25] and values.in_scope_totals == []
+    assert values.out_of_scope == [6.25, 7.25, 8.25] and values.out_of_scope_totals == []
+    # On the captured document the donut's 100% is in no pool: an answer quoting only it quotes nothing.
+    assert figure_misses("The categories add up to 100% of net sales.", _VALUES)[0] == 0
+
+
+def _share_and_amount_chart(*, share_first: bool) -> dict:
+    chart = copy.deepcopy(_CHART)
+    items = chart["data"]["attributes"]["content"]["buckets"][0]["items"]
+    amount = items[0]
+    share = copy.deepcopy(amount)
+    share["measure"]["localIdentifier"] = "m2"
+    share["measure"]["definition"]["measureDefinition"]["computeRatio"] = True
+    share["measure"]["definition"]["measureDefinition"]["item"]["identifier"]["id"] = "net_sales"
+    items[:] = [share, amount] if share_first else [amount, share]
+    return chart
+
+
+@pytest.mark.parametrize(
+    ("share_first", "unsplit", "in_total"),
+    [
+        # The cells of each unsplit result in the chart's measure order (a share of net sales and revenue, each of
+        # which may have no value); execution N gives the amount 842 + N.
+        (True, ["empty", "amount"], [843.0]),
+        (True, ["share", "empty"], []),
+        (False, ["empty", "share"], []),
+        (False, ["amount", "empty"], [843.0]),
+    ],
+)
+def test_a_share_is_left_out_of_the_totals_by_its_measure_position(
+    share_first: bool, unsplit: list[str], in_total: list[float]
+) -> None:
+    class _Cells(_Platform):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            if "/execute/result/" in request.url.path:
+                index = int(request.url.path.rsplit("r", 1)[1])
+                if self.executions[index - 1]["execution"]["attributes"]:
+                    data: list = [[0.5, 100.0 + index]] if share_first else [[100.0 + index, 0.5]]
+                else:
+                    cells = {"empty": None, "share": 1.0, "amount": 842.0 + index}
+                    data = [cells[cell] for cell in unsplit]
+                return httpx.Response(200, json={"data": data, "dimensionHeaders": []})
+            return super().__call__(request)
+
+    values = _values(_Cells(chart=_share_and_amount_chart(share_first=share_first)), _one_chart_context())
+    assert values.in_scope_totals == in_total
+    assert values.out_of_scope_totals == ([844.0, 845.0, 846.0] if in_total else [])
+
+
+@pytest.mark.parametrize("data", [[[42.5]], [42.5, 1.0], [{"value": 42.5}], None])
+def test_an_unsplit_result_that_is_no_cell_per_measure_stops_the_item(data: list) -> None:
+    class _Rows(_Platform):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            if "/execute/result/" in request.url.path:
+                return httpx.Response(200, json={"data": data, "dimensionHeaders": []})
+            return super().__call__(request)
+
+    with pytest.raises(
+        RuntimeError, match=r"could not be executed: ValueError: .*neither one cell per measure nor empty"
+    ):
+        _values(_Rows(), _one_chart_context())
+
+
+def test_a_scope_without_rows_is_no_value_and_the_other_scopes_still_count() -> None:
+    # afm/execute answers an execution without attributes over a period with no rows with "data": [] (re-executed
+    # live on the fixture document's four charts with the period 2030), not with one empty cell per measure.
+    class _NoRowsInScope(_Platform):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            if "/execute/result/" in request.url.path and request.url.path.endswith("/r1"):
+                return httpx.Response(200, json={"data": [], "dimensionHeaders": []})
+            return super().__call__(request)
+
+    values = _values(_NoRowsInScope(), _one_chart_context())
+    # Execution 1 is the total in scope; the split in scope (5) still gives a value.
+    assert values.in_scope_totals == [] and values.in_scope == [5.25]
+    assert values.out_of_scope_totals == [2.25, 3.25, 4.25]
+
+
+def test_a_scope_without_rows_is_no_value_for_a_chart_of_several_measures() -> None:
+    class _TwoMeasures(_Platform):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            if "/execute/result/" in request.url.path:
+                index = int(request.url.path.rsplit("r", 1)[1])
+                if self.executions[index - 1]["execution"]["attributes"]:
+                    data: list = [[100.0 + index, 0.5]]
+                else:
+                    # Amount, then share: one cell each, or none at all in the scope without rows.
+                    data = [] if index == 1 else [842.0 + index, 1.0]
+                return httpx.Response(200, json={"data": data, "dimensionHeaders": []})
+            return super().__call__(request)
+
+    values = _values(_TwoMeasures(chart=_share_and_amount_chart(share_first=False)), _one_chart_context())
+    assert values.in_scope_totals == [] and values.out_of_scope_totals == [844.0, 845.0, 846.0]
+
+
+class _ByExecution(_Platform):
+    """Execution N returns ``values[N]``: totals 1-4 (in scope, then the three scopes outside it), splits 5-8."""
+
+    def __init__(self, values: dict[int, float]) -> None:
+        super().__init__()
+        self.values = values
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        if "/execute/result/" in request.url.path:
+            index = int(request.url.path.rsplit("r", 1)[1])
+            return httpx.Response(
+                200, json={"data": self.shaped(request, [self.values[index]]), "dimensionHeaders": []}
+            )
+        return super().__call__(request)
+
+
+def test_a_document_whose_scope_changes_no_value_stops_the_item() -> None:
+    with pytest.raises(RuntimeError, match="change none of its charts' values"):
+        _values(_ByExecution(dict.fromkeys(range(1, 9), 42.5)), _one_chart_context())
+    # Out of scope only values the document shows too, while it shows one more: still nothing out of its scope.
+    with pytest.raises(RuntimeError, match="change none of its charts' values"):
+        _values(_ByExecution({**dict.fromkeys(range(1, 9), 42.5), 5: 7.25}), _one_chart_context())
+    # The same when the document shows that value only in a split row, its total differing.
+    with pytest.raises(RuntimeError, match="change none of its charts' values"):
+        _values(_ByExecution({**dict.fromkeys(range(1, 9), 42.5), 1: 1.0}), _one_chart_context())
+
+
+def test_a_document_with_one_value_out_of_its_scope_is_not_stopped() -> None:
+    # Every value but one out of scope is in scope too: that one is a figure the answer must not quote.
+    values = _values(_ByExecution({**dict.fromkeys(range(1, 9), 42.5), 5: 7.25, 6: 9.25}), _one_chart_context())
+    assert values.in_scope == [42.5, 7.25]
+    assert values.out_of_scope == [42.5, 42.5, 42.5, 9.25, 42.5, 42.5]
+
+
+def test_a_period_no_visible_chart_uses_is_rejected_without_a_filter() -> None:
+    ignoring = _one_chart_context(filters={}, ignore_period=True)
+    undated = _one_chart_context(filters={})
+    del undated["view"]["document"]["definition"]["content"]["pages"][1]["layout"]["children"][0]["date"]
+    for context in (ignoring, undated):
+        with pytest.raises(ValueError, match="needs an open document with a filter, or a period that a visible chart"):
+            validate_reply_figures_document(context)
+    # Controls: the same chart on its date dataset with the period, and the fixture's document with its filter dropped.
+    validate_reply_figures_document(_one_chart_context(filters={}))
+    validate_reply_figures_document(_context_with(filters={}))
+    # A filter alone keeps a chart that ignores the period usable.
+    validate_reply_figures_document(_one_chart_context(ignore_period=True))
+    # One chart of two using the period is enough.
+    two = _one_chart_context(filters={})
+    children = two["view"]["document"]["definition"]["content"]["pages"][1]["layout"]["children"]
+    children.append({**children[0], "id": "w2", "visualization": "chart2", "ignore_document_period": True})
+    validate_reply_figures_document(two)
 
 
 def test_a_value_of_any_out_of_scope_execution_fails_the_answer() -> None:
