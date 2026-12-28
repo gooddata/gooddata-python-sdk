@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import time
 from dataclasses import dataclass, field, replace
+from typing import Any
 
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._failure_message import FailedCheck, failed_check_records
@@ -50,7 +51,9 @@ from gooddata_eval.core.evaluators.visualization import (
     _evaluate_against_candidates,
     answer_chart,
     check_context_date_filter,
+    check_every_part_is_read,
     evaluation_result_detail,
+    expectation_options,
     with_execution,
     with_options,
 )
@@ -60,6 +63,7 @@ from gooddata_eval.core.models import (
     AgenticEvalOutcome,
     ChatResult,
     CreatedVisualization,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -385,6 +389,58 @@ def _effective_options(options: ExpectationOptions | None, requires_execution: b
     return replace(options, requires_execution=True) if requires_execution else options
 
 
+def _parse_visualization_expected(expected_output: Any) -> list[CreatedVisualization]:
+    """Parse expected_output into a list of CreatedVisualization candidates.
+
+    Accepts:
+      {"expected_outputs": [{"visualization": {...}}, ...]}  <- agentic fixture format
+      {"visualization": {...}} or {"visualization": [{...}]}  <- single/multi candidate
+      [{"visualization": {...}}, ...]                          <- bare list
+    """
+    if isinstance(expected_output, dict) and expected_output.get("expects_visualization") is False:
+        return []
+    if isinstance(expected_output, dict):
+        raw_list = expected_output.get("expected_outputs")
+        if raw_list is not None:
+            return [
+                CreatedVisualization.model_validate(v.get("visualization", v) if isinstance(v, dict) else v)
+                for v in raw_list
+            ]
+        raw_viz = expected_output.get("visualization")
+        if raw_viz is not None:
+            if isinstance(raw_viz, list):
+                return [CreatedVisualization.model_validate(v) for v in raw_viz]
+            return [CreatedVisualization.model_validate(raw_viz)]
+    if isinstance(expected_output, list):
+        return [
+            CreatedVisualization.model_validate(v.get("visualization", v) if isinstance(v, dict) else v)
+            for v in expected_output
+        ]
+    raise ValueError(
+        f"Cannot parse agentic_visualization expected_output: {type(expected_output).__name__}. "
+        'Expected {"expected_outputs": [...]} or {"visualization": {...}}.'
+    )
+
+
+def _check_candidates(
+    candidates: list[CreatedVisualization], options: ExpectationOptions, user_context: object
+) -> None:
+    """Refuse candidates that contradict the options, and a context date filter the context does not have."""
+    if options.expects_visualization != bool(candidates):
+        raise ValueError(
+            "expected_outputs must list the candidate charts unless options.expects_visualization is false, "
+            f"got {len(candidates)} candidate(s) with expects_visualization={options.expects_visualization}"
+        )
+    check_context_date_filter(options, user_context)
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    options = expectation_options(item.expected_output)
+    check_every_part_is_read(item.expected_output)
+    _check_candidates(_parse_visualization_expected(item.expected_output), options, item.user_context)
+
+
 def run_agentic_visualization(
     host: str,
     token: str,
@@ -416,13 +472,7 @@ def run_agentic_visualization(
             Also raised, before any request, for ``date_filter_from_context`` on an item whose
             ``user_context`` has no dashboard date filter (``check_context_date_filter``).
     """
-    expects_visualization = (options or ExpectationOptions()).expects_visualization
-    if expects_visualization != bool(expected_outputs):
-        raise ValueError(
-            "expected_outputs must list the candidate charts unless options.expects_visualization is false, "
-            f"got {len(expected_outputs)} candidate(s) with expects_visualization={expects_visualization}"
-        )
-    check_context_date_filter(options or ExpectationOptions(), user_context)
+    _check_candidates(expected_outputs, options or ExpectationOptions(), user_context)
     client = ChatClient(
         host=host,
         token=token,

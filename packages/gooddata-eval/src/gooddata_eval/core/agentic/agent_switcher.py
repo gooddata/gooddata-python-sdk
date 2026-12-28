@@ -577,6 +577,11 @@ def _not_created(exc: Exception) -> AgentSwitcherRunResult:
     return run
 
 
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    _dataset_item(item, item.dataset_name)
+
+
 def run_agentic_agent_switcher(
     host: str,
     token: str,

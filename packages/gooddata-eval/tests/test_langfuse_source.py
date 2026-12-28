@@ -1,4 +1,5 @@
 # (C) 2026 GoodData Corporation
+import re
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -11,6 +12,8 @@ from gooddata_eval.core.dataset.langfuse_source import (
     load_langfuse_dataset,
 )
 from gooddata_eval.core.evaluators.semantic_search import SemanticSearchEvaluator
+from gooddata_eval.core.models import DatasetItem
+from gooddata_eval.core.validation import validate_item
 
 
 def _raw_item(item_id, question, expected_output, dataset_name="ds"):
@@ -733,3 +736,136 @@ def test_a_semantic_search_item_declaring_its_kind_in_expected_output_passes_its
     item = _item_from_raw(raw, dataset_name="semantic_search", test_kind="visualization")
     assert item.test_kind == "semantic_search"
     SemanticSearchEvaluator.validate(item)
+
+
+def test_an_empty_object_is_kept_as_the_expectation() -> None:
+    raw = {"id": "i1", "input": "Q?", "expectedOutput": {}, "expected_output": "other"}
+    assert _item_from_raw(raw, dataset_name="ds", test_kind="agentic_document_skill").expected_output == {}
+
+
+@pytest.mark.parametrize("stored", [None, "", []])
+def test_an_expectation_that_states_nothing_falls_back_to_the_other_spelling(stored: object) -> None:
+    raw = {"id": "i1", "input": "Q?", "expectedOutput": stored, "expected_output": "other"}
+    assert _item_from_raw(raw, dataset_name="ds", test_kind="guardrail").expected_output == "other"
+
+
+@pytest.mark.parametrize(
+    ("raw_input", "question"),
+    [
+        ({"query": "From query?"}, "From query?"),
+        ({"query": "From query?", "question": "From question?"}, "From question?"),
+        ({"query": None, "question": "From question?"}, "From question?"),
+    ],
+)
+def test_the_question_may_be_stored_as_query(raw_input: dict, question: str) -> None:
+    raw = {"id": "i1", "input": {**raw_input, "user_context": {"view": {}}}, "expectedOutput": "x"}
+    item = _item_from_raw(raw, dataset_name="ds", test_kind="guardrail")
+    assert (item.question, item.user_context) == (question, {"view": {}})
+
+
+_TURN_DEFS = [
+    {"turn_id": "t1", "expected_skill": "metric", "expected_output_type": "metric"},
+    {"turn_id": "t2", "forbidden_skills": ["alert"]},
+    {"turn_id": "t3", "expected_skill": "alert"},
+    {"turn_id": "t4", "expected_skill": "metric"},
+]
+_MESSAGES = ["Create it.", "Thanks.", "Alert me.", "Rename it."]
+_TURNS = [{"message": message, **turn} for message, turn in zip(_MESSAGES, _TURN_DEFS, strict=True)]
+
+
+def _conversation_item(expected_output: object, messages: object) -> DatasetItem:
+    raw = {
+        "id": "i1",
+        "datasetName": "conversations",
+        "input": messages,
+        "metadata": {"user_context": {"view": {}}},
+        "expectedOutput": expected_output,
+    }
+    return _item_from_raw(raw, dataset_name="other", test_kind="agentic_conversation")
+
+
+@pytest.mark.parametrize(
+    "expected_output",
+    [
+        _TURN_DEFS,
+        {"id": "own", "dataset_name": "own", "turns": _TURNS},
+        {"id": "own", "expected_skills": [], "turns": _TURNS},
+        {"fixture": {"id": "own", "turns": _TURNS}},
+        {"fixture": None, "turns": _TURNS},
+    ],
+)
+def test_a_conversation_may_list_one_message_per_turn(expected_output: object) -> None:
+    item = _conversation_item(expected_output, _MESSAGES)
+    assert (item.id, item.question, item.user_context) == ("i1", "Create it.", {"view": {}})
+    fixture = item.expected_output
+    assert (fixture["id"], fixture["dataset_name"]) == ("i1", "conversations")
+    assert (fixture["expected_skills"], fixture["turns"]) == (["metric", "alert"], _TURNS)
+    validate_item(item)
+
+
+def test_a_conversation_fixture_keeps_what_it_states() -> None:
+    fixture = {"expected_skills": ["what_if"], "turns": _TURNS, "note": "kept"}
+    expected = _conversation_item(fixture, _MESSAGES).expected_output
+    assert (expected["expected_skills"], expected["note"]) == (["what_if"], "kept")
+
+
+@pytest.mark.parametrize(
+    ("expected_output", "reason"),
+    [
+        ([*_TURN_DEFS, _TURN_DEFS[0]], "4 message(s), but expected_output has 5 turn(s)"),
+        (_TURN_DEFS[:2], "'i1': the input has 4 message(s), but expected_output has 2 turn(s)"),
+        ({"turns": _TURNS[:1]}, "4 message(s), but expected_output has 1 turn(s)"),
+        (
+            {"turns": [*_TURNS[:3], {**_TURNS[3], "message": "Drop it."}]},
+            "'i1': message 4 of the input is 'Rename it.'",
+        ),
+        ({"turns": _TURN_DEFS}, "message 1 of the input is 'Create it.', but its turn has None"),
+        ([{**_TURN_DEFS[0], "message": "Drop it."}, *_TURN_DEFS[1:]], "message 1 of the input"),
+        (
+            {"expected_skills": ["metric"]},
+            "'i1': the input lists messages, so expected_output must hold a list of turns",
+        ),
+        ({"fixture": "turns"}, "must hold a list of turns"),
+        (["a", "b", "c", "d"], "must hold a list of turns"),
+        ("The metric is created.", "must hold a list of turns"),
+        (None, "must hold a list of turns"),
+    ],
+)
+def test_a_conversation_whose_turns_do_not_match_its_messages_raises(expected_output: object, reason: str) -> None:
+    with pytest.raises(ValueError, match=re.escape(reason)):
+        _conversation_item(expected_output, _MESSAGES)
+
+
+@pytest.mark.parametrize("messages", [[], ["Create it.", 2], [{"query": "Create it."}]])
+def test_an_input_list_that_is_not_all_messages_raises(messages: object) -> None:
+    with pytest.raises(ValueError, match="Unsupported Langfuse item input"):
+        _conversation_item(_TURN_DEFS, messages)
+
+
+def test_a_list_of_messages_needs_the_conversation_kind() -> None:
+    raw = {"id": "i1", "input": _MESSAGES, "expectedOutput": _TURN_DEFS}
+    with pytest.raises(ValueError, match="read as visualization; make that the item's test_kind, or pass --kind"):
+        _item_from_raw(raw, dataset_name="ds", test_kind="visualization")
+    with pytest.raises(ValueError, match="'i1': .* only agentic_conversation reads; make"):
+        _item_from_raw(raw, dataset_name="ds", test_kind="")
+    stated = {**raw, "metadata": {"test_kind": "agentic_conversation"}}
+    assert _item_from_raw(stated, dataset_name="ds", test_kind="visualization").question == "Create it."
+
+
+@pytest.mark.parametrize("context", [None, {"view": {}}])
+def test_a_fixture_may_repeat_the_context_of_the_item(context: object) -> None:
+    item = _conversation_item({"turns": _TURNS, "user_context": context}, _MESSAGES)
+    validate_item(item)
+    assert item.user_context == {"view": {}}
+
+
+def test_a_fixture_with_another_context_than_the_item_is_refused() -> None:
+    item = _conversation_item({"turns": _TURNS, "user_context": {"view": {"dashboard": {}}}}, _MESSAGES)
+    with pytest.raises(ValueError, match="user_context is not read from the conversation fixture"):
+        validate_item(item)
+
+
+def test_a_skill_that_is_not_a_string_is_left_for_the_check_of_the_item() -> None:
+    item = _conversation_item([{**_TURN_DEFS[0], "expected_skill": ["metric"]}, *_TURN_DEFS[1:]], _MESSAGES)
+    with pytest.raises(ValueError, match="valid string"):
+        validate_item(item)

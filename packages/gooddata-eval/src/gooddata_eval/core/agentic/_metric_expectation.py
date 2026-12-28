@@ -212,7 +212,8 @@ def parse_expectation(raw: Any) -> MetricExpectation:
                 raise ValueError(f"expected_output: unknown key {misspelt[0]!r}; did you mean {misspelt[1]!r}?")
         return MetricExpectation(candidates=list(legacy))
 
-    unknown = sorted(set(raw) - OPTION_KEYS)
+    # `test_kind` only routes the item (langfuse_source).
+    unknown = sorted(set(raw) - OPTION_KEYS - {"test_kind"})
     if unknown:
         raise ValueError(f"expected_output: unknown key(s) {unknown}; allowed: {sorted(OPTION_KEYS)}")
 

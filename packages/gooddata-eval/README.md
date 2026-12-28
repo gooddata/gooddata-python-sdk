@@ -16,6 +16,7 @@ Or install `gd-eval` as a standalone tool:
 | Command | Description |
 |---|---|
 | `gd-eval run` | Run an evaluation dataset against one or more models. |
+| `gd-eval validate` | Check offline that every item of a dataset can be read and graded. |
 | `gd-eval report` | Render JSON report(s) as one self-contained HTML file. |
 | `gd-eval models` | List LLM providers and models configured in the org. |
 | `gd-eval generate` | Generate a `visualization` dataset from a workspace's existing insights. |
@@ -383,6 +384,70 @@ Each item also states its `mode`, its `trace_latencies_s` and its `run_latencies
 `avg_latency_s` and the other existing fields are unchanged. The console prints each run's pass counts per
 mode and one `Latency, <population> (n=...)` line per distribution beneath its summary line, and Trace
 P50/P90/P99 columns (single-shot) in the multi-model comparison.
+
+---
+
+## `gd-eval validate`
+
+Checks every item of a dataset without running it: no host, no token, no LLM judge. Use it before
+publishing items, or before a run.
+
+```bash
+gd-eval validate ./my-dataset
+gd-eval validate --langfuse-dataset my_dataset --kind agentic_dashboard_skill
+```
+
+It prints one line per item, and a broken item or file does not stop the ones after it:
+
+```text
+OK       revenue-1 (visualization)
+INVALID  revenue-2 (revenue-2.json): the expectation states ['visualisation'], which is not one of [...]
+2 item(s), 1 invalid
+```
+
+| Flag | Description |
+|---|---|
+| `<folder>` | Folder of dataset JSON files, the same as `gd-eval run --dataset` |
+| `--langfuse-dataset NAME` | Read the items from Langfuse instead (needs the `LANGFUSE_*` variables; nothing is written) |
+| `--kind TEST_KIND` | Kind of the Langfuse items that neither state nor imply one. `gd-eval run` falls back to `visualization`; here such an item is an error without this flag |
+| `--json` | Print `{"items": [...]}` with `id`, `file`, `test_kind`, `valid` and `reason` per item |
+
+| Exit code | Meaning |
+|---|---|
+| `0` | Every item is valid |
+| `1` | At least one item is not |
+| `2` | The dataset could not be read: no such folder, no items, no Langfuse credentials |
+
+An unknown `test_kind` is an error, and so is an unknown `--kind` (exit code `2`). The check is the one a
+run makes before its first request, and stricter where a run would crash while grading or skip a part of
+the item: an empty expectation, a string where the kind reads an object, a chart that cannot be read. Not
+every kind refuses a key it does not read, so an `OK` is no proof that a misspelt key was noticed. It
+cannot tell whether an object id exists in the workspace, nor whether the expected answer is right. The
+`parameters` of a chart's `query` are accepted, as an exported chart carries them, but no check compares
+them. The same goes for the `filter_by` and `type` of one of its fields. A filter of the chart must be a
+`date_filter`, `ranking_filter` or `attribute_filter`: the comparison drops any other type. In a sort,
+`metrics` must be a list of aliases, and `by` and `direction` strings, when stated and read.
+
+An `expected_output` of `{}` is valid only for a kind with checks of its own: `agentic_kda_skill`,
+`agentic_forecasting` and `agentic_anomaly_detection` still check that the analysis ran, and
+`document_takeaway`, `catalog_metadata`, `agentic_document_skill`, `agentic_agent_switcher`,
+`agentic_knowledge` and `agentic_summary` have default checks too. Every other kind refuses it. A missing or
+null `expected_output` is refused also by `agentic_kda_skill`, `agentic_forecasting`,
+`agentic_anomaly_detection` and `agentic_document_skill`. A `test_kind` inside `expected_output` is
+accepted: it names the kind of a Langfuse item. The question of a Langfuse item is its `input`, or the
+`question` or `query` in it. That of an `agentic_conversation` item may also be a list with the message of
+each turn.
+
+An `agentic_dashboard_summary` rubric needs `must_include`, as one of `dashboard_summary` does: a
+summary that says nothing would pass `rubric` and `must_not_include` alone.
+
+A valid `agentic_conversation` item may still need `GD_EVAL_CONVERSATION_MODE=context` to run: the
+default mode refuses `expects_clarification` and dashboard turns. Its `metric` turns compare only the
+`maql`: a `format` or `title` next to it is accepted and not checked. A `$ref:<turn_id>.<field>` must name an
+earlier metric or dashboard turn, the only ones whose output a later turn can use.
+
+From Python, `gooddata_eval.core.validation.validate_item(item)` checks one `DatasetItem` and raises
+`ValueError` with the reason.
 
 ---
 
@@ -887,7 +952,7 @@ an object nor a non-blank criterion string, or a dict with no `must_include`
 and no `no_data: true` is rejected before any request: `rubric` never gates and
 `must_not_include` passes a summary that says nothing (gen-ai's no-data text),
 so neither can fail an item on its own. A `null` value counts as unset; a missing
-`expected_output` (a Langfuse item stored with `{}` loads as none) is rejected. An item with
+`expected_output`, or an empty one, is rejected. An item with
 `summary_input.agent_id` also fails a run whose response does not name that agent
 (`dashboard_summary_agent_correct`); that proves gen-ai took the agent, not that its memory or
 knowledge shaped the text, which only a criterion can show; `test_kind` and `summary_input` may sit there too,
@@ -1747,6 +1812,11 @@ simply leaves it out. The key on an item whose `user_context` has no dashboard d
 an error, raised before any request. Applies to `visualization`, `vis_agentic` and
 `agentic_visualization` items; `agentic_conversation` turns do not read it.
 
+A Langfuse `agentic_conversation` item may store its `input` as a list with the message of each turn.
+Its `expected_output` is then a list with one turn definition per message, or a whole fixture whose turns
+repeat the messages; the item's id and dataset name replace those of the fixture. A list leaves no room for
+a `user_context`, so such an item keeps it in its metadata; the fixture may only repeat it.
+
 `agentic_conversation` items take the item's `user_context` as the context of the first
 turn. A turn in `expected_output.turns` can set its own `user_context`, which applies
 from that turn on until another turn changes it, as the attached context does in the UI:
@@ -1830,8 +1900,8 @@ Without `[llm-judge]`, those items are **skipped** and `gd-eval generate` needs
 
 | Code | Meaning |
 |---|---|
-| `0` | Run completed. Evaluation failures do **not** cause a non-zero exit. |
-| `1` | `gd-eval generate` only: a quality gate failed, an item was dropped, or a written item failed validation. |
+| `0` | Run completed. Evaluation failures do **not** cause a non-zero exit. For `gd-eval validate`: every item is valid. |
+| `1` | `gd-eval generate`: a quality gate failed, an item was dropped, or a written item failed validation. `gd-eval validate`: at least one item is invalid. |
 | `2` | Operational error: bad connection, missing model, unreadable dataset, missing credentials. |
 
 ## Scores (in JSON report and Langfuse)

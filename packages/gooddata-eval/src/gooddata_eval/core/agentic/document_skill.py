@@ -13,6 +13,7 @@ from typing import Any
 import httpx
 from gooddata_sdk.catalog.workspace.aac import aac_document_to_declarative
 
+from gooddata_eval.core._expectation import is_exact_string
 from gooddata_eval.core.agentic._clarification import ClarifyingPick, _title_key, build_clarifying_answers
 from gooddata_eval.core.agentic._conversation_context import classify_reply
 from gooddata_eval.core.agentic._editor_takeaways import editor_takeaway_input
@@ -57,6 +58,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     ReasoningStepEvent,
     ToolCallEvent,
     build_latency_breakdown,
@@ -581,6 +583,16 @@ def _clarification_replies(expected_output: dict) -> list[str]:
     return reply if isinstance(reply, list) else []
 
 
+def _check_replies_fit(expected_output: dict, max_iterations: int) -> None:
+    """Refuse a list of replies longer than the run can send."""
+    replies = _clarification_replies(expected_output)
+    if isinstance(expected_output.get("clarification_reply"), list) and len(replies) >= max_iterations:
+        raise ValueError(
+            f"clarification_reply lists {len(replies)} replies, which need {len(replies) + 1} turns, "
+            f"but the run stops after max_iterations={max_iterations}"
+        )
+
+
 def _forbidden_charts(expected_output: dict) -> list[dict]:
     """The ``must_not_contain`` entries: charts no visible page of the draft may show.
 
@@ -852,7 +864,8 @@ def _validate_expectation(expected_output: Any) -> None:
     """
     if not isinstance(expected_output, dict):
         raise ValueError(f"expected_output must be an object, got {type(expected_output).__name__}")
-    unknown = sorted(set(expected_output) - _EXPECTATION_KEYS)
+    # `test_kind` only routes the item (langfuse_source).
+    unknown = sorted(set(expected_output) - _EXPECTATION_KEYS - {"test_kind"})
     if unknown:
         raise ValueError(f"unknown expected_output key(s) {unknown}; known: {sorted(_EXPECTATION_KEYS)}")
     if _has_period(expected_output):
@@ -2569,6 +2582,17 @@ def _execute_single_document_run(
     )
 
 
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    _validate_expectation(item.expected_output)
+    _validate_user_context(item.user_context)
+    _validate_rework_target(item.expected_output, item.user_context)
+    _check_replies_fit(item.expected_output, _DEFAULT_MAX_ITERATIONS)
+    for entry in item.expected_output.get("visualizations") or []:
+        if not is_exact_string(entry["id"]):
+            raise ValueError(f"a visualization's id must be a string without a space around it, got {entry['id']!r}")
+
+
 def run_agentic_document_skill(
     host: str,
     token: str,
@@ -2607,12 +2631,7 @@ def run_agentic_document_skill(
     _validate_expectation(expected_output)
     _validate_user_context(user_context)
     _validate_rework_target(expected_output, user_context)
-    replies = _clarification_replies(expected_output)
-    if isinstance(expected_output.get("clarification_reply"), list) and len(replies) >= max_iterations:
-        raise ValueError(
-            f"clarification_reply lists {len(replies)} replies, which need {len(replies) + 1} turns, "
-            f"but the run stops after max_iterations={max_iterations}"
-        )
+    _check_replies_fit(expected_output, max_iterations)
     document_format = normalize_document_format(document_format)
     if judge is None and _has_narrative(expected_output):
         judge = LLMJudge(_NARRATIVE_EVALUATION_STEPS)

@@ -13,7 +13,7 @@ Credentials are read from the standard Langfuse environment variables:
 """
 
 from collections.abc import Collection, Mapping
-from typing import Any, TypeVar, cast
+from typing import Any, TypeGuard, TypeVar, cast
 
 import httpx
 from pydantic import ValidationError
@@ -57,10 +57,57 @@ def _question_from_input(raw_input: Any) -> str:
     if isinstance(raw_input, str):
         return raw_input
     if isinstance(raw_input, dict):
-        question = raw_input.get("question")
-        if isinstance(question, str):
-            return question
+        for key in ("question", "query"):
+            if isinstance(raw_input.get(key), str):
+                return raw_input[key]
     raise ValueError(f"Unsupported Langfuse item input shape: {raw_input!r}")
+
+
+def _is_message_list(raw_input: object) -> TypeGuard[list[str]]:
+    return isinstance(raw_input, list) and bool(raw_input) and all(isinstance(m, str) for m in raw_input)
+
+
+def _conversation_fixture(
+    item_id: str, dataset_name: str, messages: list[str], expected_output: Any, user_context: dict | None
+) -> dict[str, Any]:
+    """The fixture of a conversation item whose input lists one message per turn.
+
+    The turns are the expected output itself, one definition per message, or a whole fixture whose
+    turns repeat the messages. `id` and `dataset_name` are those of the Langfuse item. A `user_context`
+    of the fixture is left out when it is null or repeats the item's own.
+
+    Raises:
+        ValueError: The turns are missing, or do not match the messages.
+    """
+    fixture: dict[str, Any] = {}
+    turns = expected_output
+    if isinstance(expected_output, dict):
+        fixture = expected_output.get("fixture") or expected_output
+        turns = fixture.get("turns") if isinstance(fixture, dict) else None
+    where = f"Langfuse item {item_id!r}"
+    if not isinstance(turns, list) or not all(isinstance(turn, dict) for turn in turns):
+        raise ValueError(f"{where}: the input lists messages, so expected_output must hold a list of turns")
+    if len(turns) != len(messages):
+        raise ValueError(
+            f"{where}: the input has {len(messages)} message(s), but expected_output has {len(turns)} turn(s)"
+        )
+    if not fixture:
+        turns = [{"message": message, **turn} for message, turn in zip(messages, turns, strict=True)]
+    for number, (message, turn) in enumerate(zip(messages, turns, strict=True), start=1):
+        if turn.get("message") != message:
+            raise ValueError(
+                f"{where}: message {number} of the input is {message!r}, but its turn has {turn.get('message')!r}"
+            )
+    if fixture.get("user_context") in (None, user_context):
+        fixture = {key: value for key, value in fixture.items() if key != "user_context"}
+    skills = [turn["expected_skill"] for turn in turns if isinstance(turn.get("expected_skill"), str)]
+    return {
+        **fixture,
+        "id": item_id,
+        "dataset_name": dataset_name,
+        "expected_skills": fixture.get("expected_skills") or list(dict.fromkeys(skills)),
+        "turns": turns,
+    }
 
 
 def _first_of(wanted: type[_T], key: str, *sources: Any) -> _T | None:
@@ -293,7 +340,10 @@ def _infer_test_kind(expected_output: object, default: str, metadata: object = N
 def _item_from_raw(raw: dict, *, dataset_name: str, test_kind: str) -> DatasetItem:
     """Map a Langfuse REST API dataset-item dict to a DatasetItem."""
     # REST API returns camelCase: expectedOutput, not expected_output
-    expected_output = raw.get("expectedOutput") or raw.get("expected_output")
+    expected_output = raw.get("expectedOutput")
+    # `{}` is an expectation, which some kinds grade by their default checks; "" and [] state none.
+    if not expected_output and expected_output != {}:
+        expected_output = raw.get("expected_output")
     takeaway_input = _takeaway_input_from_raw(raw, expected_output)
     catalog_input = _catalog_input_from_raw(raw, expected_output)
     semantic_search_input = _semantic_search_input_from_raw(raw, expected_output)
@@ -318,11 +368,26 @@ def _item_from_raw(raw: dict, *, dataset_name: str, test_kind: str) -> DatasetIt
     if agentic_summary_input is not None:
         default_kind = "agentic_summary"
     resolved_kind = _infer_test_kind(expected_output, default_kind, raw.get("metadata"))
+    item_id = str(raw["id"])
+    item_dataset = raw.get("datasetName") or dataset_name
+    raw_input = raw.get("input")
+    if _is_message_list(raw_input):
+        if resolved_kind != "agentic_conversation":
+            read_as = f", but the item is read as {resolved_kind}" if resolved_kind else ""
+            raise ValueError(
+                f"Langfuse item {item_id!r}: the input is a list of messages, which only agentic_conversation "
+                f"reads{read_as}; make that the item's test_kind, or pass --kind when the item neither states "
+                "nor implies a kind"
+            )
+        expected_output = _conversation_fixture(
+            item_id, item_dataset, raw_input, expected_output, _user_context_from_raw(raw)
+        )
+        raw_input = raw_input[0]
     return DatasetItem(
-        id=str(raw["id"]),
-        dataset_name=raw.get("datasetName") or dataset_name,
+        id=item_id,
+        dataset_name=item_dataset,
         test_kind=resolved_kind,
-        question=_question_from_input(raw.get("input")),
+        question=_question_from_input(raw_input),
         expected_output=expected_output,
         summary_input=_summary_input_from_raw(raw, expected_output),
         takeaway_input=takeaway_input,
@@ -349,6 +414,36 @@ def _matches_metadata(raw: dict, metadata_filter: Mapping[str, str]) -> bool:
     if not isinstance(metadata, dict):
         return False
     return all(key in metadata and str(metadata[key]) == value for key, value in metadata_filter.items())
+
+
+def fetch_raw_items(name: str) -> list[dict]:
+    """Every item of a Langfuse dataset as the REST API returns it; reads only.
+
+    Raises:
+        RuntimeError: Missing Langfuse credentials or dataset not found.
+    """
+    items: list[dict] = []
+    page = 1
+    with _make_client() as client:
+        while True:
+            resp = client.get(
+                "/api/public/dataset-items",
+                params={"datasetName": name, "limit": _PAGE_SIZE, "page": page},
+            )
+            if resp.status_code == 404:
+                raise RuntimeError(
+                    f"Langfuse dataset '{name}' not found. "
+                    "Check the dataset name and that your credentials are correct."
+                )
+            resp.raise_for_status()
+            data = resp.json()
+            batch = data.get("data", [])
+            items.extend(batch)
+            total = (data.get("meta") or {}).get("totalItems", len(items))
+            if len(items) >= total or len(batch) < _PAGE_SIZE:
+                break
+            page += 1
+    return items
 
 
 def load_langfuse_dataset(
@@ -383,27 +478,7 @@ def load_langfuse_dataset(
         ValueError: The dataset is empty, or the filters selected nothing from it.
         DatasetItemNotFoundError: `item_ids` named an id the dataset does not have.
     """
-    items: list[dict] = []
-    page = 1
-    with _make_client() as client:
-        while True:
-            resp = client.get(
-                "/api/public/dataset-items",
-                params={"datasetName": name, "limit": _PAGE_SIZE, "page": page},
-            )
-            if resp.status_code == 404:
-                raise RuntimeError(
-                    f"Langfuse dataset '{name}' not found. "
-                    "Check the dataset name and that your credentials are correct."
-                )
-            resp.raise_for_status()
-            data = resp.json()
-            batch = data.get("data", [])
-            items.extend(batch)
-            total = (data.get("meta") or {}).get("totalItems", len(items))
-            if len(items) >= total or len(batch) < _PAGE_SIZE:
-                break
-            page += 1
+    items = fetch_raw_items(name)
 
     # Ids are checked before the empty-dataset check: asking an empty dataset for an id is
     # still a missing id, and the caller should hear which one.

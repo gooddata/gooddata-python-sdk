@@ -88,6 +88,7 @@ from gooddata_eval.core.models import (
     AgenticAssertionError,
     AgenticEvalOutcome,
     ChatResult,
+    DatasetItem,
     LoopExit,
     ReasoningStepEvent,
     ToolCallEvent,
@@ -1215,6 +1216,11 @@ def _conversation_plan(question: str, expected_output: dict) -> list[_PlannedTur
         hints = {key: value for key, value in (expected or {}).items() if key in _CONTENT_KEYS}
         plan.append(_PlannedTurn(entry["message"], expected, waits, hints))
     return plan
+
+
+def validate_item(item: DatasetItem) -> None:
+    """Refuse an item this kind cannot grade. Raises ValueError; sends no request."""
+    _validate_expectation(item.expected_output)
 
 
 def run_agentic_forecasting(
