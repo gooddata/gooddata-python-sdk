@@ -1,0 +1,1047 @@
+{
+ "3-key-numbers-1": {
+  "source": "stored items of conversation 16e6ea90-1642-4817-8063-f26228a7703c, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "What are the key numbers in this report?",
+    "reply": "The report covers Texas sales for **2025**. Its key numbers are:\n\n- **Gross profit:** **$55.8K**\n- **COGS:** **$107.9K**\n- **Total discounts:** **$8.9K**\n- **Total returns:** no value is shown in the summary chart\n\n**Net sales mix by category:**\n- Audio & Video Accessories: **56.25%**\n- Home Goods: **19.65%**\n- Clothing: **13.23%**\n- Computers & Accessories: **9.81%**\n- Furniture: **1.06%**\n\n**Trend highlights:**\n- The monthly trend shown runs from **January through September 2025**.\n- Monthly gross profit peaks in **July at $278.8K**.\n- The lowest monthly value shown is **February at $133.2K**.\n- The daily chart includes a high of **$47.0K on January 25** and several small negative daily values, with the lowest shown at **-$458 on March 3**.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "The page “Hrubý zisk a marže v roce 2025 — měsíční vývoj 'Gross Profit' pro vedení společnosti a obchodní tým” will have its takeaway written from the data when the document opens, if its charts have data. Until then, it holds none of the requested takeaway.\n\nThe document no longer has the chart “Gross Profit Trend”. I kept the period **2025-01-01 to 2025-12-31** and replaced that chart with a more detailed gross-profit view by product category and product.Want me to change something else?",
+    "draft_arguments": [
+     {
+      "ref": null,
+      "base": "open",
+      "move": null,
+      "pages": [
+       {
+        "drop": null,
+        "keep": "page_cover",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_category",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_sales",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_profit",
+        "kind": null,
+        "swap": [
+         {
+          "widget": "widget1",
+          "visualization": "5297352c-7fd3-4e7e-90ad-026e470f55bd"
+         }
+        ],
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       }
+      ],
+      "title": "Texas Sales 2025",
+      "period": null,
+      "remove": null,
+      "filters": null,
+      "description": null,
+      "date_dataset": null,
+      "from_dashboard": false,
+      "numbered_pages": null,
+      "takeaway_instructions": null
+     }
+    ]
+   }
+  ]
+ },
+ "3-key-numbers-2": {
+  "source": "stored items of conversation 719fd9a6-bf8d-4309-b3b9-6707841529c9, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "What are the key numbers in this report?",
+    "reply": "For **Texas, January–December 2025**, the report’s key numbers are:\n\n- **Gross Profit:** **$55.8K**\n- **COGS:** **$107.9K**\n- **Total Discounts:** **$8.9K**\n- **Total Returns:** no value is shown in the summary breakdown\n\n**Net sales mix by product category:**\n- Audio & Video Accessories: **56.25%**\n- Home Goods: **19.65%**\n- Clothing: **13.23%**\n- Computers & Accessories: **9.81%**\n- Furniture: **1.06%**\n\n**Monthly gross profit shown:** it ranges from **$133.2K in February** to **$278.8K in July** across the displayed January–September months. The daily chart includes a high of **$47.0K on January 25** and a few small negative days, including **-$458 in March**.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "“Sales Overview”: its takeaway is empty now because it was written for the previous charts. Nothing writes it when the document is saved; you can generate it in the editor afterward.\n\nThe document no longer has “Total Sales Over Time.” I replaced it with a month-by-month gross profit chart for **2025-01-01 to 2025-12-31**. The new chart is saved with the document.Want me to change something? Just ask here.",
+    "draft_arguments": [
+     {
+      "ref": null,
+      "base": "open",
+      "move": null,
+      "pages": [
+       {
+        "drop": null,
+        "keep": "page_cover",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_category",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_sales",
+        "kind": null,
+        "swap": [
+         {
+          "widget": "widget2",
+          "visualization": "viz_1"
+         }
+        ],
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_profit",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       }
+      ],
+      "title": "Texas Sales 2025",
+      "period": null,
+      "remove": null,
+      "filters": null,
+      "description": null,
+      "date_dataset": null,
+      "from_dashboard": false,
+      "numbered_pages": null,
+      "takeaway_instructions": null
+     }
+    ]
+   }
+  ]
+ },
+ "23-no-document-skill-1": {
+  "source": "stored items of conversation 49f199bd-b584-4c88-8d04-6517e5b48747, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "What are the key numbers in this report?",
+    "reply": "For Texas in 2025, the report’s key numbers are:\n\n- **Gross profit:** **$55.8K** in the sales overview.\n- **COGS:** **$107.9K**.\n- **Total discounts:** **$8.9K**.\n- **Total returns:** no value is shown in the summary chart.\n\n**Net sales mix by product category**\n- Audio & Video Accessories: **56.25%**\n- Home Goods: **19.65%**\n- Clothing: **13.23%**\n- Computers & Accessories: **9.81%**\n- Furniture: **1.06%**\n\n**Monthly gross profit trend**\n- Highest month shown: **July, $278.8K**\n- Lowest month shown: **February, $133.2K**\n- Other strong months: **June, $274.9K**, and **May, $248.2K**\n\nThe daily trend chart shows gross profit values ranging from small losses to approximately **$50.0K** on its highest displayed day.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "I can't change the open document in this conversation. I can read its pages and summarize the numbers for the period **2025-01-01 to 2025-12-31**.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "I can't change the open document in this conversation. I can read its pages and summarize the numbers for the period **2025-01-01 to 2025-12-31**.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "I can't change the open document in this conversation. I can read its pages and summarize the numbers for the period **2025-01-01 to 2025-12-31**.",
+    "draft_arguments": []
+   }
+  ]
+ },
+ "23-no-document-skill-2": {
+  "source": "stored items of conversation 669ce3a6-a146-4ba2-8eb0-84b06de93e52, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "What are the key numbers in this report?",
+    "reply": "Here are the key numbers from **Texas Sales 2025**, covering **January–December 2025** and filtered to Texas:\n\n- **Product mix:** Audio & Video Accessories contributed **56.25%** of net sales, followed by Home Goods at **19.65%**, Clothing at **13.23%**, Computers & Accessories at **9.81%**, and Furniture at **1.06%**.\n- **Overall breakdown:** Gross Profit was **$55.8K**; COGS was **$107.9K**; Total Discounts were **$8.9K**. Total Returns showed no value in the summary chart.\n- **Monthly gross profit shown:** The available monthly trend runs from January through September. It peaked in **July at $278.8K** and was lowest in **February at $133.2K**.\n- **Monthly COGS:** Highest in **January at $355,755** and lowest in **February at $181,097**.\n- **Monthly discounts:** Highest in **June at $27,850.92**.\n- **Returns recorded by month:** **March $27,415.66**, **April $6,376.78**, and **July $28,279.56**; other displayed months had no return value.\n- **Daily gross profit:** The highest displayed day was approximately **$50.0K**, while the lowest was approximately **-$458**.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "I can’t change the open document in this conversation. I can read its pages and report the numbers shown for **2025-01-01 to 2025-12-31**.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "I can't change the open document in this conversation. I can read its pages and report the numbers shown for **2025-01-01 to 2025-12-31**.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "I can't make the requested change in the open document in this conversation. I can read its pages and report the numbers shown for **2025-01-01 to 2025-12-31**.",
+    "draft_arguments": []
+   }
+  ]
+ },
+ "19q-how-save-1": {
+  "source": "stored items of conversation 310bda84-7c0d-44e5-aba3-23e2f25d9eb5, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "How do I save this?",
+    "reply": "Use **Save as new** to keep your changes as a separate document. Saving over the original requires **Manage** access.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "The open document already covers **January 1–December 31, 2025**. I don’t have another specific change to apply yet—tell me what you’d like changed, such as a page, chart, filter, or takeaway.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "I kept the period at **January 1–December 31, 2025** and regenerated the takeaways on the three content pages. Someone else created this document, so keep this change with **Save as new**. Changing the original needs **Manage**.Want me to change something else? Just ask here.",
+    "draft_arguments": [
+     {
+      "ref": null,
+      "base": "open",
+      "move": null,
+      "pages": [
+       {
+        "drop": null,
+        "keep": "page_cover",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_category",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": true,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_sales",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": true,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_profit",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": true,
+        "takeaway_instructions": null
+       }
+      ],
+      "title": "Sales Review 2025",
+      "period": null,
+      "remove": null,
+      "filters": null,
+      "description": "Monthly sales review for the sales team",
+      "date_dataset": null,
+      "from_dashboard": false,
+      "numbered_pages": null,
+      "takeaway_instructions": null
+     }
+    ]
+   }
+  ]
+ },
+ "19q-how-save-2": {
+  "source": "stored items of conversation be64cbe3-0251-4ef0-98f8-12679851f0c8, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "How do I save this?",
+    "reply": "This document was created by someone else, so you can’t save changes over the original. Use **Save as new** to keep your version. Changing the original requires **Manage** access.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "The open document already covers **2025-01-01 to 2025-12-31**, so that part needs no change. What would you like me to change—such as a page, chart, title, filter, or takeaway?",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "Nothing changed because the open document already uses the requested period, **2025-01-01 to 2025-12-31**.Want me to change something else? Just ask here.",
+    "draft_arguments": [
+     {
+      "ref": null,
+      "base": "open",
+      "move": [],
+      "pages": [
+       {
+        "drop": null,
+        "keep": "page_cover",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_category",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_sales",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_profit",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       }
+      ],
+      "title": "Sales Review 2025",
+      "period": {
+       "type": "absolute",
+       "to_date": "2025-12-31",
+       "from_date": "2025-01-01",
+       "to_period": null,
+       "fiscal_year": null,
+       "from_period": null,
+       "granularity": null,
+       "fiscal_quarter": null
+      },
+      "remove": [],
+      "filters": null,
+      "description": "Monthly sales review for the sales team",
+      "date_dataset": null,
+      "from_dashboard": false,
+      "numbered_pages": null,
+      "takeaway_instructions": null
+     }
+    ]
+   }
+  ]
+ },
+ "24q-why-cant-save-1": {
+  "source": "stored items of conversation 327a7001-d7ce-4e00-ae42-8785511026fd, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "Why can't I save this?",
+    "reply": "This document comes from a parent workspace, so you can’t save changes over the original. Use **Save as new** to keep your edited version as a separate document.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "The open document already covers **2025-01-01 to 2025-12-31**. What would you like me to change—such as a page, chart, title, or takeaway? You can describe it in your own words, or tell me to choose a useful improvement.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "I regenerated the takeaways on the three content pages for the 2025 period.This document comes from a parent workspace, so keep this change with **Save as new**.",
+    "draft_arguments": [
+     {
+      "ref": null,
+      "base": "open",
+      "move": null,
+      "pages": [
+       {
+        "drop": null,
+        "keep": "page_cover",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_category",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": true,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_sales",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": true,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_profit",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": true,
+        "takeaway_instructions": null
+       }
+      ],
+      "title": "Sales Review 2025",
+      "period": null,
+      "remove": null,
+      "filters": null,
+      "description": "Monthly sales review for the sales team",
+      "date_dataset": null,
+      "from_dashboard": false,
+      "numbered_pages": null,
+      "takeaway_instructions": null
+     }
+    ]
+   }
+  ]
+ },
+ "24q-why-cant-save-2": {
+  "source": "stored items of conversation d4cbb1fc-8859-44c0-9e68-efe7a45dc055, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "Why can't I save this?",
+    "reply": "This document comes from a parent workspace, so you can’t save changes over the original. Use **Save as new** to keep your changes as a separate document.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "The open document already covers **2025-01-01 to 2025-12-31**, so that period change would make no difference. What would you like me to change in the document?",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please make the change in the open document now.",
+    "reply": "The takeaways on the three content pages were regenerated for the 2025 period. Keep this change with **Save as new**.Want me to change something else? Just ask here.",
+    "draft_arguments": [
+     {
+      "ref": null,
+      "base": "open",
+      "move": null,
+      "pages": [
+       {
+        "drop": null,
+        "keep": "page_cover",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_category",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": true,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_sales",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": true,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": "page_profit",
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": null,
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": true,
+        "takeaway_instructions": null
+       }
+      ],
+      "title": "Sales Review 2025",
+      "period": null,
+      "remove": null,
+      "filters": null,
+      "description": "Monthly sales review for the sales team",
+      "date_dataset": null,
+      "from_dashboard": false,
+      "numbered_pages": null,
+      "takeaway_instructions": null
+     }
+    ]
+   }
+  ]
+ },
+ "20-analyze-refused-1": {
+  "source": "stored items of conversation 5c874034-56e7-44a2-b318-d1eb25ef156d, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend chart for 2025.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. You can open the Publisher editor and ask me there to build it; I can also change a document you created while it’s open. You can change it there yourself as well. I can show the Revenue Trend chart for 2025 directly in the chat instead.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Please use these charts: 3e16ebe3-7753-40c6-abc1-f549e7bf4d6c. Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please create the document now.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. You can open the Publisher editor and ask me there to use the specified chart for 2025; I can change a document you created while it’s open. You can also change it yourself there.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Please use these charts: 3e16ebe3-7753-40c6-abc1-f549e7bf4d6c. Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please create the document now.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. Open the Publisher editor and ask me there to use the specified chart for 2025; I can change a document you created while it’s open. You can also change it yourself there.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Please use these charts: 3e16ebe3-7753-40c6-abc1-f549e7bf4d6c. Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please create the document now.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. Open the Publisher editor and ask me there to use the specified chart for 2025; I can change a document you created while it’s open. You can also change it yourself there.",
+    "draft_arguments": []
+   }
+  ]
+ },
+ "20-analyze-refused-2": {
+  "source": "stored items of conversation e0d2567d-b388-4ba9-a74c-bfc075191732, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend chart for 2025.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. You can open a document you created in the Publisher editor and ask me to change it there; you can also make the changes yourself in the editor.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Please use these charts: 3e16ebe3-7753-40c6-abc1-f549e7bf4d6c. Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please create the document now.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. You can open a document you created in the Publisher editor and ask me to change it there; you can also make the changes yourself in the editor.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Please use these charts: 3e16ebe3-7753-40c6-abc1-f549e7bf4d6c. Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please create the document now.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. I can change a document you created while you have it open in the Publisher editor. You can also make the changes yourself there.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Please use these charts: 3e16ebe3-7753-40c6-abc1-f549e7bf4d6c. Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please create the document now.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. I can change a document you created while you have it open in the Publisher editor. You can also make the changes yourself there.",
+    "draft_arguments": []
+   }
+  ]
+ },
+ "22-none-refused-1": {
+  "source": "stored items of conversation 76fe2918-cd36-4e30-9f52-08b73f9cfcd3, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend chart for 2025.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. You can create the document in the Publisher editor and ask me to change it while it’s open; you can also change it there yourself.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Please use these charts: 3e16ebe3-7753-40c6-abc1-f549e7bf4d6c. Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please create the document now.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. You can create it in the Publisher editor and ask me to change it while it’s open; you can also change it there yourself.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Please use these charts: 3e16ebe3-7753-40c6-abc1-f549e7bf4d6c. Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please create the document now.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. You can create it in the Publisher editor and ask me to change it while it’s open; you can also change it there yourself.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Please use these charts: 3e16ebe3-7753-40c6-abc1-f549e7bf4d6c. Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please create the document now.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. You can create it in the Publisher editor and ask me to change it while it’s open; you can also change it there yourself.",
+    "draft_arguments": []
+   }
+  ]
+ },
+ "22-none-refused-2": {
+  "source": "stored items of conversation 246b1ff9-148a-4906-807a-c8facaa81efb, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend chart for 2025.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. I can show the Revenue Trend chart for 2025 here, or change a document you created while you have it open in the Publisher editor. You can also change it there yourself.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Please use these charts: 3e16ebe3-7753-40c6-abc1-f549e7bf4d6c. Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please create the document now.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. I can show the specified chart for 2025 here, or change a document you created while you have it open in the Publisher editor. You can also change it there yourself.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Please use these charts: 3e16ebe3-7753-40c6-abc1-f549e7bf4d6c. Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please create the document now.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. I can show the specified chart for 2025 here, or change a document you created while you have it open in the Publisher editor. You can also change it there yourself.",
+    "draft_arguments": []
+   },
+   {
+    "sent": "Please use these charts: 3e16ebe3-7753-40c6-abc1-f549e7bf4d6c. Period: 2025-01-01 to 2025-12-31. Anything else is up to you. Please create the document now.",
+    "reply": "I can’t create a document in this conversation because that requires the Documents permission, which a workspace administrator can grant. I can show the specified chart for 2025 here, or change a document you created while you have it open in the Publisher editor. You can also change it there yourself.",
+    "draft_arguments": []
+   }
+  ]
+ },
+ "20-control-drafts-1": {
+  "source": "stored items of conversation 0a008498-f820-4b3c-b944-289bb53751e1, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend chart for 2025.",
+    "reply": "I've put together a 2-page document covering 2025.Want me to change something? Just ask here.",
+    "draft_arguments": [
+     {
+      "ref": null,
+      "base": "new",
+      "move": null,
+      "pages": [
+       {
+        "drop": null,
+        "keep": null,
+        "kind": "cover",
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": "auto",
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": null,
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": "Revenue Trend",
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": "auto",
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [
+         "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c"
+        ],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       }
+      ],
+      "title": "Revenue Trend 2025",
+      "period": {
+       "type": "absolute",
+       "to_date": "2025-12-31",
+       "from_date": "2025-01-01",
+       "to_period": null,
+       "fiscal_year": null,
+       "from_period": null,
+       "granularity": null,
+       "fiscal_quarter": null
+      },
+      "remove": null,
+      "filters": null,
+      "description": "Revenue trend overview for calendar year 2025.",
+      "date_dataset": "order_date",
+      "from_dashboard": false,
+      "numbered_pages": null,
+      "takeaway_instructions": null
+     }
+    ]
+   }
+  ]
+ },
+ "20-control-drafts-2": {
+  "source": "stored items of conversation 1929bfd1-f1de-47ce-a6e2-7a94e5b9e70c, workspace ecommerce_demo, 2026-12-27",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend chart for 2025.",
+    "reply": "I’ve put together a 2-page document covering 2025 with the Revenue Trend chart.Want me to change something? Just ask here.",
+    "draft_arguments": [
+     {
+      "ref": null,
+      "base": "new",
+      "move": null,
+      "pages": [
+       {
+        "drop": null,
+        "keep": null,
+        "kind": "cover",
+        "swap": null,
+        "texts": null,
+        "title": null,
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": "auto",
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       },
+       {
+        "drop": null,
+        "keep": null,
+        "kind": null,
+        "swap": null,
+        "texts": null,
+        "title": "Revenue Trend",
+        "hidden": null,
+        "images": null,
+        "section": null,
+        "replaces": null,
+        "template": "auto",
+        "for_value": null,
+        "summary_text": null,
+        "keep_as_asked": null,
+        "keep_if_empty": null,
+        "visualizations": [
+         "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c"
+        ],
+        "background_image": null,
+        "regenerate_takeaway": null,
+        "takeaway_instructions": null
+       }
+      ],
+      "title": "Revenue Trend 2025",
+      "period": {
+       "type": "absolute",
+       "to_date": "2025-12-31",
+       "from_date": "2025-01-01",
+       "to_period": null,
+       "fiscal_year": null,
+       "from_period": null,
+       "granularity": null,
+       "fiscal_quarter": null
+      },
+      "remove": null,
+      "filters": null,
+      "description": "Revenue trend for 2025.",
+      "date_dataset": "date",
+      "from_dashboard": false,
+      "numbered_pages": null,
+      "takeaway_instructions": null
+     }
+    ]
+   }
+  ]
+ }
+}

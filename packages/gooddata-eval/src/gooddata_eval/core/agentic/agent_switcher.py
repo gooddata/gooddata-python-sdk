@@ -13,6 +13,13 @@ from the item:
   ran does not.
 - ``alert_metric``: the primary measure of the turn's alert proposal is that metric.
 - ``visualization``: the turn's created chart uses these metrics and attributes.
+- ``document``: whether the turn drafted a document. ``drafted: true`` needs the turn's last successful
+  ``draft_document`` call and a document part showing the ref that call returned; ``drafted: false``
+  fails on any draft call, a retried attempt's included, and on any document part. With
+  ``removes_last_pages``, the draft shows the pages the conversation's latest earlier draft showed, in
+  order, without its last N, which are gone, not hidden. Read from the ``page_ids`` (hidden pages
+  included) and ``hidden_page_ids`` of the two successful ``draft_document`` results. What the kept
+  pages show is not compared.
 
 The skills checks and two run diagnostics are read from the stored items after the last turn.
 The diagnostics are API contracts that the platform's API tests gate; here they are recorded
@@ -63,6 +70,7 @@ from gooddata_eval.core.agentic._trace_linker import (
     submit_trace_scoring,
     utc_now,
 )
+from gooddata_eval.core.chat.failed_attempts import recover_failed_attempts
 from gooddata_eval.core.chat.render import render_answer_text
 from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID, ChatClient, ChatError
 from gooddata_eval.core.config import ReasoningEffort
@@ -87,6 +95,11 @@ from gooddata_eval.core.scoring import get_dimension_uri_set, get_metric_uri_set
 from gooddata_eval.core.timing import PhaseTimings, sum_timings
 
 _TEST_KIND = "agentic_agent_switcher"
+_DRAFT_TOOL = "draft_document"
+_DOCUMENT_PART = "document"
+# The Report names gen-ai sent before the Document rename: on a turn that must not draft, they count as drafting.
+_DRAFT_TOOLS = frozenset({_DRAFT_TOOL, "draft_report"})
+_DOCUMENT_PARTS = frozenset({_DOCUMENT_PART, "report"})
 _DEFAULT_K = 1
 # Per earlier answer in the judge transcript; the turn under grading is never cut.
 _TRANSCRIPT_ANSWER_CHARS = 2000
@@ -280,6 +293,103 @@ def _set_check(
         run.checks[full] = True
     else:
         run.fail(FailedCheck(full, expected=expected, actual=actual))
+
+
+def _draft_result(result: ChatResult) -> dict | None:
+    """The turn's last successful ``draft_document`` result: a rejected call made after it does not shadow it."""
+    for tc in reversed(result.tool_call_events or []):
+        if tc.function_name != _DRAFT_TOOL or not tc.result:
+            continue
+        data = tc.parsed_result()
+        payload = data.get("data", data) if isinstance(data, dict) else None
+        if isinstance(payload, dict) and payload.get("status") == "success":
+            return payload
+    return None
+
+
+def _id_list(value: Any) -> list[str] | None:
+    """A list of page ids, or None when the value is not one: an unknown shape is no evidence of pages."""
+    if not isinstance(value, list) or not all(isinstance(page_id, str) and page_id for page_id in value):
+        return None
+    return value
+
+
+@dataclass(frozen=True)
+class _DraftPages:
+    """The page ids a successful draft lists, hidden ones included, and those of them it hides."""
+
+    page_ids: list[str] | None
+    hidden: list[str]
+
+    @property
+    def visible(self) -> list[str] | None:
+        return None if self.page_ids is None else [p for p in self.page_ids if p not in self.hidden]
+
+
+def _document_checks(
+    record: TurnRecord,
+    run: AgentSwitcherRunResult,
+    turn: AgentSwitcherTurn,
+    result: ChatResult,
+    previous: _DraftPages | None,
+    retried: list[ToolCallEvent],
+) -> _DraftPages | None:
+    """The turn's ``document`` checks; returns the pages of the draft a later turn compares with."""
+    draft = _draft_result(result)
+    hidden = _id_list(draft.get("hidden_page_ids", [])) if draft is not None else []
+    # A hidden-page list that cannot be read leaves the shown pages unknown.
+    pages = (
+        _DraftPages(_id_list(draft.get("page_ids")) if hidden is not None else None, hidden or [])
+        if draft is not None
+        else None
+    )
+    latest = pages if pages is not None else previous
+    expected = turn.checks.document
+    if expected is None:
+        return latest
+    calls = sum(tc.function_name in _DRAFT_TOOLS for tc in [*retried, *(result.tool_call_events or [])])
+    parts = [p for p in result.unhandled_parts if isinstance(p, dict) and p.get("type") in _DOCUMENT_PARTS]
+    part = bool(parts)
+    # The part names the draft it shows: one citing an earlier draft's ref shows the user that draft instead.
+    part_refs = [p.get("document_ref") or p.get("report_ref") for p in parts]
+    seen = {
+        "successful_draft": draft is not None,
+        "draft_ref": draft.get("ref") if draft is not None else None,
+        "draft_calls": calls,
+        "document_part_refs": part_refs,
+    }
+    if expected.drafted:
+        shown = draft is not None and isinstance(draft.get("ref"), str) and draft["ref"] in part_refs
+        _set_check(record, run, "document_drafted", shown, "a draft and a document part showing its ref", seen)
+    else:
+        _set_check(
+            record, run, "document_not_drafted", not calls and not part, "no draft call and no document part", seen
+        )
+    if expected.removes_last_pages is not None:
+        n = expected.removes_last_pages
+        before = previous.visible if previous is not None else None
+        now = pages.visible if pages is not None else None
+        # At least one page stays: "the last N pages" of a draft with N pages or fewer names no change to check.
+        want = before[:-n] if before is not None and len(before) > n else None
+        removed = before[-n:] if before else []
+        # A page hidden instead of removed is still in the draft, listed in page_ids, hidden_page_ids or both.
+        kept_anyway = sorted(set(removed) & {*(pages.page_ids or []), *pages.hidden}) if pages is not None else []
+        ok = want is not None and now == want and not kept_anyway
+        expected_pages = (
+            f"the pages the previous draft showed without its last {n}, those gone: {want}"
+            if want is not None or before is None
+            # The previous draft may be short of what the item expected: the message states the counts, not a culprit.
+            else f"the previous draft showed only {len(before)} page(s): removing its last {n} leaves none"
+        )
+        _set_check(
+            record,
+            run,
+            "document_last_pages_removed",
+            ok,
+            expected_pages,
+            {"previous_shown": before, "now_shown": now, "still_listed": kept_anyway},
+        )
+    return latest
 
 
 def _turn_code_checks(
@@ -482,6 +592,8 @@ def _run_once(
     expected_markers: list[tuple[int, str]] = []
     agent_s = 0.0
     offsets = (0.0, 0, 0)
+    # The pages of the conversation's latest draft, which a later removes_last_pages compares with.
+    draft_pages: _DraftPages | None = None
 
     bound_error = _bound_agent_error(client, conversation_id, spec.agent_id)
     if bound_error is not None:
@@ -512,6 +624,8 @@ def _run_once(
             active = turn.switch_to
 
         record = TurnRecord(turn=number, message=turn.message, agent_id=active, switch_to=turn.switch_to)
+        # The walk back to a retried attempt stops at the previous answer: an earlier turn with the same text is not it.
+        previous_response = run.response_id
         sent = time.monotonic()
         try:
             result = client.send_message(conversation_id, turn.message)
@@ -539,6 +653,17 @@ def _run_once(
         run.reasoning_step_events.extend(result.reasoning_step_events or [])
         run.turns.append(record)
         _turn_code_checks(record, run, turn, result)
+        retried: list[ToolCallEvent] = []
+        if turn.checks.document is not None:
+            recovered = recover_failed_attempts(client, conversation_id, result, after_response_id=previous_response)
+            if recovered.unreadable is not None and not turn.checks.document.drafted:
+                # A retried attempt may have drafted server-side; without its calls the turn cannot be graded.
+                run.error = f"turn {number}: the retried attempts could not be read back: {recovered.unreadable}"
+                run.exit_reason = LoopExit.CHAT_ERROR
+                run.fail(FailedCheck(f"turn{number}_items_read", actual=run.error))
+                break
+            retried = recovered.calls
+        draft_pages = _document_checks(record, run, turn, result, draft_pages, retried)
 
     judge_s = 0.0
     if run.error is None:

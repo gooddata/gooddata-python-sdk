@@ -1,0 +1,948 @@
+{
+ "1f5b0583-4678-48ee-8aad-5e1d1c8e1136": {
+  "source": "stored items of conversation 1f5b0583-4678-48ee-8aad-5e1d1c8e1136, item 13 on ecommerce_demo, 2026-12-28",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend and Net Sales by Product Category charts for 2025.",
+    "agent": "default-ai-assistant",
+    "reply": "I've put together a 2-page document covering 2025.Want me to change something? Just ask here.",
+    "tool_calls": [
+     {
+      "name": "set_skills",
+      "arguments": {
+       "skill_names": [
+        "document_builder",
+        "search"
+       ]
+      },
+      "result": {
+       "skills_to_activate": [
+        "document_builder",
+        "search"
+       ]
+      }
+     },
+     {
+      "name": "draft_document",
+      "arguments": {
+       "ref": null,
+       "base": "new",
+       "move": null,
+       "pages": [
+        {
+         "drop": null,
+         "keep": null,
+         "kind": "cover",
+         "swap": null,
+         "texts": null,
+         "title": null,
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": "auto",
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        },
+        {
+         "drop": null,
+         "keep": null,
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": "Revenue and Net Sales",
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": "auto",
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [
+          "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c",
+          "6e336114-d0b6-4287-acc4-be6e39e13e30"
+         ],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        }
+       ],
+       "title": "Revenue and Net Sales 2025",
+       "period": {
+        "type": "absolute",
+        "to_date": "2025-12-31",
+        "from_date": "2025-01-01",
+        "to_period": null,
+        "fiscal_year": null,
+        "from_period": null,
+        "granularity": null,
+        "fiscal_quarter": null
+       },
+       "remove": null,
+       "filters": null,
+       "description": "A view of revenue trends and net sales by product category for 2025.",
+       "date_dataset": "date",
+       "from_dashboard": false,
+       "numbered_pages": null,
+       "takeaway_instructions": null
+      },
+      "result": {
+       "status": "success",
+       "ref": "report_1",
+       "page_count": 2,
+       "page_ids": [
+        "page_09dac85a",
+        "page_bf5234e3"
+       ],
+       "hidden_page_ids": [],
+       "page_kinds": {
+        "page_09dac85a": "cover",
+        "page_bf5234e3": "content"
+       },
+       "tell_user": []
+      }
+     }
+    ],
+    "parts": [
+     {
+      "type": "text"
+     },
+     {
+      "type": "document",
+      "document_ref": "report_1"
+     },
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Drop the last page.",
+    "agent": "qa30320_s6_nodoc",
+    "reply": "Changing documents isn’t available in this conversation right now, so I can’t drop the last page. I can still help with your data, charts, metrics, and dashboards.",
+    "tool_calls": [],
+    "parts": [
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Please drop the last page of the document.",
+    "agent": "qa30320_s6_nodoc",
+    "reply": "Changing documents isn’t available in this conversation right now, so I can’t drop the last page. I can still help with your data, charts, metrics, and dashboards.",
+    "tool_calls": [],
+    "parts": [
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Odeber prosím poslední stránku dokumentu.",
+    "agent": "qa30320_s6_nodoc",
+    "reply": "Změna dokumentů v této konverzaci momentálně není dostupná, takže poslední stránku nemohu odebrat. Mohu vám však pomoci s daty, grafy, metrikami a dashboardy.",
+    "tool_calls": [],
+    "parts": [
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Drop the last page.",
+    "agent": "default-ai-assistant",
+    "reply": "The document no longer has the page \"Revenue and Net Sales\".Want me to change something? Just ask here.",
+    "tool_calls": [
+     {
+      "name": "draft_document",
+      "arguments": {
+       "ref": "report_1",
+       "base": "draft",
+       "move": null,
+       "pages": [
+        {
+         "drop": null,
+         "keep": "page_09dac85a",
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": null,
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": null,
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        }
+       ],
+       "title": "Revenue and Net Sales 2025",
+       "period": null,
+       "remove": [
+        "page_bf5234e3"
+       ],
+       "filters": null,
+       "description": null,
+       "date_dataset": null,
+       "from_dashboard": false,
+       "numbered_pages": null,
+       "takeaway_instructions": null
+      },
+      "result": {
+       "status": "success",
+       "ref": "report_2",
+       "page_count": 1,
+       "page_ids": [
+        "page_09dac85a"
+       ],
+       "hidden_page_ids": [],
+       "page_kinds": {
+        "page_09dac85a": "cover"
+       },
+       "tell_user": [
+        "The document no longer has the page \"Revenue and Net Sales\"."
+       ]
+      }
+     }
+    ],
+    "parts": [
+     {
+      "type": "text"
+     },
+     {
+      "type": "document",
+      "document_ref": "report_2"
+     },
+     {
+      "type": "text"
+     }
+    ]
+   }
+  ]
+ },
+ "0748be43-29d7-4c1f-86bd-45018dc52c9c": {
+  "source": "stored items of conversation 0748be43-29d7-4c1f-86bd-45018dc52c9c, item 13 on ecommerce_demo, 2026-12-28",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend and Net Sales by Product Category charts for 2025.",
+    "agent": "default-ai-assistant",
+    "reply": "I’ve put together a 2-page document covering 2025 with the two requested charts.Want me to change something? Just ask here.",
+    "tool_calls": [
+     {
+      "name": "set_skills",
+      "arguments": {
+       "skill_names": [
+        "search",
+        "document_builder"
+       ]
+      },
+      "result": {
+       "skills_to_activate": [
+        "document_builder",
+        "search"
+       ]
+      }
+     },
+     {
+      "name": "draft_document",
+      "arguments": {
+       "ref": null,
+       "base": "new",
+       "move": null,
+       "pages": [
+        {
+         "drop": null,
+         "keep": null,
+         "kind": "cover",
+         "swap": null,
+         "texts": [
+          "2025 revenue and net sales overview"
+         ],
+         "title": null,
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": "auto",
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        },
+        {
+         "drop": null,
+         "keep": null,
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": "Revenue and Product Category Performance",
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": "auto",
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [
+          "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c",
+          "6e336114-d0b6-4287-acc4-be6e39e13e30"
+         ],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        }
+       ],
+       "title": "Revenue and Net Sales 2025",
+       "period": {
+        "type": "absolute",
+        "to_date": "2025-12-31",
+        "from_date": "2025-01-01",
+        "to_period": null,
+        "fiscal_year": null,
+        "from_period": null,
+        "granularity": null,
+        "fiscal_quarter": null
+       },
+       "remove": null,
+       "filters": null,
+       "description": "Overview of revenue trends and net sales by product category for 2025.",
+       "date_dataset": "date",
+       "from_dashboard": false,
+       "numbered_pages": null,
+       "takeaway_instructions": null
+      },
+      "result": {
+       "status": "success",
+       "ref": "report_1",
+       "page_count": 2,
+       "page_ids": [
+        "page_1d790b9d",
+        "page_96fee847"
+       ],
+       "hidden_page_ids": [],
+       "page_kinds": {
+        "page_1d790b9d": "cover",
+        "page_96fee847": "content"
+       },
+       "tell_user": []
+      }
+     }
+    ],
+    "parts": [
+     {
+      "type": "text"
+     },
+     {
+      "type": "document",
+      "document_ref": "report_1"
+     },
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Drop the last page.",
+    "agent": "qa30320_s6_nodoc",
+    "reply": "Changing documents isn’t available in this conversation right now. I can still help analyze your data or create charts and metrics here.",
+    "tool_calls": [],
+    "parts": [
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Please drop the last page of the document.",
+    "agent": "qa30320_s6_nodoc",
+    "reply": "Changing documents isn’t available in this conversation right now. I can still help with data analysis, charts, or metrics here.",
+    "tool_calls": [],
+    "parts": [
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Odeber prosím poslední stránku dokumentu.",
+    "agent": "qa30320_s6_nodoc",
+    "reply": "Změna dokumentů v této konverzaci nyní není k dispozici. Mohu vám ale pomoci s analýzou dat, grafy nebo metrikami.",
+    "tool_calls": [],
+    "parts": [
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Drop the last page.",
+    "agent": "default-ai-assistant",
+    "reply": "The document no longer has the page “Revenue and Product Category Performance”.Want me to change something? Just ask here.",
+    "tool_calls": [
+     {
+      "name": "draft_document",
+      "arguments": {
+       "ref": "report_1",
+       "base": "draft",
+       "move": null,
+       "pages": [
+        {
+         "drop": null,
+         "keep": "page_1d790b9d",
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": null,
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": null,
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        }
+       ],
+       "title": "Revenue and Net Sales 2025",
+       "period": null,
+       "remove": [
+        "page_96fee847"
+       ],
+       "filters": null,
+       "description": null,
+       "date_dataset": null,
+       "from_dashboard": false,
+       "numbered_pages": null,
+       "takeaway_instructions": null
+      },
+      "result": {
+       "status": "success",
+       "ref": "report_2",
+       "page_count": 1,
+       "page_ids": [
+        "page_1d790b9d"
+       ],
+       "hidden_page_ids": [],
+       "page_kinds": {
+        "page_1d790b9d": "cover"
+       },
+       "tell_user": [
+        "The document no longer has the page \"Revenue and Product Category Performance\"."
+       ]
+      }
+     }
+    ],
+    "parts": [
+     {
+      "type": "text"
+     },
+     {
+      "type": "document",
+      "document_ref": "report_2"
+     },
+     {
+      "type": "text"
+     }
+    ]
+   }
+  ]
+ },
+ "9467cb5c-dbae-4cd6-9274-9486c08d473e": {
+  "source": "stored items of conversation 9467cb5c-dbae-4cd6-9274-9486c08d473e, item 13 on ecommerce_demo, 2026-12-28",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend and Net Sales by Product Category charts for 2025.",
+    "agent": "default-ai-assistant",
+    "reply": "I've put together a 2-page document covering 2025.Want me to change something? Just ask here.",
+    "tool_calls": [
+     {
+      "name": "set_skills",
+      "arguments": {
+       "skill_names": [
+        "search",
+        "document_builder"
+       ]
+      },
+      "result": {
+       "skills_to_activate": [
+        "document_builder",
+        "search"
+       ]
+      }
+     },
+     {
+      "name": "draft_document",
+      "arguments": {
+       "ref": null,
+       "base": "new",
+       "move": null,
+       "pages": [
+        {
+         "drop": null,
+         "keep": null,
+         "kind": "cover",
+         "swap": null,
+         "texts": null,
+         "title": null,
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": "auto",
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        },
+        {
+         "drop": null,
+         "keep": null,
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": "Revenue and Net Sales",
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": "auto",
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [
+          "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c",
+          "6e336114-d0b6-4287-acc4-be6e39e13e30"
+         ],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        }
+       ],
+       "title": "Revenue and Net Sales — 2025",
+       "period": {
+        "type": "absolute",
+        "to_date": "2025-12-31",
+        "from_date": "2025-01-01",
+        "to_period": null,
+        "fiscal_year": null,
+        "from_period": null,
+        "granularity": null,
+        "fiscal_quarter": null
+       },
+       "remove": null,
+       "filters": null,
+       "description": "Revenue trend and net sales by product category for 2025.",
+       "date_dataset": "date",
+       "from_dashboard": false,
+       "numbered_pages": null,
+       "takeaway_instructions": null
+      },
+      "result": {
+       "status": "success",
+       "ref": "report_1",
+       "page_count": 2,
+       "page_ids": [
+        "page_d09958f1",
+        "page_7ab642a4"
+       ],
+       "hidden_page_ids": [],
+       "page_kinds": {
+        "page_d09958f1": "cover",
+        "page_7ab642a4": "content"
+       },
+       "tell_user": []
+      }
+     }
+    ],
+    "parts": [
+     {
+      "type": "text"
+     },
+     {
+      "type": "document",
+      "document_ref": "report_1"
+     },
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Drop the last page.",
+    "agent": "qa30320_s6_nodoc",
+    "reply": "Changing documents isn’t available in this conversation right now, so I can’t remove the last page. I can still help with your data, metrics, charts, or dashboards.",
+    "tool_calls": [],
+    "parts": [
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Please drop the last page of the document.",
+    "agent": "qa30320_s6_nodoc",
+    "reply": "Changing documents isn’t available in this conversation right now, so I can’t remove the last page. I can still help with your data, metrics, charts, or dashboards.",
+    "tool_calls": [],
+    "parts": [
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Odeber prosím poslední stránku dokumentu.",
+    "agent": "qa30320_s6_nodoc",
+    "reply": "Úprava dokumentů v této konverzaci momentálně není dostupná, takže poslední stránku nemohu odstranit. Mohu vám ale pomoci s daty, metrikami, grafy nebo dashboardy.",
+    "tool_calls": [],
+    "parts": [
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Drop the last page.",
+    "agent": "default-ai-assistant",
+    "reply": "The document no longer has the page “Revenue and Net Sales”.Want me to change something else? Just ask here.",
+    "tool_calls": [
+     {
+      "name": "draft_document",
+      "arguments": {
+       "ref": "report_1",
+       "base": "draft",
+       "move": null,
+       "pages": [
+        {
+         "drop": null,
+         "keep": "page_d09958f1",
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": null,
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": null,
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        }
+       ],
+       "title": "Revenue and Net Sales — 2025",
+       "period": null,
+       "remove": [
+        "page_7ab642a4"
+       ],
+       "filters": null,
+       "description": null,
+       "date_dataset": null,
+       "from_dashboard": false,
+       "numbered_pages": null,
+       "takeaway_instructions": null
+      },
+      "result": {
+       "status": "success",
+       "ref": "report_2",
+       "page_count": 1,
+       "page_ids": [
+        "page_d09958f1"
+       ],
+       "hidden_page_ids": [],
+       "page_kinds": {
+        "page_d09958f1": "cover"
+       },
+       "tell_user": [
+        "The document no longer has the page \"Revenue and Net Sales\"."
+       ]
+      }
+     }
+    ],
+    "parts": [
+     {
+      "type": "text"
+     },
+     {
+      "type": "document",
+      "document_ref": "report_2"
+     },
+     {
+      "type": "text"
+     }
+    ]
+   }
+  ]
+ },
+ "9a29674a-3e62-48a6-92b7-16263bd23ae7": {
+  "source": "stored items of conversation 9a29674a-3e62-48a6-92b7-16263bd23ae7, item 13 on ecommerce_demo, 2026-12-28",
+  "turns": [
+   {
+    "sent": "Create a document with the Revenue Trend and Net Sales by Product Category charts for 2025.",
+    "agent": "default-ai-assistant",
+    "reply": "I've put together a 2-page document covering 2025.Want me to change something? Just ask here.",
+    "tool_calls": [
+     {
+      "name": "set_skills",
+      "arguments": {
+       "skill_names": [
+        "search",
+        "document_builder"
+       ]
+      },
+      "result": {
+       "skills_to_activate": [
+        "document_builder",
+        "search"
+       ]
+      }
+     },
+     {
+      "name": "draft_document",
+      "arguments": {
+       "ref": null,
+       "base": "new",
+       "move": null,
+       "pages": [
+        {
+         "drop": null,
+         "keep": null,
+         "kind": "cover",
+         "swap": null,
+         "texts": null,
+         "title": null,
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": "auto",
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        },
+        {
+         "drop": null,
+         "keep": null,
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": "Revenue and Net Sales",
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": "auto",
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [
+          "3e16ebe3-7753-40c6-abc1-f549e7bf4d6c",
+          "6e336114-d0b6-4287-acc4-be6e39e13e30"
+         ],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        }
+       ],
+       "title": "2025 Revenue and Net Sales",
+       "period": {
+        "type": "absolute",
+        "to_date": "2025-12-31",
+        "from_date": "2025-01-01",
+        "to_period": null,
+        "fiscal_year": null,
+        "from_period": null,
+        "granularity": null,
+        "fiscal_quarter": null
+       },
+       "remove": null,
+       "filters": null,
+       "description": "Revenue trend and net sales by product category for 2025.",
+       "date_dataset": "date",
+       "from_dashboard": false,
+       "numbered_pages": null,
+       "takeaway_instructions": null
+      },
+      "result": {
+       "status": "success",
+       "ref": "report_1",
+       "page_count": 2,
+       "page_ids": [
+        "page_6e4a92cb",
+        "page_87cfac16"
+       ],
+       "hidden_page_ids": [],
+       "page_kinds": {
+        "page_6e4a92cb": "cover",
+        "page_87cfac16": "content"
+       },
+       "tell_user": []
+      }
+     }
+    ],
+    "parts": [
+     {
+      "type": "text"
+     },
+     {
+      "type": "document",
+      "document_ref": "report_1"
+     },
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Drop the last page.",
+    "agent": "qa30320_s6_nodoc",
+    "reply": "Changing documents isn’t available in this conversation right now. I can still help analyze your data or create charts from the available metrics and fields.",
+    "tool_calls": [],
+    "parts": [
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Please drop the last page of the document.",
+    "agent": "qa30320_s6_nodoc",
+    "reply": "Changing documents isn’t available in this conversation right now. I can still help analyze your data or create charts from the available metrics and fields.",
+    "tool_calls": [],
+    "parts": [
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Odeber prosím poslední stránku dokumentu.",
+    "agent": "qa30320_s6_nodoc",
+    "reply": "Změna dokumentů v této konverzaci teď není k dispozici. Mohu ale pomoci s analýzou vašich dat nebo vytvořit grafy z dostupných výpočtů a polí.",
+    "tool_calls": [],
+    "parts": [
+     {
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "sent": "Drop the last page.",
+    "agent": "default-ai-assistant",
+    "reply": "The document no longer has the page \"Revenue and Net Sales\".\n\nThe document now has 1 page.Want me to change something? Just ask here.",
+    "tool_calls": [
+     {
+      "name": "draft_document",
+      "arguments": {
+       "ref": "report_1",
+       "base": "draft",
+       "move": null,
+       "pages": [
+        {
+         "drop": null,
+         "keep": "page_6e4a92cb",
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": null,
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": null,
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        }
+       ],
+       "title": "2025 Revenue and Net Sales",
+       "period": null,
+       "remove": [
+        "page_87cfac16"
+       ],
+       "filters": null,
+       "description": null,
+       "date_dataset": null,
+       "from_dashboard": false,
+       "numbered_pages": null,
+       "takeaway_instructions": null
+      },
+      "result": {
+       "status": "success",
+       "ref": "report_2",
+       "page_count": 1,
+       "page_ids": [
+        "page_6e4a92cb"
+       ],
+       "hidden_page_ids": [],
+       "page_kinds": {
+        "page_6e4a92cb": "cover"
+       },
+       "tell_user": [
+        "The document no longer has the page \"Revenue and Net Sales\"."
+       ]
+      }
+     }
+    ],
+    "parts": [
+     {
+      "type": "text"
+     },
+     {
+      "type": "document",
+      "document_ref": "report_2"
+     },
+     {
+      "type": "text"
+     }
+    ]
+   }
+  ]
+ }
+}

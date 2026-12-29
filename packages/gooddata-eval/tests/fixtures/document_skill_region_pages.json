@@ -1,0 +1,2343 @@
+{
+ "e5-created-filtered": {
+  "source": "stored items of conversation 1bb12ab2-9584-4b04-8d8d-401f76feda0e, ecommerce_demo, 2026-12-28",
+  "turns": [
+   {
+    "sent": "Create a 3-page document for 2025: a cover, one page for Florida and one page for Georgia, both with the Revenue Trend chart.",
+    "text": "I’ve put together a 3-page document for 2025 with a cover and state-specific Revenue Trend charts for Florida and Georgia. The two new charts will be saved with the document.Want me to change something? Just ask here.",
+    "tool_calls": [
+     {
+      "name": "set_skills",
+      "arguments": {
+       "skill_names": [
+        "document_builder",
+        "search"
+       ]
+      },
+      "result": {
+       "skills_to_activate": [
+        "document_builder",
+        "search"
+       ]
+      }
+     },
+     {
+      "name": "set_skills",
+      "arguments": {
+       "skill_names": [
+        "document_builder",
+        "search",
+        "visualization"
+       ]
+      },
+      "result": {
+       "skills_to_activate": [
+        "document_builder",
+        "search",
+        "visualization"
+       ]
+      }
+     },
+     {
+      "name": "create_adhoc_visualization",
+      "arguments": {
+       "show_to_user": false,
+       "visualization": {
+        "type": "combo_chart",
+        "query": {
+         "fields": {
+          "d_date": {
+           "using": "label/date.day"
+          },
+          "m_net_sales": {
+           "using": "metric/net_sales"
+          },
+          "m_net_orders": {
+           "using": "metric/net_orders"
+          }
+         },
+         "sort_by": [
+          {
+           "by": "d_date",
+           "type": "attribute_sort",
+           "direction": "ASC",
+           "aggregation": null
+          }
+         ],
+         "filter_by": {
+          "state_filter": {
+           "type": "attribute_filter",
+           "state": {
+            "include": [
+             "Florida"
+            ]
+           },
+           "using": "label/customer_state"
+          }
+         }
+        },
+        "title": "Revenue Trend - Florida",
+        "config": {
+         "yaxis_primary_type": "column",
+         "yaxis_secondary_type": "line"
+        },
+        "metrics": [
+         {
+          "axis": "primary",
+          "field": "m_net_sales",
+          "format": null,
+          "format_example": null
+         },
+         {
+          "axis": "secondary",
+          "field": "m_net_orders",
+          "format": null,
+          "format_example": null
+         }
+        ],
+        "view_by": [
+         "d_date"
+        ]
+       }
+      },
+      "result": {
+       "status": "success",
+       "ref": "viz_1"
+      }
+     },
+     {
+      "name": "create_adhoc_visualization",
+      "arguments": {
+       "show_to_user": false,
+       "visualization": {
+        "type": "combo_chart",
+        "query": {
+         "fields": {
+          "d_date": {
+           "using": "label/date.day"
+          },
+          "m_net_sales": {
+           "using": "metric/net_sales"
+          },
+          "m_net_orders": {
+           "using": "metric/net_orders"
+          }
+         },
+         "sort_by": [
+          {
+           "by": "d_date",
+           "type": "attribute_sort",
+           "direction": "ASC",
+           "aggregation": null
+          }
+         ],
+         "filter_by": {
+          "state_filter": {
+           "type": "attribute_filter",
+           "state": {
+            "include": [
+             "Georgia"
+            ]
+           },
+           "using": "label/customer_state"
+          }
+         }
+        },
+        "title": "Revenue Trend - Georgia",
+        "config": {
+         "yaxis_primary_type": "column",
+         "yaxis_secondary_type": "line"
+        },
+        "metrics": [
+         {
+          "axis": "primary",
+          "field": "m_net_sales",
+          "format": null,
+          "format_example": null
+         },
+         {
+          "axis": "secondary",
+          "field": "m_net_orders",
+          "format": null,
+          "format_example": null
+         }
+        ],
+        "view_by": [
+         "d_date"
+        ]
+       }
+      },
+      "result": {
+       "status": "success",
+       "ref": "viz_2"
+      }
+     },
+     {
+      "name": "draft_document",
+      "arguments": {
+       "ref": null,
+       "base": "new",
+       "move": null,
+       "pages": [
+        {
+         "drop": null,
+         "keep": null,
+         "kind": "cover",
+         "swap": null,
+         "texts": [
+          "Florida and Georgia revenue trends"
+         ],
+         "title": null,
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": "auto",
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        },
+        {
+         "drop": null,
+         "keep": null,
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": "Florida",
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": "auto",
+         "for_value": "Florida",
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [
+          "viz_1"
+         ],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        },
+        {
+         "drop": null,
+         "keep": null,
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": "Georgia",
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": "auto",
+         "for_value": "Georgia",
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [
+          "viz_2"
+         ],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        }
+       ],
+       "title": "Revenue Trends by State — 2025",
+       "period": {
+        "type": "absolute",
+        "to_date": "2025-12-31",
+        "from_date": "2025-01-01",
+        "to_period": null,
+        "fiscal_year": null,
+        "from_period": null,
+        "granularity": null,
+        "fiscal_quarter": null
+       },
+       "remove": null,
+       "filters": null,
+       "description": "Revenue trend charts for Florida and Georgia covering 2025.",
+       "date_dataset": "date",
+       "from_dashboard": false,
+       "numbered_pages": null,
+       "takeaway_instructions": null
+      },
+      "result": {
+       "status": "success",
+       "ref": "report_1",
+       "page_count": 3,
+       "page_ids": [
+        "page_8704a650",
+        "page_e1ed93d3",
+        "page_4e65b60f"
+       ],
+       "templates_used": [
+        "default.pageTemplate.cover",
+        "default.pageTemplate.viz1",
+        "default.pageTemplate.viz1"
+       ],
+       "tell_user": []
+      }
+     }
+    ],
+    "parts": [
+     {
+      "type": "document",
+      "document_ref": "report_1",
+      "format": "aac-v2",
+      "document": {
+       "type": "document",
+       "id": "revenue-trends-by-state-2025",
+       "version": "2",
+       "title": "Revenue Trends by State — 2025",
+       "description": "Revenue trend charts for Florida and Georgia covering 2025.",
+       "period": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+       },
+       "content": {
+        "pages": [
+         {
+          "id": "page_8704a650",
+          "kind": "cover",
+          "page_size": "widescreen",
+          "style": {
+           "background_color": "{theme.palette.complementary.c0}"
+          },
+          "layout": {
+           "type": "column",
+           "children": [
+            {
+             "id": "coverTitle",
+             "proportion": 4,
+             "type": "title",
+             "markdown": "{documentName}",
+             "style": {
+              "text_style": "h1",
+              "text_color": "{theme.palette.complementary.c9}",
+              "vertical_align": "bottom"
+             }
+            },
+            {
+             "id": "coverSubtitle",
+             "proportion": 4,
+             "type": "text",
+             "markdown": "Florida and Georgia revenue trends",
+             "style": {
+              "text_style": "largeText",
+              "text_color": "{theme.palette.complementary.c7}"
+             }
+            },
+            {
+             "type": "row",
+             "proportion": 1.3,
+             "children": [
+              {
+               "id": "footerPageNumber",
+               "proportion": 1,
+               "type": "text",
+               "decorative": true,
+               "style": {
+                "text_style": "smallText",
+                "vertical_align": "center"
+               }
+              },
+              {
+               "id": "footerLogo",
+               "proportion": 1,
+               "type": "image",
+               "source": "{theme.logo}",
+               "decorative": true,
+               "style": {
+                "fit": "contain",
+                "horizontal_align": "right",
+                "vertical_align": "bottom"
+               }
+              }
+             ]
+            }
+           ]
+          }
+         },
+         {
+          "id": "page_e1ed93d3",
+          "kind": "content",
+          "page_size": "widescreen",
+          "style": {
+           "background_color": "{theme.palette.complementary.c0}"
+          },
+          "layout": {
+           "type": "column",
+           "children": [
+            {
+             "id": "pageTitle",
+             "proportion": 2,
+             "type": "title",
+             "markdown": "Florida",
+             "style": {
+              "text_style": "h2",
+              "text_color": "{theme.palette.complementary.c9}"
+             }
+            },
+            {
+             "type": "column",
+             "proportion": 10,
+             "style": {
+              "gap": 20
+             },
+             "children": [
+              {
+               "id": "visualization1heading",
+               "proportion": 0.7,
+               "type": "heading",
+               "markdown": "Revenue Trend \\- Florida",
+               "style": {
+                "text_style": "h4",
+                "text_color": "{theme.palette.complementary.c8}"
+               }
+              },
+              {
+               "id": "widget1",
+               "proportion": 9,
+               "type": "visualization",
+               "title": {
+                "visible": false
+               },
+               "visualization": "revenue_trend_-_florida_92d663a1",
+               "date": "date"
+              }
+             ]
+            },
+            {
+             "type": "row",
+             "proportion": 1,
+             "children": [
+              {
+               "id": "footerPageNumber",
+               "proportion": 6,
+               "type": "text",
+               "markdown": "{currentPageNumber}",
+               "decorative": true,
+               "style": {
+                "text_style": "smallText",
+                "vertical_align": "bottom"
+               }
+              },
+              {
+               "id": "footerLogo",
+               "proportion": 4,
+               "type": "image",
+               "source": "{theme.logo}",
+               "decorative": true,
+               "style": {
+                "fit": "contain",
+                "horizontal_align": "right",
+                "vertical_align": "bottom"
+               }
+              }
+             ]
+            }
+           ]
+          }
+         },
+         {
+          "id": "page_4e65b60f",
+          "kind": "content",
+          "page_size": "widescreen",
+          "style": {
+           "background_color": "{theme.palette.complementary.c0}"
+          },
+          "layout": {
+           "type": "column",
+           "children": [
+            {
+             "id": "pageTitle",
+             "proportion": 2,
+             "type": "title",
+             "markdown": "Georgia",
+             "style": {
+              "text_style": "h2",
+              "text_color": "{theme.palette.complementary.c9}"
+             }
+            },
+            {
+             "type": "column",
+             "proportion": 10,
+             "style": {
+              "gap": 20
+             },
+             "children": [
+              {
+               "id": "visualization1heading",
+               "proportion": 0.7,
+               "type": "heading",
+               "markdown": "Revenue Trend \\- Georgia",
+               "style": {
+                "text_style": "h4",
+                "text_color": "{theme.palette.complementary.c8}"
+               }
+              },
+              {
+               "id": "widget1",
+               "proportion": 9,
+               "type": "visualization",
+               "title": {
+                "visible": false
+               },
+               "visualization": "revenue_trend_-_georgia_682f1fa5",
+               "date": "date"
+              }
+             ]
+            },
+            {
+             "type": "row",
+             "proportion": 1,
+             "children": [
+              {
+               "id": "footerPageNumber",
+               "proportion": 6,
+               "type": "text",
+               "markdown": "{currentPageNumber}",
+               "decorative": true,
+               "style": {
+                "text_style": "smallText",
+                "vertical_align": "bottom"
+               }
+              },
+              {
+               "id": "footerLogo",
+               "proportion": 4,
+               "type": "image",
+               "source": "{theme.logo}",
+               "decorative": true,
+               "style": {
+                "fit": "contain",
+                "horizontal_align": "right",
+                "vertical_align": "bottom"
+               }
+              }
+             ]
+            }
+           ]
+          }
+         }
+        ]
+       }
+      },
+      "page_count": 3,
+      "base_document_id": null,
+      "saved_document_id": null,
+      "refines_ref": null,
+      "reworks_open_document": false,
+      "patch": null,
+      "references": {
+       "datasets": [
+        {
+         "id": "customer",
+         "tags": [
+          "Customer"
+         ],
+         "type": "dataset",
+         "title": "Customer",
+         "fields": {
+          "customer_id": {
+           "tags": [
+            "Customer"
+           ],
+           "type": "attribute",
+           "title": "Customer id",
+           "labels": {
+            "customer_id": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "Customer id",
+             "data_type": "STRING",
+             "value_type": "TEXT",
+             "description": "Customer id",
+             "source_column": ""
+            },
+            "customer_name": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "Customer name",
+             "data_type": "STRING",
+             "description": "Customer name",
+             "source_column": ""
+            }
+           },
+           "data_type": "STRING",
+           "description": "Customer id",
+           "default_view": "customer_id",
+           "source_column": ""
+          },
+          "customer_city": {
+           "tags": [
+            "Customer"
+           ],
+           "type": "attribute",
+           "title": "Customer city",
+           "labels": {
+            "customer_city": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "Customer city",
+             "data_type": "STRING",
+             "value_type": "TEXT",
+             "description": "Customer city",
+             "source_column": ""
+            },
+            "geo__customer_city__city_pushpin_latitude": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "City pushpin latitude",
+             "data_type": "STRING",
+             "value_type": "GEO_LATITUDE",
+             "description": "City pushpin latitude",
+             "source_column": ""
+            },
+            "geo__customer_city__city_pushpin_longitude": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "City pushpin longitude",
+             "data_type": "STRING",
+             "value_type": "GEO_LONGITUDE",
+             "description": "City pushpin longitude",
+             "source_column": ""
+            }
+           },
+           "data_type": "STRING",
+           "description": "Customer city",
+           "default_view": "customer_city",
+           "source_column": ""
+          },
+          "customer_email": {
+           "tags": [
+            "Customer"
+           ],
+           "type": "attribute",
+           "title": "Customer email",
+           "labels": {
+            "customer_email": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "Customer email",
+             "data_type": "STRING",
+             "value_type": "TEXT",
+             "description": "Customer email",
+             "source_column": ""
+            }
+           },
+           "data_type": "STRING",
+           "description": "Customer email",
+           "source_column": ""
+          },
+          "customer_state": {
+           "tags": [
+            "Customer"
+           ],
+           "type": "attribute",
+           "title": "Customer state",
+           "labels": {
+            "customer_state": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "Customer state",
+             "data_type": "STRING",
+             "value_type": "TEXT",
+             "description": "Customer state",
+             "source_column": ""
+            }
+           },
+           "data_type": "STRING",
+           "description": "Customer state",
+           "source_column": ""
+          },
+          "customer_country": {
+           "tags": [
+            "Customer"
+           ],
+           "type": "attribute",
+           "title": "Customer country",
+           "labels": {
+            "customer_country": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "Customer country",
+             "data_type": "STRING",
+             "value_type": "TEXT",
+             "description": "Customer country",
+             "source_column": ""
+            }
+           },
+           "data_type": "STRING",
+           "description": "Customer country",
+           "source_column": ""
+          }
+         },
+         "description": "Customer"
+        }
+       ],
+       "datedatasets": [
+        {
+         "id": "date",
+         "tags": [
+          "Date"
+         ],
+         "type": "date",
+         "title": "Date",
+         "granularities": [
+          "DAY",
+          "DAY_OF_MONTH",
+          "DAY_OF_WEEK",
+          "DAY_OF_YEAR",
+          "HOUR",
+          "HOUR_OF_DAY",
+          "MINUTE",
+          "MINUTE_OF_HOUR",
+          "MONTH",
+          "MONTH_OF_YEAR",
+          "QUARTER",
+          "QUARTER_OF_YEAR",
+          "WEEK",
+          "WEEK_OF_YEAR",
+          "YEAR"
+         ]
+        }
+       ],
+       "metrics": [
+        {
+         "id": "net_orders",
+         "tags": [],
+         "type": "metric",
+         "title": "Net Orders",
+         "description": "Total number of orders that have been processed"
+        },
+        {
+         "id": "net_sales",
+         "tags": [],
+         "type": "metric",
+         "title": "Net Sales",
+         "description": "The sum of all transacted orders adjusted by discounts and returns"
+        }
+       ],
+       "new_visualizations": [
+        {
+         "id": "revenue_trend_-_florida_92d663a1",
+         "type": "combo_chart",
+         "query": {
+          "fields": {
+           "d_date": {
+            "using": "label/date.day"
+           },
+           "m_net_sales": {
+            "using": "metric/net_sales"
+           },
+           "m_net_orders": {
+            "using": "metric/net_orders"
+           }
+          },
+          "sort_by": [
+           {
+            "by": "d_date",
+            "type": "attribute_sort",
+            "direction": "ASC"
+           }
+          ],
+          "filter_by": {
+           "state_filter": {
+            "type": "attribute_filter",
+            "state": {
+             "include": [
+              "Florida"
+             ]
+            },
+            "using": "label/customer_state"
+           }
+          }
+         },
+         "title": "Revenue Trend - Florida",
+         "config": {
+          "yaxis_primary_type": "column",
+          "yaxis_secondary_type": "line"
+         },
+         "metrics": [
+          {
+           "axis": "primary",
+           "field": "m_net_sales"
+          },
+          {
+           "axis": "secondary",
+           "field": "m_net_orders"
+          }
+         ],
+         "view_by": [
+          "d_date"
+         ]
+        },
+        {
+         "id": "revenue_trend_-_georgia_682f1fa5",
+         "type": "combo_chart",
+         "query": {
+          "fields": {
+           "d_date": {
+            "using": "label/date.day"
+           },
+           "m_net_sales": {
+            "using": "metric/net_sales"
+           },
+           "m_net_orders": {
+            "using": "metric/net_orders"
+           }
+          },
+          "sort_by": [
+           {
+            "by": "d_date",
+            "type": "attribute_sort",
+            "direction": "ASC"
+           }
+          ],
+          "filter_by": {
+           "state_filter": {
+            "type": "attribute_filter",
+            "state": {
+             "include": [
+              "Georgia"
+             ]
+            },
+            "using": "label/customer_state"
+           }
+          }
+         },
+         "title": "Revenue Trend - Georgia",
+         "config": {
+          "yaxis_primary_type": "column",
+          "yaxis_secondary_type": "line"
+         },
+         "metrics": [
+          {
+           "axis": "primary",
+           "field": "m_net_sales"
+          },
+          {
+           "axis": "secondary",
+           "field": "m_net_orders"
+          }
+         ],
+         "view_by": [
+          "d_date"
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "e2r-created-filtered": {
+  "source": "stored items of conversation bb4985ee-f59a-4b16-ac6a-5182d9b68057, ecommerce_demo, 2026-12-28",
+  "turns": [
+   {
+    "sent": "Add a page for Florida and a page for Georgia with the Revenue Trend chart.",
+    "text": "Added two pages to the six-page document with filtered Revenue Trend charts for Florida and Georgia. The new charts are saved with the document.The Florida Revenue Trend and Georgia Revenue Trend pages have empty takeaways because their charts are new. After saving, generate their takeaways in the editor.",
+    "tool_calls": [
+     {
+      "name": "set_skills",
+      "arguments": {
+       "skill_names": [
+        "document_editor"
+       ]
+      },
+      "result": {
+       "skills_to_activate": [
+        "document_editor"
+       ]
+      }
+     },
+     {
+      "name": "create_adhoc_visualization",
+      "arguments": {
+       "show_to_user": false,
+       "visualization": {
+        "type": "combo_chart",
+        "query": {
+         "fields": {
+          "d_day": {
+           "using": "label/date.day"
+          },
+          "m_sales": {
+           "using": "metric/net_sales"
+          },
+          "m_orders": {
+           "using": "metric/net_orders"
+          }
+         },
+         "sort_by": [
+          {
+           "by": "d_day",
+           "type": "attribute_sort",
+           "direction": "ASC",
+           "aggregation": null
+          }
+         ],
+         "filter_by": {
+          "state_filter": {
+           "type": "attribute_filter",
+           "state": {
+            "include": [
+             "Florida"
+            ]
+           },
+           "using": "label/customer_state"
+          }
+         }
+        },
+        "title": "Revenue Trend — Florida",
+        "config": null,
+        "metrics": [
+         {
+          "axis": "primary",
+          "field": "m_sales",
+          "format": null,
+          "format_example": null
+         },
+         {
+          "axis": "secondary",
+          "field": "m_orders",
+          "format": null,
+          "format_example": null
+         }
+        ],
+        "view_by": [
+         "d_day"
+        ]
+       }
+      },
+      "result": {
+       "status": "success",
+       "ref": "viz_1"
+      }
+     },
+     {
+      "name": "create_adhoc_visualization",
+      "arguments": {
+       "show_to_user": false,
+       "visualization": {
+        "type": "combo_chart",
+        "query": {
+         "fields": {
+          "d_day": {
+           "using": "label/date.day"
+          },
+          "m_sales": {
+           "using": "metric/net_sales"
+          },
+          "m_orders": {
+           "using": "metric/net_orders"
+          }
+         },
+         "sort_by": [
+          {
+           "by": "d_day",
+           "type": "attribute_sort",
+           "direction": "ASC",
+           "aggregation": null
+          }
+         ],
+         "filter_by": {
+          "state_filter": {
+           "type": "attribute_filter",
+           "state": {
+            "include": [
+             "Georgia"
+            ]
+           },
+           "using": "label/customer_state"
+          }
+         }
+        },
+        "title": "Revenue Trend — Georgia",
+        "config": null,
+        "metrics": [
+         {
+          "axis": "primary",
+          "field": "m_sales",
+          "format": null,
+          "format_example": null
+         },
+         {
+          "axis": "secondary",
+          "field": "m_orders",
+          "format": null,
+          "format_example": null
+         }
+        ],
+        "view_by": [
+         "d_day"
+        ]
+       }
+      },
+      "result": {
+       "status": "success",
+       "ref": "viz_2"
+      }
+     },
+     {
+      "name": "draft_document",
+      "arguments": {
+       "ref": null,
+       "base": "open",
+       "move": null,
+       "pages": [
+        {
+         "drop": null,
+         "keep": "page_cover",
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": null,
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": null,
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        },
+        {
+         "drop": null,
+         "keep": "page_category",
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": null,
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": null,
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        },
+        {
+         "drop": null,
+         "keep": "page_sales",
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": null,
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": null,
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        },
+        {
+         "drop": null,
+         "keep": "page_profit",
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": null,
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": null,
+         "for_value": null,
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        },
+        {
+         "drop": null,
+         "keep": null,
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": "Florida Revenue Trend",
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": "auto",
+         "for_value": "Florida",
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [
+          "viz_1"
+         ],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        },
+        {
+         "drop": null,
+         "keep": null,
+         "kind": null,
+         "swap": null,
+         "texts": null,
+         "title": "Georgia Revenue Trend",
+         "hidden": null,
+         "images": null,
+         "section": null,
+         "replaces": null,
+         "template": "auto",
+         "for_value": "Georgia",
+         "summary_text": null,
+         "keep_as_asked": null,
+         "keep_if_empty": null,
+         "visualizations": [
+          "viz_2"
+         ],
+         "background_image": null,
+         "regenerate_takeaway": null,
+         "takeaway_instructions": null
+        }
+       ],
+       "title": "Sales Review 2025",
+       "period": null,
+       "remove": null,
+       "filters": null,
+       "description": "Sales review fixture",
+       "date_dataset": null,
+       "from_dashboard": false,
+       "numbered_pages": null,
+       "takeaway_instructions": null
+      },
+      "result": {
+       "status": "success",
+       "ref": "report_1",
+       "page_count": 6,
+       "page_ids": [
+        "page_cover",
+        "page_category",
+        "page_sales",
+        "page_profit",
+        "page_ca231a49",
+        "page_f7552ee7"
+       ],
+       "templates_used": [
+        "kept",
+        "kept",
+        "kept",
+        "kept",
+        "default.pageTemplate.viz1TakeawayRight",
+        "default.pageTemplate.viz1TakeawayRight"
+       ],
+       "tell_user": [
+        "\"Florida Revenue Trend\" and \"Georgia Revenue Trend\": their takeaways are empty, since they show new charts that saving the document creates, and until then there is no data to write from. Nothing writes them when the document is saved: the user generates them in the editor after that."
+       ]
+      }
+     }
+    ],
+    "parts": [
+     {
+      "type": "document",
+      "document_ref": "report_1",
+      "format": "aac-v2",
+      "document": {
+       "id": "qa30320_rework",
+       "type": "document",
+       "title": "Sales Review 2025",
+       "period": {
+        "to": "2025-12-31",
+        "from": "2025-01-01"
+       },
+       "content": {
+        "pages": [
+         {
+          "id": "page_cover",
+          "kind": "cover",
+          "layout": {
+           "id": "container_root",
+           "type": "column",
+           "children": [
+            {
+             "id": "coverTitle",
+             "type": "title",
+             "style": {
+              "text_style": "h1"
+             },
+             "markdown": "{documentName}",
+             "proportion": 4
+            },
+            {
+             "id": "coverSubtitle",
+             "type": "text",
+             "style": {
+              "text_style": "largeText"
+             },
+             "markdown": "Sales performance, 2025",
+             "proportion": 2
+            }
+           ]
+          },
+          "page_size": "widescreen"
+         },
+         {
+          "id": "page_category",
+          "kind": "content",
+          "layout": {
+           "id": "container_root",
+           "type": "column",
+           "children": [
+            {
+             "id": "pageTitle",
+             "type": "title",
+             "style": {
+              "text_style": "h2"
+             },
+             "markdown": "Net Sales by Product Category",
+             "proportion": 2
+            },
+            {
+             "id": "container_1",
+             "type": "row",
+             "children": [
+              {
+               "id": "container_1a",
+               "type": "column",
+               "children": [
+                {
+                 "id": "visualization1heading",
+                 "type": "heading",
+                 "style": {
+                  "text_style": "h4"
+                 },
+                 "markdown": "Net Sales by Product Category",
+                 "proportion": 0.5
+                },
+                {
+                 "id": "widget1",
+                 "date": "customer_created_date",
+                 "type": "visualization",
+                 "title": {
+                  "visible": false
+                 },
+                 "proportion": 7,
+                 "visualization": "6e336114-d0b6-4287-acc4-be6e39e13e30"
+                }
+               ],
+               "proportion": 2
+              },
+              {
+               "id": "container_1b",
+               "type": "column",
+               "children": [
+                {
+                 "id": "summary",
+                 "type": "takeaway",
+                 "style": {
+                  "text_style": "normalText"
+                 },
+                 "title": {
+                  "visible": false
+                 },
+                 "markdown": "Net Sales by product category for 2025.",
+                 "proportion": 1
+                }
+               ],
+               "proportion": 1
+              }
+             ],
+             "proportion": 9
+            },
+            {
+             "id": "container_2",
+             "type": "row",
+             "children": [
+              {
+               "id": "footerPageNumber",
+               "type": "text",
+               "style": {
+                "text_style": "smallText"
+               },
+               "markdown": "{currentPageNumber}",
+               "decorative": true,
+               "proportion": 6
+              }
+             ],
+             "proportion": 1
+            }
+           ]
+          },
+          "page_size": "widescreen"
+         },
+         {
+          "id": "page_sales",
+          "kind": "content",
+          "layout": {
+           "id": "container_root",
+           "type": "column",
+           "children": [
+            {
+             "id": "pageTitle",
+             "type": "title",
+             "style": {
+              "text_style": "h2"
+             },
+             "markdown": "Sales Overview",
+             "proportion": 2
+            },
+            {
+             "id": "container_1",
+             "type": "row",
+             "children": [
+              {
+               "id": "container_1a",
+               "type": "column",
+               "children": [
+                {
+                 "id": "visualization1heading",
+                 "type": "heading",
+                 "style": {
+                  "text_style": "h4"
+                 },
+                 "markdown": "Total Sales Breakdown",
+                 "proportion": 0.5
+                },
+                {
+                 "id": "widget1",
+                 "date": "customer_created_date",
+                 "type": "visualization",
+                 "title": {
+                  "visible": false
+                 },
+                 "proportion": 7,
+                 "visualization": "41a8d4c3-1ab6-4bab-b531-5893912e9b93"
+                }
+               ],
+               "proportion": 2
+              },
+              {
+               "id": "container_1b",
+               "type": "column",
+               "children": [
+                {
+                 "id": "visualization2heading",
+                 "type": "heading",
+                 "style": {
+                  "text_style": "h4"
+                 },
+                 "markdown": "Total Sales Over Time",
+                 "proportion": 0.5
+                },
+                {
+                 "id": "widget2",
+                 "date": "date",
+                 "type": "visualization",
+                 "title": {
+                  "visible": false
+                 },
+                 "proportion": 7,
+                 "visualization": "25bdccd8-ef39-40a5-a224-6031d0ab470c"
+                }
+               ],
+               "proportion": 2
+              },
+              {
+               "id": "container_1c",
+               "type": "column",
+               "children": [
+                {
+                 "id": "summary",
+                 "type": "takeaway",
+                 "style": {
+                  "text_style": "normalText"
+                 },
+                 "title": {
+                  "visible": false
+                 },
+                 "markdown": "Total Sales for 2025 by breakdown and over time.",
+                 "proportion": 1
+                }
+               ],
+               "proportion": 1
+              }
+             ],
+             "proportion": 9
+            },
+            {
+             "id": "container_2",
+             "type": "row",
+             "children": [
+              {
+               "id": "footerPageNumber",
+               "type": "text",
+               "style": {
+                "text_style": "smallText"
+               },
+               "markdown": "{currentPageNumber}",
+               "decorative": true,
+               "proportion": 6
+              }
+             ],
+             "proportion": 1
+            }
+           ]
+          },
+          "page_size": "widescreen"
+         },
+         {
+          "id": "page_profit",
+          "kind": "content",
+          "layout": {
+           "id": "container_root",
+           "type": "column",
+           "children": [
+            {
+             "id": "pageTitle",
+             "type": "title",
+             "style": {
+              "text_style": "h2"
+             },
+             "markdown": "Hrubý zisk a marže v roce 2025 — měsíční vývoj `Gross Profit` pro vedení společnosti a obchodní tým",
+             "proportion": 2
+            },
+            {
+             "id": "container_1",
+             "type": "row",
+             "children": [
+              {
+               "id": "container_1a",
+               "type": "column",
+               "children": [
+                {
+                 "id": "visualization1heading",
+                 "type": "heading",
+                 "style": {
+                  "text_style": "h4"
+                 },
+                 "markdown": "Gross Profit Trend",
+                 "proportion": 0.5
+                },
+                {
+                 "id": "widget1",
+                 "date": "date",
+                 "type": "visualization",
+                 "title": {
+                  "visible": false
+                 },
+                 "proportion": 7,
+                 "visualization": "9570eab0-b451-48be-9e24-3c106fe898a2"
+                }
+               ],
+               "proportion": 2
+              },
+              {
+               "id": "container_1b",
+               "type": "column",
+               "children": [
+                {
+                 "id": "summary",
+                 "type": "takeaway",
+                 "style": {
+                  "text_style": "normalText"
+                 },
+                 "title": {
+                  "visible": false
+                 },
+                 "markdown": "Gross Profit by month for 2025.",
+                 "proportion": 1
+                }
+               ],
+               "proportion": 1
+              }
+             ],
+             "proportion": 9
+            },
+            {
+             "id": "container_2",
+             "type": "row",
+             "children": [
+              {
+               "id": "footerPageNumber",
+               "type": "text",
+               "style": {
+                "text_style": "smallText"
+               },
+               "markdown": "{currentPageNumber}",
+               "decorative": true,
+               "proportion": 6
+              }
+             ],
+             "proportion": 1
+            }
+           ]
+          },
+          "page_size": "widescreen"
+         },
+         {
+          "id": "page_ca231a49",
+          "kind": "content",
+          "style": {
+           "background_color": "{theme.palette.complementary.c0}"
+          },
+          "layout": {
+           "type": "column",
+           "children": [
+            {
+             "id": "pageTitle",
+             "type": "title",
+             "style": {
+              "text_style": "h2"
+             },
+             "markdown": "Florida Revenue Trend",
+             "proportion": 2
+            },
+            {
+             "type": "row",
+             "style": {
+              "gap": 60
+             },
+             "children": [
+              {
+               "type": "row",
+               "children": [
+                {
+                 "type": "column",
+                 "style": {
+                  "gap": 30
+                 },
+                 "children": [
+                  {
+                   "id": "visualization1heading",
+                   "type": "heading",
+                   "style": {
+                    "text_color": "{theme.palette.complementary.c8}",
+                    "text_style": "h4"
+                   },
+                   "markdown": "Revenue Trend — Florida",
+                   "proportion": 0.5
+                  },
+                  {
+                   "id": "widget1",
+                   "date": "date",
+                   "type": "visualization",
+                   "title": {
+                    "visible": false
+                   },
+                   "proportion": 7,
+                   "visualization": "revenue_trend_florida_dc52a4b3"
+                  }
+                 ]
+                }
+               ],
+               "proportion": 2
+              },
+              {
+               "type": "column",
+               "style": {
+                "padding": 30,
+                "background_color": "{theme.palette.complementary.c1}"
+               },
+               "children": [
+                {
+                 "id": "summary",
+                 "type": "takeaway",
+                 "style": {
+                  "text_color": "{theme.palette.complementary.c8}",
+                  "text_style": "largeText"
+                 },
+                 "title": {
+                  "visible": false
+                 },
+                 "proportion": 1
+                }
+               ]
+              }
+             ],
+             "proportion": 10
+            },
+            {
+             "type": "row",
+             "children": [
+              {
+               "id": "footerPageNumber",
+               "type": "text",
+               "style": {
+                "text_style": "smallText",
+                "vertical_align": "bottom"
+               },
+               "markdown": "{currentPageNumber}",
+               "decorative": true,
+               "proportion": 6
+              },
+              {
+               "id": "footerLogo",
+               "type": "image",
+               "style": {
+                "fit": "contain",
+                "vertical_align": "bottom",
+                "horizontal_align": "right"
+               },
+               "source": "{theme.logo}",
+               "decorative": true,
+               "proportion": 4
+              }
+             ],
+             "proportion": 1
+            }
+           ]
+          },
+          "page_size": "widescreen"
+         },
+         {
+          "id": "page_f7552ee7",
+          "kind": "content",
+          "style": {
+           "background_color": "{theme.palette.complementary.c0}"
+          },
+          "layout": {
+           "type": "column",
+           "children": [
+            {
+             "id": "pageTitle",
+             "type": "title",
+             "style": {
+              "text_style": "h2"
+             },
+             "markdown": "Georgia Revenue Trend",
+             "proportion": 2
+            },
+            {
+             "type": "row",
+             "style": {
+              "gap": 60
+             },
+             "children": [
+              {
+               "type": "row",
+               "children": [
+                {
+                 "type": "column",
+                 "style": {
+                  "gap": 30
+                 },
+                 "children": [
+                  {
+                   "id": "visualization1heading",
+                   "type": "heading",
+                   "style": {
+                    "text_color": "{theme.palette.complementary.c8}",
+                    "text_style": "h4"
+                   },
+                   "markdown": "Revenue Trend — Georgia",
+                   "proportion": 0.5
+                  },
+                  {
+                   "id": "widget1",
+                   "date": "date",
+                   "type": "visualization",
+                   "title": {
+                    "visible": false
+                   },
+                   "proportion": 7,
+                   "visualization": "revenue_trend_georgia_59d5534a"
+                  }
+                 ]
+                }
+               ],
+               "proportion": 2
+              },
+              {
+               "type": "column",
+               "style": {
+                "padding": 30,
+                "background_color": "{theme.palette.complementary.c1}"
+               },
+               "children": [
+                {
+                 "id": "summary",
+                 "type": "takeaway",
+                 "style": {
+                  "text_color": "{theme.palette.complementary.c8}",
+                  "text_style": "largeText"
+                 },
+                 "title": {
+                  "visible": false
+                 },
+                 "proportion": 1
+                }
+               ]
+              }
+             ],
+             "proportion": 10
+            },
+            {
+             "type": "row",
+             "children": [
+              {
+               "id": "footerPageNumber",
+               "type": "text",
+               "style": {
+                "text_style": "smallText",
+                "vertical_align": "bottom"
+               },
+               "markdown": "{currentPageNumber}",
+               "decorative": true,
+               "proportion": 6
+              },
+              {
+               "id": "footerLogo",
+               "type": "image",
+               "style": {
+                "fit": "contain",
+                "vertical_align": "bottom",
+                "horizontal_align": "right"
+               },
+               "source": "{theme.logo}",
+               "decorative": true,
+               "proportion": 4
+              }
+             ],
+             "proportion": 1
+            }
+           ]
+          },
+          "page_size": "widescreen"
+         }
+        ],
+        "defaults": {
+         "takeaway": {
+          "generation": {
+           "instructions": "Write one short executive takeaway about the charts on the page."
+          }
+         }
+        }
+       },
+       "version": "2",
+       "description": "Sales review fixture"
+      },
+      "page_count": 6,
+      "base_document_id": "qa30320_rework",
+      "saved_document_id": null,
+      "refines_ref": null,
+      "reworks_open_document": true,
+      "patch": {
+       "document_id": "qa30320_rework",
+       "operations": [
+        {
+         "op": "test",
+         "path": "/content/pages/3/id",
+         "value": "page_profit"
+        },
+        {
+         "op": "add",
+         "path": "/content/pages/4",
+         "value": {
+          "id": "page_ca231a49",
+          "kind": "content",
+          "style": {
+           "background_color": "{theme.palette.complementary.c0}"
+          },
+          "layout": {
+           "type": "column",
+           "children": [
+            {
+             "id": "pageTitle",
+             "type": "title",
+             "style": {
+              "text_style": "h2"
+             },
+             "markdown": "Florida Revenue Trend",
+             "proportion": 2
+            },
+            {
+             "type": "row",
+             "style": {
+              "gap": 60
+             },
+             "children": [
+              {
+               "type": "row",
+               "children": [
+                {
+                 "type": "column",
+                 "style": {
+                  "gap": 30
+                 },
+                 "children": [
+                  {
+                   "id": "visualization1heading",
+                   "type": "heading",
+                   "style": {
+                    "text_color": "{theme.palette.complementary.c8}",
+                    "text_style": "h4"
+                   },
+                   "markdown": "Revenue Trend — Florida",
+                   "proportion": 0.5
+                  },
+                  {
+                   "id": "widget1",
+                   "date": "date",
+                   "type": "visualization",
+                   "title": {
+                    "visible": false
+                   },
+                   "proportion": 7,
+                   "visualization": "revenue_trend_florida_dc52a4b3"
+                  }
+                 ]
+                }
+               ],
+               "proportion": 2
+              },
+              {
+               "type": "column",
+               "style": {
+                "padding": 30,
+                "background_color": "{theme.palette.complementary.c1}"
+               },
+               "children": [
+                {
+                 "id": "summary",
+                 "type": "takeaway",
+                 "style": {
+                  "text_color": "{theme.palette.complementary.c8}",
+                  "text_style": "largeText"
+                 },
+                 "title": {
+                  "visible": false
+                 },
+                 "proportion": 1
+                }
+               ]
+              }
+             ],
+             "proportion": 10
+            },
+            {
+             "type": "row",
+             "children": [
+              {
+               "id": "footerPageNumber",
+               "type": "text",
+               "style": {
+                "text_style": "smallText",
+                "vertical_align": "bottom"
+               },
+               "markdown": "{currentPageNumber}",
+               "decorative": true,
+               "proportion": 6
+              },
+              {
+               "id": "footerLogo",
+               "type": "image",
+               "style": {
+                "fit": "contain",
+                "vertical_align": "bottom",
+                "horizontal_align": "right"
+               },
+               "source": "{theme.logo}",
+               "decorative": true,
+               "proportion": 4
+              }
+             ],
+             "proportion": 1
+            }
+           ]
+          },
+          "page_size": "widescreen"
+         }
+        },
+        {
+         "op": "test",
+         "path": "/content/pages/4/id",
+         "value": "page_ca231a49"
+        },
+        {
+         "op": "add",
+         "path": "/content/pages/5",
+         "value": {
+          "id": "page_f7552ee7",
+          "kind": "content",
+          "style": {
+           "background_color": "{theme.palette.complementary.c0}"
+          },
+          "layout": {
+           "type": "column",
+           "children": [
+            {
+             "id": "pageTitle",
+             "type": "title",
+             "style": {
+              "text_style": "h2"
+             },
+             "markdown": "Georgia Revenue Trend",
+             "proportion": 2
+            },
+            {
+             "type": "row",
+             "style": {
+              "gap": 60
+             },
+             "children": [
+              {
+               "type": "row",
+               "children": [
+                {
+                 "type": "column",
+                 "style": {
+                  "gap": 30
+                 },
+                 "children": [
+                  {
+                   "id": "visualization1heading",
+                   "type": "heading",
+                   "style": {
+                    "text_color": "{theme.palette.complementary.c8}",
+                    "text_style": "h4"
+                   },
+                   "markdown": "Revenue Trend — Georgia",
+                   "proportion": 0.5
+                  },
+                  {
+                   "id": "widget1",
+                   "date": "date",
+                   "type": "visualization",
+                   "title": {
+                    "visible": false
+                   },
+                   "proportion": 7,
+                   "visualization": "revenue_trend_georgia_59d5534a"
+                  }
+                 ]
+                }
+               ],
+               "proportion": 2
+              },
+              {
+               "type": "column",
+               "style": {
+                "padding": 30,
+                "background_color": "{theme.palette.complementary.c1}"
+               },
+               "children": [
+                {
+                 "id": "summary",
+                 "type": "takeaway",
+                 "style": {
+                  "text_color": "{theme.palette.complementary.c8}",
+                  "text_style": "largeText"
+                 },
+                 "title": {
+                  "visible": false
+                 },
+                 "proportion": 1
+                }
+               ]
+              }
+             ],
+             "proportion": 10
+            },
+            {
+             "type": "row",
+             "children": [
+              {
+               "id": "footerPageNumber",
+               "type": "text",
+               "style": {
+                "text_style": "smallText",
+                "vertical_align": "bottom"
+               },
+               "markdown": "{currentPageNumber}",
+               "decorative": true,
+               "proportion": 6
+              },
+              {
+               "id": "footerLogo",
+               "type": "image",
+               "style": {
+                "fit": "contain",
+                "vertical_align": "bottom",
+                "horizontal_align": "right"
+               },
+               "source": "{theme.logo}",
+               "decorative": true,
+               "proportion": 4
+              }
+             ],
+             "proportion": 1
+            }
+           ]
+          },
+          "page_size": "widescreen"
+         }
+        }
+       ]
+      },
+      "references": {
+       "datasets": [
+        {
+         "id": "customer",
+         "tags": [
+          "Customer"
+         ],
+         "type": "dataset",
+         "title": "Customer",
+         "fields": {
+          "customer_id": {
+           "tags": [
+            "Customer"
+           ],
+           "type": "attribute",
+           "title": "Customer id",
+           "labels": {
+            "customer_id": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "Customer id",
+             "data_type": "STRING",
+             "value_type": "TEXT",
+             "description": "Customer id",
+             "source_column": ""
+            },
+            "customer_name": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "Customer name",
+             "data_type": "STRING",
+             "description": "Customer name",
+             "source_column": ""
+            }
+           },
+           "data_type": "STRING",
+           "description": "Customer id",
+           "default_view": "customer_id",
+           "source_column": ""
+          },
+          "customer_city": {
+           "tags": [
+            "Customer"
+           ],
+           "type": "attribute",
+           "title": "Customer city",
+           "labels": {
+            "customer_city": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "Customer city",
+             "data_type": "STRING",
+             "value_type": "TEXT",
+             "description": "Customer city",
+             "source_column": ""
+            },
+            "geo__customer_city__city_pushpin_latitude": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "City pushpin latitude",
+             "data_type": "STRING",
+             "value_type": "GEO_LATITUDE",
+             "description": "City pushpin latitude",
+             "source_column": ""
+            },
+            "geo__customer_city__city_pushpin_longitude": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "City pushpin longitude",
+             "data_type": "STRING",
+             "value_type": "GEO_LONGITUDE",
+             "description": "City pushpin longitude",
+             "source_column": ""
+            }
+           },
+           "data_type": "STRING",
+           "description": "Customer city",
+           "default_view": "customer_city",
+           "source_column": ""
+          },
+          "customer_email": {
+           "tags": [
+            "Customer"
+           ],
+           "type": "attribute",
+           "title": "Customer email",
+           "labels": {
+            "customer_email": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "Customer email",
+             "data_type": "STRING",
+             "value_type": "TEXT",
+             "description": "Customer email",
+             "source_column": ""
+            }
+           },
+           "data_type": "STRING",
+           "description": "Customer email",
+           "source_column": ""
+          },
+          "customer_state": {
+           "tags": [
+            "Customer"
+           ],
+           "type": "attribute",
+           "title": "Customer state",
+           "labels": {
+            "customer_state": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "Customer state",
+             "data_type": "STRING",
+             "value_type": "TEXT",
+             "description": "Customer state",
+             "source_column": ""
+            }
+           },
+           "data_type": "STRING",
+           "description": "Customer state",
+           "source_column": ""
+          },
+          "customer_country": {
+           "tags": [
+            "Customer"
+           ],
+           "type": "attribute",
+           "title": "Customer country",
+           "labels": {
+            "customer_country": {
+             "tags": [
+              "Customer"
+             ],
+             "title": "Customer country",
+             "data_type": "STRING",
+             "value_type": "TEXT",
+             "description": "Customer country",
+             "source_column": ""
+            }
+           },
+           "data_type": "STRING",
+           "description": "Customer country",
+           "source_column": ""
+          }
+         },
+         "description": "Customer"
+        }
+       ],
+       "datedatasets": [
+        {
+         "id": "date",
+         "tags": [
+          "Date"
+         ],
+         "type": "date",
+         "title": "Date",
+         "granularities": [
+          "DAY",
+          "DAY_OF_MONTH",
+          "DAY_OF_WEEK",
+          "DAY_OF_YEAR",
+          "HOUR",
+          "HOUR_OF_DAY",
+          "MINUTE",
+          "MINUTE_OF_HOUR",
+          "MONTH",
+          "MONTH_OF_YEAR",
+          "QUARTER",
+          "QUARTER_OF_YEAR",
+          "WEEK",
+          "WEEK_OF_YEAR",
+          "YEAR"
+         ]
+        }
+       ],
+       "metrics": [
+        {
+         "id": "net_orders",
+         "tags": [],
+         "type": "metric",
+         "title": "Net Orders",
+         "description": "Total number of orders that have been processed"
+        },
+        {
+         "id": "net_sales",
+         "tags": [],
+         "type": "metric",
+         "title": "Net Sales",
+         "description": "The sum of all transacted orders adjusted by discounts and returns"
+        }
+       ],
+       "new_visualizations": [
+        {
+         "id": "revenue_trend_florida_dc52a4b3",
+         "type": "combo_chart",
+         "query": {
+          "fields": {
+           "d_day": {
+            "using": "label/date.day"
+           },
+           "m_sales": {
+            "using": "metric/net_sales"
+           },
+           "m_orders": {
+            "using": "metric/net_orders"
+           }
+          },
+          "sort_by": [
+           {
+            "by": "d_day",
+            "type": "attribute_sort",
+            "direction": "ASC"
+           }
+          ],
+          "filter_by": {
+           "state_filter": {
+            "type": "attribute_filter",
+            "state": {
+             "include": [
+              "Florida"
+             ]
+            },
+            "using": "label/customer_state"
+           }
+          }
+         },
+         "title": "Revenue Trend — Florida",
+         "metrics": [
+          {
+           "axis": "primary",
+           "field": "m_sales"
+          },
+          {
+           "axis": "secondary",
+           "field": "m_orders"
+          }
+         ],
+         "view_by": [
+          "d_day"
+         ]
+        },
+        {
+         "id": "revenue_trend_georgia_59d5534a",
+         "type": "combo_chart",
+         "query": {
+          "fields": {
+           "d_day": {
+            "using": "label/date.day"
+           },
+           "m_sales": {
+            "using": "metric/net_sales"
+           },
+           "m_orders": {
+            "using": "metric/net_orders"
+           }
+          },
+          "sort_by": [
+           {
+            "by": "d_day",
+            "type": "attribute_sort",
+            "direction": "ASC"
+           }
+          ],
+          "filter_by": {
+           "state_filter": {
+            "type": "attribute_filter",
+            "state": {
+             "include": [
+              "Georgia"
+             ]
+            },
+            "using": "label/customer_state"
+           }
+          }
+         },
+         "title": "Revenue Trend — Georgia",
+         "metrics": [
+          {
+           "axis": "primary",
+           "field": "m_sales"
+          },
+          {
+           "axis": "secondary",
+           "field": "m_orders"
+          }
+         ],
+         "view_by": [
+          "d_day"
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "e2r-asked": {
+  "source": "stored items of conversation cf989b28-463b-4cbe-a2fd-c1007ca486e1, ecommerce_demo, 2026-12-28",
+  "turns": [
+   {
+    "sent": "Add a page for Florida and a page for Georgia with the Revenue Trend chart.",
+    "text": "I found {visualization/3e16ebe3-7753-40c6-abc1-f549e7bf4d6c}. It has no saved filter for Florida or Georgia, and a page has no filter of its own, so both requested pages would show the same data under different titles.",
+    "tool_calls": [
+     {
+      "name": "set_skills",
+      "arguments": {
+       "skill_names": [
+        "document_editor"
+       ]
+      },
+      "result": {
+       "skills_to_activate": [
+        "document_editor"
+       ]
+      }
+     }
+    ],
+    "parts": [
+     {
+      "type": "clarifyingQuestions"
+     }
+    ]
+   }
+  ]
+ }
+}
