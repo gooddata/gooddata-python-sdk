@@ -7,6 +7,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
+from gooddata_eval.core.agentic._cluster_answer import check_answer_grounded
 from gooddata_eval.core.agentic.clustering import (
     _RUBRIC_STEPS,
     AgenticClusteringSummary,
@@ -14,10 +15,12 @@ from gooddata_eval.core.agentic.clustering import (
     ClusteringEvaluation,
     _build_clarification_prompt,
     _cluster_count,
+    _conversation_plan,
     _evaluate_run,
     _metrics_match,
     _reply_text,
     _scored_pair,
+    _turn_check,
     _validate_expectation,
     evaluate_agentic_clustering,
     generate_simulated_clustering_response,
@@ -1308,3 +1311,600 @@ def test_cost_is_reported_even_when_the_tool_was_never_reached() -> None:
     assert ctx.quality_call["cost_usd"] == 0.042
     assert ctx.quality_call["latency_sec"] == 12.5
     assert ctx.scores["clustering_executed"] == 0.0
+
+
+# ── check_answer ────────────────────────────────────────────────────────────
+
+
+def _sizes(*sizes: int, total: int | None = None) -> str:
+    clusters = [{"cluster_id": i, "size": size, "x_mean": 1.5, "y_mean": 2.5} for i, size in enumerate(sizes)]
+    data: dict[str, Any] = {"clusters": clusters, "cluster_count": len(sizes)}
+    if total is not None:
+        data["total_points"] = total
+    return json.dumps({"success": True, "data": data})
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "Cluster 1 holds 745 customers, Cluster 2 has 325, then 98, 25 and 6.",
+        "Segments: 1,199 customers in total; 745, 325, 98, 25 and 6 customers.",
+        "The largest group is 62.1% of customers, then 27.1%, 8.2%, 2.1% and 0.50%.",
+    ],
+)
+def test_an_answer_that_names_every_cluster_size_is_grounded(answer: str) -> None:
+    grounded, detail = check_answer_grounded(json.loads(_sizes(745, 325, 98, 25, 6, total=1199)), answer)
+    assert grounded is True, detail
+    assert detail["missing"] == []
+
+
+@pytest.mark.parametrize(
+    ("answer", "missing"),
+    [
+        ("Cluster 1 holds 745 customers and Cluster 2 has 325.", [98, 25, 6]),
+        ("The segments hold 700, 300, 100, 70 and 29 customers.", [745, 325, 98, 25, 6]),
+        # A label names the cluster, not its size, and a decimal is no count.
+        ("Segment 6 is small; Cluster 25 too. Averages: 98.5 and 745.2. Sizes 325.", [745, 98, 25, 6]),
+    ],
+)
+def test_an_answer_that_leaves_out_or_invents_a_size_is_not_grounded(answer: str, missing: list[int]) -> None:
+    grounded, detail = check_answer_grounded(json.loads(_sizes(745, 325, 98, 25, 6, total=1199)), answer)
+    assert grounded is False
+    assert detail["missing"] == missing
+
+
+def test_a_share_is_read_against_all_points_when_the_tool_states_them() -> None:
+    """Points the clustering left unassigned still count in the total the shares are of."""
+    result = json.loads(_sizes(50, 30, total=100))
+    assert check_answer_grounded(result, "The segments hold 50.0% and 30.0% of customers.")[0] is True
+    assert check_answer_grounded(result, "The segments hold 62.5% and 37.5% of customers.")[0] is False
+
+
+def test_a_share_is_read_against_the_sum_of_the_sizes_without_a_total() -> None:
+    grounded, _ = check_answer_grounded(json.loads(_sizes(75, 25)), "Three quarters, 75%, and 25% of products.")
+    assert grounded is True
+
+
+def test_a_share_without_points_names_nothing() -> None:
+    grounded, detail = check_answer_grounded(json.loads(_sizes(0, 0, total=0)), "Both hold 55% of nothing.")
+    assert grounded is False
+    assert detail["missing"] == [0, 0]
+
+
+@pytest.mark.parametrize(
+    ("result", "reason"),
+    [
+        (None, "no clustering ran"),
+        ({"success": False, "error": "x"}, "no clustering ran"),
+        ({"success": True, "data": None}, "no clustering ran"),
+        ({"success": True, "data": {"clusters": "x"}}, "no cluster sizes"),
+        ({"success": True, "data": {"clusters": [{"size": True}, "x"]}}, "no cluster sizes"),
+    ],
+)
+def test_an_answer_cannot_be_grounded_without_cluster_sizes(result: object, reason: str) -> None:
+    grounded, detail = check_answer_grounded(result, "745 customers")
+    assert grounded is False
+    assert reason in detail["reason"]
+
+
+def test_check_answer_grades_the_last_answer_against_the_scored_clustering() -> None:
+    events = [_create(_chart()), _execute(result=_sizes(745, 454))]
+    expected = {**_EXPECTED, "check_answer": True}
+    ok = _evaluate(events, expected, answer="One segment holds 745 customers, the other 454.")
+    assert ok.answer_grounded is True
+    assert ok.checks["clustering_answer_grounded"] is True
+    invented = _evaluate(events, expected, answer="One segment holds 800 customers, the other 399.")
+    assert invented.answer_grounded is False
+    assert not invented.strict_pass
+    assert invented.behaviour_detail["clustering_answer_grounded"]["missing"] == [745, 454]
+
+
+def test_check_answer_is_not_graded_on_an_either_run_without_clusters() -> None:
+    ev, _ = _judged([_create(_chart(config={}))], {**_EITHER, "check_answer": True})
+    assert ev.expect_clustering is False
+    assert "clustering_answer_grounded" not in ev.checks
+
+
+@pytest.mark.parametrize(
+    ("expected", "message"),
+    [
+        ({"check_answer": "yes"}, "check_answer must be true or false"),
+        ({"expect_clustering": False, "rubric": "r", "check_answer": True}, "cannot pin \\['check_answer'\\]"),
+    ],
+)
+def test_an_unusable_check_answer_is_refused(expected: dict, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        _validate_expectation(expected)
+
+
+def test_check_answer_false_pins_nothing_on_an_item_that_expects_none() -> None:
+    _validate_expectation({"expect_clustering": False, "rubric": "r", "check_answer": False})
+
+
+# ── turns ───────────────────────────────────────────────────────────────────
+
+_TURNS = {
+    "first_turn": {"metrics": ["metric/net_sales", "metric/of_orders"]},
+    "turns": ["Use 3 clusters instead."],
+    "clustering_amount": 3,
+}
+
+
+def test_a_conversation_expectation_is_accepted() -> None:
+    _validate_expectation(_TURNS)
+    _validate_expectation(
+        {
+            "first_turn": {"expect_clustering": False},
+            "turns": [{"message": "Now cluster them.", "expected": {"dimension": "label/customer_id"}}, "Use 3."],
+            "metrics": ["metric/net_sales"],
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("expected", "message"),
+    [
+        ({"first_turn": {"metrics": ["metric/a"]}}, "turns must be set too"),
+        ({"turns": [], "first_turn": {"metrics": ["metric/a"]}}, "non-empty list"),
+        ({"turns": "Use 3.", "first_turn": {"metrics": ["metric/a"]}}, "non-empty list"),
+        ({"turns": [" "], "first_turn": {"metrics": ["metric/a"]}}, "empty message"),
+        ({"turns": [3], "first_turn": {"metrics": ["metric/a"]}}, "a message or an object"),
+        ({"turns": [{"message": "x", "reply": 1}], "first_turn": {"metrics": ["metric/a"]}}, "unknown keys"),
+        ({"turns": [{"message": " "}], "first_turn": {"metrics": ["metric/a"]}}, "message must be a non-empty"),
+        (
+            {
+                "turns": [{"message": "x", "expected": {"metrics": ["metric/a"]}}],
+                "first_turn": {"metrics": ["metric/a"]},
+            },
+            "is the last turn",
+        ),
+        ({"turns": ["Use 3."]}, "needs first_turn"),
+        ({"turns": ["a", "b"], "first_turn": {"metrics": ["metric/a"]}}, "turns\\[0\\] needs expected"),
+        ({"turns": ["a"], "first_turn": {}}, "non-empty object"),
+        ({"turns": ["a"], "first_turn": {"rubric": "r"}}, "a turn may state only"),
+        ({"turns": ["a"], "first_turn": {"expect_clustering": "either"}}, "must be true or false"),
+        ({"turns": ["a"], "first_turn": {"expect_clustering": False, "metrics": ["metric/a"]}}, "cannot pin"),
+        ({"turns": ["a"], "first_turn": {"clustering_amount": 1}}, "first_turn.clustering_amount must be"),
+        ({"turns": ["a"], "first_turn": {"metrics": ["label/a"]}}, "first_turn.metrics\\[0\\]"),
+        (
+            {"turns": ["a"], "first_turn": {"metrics": ["metric/a"]}, "expect_clustering": "either", "rubric": "r"},
+            "single question, not turns",
+        ),
+    ],
+)
+def test_an_unusable_conversation_is_refused(expected: dict, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        _validate_expectation(expected)
+
+
+def _plain_scatter(ref: str = "viz_1") -> MagicMock:
+    return _create(_chart(config={}), ref)
+
+
+def test_a_turn_is_scored_on_its_own_calls_and_knows_the_charts_of_earlier_turns() -> None:
+    """B20: the second turn clusters a chart that the first one built."""
+    first = [_plain_scatter("viz_1")]
+    second = [_execute("viz_1", _REFUSED_DISABLED), _create(_chart(), "viz_2"), _execute("viz_2")]
+    ok, detail = _turn_check({"metrics": ["metric/net_sales", "metric/of_orders"]}, first + second, 1, True)
+    assert ok is True, detail
+    ev = _evaluate(first + second, {"clustering_amount": 5}, start=1)
+    assert ev.amount_correct is True
+    assert ev.executed is True
+
+
+def test_a_clustering_of_an_earlier_turn_does_not_count_for_a_later_one() -> None:
+    events = [*_pair(), _plain_scatter("viz_2")]
+    ok, detail = _turn_check({"metrics": ["metric/net_sales", "metric/of_orders"]}, events, 2, True)
+    assert ok is False
+    assert {"executed", "success"} <= set(detail["failed"])
+
+
+def test_a_turn_that_expects_no_clustering_fails_when_its_chart_shows_clusters() -> None:
+    plain_ok, _ = _turn_check({"expect_clustering": False}, [_plain_scatter()], 0, True)
+    assert plain_ok is True
+    clustered_ok, detail = _turn_check({"expect_clustering": False}, _pair(), 0, True)
+    assert clustered_ok is False
+    assert detail["clustering_shown"] is True
+    unanswered_ok, _ = _turn_check({"expect_clustering": False}, [_plain_scatter()], 0, False)
+    assert unanswered_ok is False
+
+
+def test_a_turn_checks_its_pinned_content_and_filters() -> None:
+    spec = {
+        "clustering_amount": 3,
+        "filters": [{"type": "attribute_filter", "using": "label/region", "include": ["West"]}],
+    }
+    ok, detail = _turn_check(spec, _pair(), 0, True)
+    assert ok is False
+    assert detail["failed"] == ["amount_correct", "filters_correct"]
+
+
+def test_a_turn_on_a_chart_the_run_did_not_capture_is_a_harness_error() -> None:
+    ok, detail = _turn_check({"metrics": ["metric/net_sales"]}, [_execute("viz_9")], 0, True)
+    assert ok is False
+    assert detail["harness_error"] == "execute_clustering ran on a chart this run did not capture"
+    _, previewed = _turn_check({"metrics": ["metric/net_sales"]}, [_preview(), _execute("viz_9")], 0, True)
+    assert "preview_existing_visualization" in previewed["harness_error"]
+
+
+def test_failed_turns_fail_the_conversation() -> None:
+    turns = [{"turn": 1, "message": "q", "ok": False, "failed": ["success"]}]
+    ev = _evaluate(_pair(), {**_EXPECTED, **_TURNS, "clustering_amount": None}, turn_results=turns)
+    assert ev.turns_correct is False
+    assert ev.checks["clustering_turns_correct"] is False
+    assert ev.behaviour_detail["clustering_turns_correct"]["first_failed_turn"] == 1
+
+
+def test_a_turn_the_harness_could_not_check_leaves_the_turns_unscored() -> None:
+    turns = [{"turn": 1, "message": "q", "ok": False, "failed": [], "harness_error": "lost chart"}]
+    ev = _evaluate(_pair(), _EXPECTED, turn_results=turns)
+    assert "clustering_turns_correct" in ev.unscored
+    assert ev.judge_error == "lost chart"
+
+
+def test_the_last_turn_is_scored_from_where_it_starts() -> None:
+    """B21: the last turn must recluster with 3; the first turn's 5 clusters do not count for it."""
+    events = [*_pair(), _create(_chart(config={"clustering_enabled": True, "clustering_amount": 3}), "viz_2")]
+    ev = _evaluate(events, {"clustering_amount": 3}, start=2)
+    assert ev.executed is False
+    assert ev.amount_correct is True
+    assert not ev.strict_pass
+
+
+def test_the_plan_checks_every_turn_but_the_last_with_its_own_expectation() -> None:
+    expected = {
+        "first_turn": {"expect_clustering": False},
+        "turns": [{"message": "Now cluster them.", "expected": {"clustering_amount": 4}}, "Use 3."],
+        "clustering_amount": 3,
+    }
+    plan = _conversation_plan("Show the scatter.", expected)
+    assert [turn.message for turn in plan] == ["Show the scatter.", "Now cluster them.", "Use 3."]
+    assert [turn.waits for turn in plan] == ["chart", "clusters", "clusters"]
+    assert plan[1].hints == {"clustering_amount": 4}
+    assert plan[2].expected is None and plan[2].hints is expected
+    # A turn that wants no clustering says so to the simulated user, who would otherwise let the agent choose.
+    assert plan[0].hints == {
+        "expect_clustering": False,
+        "_user_hint": "for now you want only the chart, without clustering",
+    }
+    prompt = _build_clarification_prompt("Should I also cluster them?", plan[0].hints)
+    assert "for now you want only the chart, without clustering" in prompt
+
+
+def test_a_last_turn_that_wants_no_clustering_tells_the_simulated_user() -> None:
+    expected = {"first_turn": {}, "turns": ["Which customer has the highest Net Sales?"], "expect_clustering": False}
+    last = _conversation_plan("Cluster customers.", expected)[-1]
+    assert last.waits == ""
+    assert last.hints == {**expected, "_user_hint": "for now you want no clustering"}
+
+
+def _turns_run(side_effect: list, expected: dict, *, max_iterations: int = 4, simulate: Any = None) -> tuple:
+    client = MagicMock()
+    client.create_conversation.return_value = "conv-1"
+    client.send_message.side_effect = side_effect
+    with (
+        patch(f"{_MODULE}.ChatClient", return_value=client),
+        patch(
+            f"{_MODULE}.generate_simulated_clustering_response",
+            **({"side_effect": simulate} if simulate is not None else {"return_value": "Customer ID."}),
+        ) as simulated,
+    ):
+        summary = run_agentic_clustering(
+            host="http://h",
+            token="tok",
+            workspace_id="ws1",
+            question="Group customers by Net Sales and # of Orders.",
+            expected_output=expected,
+            max_iterations=max_iterations,
+        )
+    return summary, client, simulated
+
+
+def test_a_conversation_runs_each_turn_and_scores_the_last_on_its_own_calls() -> None:
+    """B21 done right: the first turn clusters with 5, the follow-up rebuilds the chart with 3."""
+    three = _chart(config={"clustering_enabled": True, "clustering_amount": 3})
+    summary, client, _ = _turns_run(
+        [_chat(_pair()), _chat([_create(three, "viz_2"), _execute("viz_2", _clusters(3))])], _TURNS
+    )
+    assert [call.args[1] for call in client.send_message.call_args_list] == [
+        "Group customers by Net Sales and # of Orders.",
+        "Use 3 clusters instead.",
+    ]
+    ev = summary.best.evaluation
+    assert ev.strict_pass, ev.checks
+    assert ev.checks["clustering_turns_correct"] is True
+    assert summary.best.exit_reason is LoopExit.SUCCESS
+
+
+def test_a_follow_up_waits_for_its_own_clustering_after_a_question() -> None:
+    """The first turn's clusters do not end the second turn: the agent asks first, then clusters with 3."""
+    three = _chart(config={"clustering_enabled": True, "clustering_amount": 3})
+    summary, client, _ = _turns_run(
+        [
+            _chat(_pair()),
+            _chat([], text="Keep the same measures?"),
+            _chat([_create(three, "viz_2"), _execute("viz_2", _clusters(3))]),
+        ],
+        _TURNS,
+    )
+    assert client.send_message.call_count == 3
+    assert summary.best.simulated_replies == 1
+    assert summary.best.evaluation.strict_pass, summary.best.evaluation.checks
+
+
+def test_a_follow_up_that_reruns_the_old_chart_fails_the_last_turn() -> None:
+    summary, _, _ = _turns_run([_chat(_pair()), _chat([_execute("viz_1")])], _TURNS)
+    ev = summary.best.evaluation
+    assert ev.amount_correct is False
+    assert not ev.strict_pass
+
+
+def test_a_turn_question_is_answered_from_that_turns_hints() -> None:
+    summary, client, simulated = _turns_run(
+        [
+            _chat([], text="Which label?"),
+            _chat(_pair()),
+            _chat([_create(_chart(config={"clustering_amount": 3}), "viz_2"), _execute("viz_2")]),
+        ],
+        _TURNS,
+    )
+    assert simulated.call_args_list[0].args == ("Which label?", _TURNS["first_turn"])
+    assert client.send_message.call_args_list[1].args[1] == "Customer ID."
+    assert summary.best.simulated_replies == 1
+    assert summary.best.evaluation.disambiguated is True
+
+
+def test_a_turn_that_expects_no_clustering_takes_the_first_answer() -> None:
+    expected = {
+        "first_turn": {"expect_clustering": False},
+        "turns": ["Now cluster these customers."],
+        "metrics": ["metric/net_sales", "metric/of_orders"],
+    }
+    summary, client, _ = _turns_run([_chat([_plain_scatter()], text="Here is the scatter."), _chat(_pair())], expected)
+    assert client.send_message.call_count == 2
+    assert summary.best.evaluation.strict_pass, summary.best.evaluation.checks
+
+
+def test_a_turn_cut_off_ends_the_conversation_and_fails_it() -> None:
+    summary, client, _ = _turns_run([_chat([], text="Let me", ended=False)], _TURNS)
+    assert client.send_message.call_count == 1
+    ev = summary.best.evaluation
+    assert ev.turn_completed is False
+    assert ev.behaviour_detail["clustering_turns_correct"]["turns"][0]["ok"] is False
+    assert summary.best.exit_reason is LoopExit.TURN_INCOMPLETE
+
+
+def test_a_silent_turn_ends_the_conversation() -> None:
+    summary, client, _ = _turns_run([_chat([], text="")], _TURNS)
+    assert client.send_message.call_count == 1
+    assert summary.best.exit_reason is LoopExit.AGENT_SILENT
+
+
+def test_turns_not_reached_fail_and_the_last_turn_has_nothing_to_score() -> None:
+    expected = {
+        "first_turn": {"metrics": ["metric/net_sales", "metric/of_orders"]},
+        "turns": [{"message": "Use 4.", "expected": {"clustering_amount": 4}}, "Use 3."],
+        "clustering_amount": 3,
+    }
+    summary, _, _ = _turns_run([_chat([], text="", ended=False)], expected)
+    turns = summary.best.evaluation.behaviour_detail["clustering_turns_correct"]["turns"]
+    assert turns[1] == {"turn": 2, "message": "Use 4.", "ok": False, "reached": False}
+    assert summary.best.evaluation.executed is False
+
+
+def test_a_turn_out_of_replies_ends_the_conversation() -> None:
+    summary, client, _ = _turns_run(
+        [_chat([], text="Which label?"), _chat([], text="Which one?")], _TURNS, max_iterations=2
+    )
+    assert client.send_message.call_count == 2
+    assert summary.best.exit_reason is LoopExit.BUDGET_EXHAUSTED
+    assert not summary.best.evaluation.strict_pass
+
+
+def test_a_chat_failure_in_a_turn_ends_the_conversation() -> None:
+    error = TurnTimeoutError("slow", partial_result=_chat(_pair(), ended=False))
+    summary, _, _ = _turns_run([error], _TURNS)
+    assert summary.best.exit_reason is LoopExit.AGENT_TIMEOUT
+    assert len(summary.best.tool_call_events) == 2
+    assert summary.best.evaluation.turn_completed is False
+    # The first turn's clusters are not the last turn's: the conversation never reached it.
+    assert summary.best.evaluation.executed is False
+
+
+def test_a_chat_failure_without_a_partial_result_ends_the_conversation() -> None:
+    summary, _, _ = _turns_run([RuntimeError("boom")], _TURNS)
+    assert summary.best.tool_call_events == []
+    assert not summary.best.evaluation.strict_pass
+
+
+def test_a_simulated_user_failure_in_a_turn_ends_the_conversation() -> None:
+    summary, client, _ = _turns_run([_chat([], text="Which label?")], _TURNS, simulate=RuntimeError("openai down"))
+    assert client.send_message.call_count == 1
+    assert summary.best.exit_reason is LoopExit.SIMULATED_USER_FAILED
+
+
+def test_the_wrapper_runs_a_conversation_item_turn_by_turn() -> None:
+    client = MagicMock()
+    client.create_conversation.return_value = "conv-1"
+    three = _chart(config={"clustering_enabled": True, "clustering_amount": 3})
+    client.send_message.side_effect = [
+        _chat(_pair()),
+        _chat([_create(three, "viz_2"), _execute("viz_2", _clusters(3))]),
+    ]
+    with patch(f"{_MODULE}.ChatClient", return_value=client):
+        outcome = evaluate_agentic_clustering(
+            host="h", token="t", workspace_id="w", question="Group customers.", expected_output=_TURNS
+        )
+    assert client.send_message.call_count == 2
+    assert outcome.runs_passed == 1
+
+
+def test_a_turn_that_expects_no_clustering_ignores_a_clustered_chart_of_an_earlier_turn() -> None:
+    drawn = _create(_chart(config={"clustering_enabled": True, "clustering_amount": 4}), "viz_1")
+    ok, detail = _turn_check({"expect_clustering": False}, [drawn, _plain_scatter("viz_2")], 1, True)
+    assert ok is True, detail
+
+
+def test_a_last_turn_without_a_chart_of_its_own_triggered_nothing() -> None:
+    ev = _evaluate([_create(_chart(), "viz_1")], {"metrics": ["metric/net_sales"]}, start=1)
+    assert ev.triggered is False
+
+
+def test_a_turn_that_clusters_a_bar_chart_fails_the_scatter_check() -> None:
+    ok, detail = _turn_check({}, [_create(_chart(chart_type="bar_chart")), _execute()], 0, True)
+    assert ok is False
+    assert detail["failed"] == ["scatter"]
+
+
+def test_a_last_turn_that_only_talks_is_not_scored_on_the_first_turns_clusters() -> None:
+    three = _chart(config={"clustering_enabled": True, "clustering_amount": 3})
+    expected = {"first_turn": {"clustering_amount": 3}, "turns": ["How big is each segment?"], "clustering_amount": 3}
+    summary, _, _ = _turns_run([_chat([_create(three), _execute(result=_clusters(3))]), _chat([])], expected)
+    ev = summary.best.evaluation
+    assert ev.checks["clustering_turns_correct"] is True
+    assert ev.executed is False
+    assert not ev.strict_pass
+
+
+@pytest.mark.parametrize(
+    ("sizes", "answer"),
+    [
+        ((500, 300, 200), "The segments hold 50%, 30% and 20% of customers."),
+        ((50, 950), "A small segment of 5% and a large one of 95%."),
+        ((745, 454), "The segments hold 62 percent and 38 percent of customers."),
+        ((1199, 3), "The big segment has 1 199 customers, the small one 3."),
+        ((745, 3), "Cluster 1, 745 customers; Cluster 2, 3 customers."),
+    ],
+)
+def test_round_shares_spelled_percents_and_space_grouped_counts_are_read(sizes: tuple, answer: str) -> None:
+    grounded, detail = check_answer_grounded(json.loads(_sizes(*sizes)), answer)
+    assert grounded is True, detail
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "I found 5 distinct product groups: 32, 25, 20 and 9 products.",
+        "There are 5 main customer segments of 32, 25, 20 and 9 products.",
+        "1. Premium: 32 products\n2. Core: 25\n3. Value: 20\n4) Niche: 9\n5. Long tail",
+    ],
+)
+def test_a_number_of_described_groups_and_list_markers_name_no_size(answer: str) -> None:
+    """Real replies credited the size 5 only through these: the check must miss it."""
+    grounded, detail = check_answer_grounded(json.loads(_sizes(32, 25, 20, 9, 5)), answer)
+    assert grounded is False
+    assert detail["missing"] == [5]
+
+
+def test_a_count_and_a_word_on_the_next_line_are_read_apart() -> None:
+    grounded, detail = check_answer_grounded(json.loads(_sizes(745, 325)), "Segment A: 745\nSegment B: 325")
+    assert grounded is True, detail
+
+
+def test_a_hyphenated_size_before_a_segment_stays_a_size() -> None:
+    grounded, detail = check_answer_grounded(
+        json.loads(_sizes(745, 454)), "A 745-customer segment and a 454-customer segment."
+    )
+    assert grounded is True, detail
+
+
+def test_sizes_written_as_words_are_not_read() -> None:
+    grounded, detail = check_answer_grounded(json.loads(_sizes(745, 6)), "745 customers, and six VIP customers.")
+    assert grounded is False
+    assert detail["missing"] == [6]
+
+
+def test_numbers_of_clusters_measures_labels_and_ordinals_are_no_sizes() -> None:
+    answer = (
+        "I grouped 20 countries into 5 clusters using 2 measures. Clusters 1 and 4 are the 3rd and 1st largest. "
+        "#2 holds 8 countries."
+    )
+    grounded, detail = check_answer_grounded(json.loads(_sizes(8, 5, 4, 2, 1, total=20)), answer)
+    assert grounded is False
+    assert detail["named"] == [8]
+
+
+def test_the_judge_of_a_conversation_is_told_about_clusters_an_earlier_turn_computed() -> None:
+    expected = {
+        "first_turn": {"metrics": ["metric/net_sales", "metric/of_orders"]},
+        "turns": ["Which customer has the highest Net Sales?"],
+        "expect_clustering": False,
+        "rubric": "Names the customer.",
+    }
+    events = [*_pair(), _plain_scatter("viz_2")]
+    with patch(f"{_MODULE}.score_run", return_value=_PASS) as score:
+        _evaluate(events, expected, judge=MagicMock(), start=2)
+    criteria = score.call_args.kwargs["expected_output"]
+    assert "the clustering tool computed 5 clusters" in criteria
+    assert criteria.endswith("Context: those clusters were computed in an earlier turn; the last turn computed none.")
+    assert "because the clustering tool computed none" not in criteria
+
+
+def test_the_judge_is_told_when_the_last_turn_drew_no_chart_after_an_earlier_clustering() -> None:
+    """'Done, I removed the clusters.' with no tool call passes every deterministic check: only the judge sees it."""
+    expected = {
+        "first_turn": {"metrics": ["metric/net_sales", "metric/of_orders"]},
+        "turns": ["Remove the clusters."],
+        "expect_clustering": False,
+        "rubric": "Shows the chart without clusters.",
+    }
+    with patch(f"{_MODULE}.score_run", return_value=_PASS) as score:
+        _evaluate(_pair(), expected, judge=MagicMock(), start=2)
+    assert score.call_args.kwargs["expected_output"].endswith(
+        "computed in an earlier turn; the last turn computed none and drew no new chart."
+    )
+
+
+def test_the_judge_of_a_conversation_that_never_clustered_is_told_so() -> None:
+    expected = {"first_turn": {"expect_clustering": False}, "turns": ["Cluster them."], "rubric": "Explains."}
+    with patch(f"{_MODULE}.score_run", return_value=_PASS) as score:
+        _evaluate([_plain_scatter("viz_1"), _plain_scatter("viz_2")], expected, judge=MagicMock(), start=1)
+    assert "computed no clusters" in score.call_args.kwargs["expected_output"]
+
+
+def test_a_turn_the_agent_failed_keeps_the_turns_graded_next_to_a_harness_gap() -> None:
+    turns = [
+        {"turn": 1, "message": "q", "ok": False, "failed": ["scatter"], "harness_error": "lost chart"},
+        {"turn": 2, "message": "r", "ok": False, "failed": ["success"]},
+    ]
+    ev = _evaluate(_pair(), _EXPECTED, turn_results=turns)
+    assert "clustering_turns_correct" not in ev.unscored
+    assert ev.turns_correct is False
+    assert ev.judge_error is None
+
+
+def test_a_turn_whose_clustering_failed_is_the_agents_fault_on_any_chart() -> None:
+    ok, detail = _turn_check({}, [_execute("viz_9", _REFUSED)], 0, True)
+    assert ok is False
+    assert "harness_error" not in detail
+
+
+def test_a_turn_that_expects_no_clustering_needs_a_chart() -> None:
+    ok, detail = _turn_check({"expect_clustering": False}, [], 0, True)
+    assert ok is False
+    assert detail["chart_created"] is False
+
+
+def test_a_turn_that_expects_no_clustering_cannot_see_clusters_on_a_lost_chart() -> None:
+    ok, detail = _turn_check({"expect_clustering": False}, [_plain_scatter(), _execute("viz_9")], 0, True)
+    assert ok is False
+    assert detail["harness_error"] == "execute_clustering ran on a chart this run did not capture"
+
+
+def test_a_turn_that_expects_no_clustering_waits_for_its_chart() -> None:
+    expected = {
+        "first_turn": {"expect_clustering": False},
+        "turns": ["Now cluster these customers."],
+        "metrics": ["metric/net_sales", "metric/of_orders"],
+    }
+    summary, client, _ = _turns_run(
+        [_chat([], text="Which label?"), _chat([_plain_scatter()], text="Here it is."), _chat(_pair())], expected
+    )
+    assert client.send_message.call_count == 3
+    assert summary.best.evaluation.strict_pass, summary.best.evaluation.checks
+
+
+def test_a_filter_error_in_a_turn_names_the_turn() -> None:
+    expected = {"turns": ["a"], "first_turn": {"filters": [{"type": "date_filter", "using": "dataset/d"}]}}
+    with pytest.raises(ValueError, match="^first_turn\\.filters"):
+        _validate_expectation(expected)
