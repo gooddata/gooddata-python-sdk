@@ -7,9 +7,11 @@ wrote a metric), but the result of the attempt that succeeded holds only its own
 each attempt that reached it, so its calls are read back from the conversation's stored items.
 
 The calls read back are for routing, skill diagnostics and cleanup. They are not the agent's answer:
-the output checks keep reading the result of the attempt that succeeded. One exception: the dashboard
+the output checks keep reading the result of the attempt that succeeded. Exceptions: the dashboard
 skill grades a draft or patch call read back when a later reply shows what it produced and no kept
-turn made one (``dashboard_skill._recovered_producing_result``).
+turn made one (``dashboard_skill._recovered_producing_result``), and a turn that must make no document
+draft (``document_skill`` ``expects_no_draft``, the agent switcher's ``document.drafted: false``) fails on
+a draft call read back.
 """
 
 from __future__ import annotations

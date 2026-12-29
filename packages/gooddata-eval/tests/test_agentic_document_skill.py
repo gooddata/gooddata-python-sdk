@@ -340,6 +340,8 @@ def test_a_drafted_document_returned_in_the_chat_item_passes(version: str) -> No
         "document_skill_activated": True,
         "document_wire_names": True,
         "document_new_draft": True,
+        # Every v2 draft is read for texts written with whitespace around them; a v1 draft has no markdown.
+        **({"document_text_trimmed": True} if version == "v2" else {}),
     }
     assert evaluation.strict_pass
     assert evaluation.failures == []
@@ -486,6 +488,7 @@ def test_an_edit_of_the_open_document_passes_every_rework_check() -> None:
         "document_page_charts_kept": True,
         "document_title_correct": True,
         "document_filters_kept": True,
+        "document_text_trimmed": True,
     }
 
 
@@ -1646,7 +1649,9 @@ def test_reading_a_retried_attempt_back_is_not_in_the_run_s_latency(monkeypatch:
     turn.failed_attempts = 1
     _install_client(monkeypatch, _ScriptedChatClient([turn]))
     # The run itself takes well under a second, so a 1000 s read taken out once leaves about -1000 s.
-    monkeypatch.setattr(document_skill, "recover_failed_attempts", lambda *_args: FailedAttemptCalls(read_s=1000.0))
+    monkeypatch.setattr(
+        document_skill, "recover_failed_attempts", lambda *_args, **_kwargs: FailedAttemptCalls(read_s=1000.0)
+    )
 
     summary = run_agentic_document_skill("https://h", "tok", "ws", "Create a document", {}, max_iterations=1)
 

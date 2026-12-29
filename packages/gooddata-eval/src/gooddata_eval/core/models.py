@@ -660,6 +660,28 @@ class AgentSwitcherVisualization(BaseModel):
     attributes: list[str] = Field(default_factory=list)
 
 
+class AgentSwitcherDocument(BaseModel):
+    """Whether a turn drafts a document, read from its `draft_document` calls and `document` part.
+
+    `drafted: true` needs a successful call and the part; `drafted: false` fails on any draft call,
+    a rejected one and the legacy `draft_report` too, and on a `document` or `report` part.
+    `removes_last_pages` asks that this turn's draft show the pages the conversation's latest earlier
+    draft showed, in order, without its last N, at least one page left, the N gone and not hidden.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Strict: a YAML "no" or a string "2" is a typo in the item, not a value.
+    drafted: StrictBool
+    removes_last_pages: StrictInt | None = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def _check(self) -> "AgentSwitcherDocument":
+        if self.removes_last_pages is not None and not self.drafted:
+            raise ValueError("document.removes_last_pages needs drafted: true")
+        return self
+
+
 class AgentSwitcherChecks(BaseModel):
     """What one turn of an `agentic_agent_switcher` item must show. Every key is optional."""
 
@@ -671,6 +693,7 @@ class AgentSwitcherChecks(BaseModel):
     skills_not_used: list[str] = Field(default_factory=list)
     alert_metric: str | None = Field(default=None, min_length=1)
     visualization: AgentSwitcherVisualization | None = None
+    document: AgentSwitcherDocument | None = None
 
     @property
     def judged(self) -> bool:
@@ -698,6 +721,19 @@ class AgentSwitcherInput(BaseModel):
 
     agent_id: str = Field(min_length=1)
     turns: list[AgentSwitcherTurn] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _check_document_turns(self) -> "AgentSwitcherInput":
+        drafted_before = False
+        for number, turn in enumerate(self.turns, start=1):
+            document = turn.checks.document
+            if document is not None and document.removes_last_pages is not None and not drafted_before:
+                # Without an earlier draft the pages to keep are unknown, so the check could never pass.
+                raise ValueError(
+                    f"turn {number}: document.removes_last_pages needs an earlier turn with document.drafted: true"
+                )
+            drafted_before = drafted_before or (document is not None and document.drafted)
+        return self
 
 
 class MemoryInput(BaseModel):

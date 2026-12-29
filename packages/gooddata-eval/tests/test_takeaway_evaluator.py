@@ -59,6 +59,7 @@ def test_good_takeaway_passes_every_check() -> None:
         "no_lists",
         "no_ids",
         "no_meta",
+        "no_outer_whitespace",
     ):
         assert res.detail[key] is True, key
 
@@ -163,6 +164,39 @@ def test_single_paragraph(text: str, ok: bool) -> None:
     res = _make_evaluator().evaluate(_item(), _chat(text))
 
     assert res.detail["single_paragraph"] is ok
+
+
+@pytest.mark.parametrize(
+    "text",
+    [f"\n\n{_GOOD}", f"{_GOOD}\n\n", f"  {_GOOD}  ", f"{_GOOD} ", f"\t{_GOOD}", f"{_GOOD}\u00a0", f"{_GOOD}\r\n"],
+    ids=[
+        "leading blank lines",
+        "trailing blank lines",
+        "spaces around",
+        "trailing space",
+        "leading tab",
+        "trailing no-break space",
+        "trailing CRLF",
+    ],
+)
+def test_outer_whitespace_fails_though_every_other_format_check_passes(text: str) -> None:
+    res = _make_evaluator().evaluate(_item(), _chat(text))
+
+    assert res.detail["no_outer_whitespace"] is False
+    assert res.passed is False
+    # The other checks read the text stripped (the item sets no length limit, which counts the padding): the padded
+    # takeaway passes them as the clean one does.
+    clean = _make_evaluator().evaluate(_item(), _chat()).detail
+    assert {k: v for k, v in res.detail.items() if k not in ("no_outer_whitespace", "actual_output")} == {
+        k: v for k, v in clean.items() if k not in ("no_outer_whitespace", "actual_output")
+    }
+
+
+def test_outer_whitespace_check_can_be_switched_off() -> None:
+    res = _make_evaluator().evaluate(_item({"format": {"no_outer_whitespace": False}}), _chat(f"{_GOOD}\n"))
+
+    assert "no_outer_whitespace" not in res.detail
+    assert res.passed is True
 
 
 @pytest.mark.parametrize(("limit", "ok"), [(len(_GOOD), True), (len(_GOOD) - 1, False)])

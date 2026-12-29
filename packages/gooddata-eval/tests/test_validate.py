@@ -24,6 +24,8 @@ from gooddata_eval.core.models import ChatResult, DatasetItem
 from gooddata_eval.core.runner import _run_one_item
 from gooddata_eval.core.validation import validate_item
 
+from tests._fixtures import fixture_object
+
 _CHART = {
     "id": "v1",
     "type": "table",
@@ -1504,3 +1506,89 @@ def test_names_other_repositories_import_from_the_runner_stay() -> None:
     """The write-eval-tests skill of gdc-ai-marketplace reads these until it calls `gd-eval validate`."""
     assert callable(agentic_runner._parse_visualization_expected)
     assert "keywords" in agentic_runner.SEARCH_ARGUMENT_KEYS
+
+
+# The open document "Texas Sales 2025" that `reply_figures_in_scope` executes, as user_context sent it.
+_FIGURES_FIXTURE = fixture_object("document_skill_reply_figures.json")
+if not isinstance(_FIGURES_FIXTURE.get("user_context"), dict):
+    raise ValueError("document_skill_reply_figures.json must hold a 'user_context' object")
+_FIGURES_CONTEXT: dict[str, Any] = _FIGURES_FIXTURE["user_context"]
+_ANSWER = {"must_include": ["Answers the question."]}
+_FIGURES = {"expects_no_draft": True, "reply_figures_in_scope": True, "reply": _ANSWER}
+
+
+@pytest.mark.parametrize(
+    ("expected_output", "user_context"),
+    [
+        ({"expects_no_draft": True, "reply": _ANSWER, "run_as": "analyst"}, None),
+        ({"period": {"last_completed": "HALF_YEAR"}}, None),
+        ({"reply": {**_ANSWER, "every_turn": True}}, None),
+        (
+            {
+                "expects_clarification": True,
+                "asked_first_required": True,
+                "or_drafts_filtered_pages": {"using": "label/customer_state", "values": ["Texas"]},
+            },
+            None,
+        ),
+        (_FIGURES, _FIGURES_CONTEXT),
+    ],
+)
+def test_a_document_item_with_a_measured_key_is_valid(expected_output: dict, user_context: dict | None) -> None:
+    validate_item(_item("agentic_document_skill", expected_output=expected_output, user_context=user_context))
+
+
+@pytest.mark.parametrize(
+    ("expected_output", "reason"),
+    [
+        ({"expects_no_draft": True, "reply": _ANSWER, "run_as": " analyst"}, "run_as must be"),
+        ({"period": {"last_completed": "WEEK"}}, "a last_completed period states only"),
+        ({"reply": {**_ANSWER, "every_turn": "yes"}}, "reply.every_turn must be true or false"),
+        (
+            # Only asked_first_required is missing: the item still expects a question.
+            {
+                "expects_clarification": True,
+                "or_drafts_filtered_pages": {"using": "label/customer_state", "values": ["Texas"]},
+            },
+            "it needs asked_first_required",
+        ),
+        # The run executes the open document's charts: without one in user_context it refuses before the chat.
+        (_FIGURES, "needs the open document's aac-v2 definition"),
+    ],
+)
+def test_a_document_item_with_an_unusable_measured_key_is_refused_as_by_a_run(
+    expected_output: dict, reason: str
+) -> None:
+    item = _item("agentic_document_skill", expected_output=expected_output)
+    _refuse(item, reason)
+    with pytest.raises(ValueError, match=reason):
+        _dispatch_agentic(item, "https://h", "t", "ws", 1, None, "ts", None)
+
+
+def test_an_agent_switcher_turn_may_check_the_document_it_drafts() -> None:
+    turns = [
+        {"message": "Draft a sales review.", "checks": {"document": {"drafted": True}}},
+        {"message": "Drop the last page.", "checks": {"document": {"drafted": True, "removes_last_pages": 1}}},
+    ]
+    validate_item(_item("agentic_agent_switcher", agent_switcher_input={"agent_id": "a1", "turns": turns}))
+
+
+def test_an_agent_switcher_page_removal_without_an_earlier_draft_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The item does not load, so `gd-eval validate` reports it INVALID instead of running it."""
+    alone = [{"message": "Drop the last page.", "checks": {"document": {"drafted": True, "removes_last_pages": 1}}}]
+    # An earlier turn that checks the document but expects no draft leaves nothing to remove pages from either.
+    after_no_draft = [{"message": "Hi", "checks": {"document": {"drafted": False}}}, *alone]
+    raws = [
+        _raw("agentic_agent_switcher", agent_switcher_input={"agent_id": "a1", "turns": t})
+        for t in (alone, after_no_draft)
+    ]
+    assert cli_main.main(["validate", str(_write(tmp_path, *raws))]) == 1
+    out = capsys.readouterr().out
+    assert out.count("needs an earlier turn with document.drafted: true") == 2, out
+
+
+@pytest.mark.parametrize("value", [True, False, None])
+def test_a_takeaway_may_switch_the_outer_whitespace_check(value: object) -> None:
+    validate_item(_item("document_takeaway", expected_output={"format": {"no_outer_whitespace": value}}))

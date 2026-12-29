@@ -8,6 +8,7 @@ import re
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
+from datetime import UTC, date, datetime
 from typing import Any
 
 import httpx
@@ -16,6 +17,19 @@ from gooddata_sdk.catalog.workspace.aac import aac_document_to_declarative
 from gooddata_eval.core._expectation import is_exact_string
 from gooddata_eval.core.agentic._clarification import ClarifyingPick, _title_key, build_clarifying_answers
 from gooddata_eval.core.agentic._conversation_context import classify_reply
+from gooddata_eval.core.agentic._document_figures import (
+    EXPECTATION_KEY as _FIGURES_KEY,
+)
+from gooddata_eval.core.agentic._document_figures import (
+    SCORE_NAME as _FIGURES_SCORE,
+)
+from gooddata_eval.core.agentic._document_figures import (
+    DocumentValues,
+    figure_misses,
+    open_document_values,
+    validate_reply_figures_document,
+    validate_reply_figures_key,
+)
 from gooddata_eval.core.agentic._editor_takeaways import editor_takeaway_input
 from gooddata_eval.core.agentic._failed_runs import build_failed_runs
 from gooddata_eval.core.agentic._filters import describe_selection, same_selection, selection_of
@@ -27,11 +41,15 @@ from gooddata_eval.core.agentic._gate import (
     stamp_gate_metadata,
 )
 from gooddata_eval.core.agentic._new_charts import (
+    NEW_CHART_FILTERS_KEY,
     authored_charts,
+    chart_attribute_selections,
+    chart_metrics,
     new_chart_filter_misses,
     validate_new_chart_filters,
 )
 from gooddata_eval.core.agentic._outcome import attach_labels, failure_message_head, label_runs, mark_unscored_run
+from gooddata_eval.core.agentic._run_as import run_as_token, validate_run_as
 from gooddata_eval.core.agentic._trace_linker import (
     RunIdentity,
     RunTraceContext,
@@ -102,13 +120,48 @@ _EXPECTATION_KEYS = frozenset(
         "page_titles",
         "chart_periods",
         "new_chart_period",
-        "new_chart_filters",
+        NEW_CHART_FILTERS_KEY,
         "expected_skill",
         "setup_turns",
         "page_templates",
         "reply",
         "clarifying_answers",
+        "expects_no_draft",
+        "run_as",
+        "reply_figures_in_scope",
+        "or_drafts_filtered_pages",
     }
+)
+# A period the item states relative to the day of the run: the last completed one of these, as absolute dates.
+# AaC has no half-year granularity, so "the last completed half-year" can only be graded this way.
+_LAST_COMPLETED_PERIODS = frozenset({"MONTH", "QUARTER", "HALF_YEAR", "YEAR"})
+_PERIOD_MONTHS = {"MONTH": 1, "QUARTER": 3, "HALF_YEAR": 6, "YEAR": 12}
+# What an item that also accepts a draft at once over filtered pages states only for its asking branch.
+_ASKING_BRANCH_KEYS = (
+    "visualizations",
+    "expects_clarification",
+    "asked_first_required",
+    "clarification_reply",
+    "clarifying_answers",
+)
+# What an item that expects no draft cannot state: each describes the draft, or a question answered on the way to one.
+_DRAFT_KEYS = (
+    "period",
+    "visualizations",
+    "narrative",
+    "expects_clarification",
+    "asked_first_required",
+    "asked_first_forbidden",
+    "clarification_reply",
+    "clarifying_answers",
+    "rework",
+    "filters",
+    "must_not_contain",
+    "page_titles",
+    "chart_periods",
+    "new_chart_period",
+    NEW_CHART_FILTERS_KEY,
+    "page_templates",
 )
 _REWORK_KEYS = frozenset(
     {
@@ -126,6 +179,7 @@ _REWORK_KEYS = frozenset(
         "page_kinds",
         "hidden_pages",
         "takeaway_instructions",
+        "keeps_layout_ids",
     }
 )
 # A page token names a page of the draft: an open-document page id (the page itself when kept, the page
@@ -135,15 +189,177 @@ _CHART_TOKEN = "chart:"
 _CHART_ID_PREFIXES = (_CHART_TOKEN, "visualization/")
 # The document skill asks for a choice without a question mark ("...has no data for that period. Choose how to
 # proceed: Drop the page / Change the period / Keep it as it is"), which classify_reply reads as a stop. Only a
-# choice put to the user counts: an imperative opening a sentence or following "please", "you can", "until you"
-# or "I need you to", not the copilot's own plan ("I will decide which charts to include") nor a negated need
-# ("I don't need you to choose").
+# choice put to the user counts: an imperative opening a sentence or a list item, or after a comma ("..., choose
+# another period"), or following "you can", "until you" or "I need you to", that chooses how / whether / what /
+# which or another / a different option; "please choose / decide" and "if you choose / decide" with one of those
+# objects or "a", "one", "between"; "...needs your choice(s) / decision(s)" or "a choice / decision (from you)";
+# "...needs a choice / decision" (or one "on <something>") followed by a colon, a dash, "Options" or a parenthesis
+# holding an "or", and then alternatives ("or", a list; after "Options:" a comma too; bold around "Options" and its
+# colon too); none of these when nothing (here, else) / anything (else, that) or no longer needs it, nor "needs your
+# decision" when the subject opening the clause denies it ("No page needs ...") and no exception follows, nor a decision
+# someone else owes ("needs a decision from the board", "...needs a decision: the board meets Friday"); "tell me
+# whether", "tell me how" but not "how else", and "tell me which / what" but not followed by "other", "else", "more"
+# or "additional", an offer of more work; and an offer of two alternatives ("I can leave the page empty, or omit it").
+# Not a negated need ("No need to tell me which") nor, for a bare imperative, the copilot's own plan in the future
+# tense (``_asks_for_choice``).
+_NOT = (
+    r"(?<!not\s)(?<!n't\s)(?<!n’t\s)(?<!never\s)(?<!no\sneed\sto\s)(?<!not\sneed\sto\s)"
+    r"(?<!don't\sneed\sto\s)(?<!don’t\sneed\sto\s)(?<!have\sto\s)(?<!for\syou\sto\s)"
+)
+# A need nobody in particular has: "anything that needs your decision", "nothing here needs a decision from you".
+_NOT_ANYONE = (
+    r"(?<!anything\s)(?<!anything\sthat\s)(?<!anything\selse\s)(?<!anything\selse\sthat\s)(?<!nothing\s)"
+    r"(?<!nothing\shere\s)(?<!nothing\selse\s)(?<!no\slonger\s)"
+)
+# "Needs your decision" (or "a decision from you") denied by the subject opening its clause, in a short form: "no" or
+# "neither" and a noun of one or two words, "none (of the ...)" or "nothing (else) (in ...)", then "needs" ("No page /
+# Neither page nor chart / None of the pages / Nothing in it / There is nothing that needs your decision"). A "no"
+# anywhere else denies nothing: "No data for Q3 means the page needs a decision: ...", "The page returned no data and
+# needs your decision", "No data. It needs your decision".
+_WORD = r"[\w’'-]+(?:\.[\w’'-]+)*\.?"
+_NOUN = _WORD + r"(?:\s+" + _WORD + r")?"
+_DENYING_SUBJECT_RE = re.compile(
+    r"[\W_]*(?:(?:and|but|so|yet|here|there\s+is|there\s+are|there['’]s)[\W_]+)*[*_]*"
+    r"(?:(?:no|neither)[*_]*\s+" + _NOUN + r"(?:\s+(?:or|nor)\s+" + _NOUN + r")?"
+    r"(?:\s+(?:in|on|of)\s+" + _NOUN + r")?"
+    r"|none(?:[*_]*\s+of\s+(?:the|these|those|its|your|them|it|this|that)\b(?:\s+" + _NOUN + r")?)?"
+    r"|nothing(?:[*_]*\s+(?:else|at\s+all|more|further|yet)\b)?(?:\s+(?:in|on|of)\b(?:\s+" + _NOUN + r")?)?"
+    r")[*_]*(?:\s+that)?\s+",
+    re.IGNORECASE,
+)
+_CHOICE_OBJECTS = r"(?:how|whether|what|which|another|a\s+different|different|a\s+new|other)\b"
+_VERB = r"[*_]*(?:choose|decide)[*_]*\s+"
 _DOCUMENT_ASKS_RE = re.compile(
-    r"(?:^|[.!:;]\s+|\bplease\s+|\byou\s+(?:can|could|may|need\s+to)\s+|\b(?:until|once|before)\s+you\s+"
-    r"|(?<!not\s)(?<!n't\s)(?<!n’t\s)(?<!never\s)\bneed\s+you\s+to\s+)[*_]*(?:choose|decide)\s+"
-    r"(?:how|whether|what|which)\b|(?<!not\s)(?<!n't\s)(?<!n’t\s)(?<!never\s)\bneed\s+your\s+(?:choice|decision)\b",
+    # A bare imperative: at a sentence start, a list item ("- ", "* ") or after a comma. Checked for the copilot's plan.
+    r"(?P<imperative>(?:^\s*(?:[-*•]\s+)?|[.!:;]\s+|,\s*(?:(?:or|so|then)\s+)?)" + _VERB + _CHOICE_OBJECTS + r")"
+    r"|(?P<you>(?:\byou\s+(?:can|could|may|need\s+to)\s+|\b(?:until|once|before)\s+you\s+|"
+    + _NOT
+    + r"\bneed\s+you\s+to\s+)"
+    + _VERB
+    + _CHOICE_OBJECTS
+    + r")|\b(?:please|if\s+you)\s+"
+    + _VERB
+    + r"(?:how|whether|what|which|another|different|other|between|one|an?\b)"
+    r"|"
+    + _NOT
+    + _NOT_ANYONE
+    + r"(?P<yours>\bneeds?\s+(?:your\s+[*_]*(?:choice|decision)s?|a\s+[*_]*(?:choice|decision)[*_]*\s+\(?from\s+you)\b)"
+    r"|(?P<needs>" + _NOT + _NOT_ANYONE + r"\bneeds?\s+a\s+[*_]*(?:choice|decision)[*_]*(?:\s+on\s+[^.:?!\n]{1,40}?)?"
+    r"[*_\s]*(?:[:\u2014\u2013]|\s-\s|\((?=[^)\n]*\bor\b)|(?P<options>\.[*_]*\s+[*_]*Options\b)))"
+    r"|(?P<tell>" + _NOT + r"\btell\s+me\s+(?:(?:which|what)\b"
+    r"(?![\W_]*(?:if\s+anything[\W_]+)?(?:other|else|more|additional)\b)|whether\b|how\b(?![\W_]*else\b)))"
+    r"|\bI\s+can\s+(?:leave|keep|remove|drop|omit)\b[^.?!\n]*,\s*or\s+(?:omit|remove|drop|leave|keep)\b",
     re.IGNORECASE | re.MULTILINE,
 )
+# The copilot's own plan ("I'll draft it, choose which charts fit", "Let me check the data, then decide which
+# pages to include"), after an opener.
+_OWN_PLAN_RE = re.compile(
+    r"\W*(?:(?:sure|okay|ok|alright|got\s+it|then|first)\W+)?"
+    r"(?:I['’]ll|I\s+will|we['’]ll|we\s+will|let\s+me(?!\s+know\b)|let['’]s|I['’]m\s+going\s+to|I\s+am\s+going\s+to)\b",
+    re.IGNORECASE,
+)
+# A period that ends a sentence: not one before a lowercase word ("avg. order value", "U.S. sales"), nor after
+# "e.g.", "i.e.", "vs.", "approx." or "avg.", nor after a month, "No." or "Fig." before a number ("Jan. 2030").
+_SENTENCE_PERIOD = (
+    r"(?<!\be\.g)(?<!\bi\.e)(?<!\bvs)(?<!\bapprox)(?<!\b[Aa]vg)"
+    r"(?!(?:(?<=\bJan)|(?<=\bFeb)|(?<=\bMar)|(?<=\bApr)|(?<=\bJun)|(?<=\bJul)|(?<=\bAug)|(?<=\bSep)|(?<=\bSept)"
+    r"|(?<=\bOct)|(?<=\bNov)|(?<=\bDec)|(?<=\bNo)|(?<=\bFig))\.\s+\d)\.(?!\s+[a-z])"
+)
+# A colon starts what follows as its own sentence: "I'll hold off on drafting: choose whether ..." asks.
+_SENTENCE_START_RE = re.compile(r"(?:[!?;:]|" + _SENTENCE_PERIOD + r")\s+|\n")
+# "No page needs your decision except page 3: drop it or keep it" still asks about page 3.
+_EXCEPTION_RE = re.compile(r"\b(?:except|apart\s+from|other\s+than|besides|only)\b", re.IGNORECASE)
+_CLAUSE_START_RE = re.compile(r"[,;:!?]\s*|" + _SENTENCE_PERIOD + r"[*_]*\s+|\n")
+# After a condition, "tell me which" offers more work ("If you want another breakdown, tell me which one"), as the
+# shared reader (``_conversation_context``) reads it; "tell me whether / how / what" after one still asks.
+_CONDITION_RE = re.compile(r"\bif\s+you\b", re.IGNORECASE)
+_TELL_WHICH_RE = re.compile(r"tell\s+me\s+which\b", re.IGNORECASE)
+# "You can choose another period later in the editor" is advice on what the user may do on their own; "you need to
+# choose" is not, nor a time word in another clause ("…, for example one later in 2024, or drop the page").
+_YOU_MAY_RE = re.compile(r"you\s+(?:can|could|may)\b", re.IGNORECASE)
+_ON_THEIR_OWN_RE = re.compile(r"\b(?:later|any\s*time|in\s+the\s+editor)\b", re.IGNORECASE)
+_CLAUSE_END_RE = re.compile(r"[,;:.!?]|\n")
+_VERB_RE = re.compile(r"choose|decide", re.IGNORECASE)
+# What follows "needs a choice:" offers the user alternatives: an "or" in the sentence it opens, or a list that starts
+# there, both read from the first text after the colon (on the next line or paragraph too). Commas alone are no
+# alternatives: they also set off a detail or a date ("the board meets on Friday, March 6, 2026"), except after
+# "Options:"; nor is an "or" in a later sentence ("...the board meets Friday. I drafted the rest, or most of it."),
+# nor one that opens the text ("a decision (or two)"), nor a list after a statement.
+_LEADING_RE = re.compile(r"(?:[\s:]|\*\*|__)*")
+_SENTENCE_END_RE = re.compile(r"(?:[!?]|" + _SENTENCE_PERIOD + r")(?:\s|$)|\n")
+_COMMA_RE = re.compile(r",")
+_OPTIONS_COLON_RE = re.compile(r"[*_]*(?:\s+are)?\s*[*_]*:")
+_OR_RE = re.compile(r"\bor\b", re.IGNORECASE)
+_LIST_ITEM_RE = re.compile(r"(?:[-*•]|\d+[.)])\s")
+
+
+def _offers_alternatives(text: str, start: int, *, options: bool) -> bool:
+    """Whether the text from ``start``, right after "needs a choice" and its colon, dash, "Options" or opening
+    parenthesis, puts alternatives to the user.
+
+    ``options``: the alternatives follow "Options:", so a comma between them counts as well.
+    """
+    leading = _LEADING_RE.match(text, start)
+    start = leading.end() if leading else start
+    if _LIST_ITEM_RE.match(text, start):
+        return True
+    sentence_end = _SENTENCE_END_RE.search(text, start)
+    end = sentence_end.start() if sentence_end else len(text)
+    alternative = _OR_RE.search(text, start + 1, end)
+    return alternative is not None or (options and _COMMA_RE.search(text, start, end) is not None)
+
+
+def _asks_for_choice(text: str) -> bool:
+    """Whether the text puts a choice to the user.
+
+    A bare imperative ("..., choose another period") in a sentence that states the copilot's own plan ("I'll …",
+    "Let me …") is not a question; nor is "tell me which" after a condition in its sentence, nor "...needs a
+    choice:" with no alternative after it (``_offers_alternatives``), nor "needs your decision" whose subject,
+    opening its clause in a short form, denies it ("No page needs your decision"), unless an exception follows in
+    the sentence ("... except page 3: drop it or keep it"), nor "you can / could / may choose" with "later", "any
+    time" or "in the editor" in the same clause. Every other form names the user and counts wherever it stands.
+    """
+    for match in _DOCUMENT_ASKS_RE.finditer(text):
+        if match.group("yours") is not None:
+            clause_start = max((m.end() for m in _CLAUSE_START_RE.finditer(text, 0, match.start())), default=0)
+            sentence_end = _SENTENCE_END_RE.search(text, match.end())
+            exception = _EXCEPTION_RE.search(text, match.end(), sentence_end.start() if sentence_end else len(text))
+            if exception is None and _DENYING_SUBJECT_RE.fullmatch(text, clause_start, match.start()):
+                continue
+        if match.group("needs") is not None:
+            options = match.group("options") is not None and _OPTIONS_COLON_RE.match(text, match.end()) is not None
+            if _offers_alternatives(text, match.end(), options=options):
+                return True
+            continue
+        sentence_start = max((m.end() for m in _SENTENCE_START_RE.finditer(text, 0, match.start() + 1)), default=0)
+        if match.group("tell") is not None:
+            offer = _TELL_WHICH_RE.match(text, match.start()) and _CONDITION_RE.search(
+                text, sentence_start, match.start()
+            )
+            if not offer:
+                return True
+            continue
+        if match.group("you") is not None:
+            clause_end = _CLAUSE_END_RE.search(text, match.end())
+            advice = _YOU_MAY_RE.match(text, match.start()) and _ON_THEIR_OWN_RE.search(
+                text, match.end(), clause_end.start() if clause_end else len(text)
+            )
+            if not advice:
+                return True
+            continue
+        if match.group("imperative") is None:
+            return True
+        # The sentence holding the verb: the match itself may open with the period that ends the sentence before.
+        verb_match = _VERB_RE.search(text, match.start(), match.end())
+        verb = verb_match.start() if verb_match else match.start()
+        starts = [m.end() for m in _SENTENCE_START_RE.finditer(text, 0, verb)]
+        if not _OWN_PLAN_RE.match(text, starts[-1] if starts else 0):
+            return True
+    return False
+
+
+# Why a no-draft run is left ungraded when its turn's retried attempts cannot be read: not the judge's fault.
+_UNREADABLE_ATTEMPTS = "the retried attempts could not be read back"
 # What the draft result's ``templates_used`` names for a page it left as it was.
 _KEPT_TEMPLATE = "kept"
 _INSTRUCTION_STATES = frozenset({"kept", "changed"})
@@ -210,6 +426,13 @@ _REPLY_EVALUATION_STEPS = [
     "Check that the reply says each REQUIRED statement; the same meaning in other words counts.",
     "Fail the output if the reply says any FORBIDDEN statement, in any wording or language.",
     "Judge only what the reply says, not whether it is true of the document.",
+]
+# reply.every_turn: a statement may be in any turn, the question that asked first or the reply beside the draft.
+_EVERY_TURN_REPLY_EVALUATION_STEPS = [
+    "The actual output is every chat reply the copilot wrote from the item's question on, in order, each under "
+    "'Turn N:'.",
+    *_REPLY_EVALUATION_STEPS[1:],
+    "A REQUIRED statement counts when any turn says it.",
 ]
 _NARRATIVE_EVALUATION_STEPS = [
     "The actual output is a document rendered as text: its title, period, and per page the heading, "
@@ -343,6 +566,32 @@ def _page_title(page: Any) -> str | None:
     return None
 
 
+def _shows_text_anew(page: dict, open_page: dict | None, text: str) -> bool:
+    """Whether a widget of the draft page shows ``text`` as its whole text, and no widget of the open page but its
+    title did: a chart heading that always repeated the title is the user's, and "Sales" inside a caption is no title.
+    """
+
+    def plain(markdown: str) -> str:
+        return markdown.strip().strip("#*_ ").strip()
+
+    title = plain(text)
+    if not title:
+        # Formatting alone ("**") is no title a heading could repeat.
+        return False
+    before = [
+        plain(node["markdown"])
+        for node in _nodes((open_page or {}).get("layout"))
+        if isinstance(node.get("markdown"), str)
+        and not (node.get("type") == "title" and node.get("id") in _TITLE_WIDGET_IDS)
+    ]
+    return title not in before and any(plain(markdown) == title for markdown in _widget_texts(page))
+
+
+def _widget_texts(page: dict) -> list[str]:
+    """The markdown of every widget on the page."""
+    return [node["markdown"] for node in _nodes(page.get("layout")) if isinstance(node.get("markdown"), str)]
+
+
 def _instruction(generation: Any) -> str | None:
     text = generation.get("instructions") if isinstance(generation, dict) else None
     return text if isinstance(text, str) and text.strip() else None
@@ -389,7 +638,7 @@ def _replacements(draft_arguments: dict | None, tool_result: dict | None) -> dic
 
 
 def _resolve_page(token: str, pages: list[Any], replaced: dict[str, str]) -> dict | None:
-    """The visible draft page a page token names, None when there is none."""
+    """The page of ``pages`` a page token names (an id, or the one page showing a chart), None when there is none."""
     if token.startswith(_CHART_TOKEN):
         # The one visible page showing the chart: a chart on two pages names neither, so a copy cannot pass.
         chart = token[len(_CHART_TOKEN) :]
@@ -531,6 +780,29 @@ def _expected_period_text(period: dict) -> str:
     return f"{period.get('start')} to {period.get('end')}"
 
 
+def _resolve_period(period: dict, today: date) -> dict:
+    """A ``last_completed`` period as the absolute ``start`` and ``end`` it covers on ``today``; any other unchanged."""
+    if "last_completed" not in period:
+        return period
+    months = _PERIOD_MONTHS[period["last_completed"]]
+    # Months counted from year 0: the period holding today starts at ``current``, the last completed one before it.
+    current = today.year * 12 + (today.month - 1) // months * months
+    start = date((current - months) // 12, (current - months) % 12 + 1, 1)
+    end = date.fromordinal(date(current // 12, current % 12 + 1, 1).toordinal() - 1)
+    return {"start": start.isoformat(), "end": end.isoformat()}
+
+
+def _last_completed_relative(period: dict) -> dict | None:
+    """The AaC relative range a ``last_completed`` period equals, or None (AaC has no half-year granularity)."""
+    unit = period.get("last_completed")
+    return {"granularity": unit, "from": -1, "to": -1} if unit in ("MONTH", "QUARTER", "YEAR") else None
+
+
+def _today() -> date:
+    """The day of the run, in UTC, as the date a ``last_completed`` period is resolved on."""
+    return datetime.now(UTC).date()
+
+
 def render_document_text(document: dict) -> str:
     """The document as the judge reads it: title, period, and per content page its heading, charts and summaries."""
     lines = [f"Document: {document.get('title')}", f"Period: {_period_text(document)}"]
@@ -573,6 +845,10 @@ def _asked_first_required(expected_output: dict) -> bool:
 
 def _asked_first_forbidden(expected_output: dict) -> bool:
     return expected_output.get("asked_first_forbidden") is True
+
+
+def _expects_no_draft(expected_output: dict) -> bool:
+    return expected_output.get("expects_no_draft") is True
 
 
 def _clarification_replies(expected_output: dict) -> list[str]:
@@ -748,8 +1024,13 @@ def _validate_page_keys(rework: dict) -> None:
             _page_ids(charts, f"rework.rebuilt_pages[{token!r}]")
     if "page_titles" in rework:
         for token, title in _token_map(rework["page_titles"], "rework.page_titles").items():
-            if not isinstance(title, str) or not title.strip():
-                raise ValueError(f"rework.page_titles[{token!r}] must be the title the page shows, got {title!r}")
+            _validate_page_title(title, f"rework.page_titles[{token!r}]")
+    if "keeps_layout_ids" in rework:
+        kept = _page_ids(rework["keeps_layout_ids"], "rework.keeps_layout_ids")
+        outside = [page_id for page_id in kept if page_id not in (rework.get("keeps_pages") or [])]
+        if outside:
+            # A rebuilt or removed page has new containers by design; only a page kept as it is keeps its ids.
+            raise ValueError(f"rework.keeps_layout_ids {outside!r} must also be listed in rework.keeps_pages")
     if "page_background" in rework:
         for token, style in _token_map(rework["page_background"], "rework.page_background").items():
             if not isinstance(style, dict) or not style:
@@ -786,6 +1067,12 @@ def _validate_page_keys(rework: dict) -> None:
                 raise ValueError(
                     f"rework.takeaway_instructions.pages[{token!r}] must be 'kept' or 'changed', got {state!r}"
                 )
+
+
+def _validate_page_title(title: Any, key: str) -> None:
+    """A page title is the text the page shows, or ``""`` for a page that shows no title."""
+    if not isinstance(title, str) or (title != "" and not title.strip()):
+        raise ValueError(f"{key} must be the title the page shows, or '' for no title, got {title!r}")
 
 
 def _required_charts(expected_output: dict) -> set[str]:
@@ -870,7 +1157,18 @@ def _validate_expectation(expected_output: Any) -> None:
         raise ValueError(f"unknown expected_output key(s) {unknown}; known: {sorted(_EXPECTATION_KEYS)}")
     if _has_period(expected_output):
         period = expected_output.get("period")
-        if isinstance(period, dict) and _is_relative(period):
+        if isinstance(period, dict) and "last_completed" in period:
+            last_completed = period["last_completed"]
+            if (
+                set(period) != {"last_completed"}
+                or not isinstance(last_completed, str)
+                or last_completed not in _LAST_COMPLETED_PERIODS
+            ):
+                raise ValueError(
+                    f"a last_completed period states only 'last_completed', one of {sorted(_LAST_COMPLETED_PERIODS)}, "
+                    f"got {period!r}"
+                )
+        elif isinstance(period, dict) and _is_relative(period):
             extra = sorted(set(period) - {"granularity", "from", "to"})
             if extra:
                 raise ValueError(f"a relative period states only 'granularity', 'from' and 'to', got {extra} too")
@@ -904,9 +1202,9 @@ def _validate_expectation(expected_output: Any) -> None:
             raise ValueError(
                 f"new_chart_period must be a bare date dataset id, or null for charts that ignore the period, got {dataset!r}"
             )
-    if "new_chart_filters" in expected_output:
-        validate_new_chart_filters(expected_output["new_chart_filters"])
-    if "setup_turns" in expected_output and expected_output.keys() & {"new_chart_filters", "new_chart_period"}:
+    if NEW_CHART_FILTERS_KEY in expected_output:
+        validate_new_chart_filters(expected_output[NEW_CHART_FILTERS_KEY])
+    if "setup_turns" in expected_output and expected_output.keys() & {NEW_CHART_FILTERS_KEY, "new_chart_period"}:
         raise ValueError(
             "new_chart_filters and new_chart_period read charts an earlier message may have added, so a chart "
             "a setup turn added would be checked too; state them on an item without setup_turns"
@@ -982,8 +1280,7 @@ def _validate_expectation(expected_output: Any) -> None:
             if not token.startswith(_CHART_TOKEN):
                 # A new document's page ids are made up by the draft, so only a chart can name its page.
                 raise ValueError(f"page_titles keys of a new document are 'chart:<visualization id>', got {token!r}")
-            if not isinstance(title, str) or not title.strip():
-                raise ValueError(f"page_titles[{token!r}] must be the title the page shows, got {title!r}")
+            _validate_page_title(title, f"page_titles[{token!r}]")
     if "expected_skill" in expected_output and expected_output["expected_skill"] not in (_BUILDER_SKILL, _EDITOR_SKILL):
         raise ValueError(
             f"expected_skill must be {_BUILDER_SKILL!r} or {_EDITOR_SKILL!r}, got {expected_output['expected_skill']!r}"
@@ -1004,9 +1301,13 @@ def _validate_expectation(expected_output: Any) -> None:
             )
     if "reply" in expected_output:
         reply = expected_output["reply"]
-        if not isinstance(reply, dict) or not reply or not set(reply) <= {"must_include", "must_not_include"}:
+        if not isinstance(reply, dict) or not set(reply) & {"must_include", "must_not_include"}:
             raise ValueError(f"reply states 'must_include' and/or 'must_not_include', got {reply!r}")
-        for key, statements in reply.items():
+        if not set(reply) <= {"must_include", "must_not_include", "every_turn"}:
+            raise ValueError(f"reply states only 'must_include', 'must_not_include' and 'every_turn', got {reply!r}")
+        if "every_turn" in reply and not isinstance(reply["every_turn"], bool):
+            raise ValueError(f"reply.every_turn must be true or false, got {reply['every_turn']!r}")
+        for key, statements in ((k, v) for k, v in reply.items() if k != "every_turn"):
             if not isinstance(statements, list) or not statements:
                 raise ValueError(f"reply.{key} must list at least one statement, got {statements!r}")
             if not all(isinstance(text, str) and text.strip() for text in statements):
@@ -1023,6 +1324,58 @@ def _validate_expectation(expected_output: Any) -> None:
     # Last: it reads the chart keys above, which must already be valid.
     if "must_not_contain" in expected_output:
         _validate_forbidden_charts(expected_output)
+    if "run_as" in expected_output:
+        validate_run_as(expected_output["run_as"])
+    if _FIGURES_KEY in expected_output:
+        validate_reply_figures_key(expected_output)
+    if "or_drafts_filtered_pages" in expected_output:
+        _validate_filtered_pages(expected_output)
+    if "expects_no_draft" in expected_output:
+        if not isinstance(expected_output["expects_no_draft"], bool):
+            raise ValueError(f"expects_no_draft must be true or false, got {expected_output['expects_no_draft']!r}")
+        if expected_output["expects_no_draft"]:
+            drafting = sorted(key for key in _DRAFT_KEYS if key in expected_output)
+            if drafting:
+                raise ValueError(f"expects_no_draft says the turn makes no draft, so {drafting} cannot apply")
+            if "reply" not in expected_output:
+                # A turn that only failed or said nothing also makes no draft: the reply is what tells them apart.
+                raise ValueError("expects_no_draft needs reply: the turn's answer is what the item grades")
+
+
+def _validate_filtered_pages(expected_output: dict) -> None:
+    """Reject an ``or_drafts_filtered_pages`` that names no label or value, or that sits on an item that does not ask.
+
+    It is the other valid answer to an item that asks first: the asking checks stay the item's own.
+    """
+    spec = expected_output["or_drafts_filtered_pages"]
+    if not isinstance(spec, dict) or not {"using", "values"} <= set(spec) <= {"using", "values", "metrics"}:
+        raise ValueError(f"or_drafts_filtered_pages states 'using', 'values' and optionally 'metrics', got {spec!r}")
+    using, values = spec["using"], spec["values"]
+    if not isinstance(using, str) or not using.startswith("label/") or using != using.strip() or using == "label/":
+        raise ValueError(f"or_drafts_filtered_pages.using must be a 'label/<id>', got {using!r}")
+    if (
+        not isinstance(values, list)
+        or not values
+        or not all(isinstance(value, str) and value.strip() and value == value.strip() for value in values)
+        or len(set(values)) != len(values)
+    ):
+        raise ValueError(f"or_drafts_filtered_pages.values must list distinct values of the label, got {values!r}")
+    metrics = spec.get("metrics")
+    if "metrics" in spec and (
+        not isinstance(metrics, list)
+        or not metrics
+        or not all(
+            isinstance(m, str) and m.startswith("metric/") and m == m.strip() and m != "metric/" for m in metrics
+        )
+        or len(set(metrics)) != len(metrics)
+    ):
+        raise ValueError(
+            f"or_drafts_filtered_pages.metrics must list distinct 'metric/<id>' references, got {metrics!r}"
+        )
+    if expected_output.get("asked_first_required") is not True:
+        raise ValueError(
+            "or_drafts_filtered_pages is the other answer to an item that asks first: it needs asked_first_required"
+        )
 
 
 def _validate_user_context(user_context: dict | None) -> None:
@@ -1072,6 +1425,21 @@ def _validate_rework_target(expected_output: dict, user_context: dict | None) ->
         unknown = [token for token in rework["removes_pages"] if token not in open_ids]
         if unknown:
             raise ValueError(f"rework.removes_pages {unknown!r} are not page ids of the open document")
+    if "keeps_layout_ids" in rework and not (isinstance(definition, dict) and _is_v2(definition)):
+        # The check compares with the open aac-v2 definition, the one the scoring reads.
+        raise ValueError("rework.keeps_layout_ids needs the open document's aac-v2 definition in user_context")
+    if "keeps_layout_ids" in rework:
+        # A page whose containers carry no id has nothing to keep, so the check would pass whatever the draft did.
+        by_id = {page.get("id"): page for page in open_pages}
+        bare = [
+            page_id
+            for page_id in rework["keeps_layout_ids"]
+            if not any(
+                _is_container(node) and node.get("id") for node in _nodes((by_id.get(page_id) or {}).get("layout"))
+            )
+        ]
+        if bare:
+            raise ValueError(f"rework.keeps_layout_ids {bare!r} name no open page with a container id to keep")
     if "takeaway_instructions" in rework and not (isinstance(definition, dict) and _is_v2(definition)):
         # Without the open aac-v2 definition there is no instruction before the edit to compare with.
         raise ValueError("rework.takeaway_instructions needs the open document's aac-v2 definition in user_context")
@@ -1107,7 +1475,9 @@ def _validate_rework_target(expected_output: dict, user_context: dict | None) ->
             )
 
 
-def build_simulated_reply(expected_output: dict, *, asked: bool = True, reply_index: int = 0) -> str:
+def build_simulated_reply(
+    expected_output: dict, *, asked: bool = True, reply_index: int = 0, today: date | None = None
+) -> str:
     """The reply the simulated user sends when the copilot asks back instead of drafting.
 
     Deterministic and LLM-free, built from what the fixture states, so a failure stays the
@@ -1127,7 +1497,7 @@ def build_simulated_reply(expected_output: dict, *, asked: bool = True, reply_in
         segments.append(f"Please use these charts: {titles}.")
     period = expected_output.get("period")
     if isinstance(period, dict):
-        segments.append(f"Period: {_expected_period_text(period)}.")
+        segments.append(f"Period: {_expected_period_text(_resolve_period(period, today or _today()))}.")
     if _rework(expected_output) is not None:
         segments.append("Anything else is up to you. Please make the change in the open document now.")
     else:
@@ -1159,6 +1529,10 @@ class _Applies:
     forbidden_charts: bool = False
     drafted_at_once: bool = False
     asked_once_per_reply: bool = False
+    # An item that expects no draft is scored on that alone: the draft checks have nothing to read.
+    no_draft: bool = False
+    # Without a draft no rule names the skill: it is checked only when the item states expected_skill.
+    skill: bool = True
 
 
 @dataclass
@@ -1191,6 +1565,9 @@ class DocumentEvaluation:
     forbidden_charts_absent: bool = False
     drafted_at_once: bool = False
     asked_once_per_reply: bool = False
+    no_draft: bool = False
+    # Whether every text the draft wrote has no leading or trailing whitespace; None when no v2 draft was read.
+    text_trimmed: bool | None = None
     judge_reasoning: str = ""
     # Set when the judge returned something unreadable. The run then has no narrative verdict:
     # it is neither published as a 0 nor allowed to pass on the remaining checks.
@@ -1225,6 +1602,12 @@ class DocumentEvaluation:
     def strict_checks(self) -> dict[str, bool]:
         # Every name carries the `document_` prefix so a trace can be told apart from other skills'
         # by its score names alone; a name shared with another skill would make that ambiguous.
+        if self.applies.no_draft:
+            checks = {"document_not_drafted": self.no_draft, "document_wire_names": self.wire_names_current}
+            if self.applies.skill:
+                checks["document_skill_activated"] = self.skill_activated
+            checks.update(self.page_checks)
+            return checks
         checks = {
             "document_drafted": self.drafted,
             "document_part_present": self.part_present,
@@ -1270,6 +1653,8 @@ class DocumentEvaluation:
             checks["document_filters_correct"] = self.filters_correct
         if self.applies.forbidden_charts:
             checks["document_forbidden_charts_absent"] = self.forbidden_charts_absent
+        if self.text_trimmed is not None:
+            checks["document_text_trimmed"] = self.text_trimmed
         checks.update(self.page_checks)
         if self.clarifying_answers_matched is not None:
             checks["document_clarifying_answers_matched"] = self.clarifying_answers_matched
@@ -1304,6 +1689,7 @@ def evaluate_document_response(
     draft_arguments: dict | None = None,
     open_document: dict | None = None,
     dashboard_charts: frozenset[str] = frozenset(),
+    today: date | None = None,
 ) -> DocumentEvaluation:
     """Score one document response against its expectation.
 
@@ -1317,7 +1703,8 @@ def evaluate_document_response(
     ``draft_arguments`` are the graded draft call's arguments, which tell a reworked page's new id
     apart; ``open_document`` is the definition of the document open in the editor, which the
     page-level checks compare the draft with. ``dashboard_charts`` are the charts of the dashboard open
-    in ``user_context``: ``new_chart_period`` reads every other chart the document places.
+    in ``user_context``: ``new_chart_period`` reads every other chart the document places. ``today`` resolves a
+    ``last_completed`` period; None reads the day of the run.
 
     Pure: no network and no conversation state, so the whole assertion surface is unit-testable
     without an agent.
@@ -1331,7 +1718,49 @@ def evaluate_document_response(
         draft_arguments=draft_arguments,
         open_document=open_document,
         dashboard_charts=dashboard_charts,
+        today=today,
     )
+    if legacy_names:
+        evaluation.wire_names_current = False
+        evaluation.failures.insert(0, f"gen-ai sends the Report names: {', '.join(legacy_names)}")
+    return evaluation
+
+
+def evaluate_no_draft_response(
+    tool_call_events: list[ToolCallEvent],
+    parts: list[dict],
+    expected_output: dict,
+    *,
+    skill_activated: bool,
+    legacy_names: list[str] | None = None,
+) -> DocumentEvaluation:
+    """Score a turn an ``expects_no_draft`` item says answers without a draft.
+
+    Any draft call fails it, a rejected one too: the copilot tried to draft, which is what the item
+    rules out. So does a ``document`` part. ``document_skill_activated`` is published only when the
+    item states ``expected_skill``.
+    """
+    attempts = [tc.function_name for tc in tool_call_events if tc.function_name in (_DRAFT_TOOL, _LEGACY_DRAFT_TOOL)]
+    shown = [
+        part.get("type")
+        for part in parts
+        if isinstance(part, dict) and part.get("type") in (_PART_TYPE, _LEGACY_PART_TYPE)
+    ]
+    failures = [f"the copilot called {name} in a turn that must make no draft" for name in dict.fromkeys(attempts)]
+    failures += [f"the turn shows a {part_type!r} part, expected no draft" for part_type in dict.fromkeys(shown)]
+    evaluation = DocumentEvaluation(
+        drafted=bool(attempts),
+        part_present=bool(shown),
+        ref_matches=False,
+        pages_consistent=False,
+        not_saved=False,
+        skill_activated=skill_activated,
+        applies=_Applies(period=False, charts=False, no_draft=True, skill="expected_skill" in expected_output),
+        no_draft=not attempts and not shown,
+        failures=failures,
+    )
+    if evaluation.applies.skill and not skill_activated:
+        evaluation.failures.append(f"set_skills never activated {_required_skill(expected_output)}")
     if legacy_names:
         evaluation.wire_names_current = False
         evaluation.failures.insert(0, f"gen-ai sends the Report names: {', '.join(legacy_names)}")
@@ -1584,6 +2013,7 @@ def _score_response(
     draft_arguments: dict | None = None,
     open_document: dict | None = None,
     dashboard_charts: frozenset[str] = frozenset(),
+    today: date | None = None,
 ) -> DocumentEvaluation:
     rework = _rework(expected_output)
     applies = _Applies(
@@ -1597,7 +2027,7 @@ def _score_response(
         title=rework is not None and "title" in rework,
         filters=rework is not None and "filters" in rework,
         chart_periods=_has_chart_periods(expected_output),
-        new_chart_filters="new_chart_filters" in expected_output,
+        new_chart_filters=NEW_CHART_FILTERS_KEY in expected_output,
         new_filters="filters" in expected_output,
         forbidden_charts="must_not_contain" in expected_output,
     )
@@ -1654,9 +2084,20 @@ def _score_response(
         opens_right = bool(kinds) and (kinds[0] == _COVER_PAGE or not cover_required)
         if not opens_right:
             failures.append(f"the document opens with a {kinds[0] if kinds else None!r} page, not a cover")
-        if _CONTENT_PAGE not in kinds:
+        # The content-page rule is the copilot's for a document it fills. An edit of an open aac-v2 document without
+        # a content page that asks for no chart and no summary (a rename, a period change) leaves it without one.
+        content_required = (
+            rework is None
+            or open_document is None
+            or _CONTENT_PAGE in open_kinds
+            or _has_narrative(expected_output)
+            or bool(_required_charts(expected_output))
+            or "new_chart_period" in expected_output
+            or NEW_CHART_FILTERS_KEY in expected_output
+        )
+        if content_required and _CONTENT_PAGE not in kinds:
             failures.append("the document has no content page")
-        pages_consistent = opens_right and _CONTENT_PAGE in kinds
+        pages_consistent = opens_right and (_CONTENT_PAGE in kinds or not content_required)
 
     not_saved = True
     saved_document_id = document_part.get("saved_document_id")
@@ -1697,10 +2138,21 @@ def _score_response(
                 f"page checks are scored on aac-v2 documents only, but the draft is version {document.get('version')!r}"
             )
 
+    text_trimmed: bool | None = None
+    if _is_v2(document):
+        untrimmed = _untrimmed_texts(document, open_document)
+        failures.extend(f"the draft writes {text!r} with whitespace around it" for text in untrimmed)
+        text_trimmed = not untrimmed
+
     period_correct = False
     if applies.period:
-        expected_period = expected_output["period"]
-        if _is_relative(expected_period):
+        expected_period = _resolve_period(expected_output["period"], today or _today())
+        relative_twin = _last_completed_relative(expected_output["period"])
+        actual_period = _period(document) if _is_v2(document) else {}
+        if relative_twin is not None and all(actual_period.get(key) == relative_twin[key] for key in relative_twin):
+            # "The last completed quarter" written as AaC's own relative range covers the same dates.
+            period_correct = True
+        elif _is_relative(expected_period):
             actual = _period(document) if _is_v2(document) else {}
             period_correct = _is_relative(actual) and all(
                 actual.get(key) == expected_period[key] for key in ("granularity", "from", "to")
@@ -1771,7 +2223,7 @@ def _score_response(
 
     new_chart_filters_correct = False
     if applies.new_chart_filters:
-        filter_misses = new_chart_filter_misses(expected_output["new_chart_filters"], created)
+        filter_misses = new_chart_filter_misses(expected_output[NEW_CHART_FILTERS_KEY], created)
         failures.extend(filter_misses)
         new_chart_filters_correct = not filter_misses
 
@@ -1811,6 +2263,7 @@ def _score_response(
         new_chart_filters_correct=new_chart_filters_correct,
         filters_correct=filters_correct,
         forbidden_charts_absent=forbidden_charts_absent,
+        text_trimmed=text_trimmed,
         page_checks=page_checks,
         failures=failures,
     )
@@ -1825,7 +2278,40 @@ _PAGE_SCORES = {
     "page_background": "document_page_background_correct",
     "page_kinds": "document_page_kinds_correct",
     "takeaway_instructions": "document_takeaway_instructions_correct",
+    "keeps_layout_ids": "document_layout_ids_kept",
 }
+
+
+# Every check a document item publishes only when it applies, by its score name. A report that gates on the
+# document skill reads these as conditional: present on a trace, it must hold. ``document_asked_first`` is not
+# one: an item without ``asked_first_required`` publishes it too, as a diagnostic.
+DOCUMENT_CONDITIONAL_SCORES = (
+    "document_period_correct",
+    "document_charts_matched",
+    "document_summaries_present",
+    "document_narrative_judged",
+    "document_drafted_at_once",
+    "document_asked_once_per_reply",
+    "document_new_draft",
+    "document_reworks_open",
+    "document_pages_kept",
+    "document_page_charts_kept",
+    "document_new_page_charts_placed",
+    "document_title_correct",
+    "document_filters_kept",
+    "document_chart_periods_correct",
+    "document_new_chart_filters_correct",
+    "document_filters_correct",
+    "document_forbidden_charts_absent",
+    "document_text_trimmed",
+    "document_clarifying_answers_matched",
+    *_PAGE_SCORES.values(),
+    "document_page_templates_correct",
+    "document_reply_judged",
+    "document_not_drafted",
+    "document_filtered_pages_correct",
+    _FIGURES_SCORE,
+)
 
 
 def _stated_page_scores(expected_output: dict) -> list[str]:
@@ -1926,8 +2412,20 @@ def _score_pages(
         misses = []
         for token, title in page_titles.items():
             page = page_of(token, misses)
-            if page is not None and _page_title(page) != title.strip():
-                misses.append(f"page {token!r} is titled {_page_title(page)!r}, expected {title.strip()!r}")
+            # "" asks for a page without a title, which reads as None like a blank title widget.
+            expected_title = title.strip() or None
+            if page is not None and _page_title(page) != expected_title:
+                wanted = repr(expected_title) if expected_title is not None else "no title"
+                misses.append(f"page {token!r} is titled {_page_title(page)!r}, expected {wanted}")
+            elif (
+                page is not None
+                and expected_title is None
+                # The open page the token names, a chart token too, found among visible pages as the draft's is.
+                and (old := _page_title(open_page := _resolve_page(token, _visible_pages(open_document or {}), {})))
+                and _shows_text_anew(page, open_page, old)
+            ):
+                # A removed title that moved into a heading or another widget is still on the page.
+                misses.append(f"page {token!r} still shows its old title {old!r}, expected no title")
         check("document_page_titles_correct", misses)
     if "page_background" in rework:
         misses = []
@@ -1964,6 +2462,9 @@ def _score_pages(
                 before = _page_instruction(open_pages.get(token))
                 misses.extend(_instruction_misses(f"page {token!r}", state, before, _page_instruction(page)))
         check("document_takeaway_instructions_correct", misses)
+    if "keeps_layout_ids" in rework:
+        misses = _layout_id_misses(rework["keeps_layout_ids"], pages, open_document)
+        check("document_layout_ids_kept", misses)
     if "page_templates" in expected_output:
         templates = _templates_by_page(tool_result)
         misses = []
@@ -1978,6 +2479,129 @@ def _score_pages(
                 )
         check("document_page_templates_correct", misses)
     return checks
+
+
+def _page_text(page: dict) -> str:
+    """The title and headings a page shows: the text that names what the page is about."""
+    texts = [_page_title(page) or ""]
+    texts += [text for node in _nodes(page.get("layout")) if (text := _heading(node)) is not None]
+    return " ".join(texts)
+
+
+def _blank(text: str, names: list[str]) -> str:
+    """``text`` with each of ``names`` as a whole word replaced by spaces, the longest first."""
+    for name in sorted(names, key=len, reverse=True):
+        text = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", lambda m: " " * len(m.group(0)), text, flags=re.IGNORECASE)
+    return text
+
+
+def _names_value(text: str, value: str) -> bool:
+    return re.search(rf"(?<!\w){re.escape(value)}(?!\w)", text, re.IGNORECASE) is not None
+
+
+def _filtered_page_misses(spec: dict, document: dict, created: dict[str, dict]) -> list[str]:
+    """Why the draft is not a page per value, each over charts created filtered to that value alone.
+
+    A visible content page names a value in its title or a heading; every chart it shows must be one the run
+    created with a filter on ``using`` that keeps that value only, and showing every metric ``metrics``
+    lists. A page over a saved chart without that filter shows every value's data under one value's name;
+    a chart of another measure answers another question.
+    """
+    metrics = set(spec.get("metrics") or ())
+    label = spec["using"].split("/", 1)[1]
+    misses: list[str] = []
+    for value in spec["values"]:
+        # A longer listed value owns its name: "West Virginia" does not name Virginia, "Virginia and West Virginia" does.
+        longer = [other for other in spec["values"] if other != value and _names_value(other, value)]
+        pages = [
+            page for _number, page in _content_pages(document) if _names_value(_blank(_page_text(page), longer), value)
+        ]
+        if not pages:
+            misses.append(f"no visible page of the draft names {value!r}")
+        for page in pages:
+            charts = sorted(_page_visualizations(page))
+            if not charts:
+                misses.append(f"page {page.get('id')!r} names {value!r} but shows no chart")
+            for chart in charts:
+                selections = chart_attribute_selections(created[chart]) if chart in created else {}
+                if selections.get(label) != [value]:
+                    shown = "a chart the run did not create" if chart not in created else f"selections {selections!r}"
+                    misses.append(
+                        f"page {page.get('id')!r} names {value!r} but shows chart {chart!r} ({shown}), "
+                        f"not filtered to {value!r} alone on {spec['using']!r}"
+                    )
+                elif missing := sorted(metrics - chart_metrics(created[chart])):
+                    misses.append(
+                        f"page {page.get('id')!r} names {value!r} but its chart {chart!r} does not show {missing}"
+                    )
+    return misses
+
+
+def _texts(document: dict | None) -> list[str]:
+    """The document title and every widget's markdown on the pages a reader sees."""
+    if not isinstance(document, dict):
+        return []
+    found = [document["title"]] if isinstance(document.get("title"), str) else []
+    for page in _visible_pages(document):
+        if isinstance(page, dict):
+            found.extend(_widget_texts(page))
+    return found
+
+
+def _untrimmed_texts(document: dict, open_document: dict | None) -> list[str]:
+    """The draft's texts with leading or trailing whitespace, each once; a text the open document already holds is the user's."""
+    users = set(_texts(open_document))
+    return list(dict.fromkeys(text for text in _texts(document) if text != text.strip() and text not in users))
+
+
+def _children(node: dict) -> list[Any]:
+    """A container's child nodes, whichever list it keeps them in."""
+    for key in ("children", "row", "column"):
+        value = node.get(key)
+        if isinstance(value, list):
+            return value
+    return []
+
+
+def _is_container(node: dict) -> bool:
+    return isinstance(node.get("children"), list) or node.get("type") in ("row", "column")
+
+
+def _layout_id_misses(kept_ids: list[str], pages: list[Any], open_document: dict | None) -> list[str]:
+    """Why the kept pages lost a container of the open document, or a visible page repeats a widget id.
+
+    A kept page keeps every container the open page has, under the same id: an empty column the user
+    left for later included. Ids repeat on no page; a node without an id is not a repeat.
+    """
+    open_pages = {page.get("id"): page for page in _pages(open_document or {}) if isinstance(page, dict)}
+    by_id = {page.get("id"): page for page in pages if isinstance(page, dict)}
+    misses: list[str] = []
+    for page_id in kept_ids:
+        draft_page = by_id.get(page_id)
+        if draft_page is None:
+            misses.append(f"no visible page of the draft is {page_id!r}")
+            continue
+        drafted = {node.get("id"): node for node in _nodes(draft_page.get("layout")) if node.get("id")}
+        for container in (n for n in _nodes(open_pages.get(page_id, {}).get("layout")) if _is_container(n)):
+            container_id = container.get("id")
+            if not container_id:
+                continue
+            node = drafted.get(container_id)
+            if node is None or not _is_container(node):
+                misses.append(f"page {page_id!r} lost container {container_id!r} of the open document")
+            elif not _children(container) and _children(node):
+                misses.append(f"page {page_id!r} filled container {container_id!r}, which the open document left empty")
+    for page in pages:
+        if not isinstance(page, dict):
+            continue
+        ids = [
+            widget_id
+            for node in _nodes(page.get("layout"))
+            if isinstance(widget_id := node.get("id"), str) and widget_id
+        ]
+        repeated = sorted({widget_id for widget_id in ids if ids.count(widget_id) > 1})
+        misses.extend(f"page {page.get('id')!r} repeats widget id {widget_id!r}" for widget_id in repeated)
+    return misses
 
 
 def _instruction_misses(what: str, state: str, before: str | None, after: str | None) -> list[str]:
@@ -2191,6 +2815,17 @@ def _chat_reply(chat_result: ChatResult) -> str:
     return render_answer_text(chat_result.model_copy(update={"unhandled_parts": parts}))
 
 
+def _turn_reply(chat_result: ChatResult) -> str:
+    """Everything a turn showed in the chat but the draft: the text and the questionnaire beside it."""
+    parts = [part for part in chat_result.unhandled_parts if part.get("type") != _PART_TYPE]
+    return render_answer_text(chat_result.model_copy(update={"unhandled_parts": parts}))
+
+
+def _every_turn_text(turn_replies: list[str]) -> str:
+    """The replies of every graded turn in order, each under its turn number."""
+    return "\n\n".join(f"Turn {number}:\n{text}" for number, text in enumerate(turn_replies, start=1) if text.strip())
+
+
 def _judge_reply(evaluation: DocumentEvaluation, judge: LLMJudge, question: str, reply: dict, text: str) -> float:
     """Grade the last chat reply against ``reply`` into ``evaluation.page_checks``; return the judge's seconds."""
     if not text.strip():
@@ -2344,8 +2979,13 @@ def _execute_single_document_run(
     user_context: dict | None = None,
     agent_id: str | None = None,
     reply_judge: LLMJudge | None = None,
+    figure_values: DocumentValues | None = None,
+    conversation_is_new: bool = True,
 ) -> DocumentRunResult:
     """Drive one conversation until the copilot drafts a document, then evaluate it.
+
+    ``conversation_is_new`` is False for a conversation the caller handed over with earlier turns in
+    it: retried attempts read back before this run's first answer may then be another turn's.
 
     When the fixture states a narrative and the draft carries ``takeaway_editor_page_ids``,
     ``takeaways`` writes each empty takeaway as the editor does, as ``agent_id``, the agent of the
@@ -2366,6 +3006,8 @@ def _execute_single_document_run(
     current_question = question
     reasoning_steps: list[str] = []
     response_id: str | None = None
+    # The newest answer the chat received, setup turns included: a walk back to retried attempts stops there.
+    attempts_after: str | None = None
     all_tool_call_events: list[ToolCallEvent] = []
     failed_attempt_skill_calls: list[ToolCallEvent] = []
     # Time spent reading retried attempts back, taken out of the run's wall time: it is the
@@ -2392,6 +3034,17 @@ def _execute_single_document_run(
     # None until the answers go out; then the picks no offered option matched.
     unmatched_picks: list[str] | None = None
     setup_notes: list[str] = []
+    no_draft = _expects_no_draft(expected_output)
+    # The calls of attempts the client sent again: they ran server-side, so a draft among them was made.
+    retried_calls: list[ToolCallEvent] = []
+    # The part of them read back within this run: the conversation is its own, or the walk stopped at its answer.
+    own_retried_calls: list[ToolCallEvent] = []
+    # Why the retried attempts of a turn could not be read back, which leaves a no-draft turn without a verdict.
+    unreadable_attempts: str | None = None
+    # One day per run: the simulated reply and the period check resolve a last_completed period on the same day.
+    run_day = _today()
+    # What the chat showed in each graded turn, the questionnaire included: reply.every_turn judges them all.
+    turn_replies: list[str] = []
 
     run_started = time.monotonic()
     # Earlier turns of the same chat, sent as they are and not graded: the draft the run is scored
@@ -2403,6 +3056,8 @@ def _execute_single_document_run(
         setup_started = time.monotonic()
         setup_result = client.send_message(conversation_id, message, user_context=context)
         timings.agent_s += time.monotonic() - setup_started
+        # The graded turn's walk back to its retried attempts stops here, so a setup draft is not taken for one.
+        attempts_after = setup_result.response_id or attempts_after
         if _extract_tool_result(setup_result.tool_call_events or [], _DRAFT_TOOL) is None:
             setup_notes.append(f"setup turn {number} made no draft: {_chat_reply(setup_result)[:200]!r}")
     for iteration in range(max_iterations):
@@ -2415,11 +3070,17 @@ def _execute_single_document_run(
             chat_result = client.send_message(conversation_id, current_question)
         agent_elapsed = time.monotonic() - agent_started
         timings.agent_s += agent_elapsed
-        recovered = recover_failed_attempts(client, conversation_id, chat_result)
+        recovered = recover_failed_attempts(client, conversation_id, chat_result, after_response_id=attempts_after)
         harness_read_s += recovered.read_s
         failed_attempt_skill_calls.extend(recovered.routing_calls(chat_result))
+        retried_calls.extend(recovered.calls)
+        if conversation_is_new or attempts_after is not None:
+            own_retried_calls.extend(recovered.calls)
+        if recovered.unreadable is not None:
+            unreadable_attempts = recovered.unreadable
         reasoning_steps.extend(chat_result.reasoning_steps or [])
         response_id = chat_result.response_id or response_id
+        attempts_after = chat_result.response_id or attempts_after
         turn_offset, tool_index_offset, reasoning_index_offset = shift_and_index_events(
             chat_result,
             turn_offset=turn_offset,
@@ -2432,6 +3093,7 @@ def _execute_single_document_run(
         steps += chat_result.reasoning_step_count
 
         reply_text = _chat_reply(chat_result)
+        turn_replies.append(_turn_reply(chat_result))
         candidate = _extract_tool_result(chat_result.tool_call_events or [], _DRAFT_TOOL)
         if candidate is not None:
             log_timer(
@@ -2447,10 +3109,11 @@ def _execute_single_document_run(
             # A gen-ai on the Report names drafted under the old tool; another reply cannot change that.
             break
 
+        if no_draft:
+            # The item grades the answer to its question: a simulated reply would ask for the draft it rules out.
+            break
         response_text = (chat_result.text_response or "").strip() or render_answer_text(chat_result)
-        asked = classify_reply(chat_result, response_text) != "no_action" or bool(
-            _DOCUMENT_ASKS_RE.search(response_text)
-        )
+        asked = classify_reply(chat_result, response_text) != "no_action" or _asks_for_choice(response_text)
         asked_before_draft = asked_before_draft or asked
         asking_turns += asked
         if response_text and not asked:
@@ -2468,9 +3131,16 @@ def _execute_single_document_run(
             pending_answers = (chat_result.clarifying_questions_item_id, built.answers)
             unmatched_picks = [pick.label for pick in picks if pick.label not in built.matched_picks]
         else:
-            current_question = build_simulated_reply(expected_output, asked=asked, reply_index=replies_sent)
+            current_question = build_simulated_reply(
+                expected_output, asked=asked, reply_index=replies_sent, today=run_day
+            )
         replies_sent += asked
 
+    # An item that asks first may also accept a draft at once over pages filtered per value: such a run is graded
+    # on that answer, without the checks only the asking answer has.
+    filtered_pages = expected_output.get("or_drafts_filtered_pages") if drafted_on_first_turn else None
+    if filtered_pages is not None:
+        expected_output = {key: value for key, value in expected_output.items() if key not in _ASKING_BRANCH_KEYS}
     graded_part = document_part
     fill: _EditorFill | None = None
     editor_page_ids = _editor_page_ids(tool_result, document_part)
@@ -2494,19 +3164,44 @@ def _execute_single_document_run(
         )
         graded_part = fill.document_part
 
-    evaluation = evaluate_document_response(
-        tool_result,
-        graded_part,
-        expected_output,
-        skill_activated=_skill_activated(
-            [*failed_attempt_skill_calls, *all_tool_call_events], _required_skill(expected_output)
-        ),
-        legacy_names=legacy_wire_names(all_parts, all_tool_call_events),
-        exempt_takeaways=exempt,
-        draft_arguments=_draft_arguments(all_tool_call_events),
-        open_document=_saved_definition(user_context),
-        dashboard_charts=_dashboard_chart_ids(user_context),
+    skill_activated = _skill_activated(
+        [*failed_attempt_skill_calls, *all_tool_call_events], _required_skill(expected_output)
     )
+    if no_draft:
+        evaluation = evaluate_no_draft_response(
+            [*retried_calls, *all_tool_call_events],
+            all_parts,
+            expected_output,
+            skill_activated=skill_activated,
+            legacy_names=legacy_wire_names(all_parts, [*own_retried_calls, *all_tool_call_events]),
+        )
+        if unreadable_attempts is not None:
+            # A retried attempt may have drafted server-side: a run that passed every check has no verdict (the
+            # harness's), one that failed one stays failed.
+            evaluation.judge_error = f"{_UNREADABLE_ATTEMPTS}: {unreadable_attempts}"
+    else:
+        evaluation = evaluate_document_response(
+            tool_result,
+            graded_part,
+            expected_output,
+            skill_activated=skill_activated,
+            legacy_names=legacy_wire_names(all_parts, [*own_retried_calls, *all_tool_call_events]),
+            exempt_takeaways=exempt,
+            draft_arguments=_draft_arguments(all_tool_call_events),
+            open_document=_saved_definition(user_context),
+            dashboard_charts=_dashboard_chart_ids(user_context),
+            today=run_day,
+        )
+    if filtered_pages is not None and evaluation.part_present and document_part is not None:
+        filtered_misses = _filtered_page_misses(
+            filtered_pages,
+            document_part[_PART_TYPE],
+            _placed_created_charts(document_part[_PART_TYPE], document_part.get("references")),
+        )
+        evaluation.page_checks["document_filtered_pages_correct"] = not filtered_misses
+        evaluation.failures.extend(filtered_misses)
+    elif filtered_pages is not None:
+        evaluation.page_checks["document_filtered_pages_correct"] = False
     if unmatched_picks is not None:
         evaluation.clarifying_answers_matched = not unmatched_picks
         evaluation.failures.extend(f"no questionnaire offered the picked option {pick!r}" for pick in unmatched_picks)
@@ -2556,7 +3251,14 @@ def _execute_single_document_run(
     if judge is not None and _has_narrative(expected_output) and evaluation.fill_error is None:
         timings.judge_s += _judge_narrative(evaluation, judge, graded_part, question, expected_output["narrative"])
     if reply_judge is not None and "reply" in expected_output:
-        timings.judge_s += _judge_reply(evaluation, reply_judge, question, expected_output["reply"], reply_text)
+        judged_text = (
+            _every_turn_text(turn_replies) if expected_output["reply"].get("every_turn") is True else reply_text
+        )
+        timings.judge_s += _judge_reply(evaluation, reply_judge, question, expected_output["reply"], judged_text)
+    if figure_values is not None:
+        _in_scope, figure_failures = figure_misses(reply_text, figure_values)
+        evaluation.page_checks[_FIGURES_SCORE] = not figure_failures
+        evaluation.failures.extend(figure_failures)
     if not evaluation.strict_pass:
         # A setup turn the copilot did not act on explains a failure the graded turn shows.
         evaluation.failures.extend(setup_notes)
@@ -2587,6 +3289,8 @@ def validate_item(item: DatasetItem) -> None:
     _validate_expectation(item.expected_output)
     _validate_user_context(item.user_context)
     _validate_rework_target(item.expected_output, item.user_context)
+    if _FIGURES_KEY in item.expected_output:
+        validate_reply_figures_document(item.user_context)
     _check_replies_fit(item.expected_output, _DEFAULT_MAX_ITERATIONS)
     for entry in item.expected_output.get("visualizations") or []:
         if not is_exact_string(entry["id"]):
@@ -2622,61 +3326,63 @@ def run_agentic_document_skill(
     Raises:
         ValueError: the fixture is unusable — see ``_validate_expectation``,
             ``_validate_user_context`` and ``_validate_rework_target``, a ``clarification_reply``
-            list needs more turns than ``max_iterations``, or ``document_format`` is not a format
-            gen-ai accepts. Raised before any chat request.
+            list needs more turns than ``max_iterations``, ``document_format`` is not a format
+            gen-ai accepts, or ``run_as`` is combined with ``initial_conversation_id``. Raised before any
+            chat request.
         httpx.HTTPError: the takeaway endpoint refused a request for a reason that is not
             transient and not the copilot's, such as a 404 while the takeaway feature flag is off
             or for an agent that does not exist.
+        RuntimeError: a harness precondition failed before the chat: the ``run_as`` token could not be
+            minted, or the open document's values for ``reply_figures_in_scope`` could not be executed.
     """
     _validate_expectation(expected_output)
     _validate_user_context(user_context)
     _validate_rework_target(expected_output, user_context)
+    if _FIGURES_KEY in expected_output:
+        validate_reply_figures_document(user_context)
     _check_replies_fit(expected_output, max_iterations)
+    if "run_as" in expected_output and initial_conversation_id is not None:
+        # The caller made that conversation as the admin: the run_as user would chat in someone else's conversation.
+        raise ValueError("run_as needs a conversation of its own: it cannot be combined with initial_conversation_id")
     document_format = normalize_document_format(document_format)
     if judge is None and _has_narrative(expected_output):
         judge = LLMJudge(_NARRATIVE_EVALUATION_STEPS)
-    reply_judge = LLMJudge(_REPLY_EVALUATION_STEPS) if "reply" in expected_output else None
-    run_results: list[DocumentRunResult] = []
-    client = ChatClient(
-        host=host,
-        token=token,
-        workspace_id=workspace_id,
-        reasoning_effort=reasoning_effort,
-        agent_id=agent_id,
-        user_context=user_context,
-        document_format=document_format,
+    reply_judge = (
+        LLMJudge(
+            _EVERY_TURN_REPLY_EVALUATION_STEPS
+            if expected_output["reply"].get("every_turn") is True
+            else _REPLY_EVALUATION_STEPS
+        )
+        if "reply" in expected_output
+        else None
     )
-    # Opens no connection until the first request, which only a draft listing editor pages makes.
-    takeaways = TakeawayClient(host=host, token=token, workspace_id=workspace_id)
+    # The values the answer is checked against are the harness's: executed once, with ``token``, before any chat.
+    figure_values = (
+        open_document_values(host, token, workspace_id, user_context or {}) if _FIGURES_KEY in expected_output else None
+    )
+    run_results: list[DocumentRunResult] = []
+    # The harness stays on ``token``; only the chat, its conversation reads and the editor's takeaway requests
+    # are the run_as user's, as they are when that user works in the editor.
+    with run_as_token(host, token, expected_output.get("run_as")) as chat_token:
+        client = ChatClient(
+            host=host,
+            token=chat_token,
+            workspace_id=workspace_id,
+            reasoning_effort=reasoning_effort,
+            agent_id=agent_id,
+            user_context=user_context,
+            document_format=document_format,
+        )
+        # Opens no connection until the first request, which only a draft listing editor pages makes.
+        takeaways = TakeawayClient(host=host, token=chat_token, workspace_id=workspace_id)
 
-    try:
-        conv_id_0 = initial_conversation_id if initial_conversation_id is not None else client.create_conversation()
         try:
-            run_results.append(
-                _execute_single_document_run(
-                    client,
-                    conv_id_0,
-                    question,
-                    expected_output,
-                    max_iterations,
-                    judge,
-                    takeaways,
-                    user_context,
-                    agent_id,
-                    reply_judge,
-                )
-            )
-        finally:
-            if initial_conversation_id is None:  # only delete conversations we created
-                client.delete_conversation(conv_id_0)
-
-        for _ in range(1, k):
-            conv_id = client.create_conversation()
+            conv_id_0 = initial_conversation_id if initial_conversation_id is not None else client.create_conversation()
             try:
                 run_results.append(
                     _execute_single_document_run(
                         client,
-                        conv_id,
+                        conv_id_0,
                         question,
                         expected_output,
                         max_iterations,
@@ -2685,13 +3391,37 @@ def run_agentic_document_skill(
                         user_context,
                         agent_id,
                         reply_judge,
+                        figure_values,
+                        conversation_is_new=initial_conversation_id is None,
                     )
                 )
             finally:
-                client.delete_conversation(conv_id)
-    finally:
-        client.close()
-        takeaways.close()
+                if initial_conversation_id is None:  # only delete conversations we created
+                    client.delete_conversation(conv_id_0)
+
+            for _ in range(1, k):
+                conv_id = client.create_conversation()
+                try:
+                    run_results.append(
+                        _execute_single_document_run(
+                            client,
+                            conv_id,
+                            question,
+                            expected_output,
+                            max_iterations,
+                            judge,
+                            takeaways,
+                            user_context,
+                            agent_id,
+                            reply_judge,
+                            figure_values,
+                        )
+                    )
+                finally:
+                    client.delete_conversation(conv_id)
+        finally:
+            client.close()
+            takeaways.close()
 
     # An ungraded run is a fault of that judge or takeaway request, not of the document: it is left out of
     # pass@K, and it keeps pass^K from holding, since "every run passed" was never verified.
@@ -2863,8 +3593,12 @@ def evaluate_agentic_document_skill(
     judge_errors = summary.judge_errors
     request_errors = summary.request_errors
     if not summary.scored_run_results:
+        # A conversation read that failed is the harness's, not the judge's: named apart.
+        unreadable = [error for error in judge_errors if error.startswith(_UNREADABLE_ATTEMPTS)]
+        judged = [error for error in judge_errors if not error.startswith(_UNREADABLE_ATTEMPTS)]
         causes = [
-            *([f"judge returned no readable verdict for {len(judge_errors)} run(s)"] if judge_errors else []),
+            *([f"judge returned no readable verdict for {len(judged)} run(s)"] if judged else []),
+            *([f"the retried attempts of {len(unreadable)} run(s) could not be read back"] if unreadable else []),
             *([f"request failed for {len(request_errors)} run(s)"] if request_errors else []),
         ]
         exc_judge = JudgeResponseError(
@@ -2914,7 +3648,7 @@ def evaluate_agentic_document_skill(
         skill_note = ""
         if not best.evaluation.wire_names_current:
             skill_note = " gen-ai still sends the Report names, so it predates the Document rename."
-        elif not best.evaluation.skill_activated:
+        elif not best.evaluation.skill_activated and "document_skill_activated" in best.evaluation.strict_checks:
             # Both document skills register under the same flags, so the other one being active
             # rules the flags out and leaves a routing failure.
             required_skill = _required_skill(expected_output)
