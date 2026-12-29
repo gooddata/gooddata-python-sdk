@@ -1,0 +1,63 @@
+packages/gooddata-eval/tests/test_agentic_document_skill_measured_keys.py
+  s_9e43778d572478::t_15380c09ce0d73 622-633,675-678
+  s_6a93f36ffac68f::t_17e1e95017f0c7 658,662-666,679-692
+  s_9e43778d572478::t_e32b7e18194af3 512-565,599-621,1016-1037
+  s_9e43778d572478::t_479e85f1c2d784 667-674
+  s_9e43778d572478::t_38be372dddfe5c 634-655
+packages/gooddata-eval/tests/fixtures/document_skill_ask_texts.json
+  s_9e43778d572478::t_ad31b809dc5a1b 70-73
+  s_6a93f36ffac68f::t_2fcc3d7310738f 68-69
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_document_figures.py
+  s_9e43778d572478::t_ce67a0c0b848db 13-15,17-23,26-29,34-37,41,78-80,107-110,193,200-201,238-239,241-242,367,423-428,456-459,462-464,490-507,513-516,530-531
+  s_9e43778d572478::t_91169eae03529d 415-416,441-446,450-452,454
+  s_9e43778d572478::t_e4fc59219c32d8 358-366,370-375
+  s_9e43778d572478::t_d44db608ad83eb 368-369
+  s_6a93f36ffac68f::t_8ee63ff6eefee3 42-43,76,340,355-357,418-422,453
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_new_charts.py
+  s_9e43778d572478::t_71d203be1f7781 103,110-111,130-131,140
+packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
+  s_9e43778d572478::t_4ea119d1be0b95 195-203,234-241
+  s_9e43778d572478::t_54f9ec3e9a8d2b 208-211,252-257,280
+  s_6a93f36ffac68f::t_56106d75a03985 212,220,258,260,283-298,305-308
+  s_9e43778d572478::t_3385dc61b0bb97 272-279,317-321
+  s_9e43778d572478::t_eef370303bb2ce 281-282
+  s_ce15c132150b47::t_ff3f582e1e59e5 213-219,261,312-316
+packages/gooddata-eval/tests/fixtures/document_skill_reply_figures.json
+  s_9e43778d572478::t_693dbbe291c51d 2,2933-2971
+packages/gooddata-eval/tests/test_agentic_document_figures.py
+  s_9e43778d572478::t_ac673003a63a15 84,89-103,118-148,271-274,608-783
+  s_6a93f36ffac68f::t_da1335fde0a597 363-368,473-476,480-483,539,543-545
+  s_ce15c132150b47::t_f0bf9df6b8c7e3 76-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fc905fb6c552d16761b18d18480f154b5c5cec26",
+  "prompts": {},
+  "sessions": {
+    "s_6a93f36ffac68f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc2d6aca-b13e-4865-bcbe-baeae559dfa1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_9e43778d572478": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dcb96645-bf91-4f60-ac17-674e51eb439a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_ce15c132150b47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eb62b8c8-c4ed-416c-9d31-a190538c65f4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    }
+  }
+}
