@@ -17,7 +17,9 @@ so the text is checked in code for the two forms summaries were seen to use:
 
 Bold inside a sentence ("The quarter saw stable **sales** and Gross Profit fell") is no heading, and
 a label after a word that makes it no subject ("Cost efficiency versus sales:", "The chart does not
-plot sales:") does not count.
+plot sales:", "Profitability softened alongside sales:", "Profitabilität folgt dem Umsatz:") does not count.
+After "followed", "folgt" or "folgte" it counts when an adverb opens its clause ("Then followed sales
+weakness:") or, in German, any part but the subject does ("Im September folgte der Umsatzrückgang:").
 
 Only those two forms are read. Text that names a label and never the measure ("Sales improved each
 month, reaching $250.2 K") is not seen, and neither is a measure written in another language than
@@ -39,7 +41,7 @@ a miss kept so "net sales reached 15,800,000: Gross Profit fell" passes.
 """
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from gooddata_eval.core.evaluators._text_utils import SCALE_ABBREVIATIONS, SCALE_NAMES, split_sentences
@@ -75,16 +77,56 @@ _OPENERS = frozenset(
         "dezember",
     }
 )
+# One linking word that may stand between such a word and the label.
+_LINKING = r"(?:\s+(?i:with|to|the|a|plot|plots|show|shows|include|includes|mit|zu|zum|zur|den|dem|der|die|das))?"
 # Right before a label, or one linking word before it, a word that makes the label no subject: "Cost
 # efficiency versus sales:", "The chart does not plot sales:", "Profitability relative to sales:", "Marge
-# im Verhältnis zum Umsatz:". Further back it does not count: "**Lower than expected sales:**" and "No
-# improvement in sales:" are mislabels.
+# im Verhältnis zum Umsatz:", "Profitability softened alongside sales:". Further back it does not count:
+# "**Lower than expected sales:**" and "No improvement in sales:" are mislabels. Only "vs." takes a dot:
+# "margins did not. Sales weakened." is two sentences. A German label right after "dem", "den" or "diesem" is
+# never its clause's subject: "Im September folgte die Marge dem Umsatz:".
 _NOT_SUBJECT = re.compile(
-    r"\b(?i:versus|vs|than|despite|unlike|against|compared|not|no|without|excluding|besides|rather|instead"
-    r"|relative\s+to|gegenüber|trotz|als|nicht|kein\w*|ohne|statt|anstatt|verglichen|verhältnis)\.?"
-    r"(?:\s+(?i:with|to|the|a|plot|plots|show|shows|include|includes|mit|zu|zum|zur|den|dem|der|die|das))?"
-    r"\s*[\"“'‘]?$"
+    r"\b(?i:versus|vs\.?|than|despite|unlike|against|compared|not|no|without|excluding|besides|rather|instead"
+    r"|relative\s+to|gegenüber|trotz|als|nicht|kein\w*|ohne|statt|anstatt|verglichen|verhältnis|alongside"
+    r"|dem|den|diesem)"
+    rf"{_LINKING}\s*[\"“'‘]?$"
 )
+# The same for "followed" and "folgt" / "folgte" when a subject comes before the verb: "Profitability
+# followed the sales decline:", "Profitabilität folgt dem Umsatz:", "Die Marge folgt der Umsatzentwicklung:".
+_FOLLOWS = re.compile(rf"\b(?i:followed|(?P<german>folgte?)){_LINKING}\s*[\"“'‘]?$")
+# An adverb that opens the clause puts the verb before its subject, so the label after it is the subject:
+# "Then followed sales weakness:", "Danach folgte Umsatzschwäche:". An adverb not listed here reads as a
+# subject, and its label does not count.
+_ADVERBS = (
+    r"then|next|afterwards|thereafter|subsequently|later|soon|there|finally|dann|danach|anschließend|darauf"
+    r"|daraufhin|später|schließlich|nun|daraus|hieraus|somit|damit|es"
+)
+_VERB_FIRST = re.compile(rf"(?i:{_ADVERBS})")
+_NOMINATIVE_ARTICLE = re.compile(r"\b(?i:der|die|das)\s*[\"“'‘]?$")
+# German puts the verb second after any part but the subject, so "dem", "den" or "diesem", alone or opening a
+# phrase, or a phrase starting with a preposition opens such a clause as well: "Dem folgte Umsatzschwäche:",
+# "Im September folgte Umsatzschwäche:", "Dem Höchststand folgte Umsatzschwäche:". English keeps its subject
+# there: "In Q3 margins followed sales:".
+_VERB_SECOND = re.compile(
+    rf"(?i:{_ADVERBS}|dem|den|diesem|(?:im|am|um|in|an|nach|vor|ab|seit|bis|zum|zur|bei|auf|mit|während|für|aus"
+    r"|unter|über|dem|den|diesem)\s.*)"
+)
+# Where the clause before such a verb starts: after its last clause mark or table cell bar (a list marker and
+# bold are stripped). Nothing left means the subject stands before an aside: "Profitability, too, followed",
+# "Profitability – in Q3 – followed", unless an opener stands before the comma: "Then, followed".
+_CLAUSE_START = re.compile(r".*(?:[,;:：–—(|]|\s-{1,2}\s)", re.DOTALL)
+# The same but past commas: where the run of comma-separated parts before such a verb starts.
+_ASIDES_START = re.compile(r".*(?:[;:：–—(|]|\s-{1,2}\s)", re.DOTALL)
+# Asides that commas set off after an opener without being a subject: "Then, as usual, followed sales weakness:".
+# Any other part there reads as a subject: "Then, margins, too, followed sales:".
+_ASIDE = re.compile(
+    r"(?i:too|also|again|once\s+more|in\s+turn|predictably|as\s+usual|as\s+expected|as\s+before|auch|ebenfalls"
+    r"|erneut|wieder|wie\s+erwartet|wie\s+üblich|wie\s+gewohnt)"
+)
+# The same asides set off by dashes right before the verb: "Then – as expected – followed sales weakness:" reads as
+# "Then followed", "Profitability – as usual – followed sales:" as "Profitability followed".
+_DASH = r"(?:\s*[–—]\s*|\s-{1,2}\s)"
+_DASHED_ASIDE_END = re.compile(rf"{_DASH}(?:{_ASIDE.pattern}{_DASH})+$")
 # A label a text quotes as a name, after "says", "mentions", "refers to" or "titled", then punctuation or
 # a joining word: "The title says “sales” –", "The title says sales, but". Followed by its own verb, quoted
 # or not, it is the subject: "The title says sales weakened:", "said “sales” weakened:", "said sales,
@@ -150,12 +192,48 @@ def _labels_in(text: str, patterns: Sequence[re.Pattern[str]]) -> list[re.Match[
     return [found[start] for start in sorted(found)]
 
 
-def _subjects_in(text: str, patterns: Sequence[re.Pattern[str]]) -> list[re.Match[str]]:
+def _after_its_subject(before: str, abbreviations: Collection[str]) -> bool:
+    """Whether "followed", "folgt" or "folgte" ends `before` with a subject ahead of it ("Profitability followed the").
+
+    Only the verb's own sentence is read: "Margins stabilized. Then followed sales weakness" opens with "Then".
+    """
+    if _FOLLOWS.search(before) is None:
+        return False
+    sentence = split_sentences(before, abbreviations)[-1]
+    verb = _FOLLOWS.search(sentence)
+    if verb is None:
+        return False
+    before_verb = sentence[: verb.start()]
+    if verb.group("german") and not _bare(before_verb) and _NOMINATIVE_ARTICLE.search(verb.group(0)):
+        # a German question opens with its verb, and "der", "die" or "das" after it opens the subject: "Folgte der
+        # Umsatzrückgang?"; after "dem" or "den" the label stays an object: "Folgte dem Umsatzrückgang ein Gewinnrückgang?"
+        return False
+    if aside := _DASHED_ASIDE_END.search(before_verb):
+        before_verb = before_verb[: aside.start()] + " "
+    opened = _CLAUSE_START.match(before_verb)
+    clause = _bare(before_verb[opened.end() :] if opened else before_verb)
+    if not clause:
+        # the first part may be an opener when only listed asides follow it: "Then, followed sales weakness:",
+        # "Then, as usual, followed sales weakness:", "Danach, folgte"; else a subject comes first
+        asides = _ASIDES_START.match(before_verb)
+        first, *rest = _bare((before_verb[asides.end() :] if asides else before_verb).rstrip(" ,")).split(",")
+        clause = first.strip() if all(_ASIDE.fullmatch(part.strip()) for part in rest) else ""
+    verb_first = _VERB_SECOND if verb.group("german") else _VERB_FIRST
+    return not verb_first.fullmatch(clause)
+
+
+def _bare(clause: str) -> str:
+    """The clause without the list marker, bold, heading or quote marks around it."""
+    return _LIST_MARKER.sub("", clause).strip(" \t*_#>\"“”'‘’")
+
+
+def _subjects_in(text: str, patterns: Sequence[re.Pattern[str]], abbreviations: Collection[str]) -> list[re.Match[str]]:
     """The labels that can be their clause's subject: none after "versus", "than", "not" ..., or quoted."""
     return [
         label
         for label in _labels_in(text, patterns)
         if not _NOT_SUBJECT.search(text[: label.start()])
+        and not _after_its_subject(text[: label.start()], abbreviations)
         and not (_QUOTING.search(text[: label.start()]) and _QUOTED.match(text, label.end()))
     ]
 
@@ -219,7 +297,7 @@ def _mislabels_of(text: str, measure: str, labels: Sequence[str]) -> list[str]:
                 not _is_heading(line, bold)
                 or named.search(heading)
                 or _FIGURE.search(heading)
-                or not _subjects_in(heading, patterns)
+                or not _subjects_in(heading, patterns, abbreviations)
             ):
                 continue
             # a headline on a line of its own, its colon outside the bold or not, is read with the line under it
@@ -258,7 +336,7 @@ def _mislabels_of(text: str, measure: str, labels: Sequence[str]) -> list[str]:
         offset = 0
         for sentence in split_sentences(plain, abbreviations):
             start, offset = offset, offset + len(sentence)
-            for label in _subjects_in(sentence, patterns):
+            for label in _subjects_in(sentence, patterns, abbreviations):
                 if start + label.start() >= own:
                     # the next line's own label: its line reports it
                     break

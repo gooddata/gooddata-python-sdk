@@ -595,6 +595,176 @@ def test_the_copilot_s_own_plan_or_a_negated_need_is_not_an_ask(text: str) -> No
 @pytest.mark.parametrize(
     "text",
     [
+        "The charts show no data for 2031. I can leave the page out, or use another period.",
+        "The charts show no data for 2031. I can keep the page empty, or change the time range.",
+        "I can drop the page, keep it as an empty page, or pick another half-year.",
+        "I can leave the page out, keep it as an empty page or try another period.",
+        "I can leave the page out or try another period.",
+        "I can either keep the page as it is, or leave it out.",
+        "I can either remove the page or keep it.",
+        "I can omit the page, or show the chart for 2025 instead.",
+        "I can **leave the page out**, **keep it empty**, or **try another period**.",
+        "I can leave the page out, keep it empty, or **try another period**.",
+        "I can also leave the page out, or try another period.",
+        "I can simply drop the page, or use another period.",
+        "I can just drop the page, or keep it empty.",
+        "I can still leave the page out, or try another period.",
+        "I can easily drop the page, or keep it empty.",
+        "I could leave the page out, or try another period.",
+        "I can leave the page out; or I can try another period.",
+        "I can leave the page out,or try another period.",
+        "I can leave the page out, or, if you prefer, keep it empty.",
+        "I can hide the page, or try another period.",
+        "I can’t draft it as asked. I can drop the page, or keep it empty.",
+        "If you prefer, I can leave the page out, or try another period.",
+        "I can leave the page out, keep it empty, or try a later period.",
+        "I can drop the page, or move the chart to a later page.",
+        "I can leave the page out, or choose another half-year for it.",
+        "I can keep the page empty, or drop it later if you want.",
+        "I can drop the page, or keep it with data from any time range.",
+        "I can skip the page or keep it empty.",
+        "I can keep the page, or hide it.",
+        "I can drop the page, or switch to a different period.",
+        "I can drop the page, or select another half-year.",
+        "I can drop the page, **or** keep it empty.",
+        "I can drop the page (or keep it empty).",
+        "I can also either drop the page or keep it empty.",
+        "I can leave the page out, or just keep it empty.",
+        "I can leave the page out, or else try another period.",
+        "I can leave the page out, or alternatively try another period.",
+        "I can leave the page out, or maybe try another period.",
+        "I can leave the page out, or I'll try another period.",
+        "I can drop the page, or I will keep it empty.",
+        "I could leave the page out or, if you'd like, try another period.",
+        "I can leave the page out, and/or try another period.",
+        "We can leave the page out, or try another period.",
+        "Let me know which you prefer, as I can drop the page, or keep it empty.",
+        "If needed, I can drop the page, or keep it empty.",
+        "I can only drop the page, or keep it empty.",
+        "I can drop the page, or keep it empty, and you can change it in the editor.",
+        "I can drop the page, or keep it empty; you can change it any time.",
+        "I can drop the page or keep it empty – you can change it any time.",
+        "I can drop the page or keep it empty - you can change it any time.",
+    ],
+)
+def test_an_offer_whose_option_after_or_acts_on_the_page_or_period_reads_as_an_ask(text: str) -> None:
+    assert _asks_for_choice(text), text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "If I can drop the page, tell me which one, or keep it.",
+        "Since I can keep the page, tell me whether to drop it, or use another period.",
+        "If I can drop the page, you need to choose which one, or keep it.",
+        "If I can drop the page, choose which one, or keep it.",
+    ],
+)
+def test_an_ask_inside_the_options_of_an_offer_after_a_condition_still_reads_as_an_ask(text: str) -> None:
+    assert _asks_for_choice(text), text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I can add a page.",
+        "I can add a page, or a chart.",
+        "I can keep the layout as it is.",
+        "I can **keep** the layout as it is.",
+        "I can’t leave the page out, or the document has no content page.",
+        "I cannot leave the page out, or the document has no content page.",
+        "I can not leave the page out, or the document has no content page.",
+        "I can leave the page out. Or keep it as it is.",
+        "I can update a page, replace a chart, reorder pages, or regenerate takeaways.",
+        "I can revise a page, replace a chart, or regenerate the takeaways.",
+        "I can still help with your data, metrics, charts, or dashboards.",
+        "I can show the chart for 2025 here, or change a document you created while it is open in the editor.",
+        "I can keep, remove, or reorder pages at any time.",
+        "I can keep up to three charts on a page, or four on a wide layout.",
+        "I drafted the document. I can keep refining it, or add another page.",
+        "Note: I can remove the chart, or the page, only in edit mode.",
+        "I can keep the page for Q3 or Q4 data.",
+        "I can keep up to three or four charts on a page.",
+        "I can remove a chart or a page only in edit mode.",
+        "I can keep the title short or long as needed.",
+        "I can keep the page; it has no data for Q3 or Q4.",
+        "I can keep the chart, but the period has no data for Q3 or Q4.",
+        "I can keep the draft as is, and it is ready for export or sharing.",
+        "I can leave you to it, or stay on.",
+        "If I can remove the page, or at least hide it, the draft stays valid.",
+        "**If** I can drop the page, or hide it, the draft stays valid.",
+        "if, I can drop the page, or hide it, the draft stays valid.",
+        "Once I can leave the empty page out, or hide it, the document will be shorter.",
+        "Since I can drop the page, or keep it, I kept it as the default.",
+        "When I can drop the page, or hide it, I will do so.",
+        "Now that I can remove pages, or hide them, the document is shorter.",
+        "I left the page out. You can choose another period later in the editor.",
+        "I kept the page empty, or rather left it as you saved it.",
+        "Dropping the page or keeping it is up to the editor later.",
+        "Whether I can drop the page, or hide it, depends on your role.",
+        "Before I can drop the page, or hide it, the draft must be saved.",
+        "After I can drop the page, or hide it, the draft is shorter.",
+        "Until I can drop the page, or hide it, the draft stays as it is.",
+        "Although I can drop the page, or hide it, I will not.",
+        "Where I can drop the page, or hide it, I did.",
+        "Even if I can drop the page, or hide it, I kept it.",
+        "As I can drop the page, or keep it, I kept it.",
+        "Because I can drop the page, or hide it, the draft is valid.",
+        "While I can drop the page, or hide it, I kept it.",
+        "Unless I can drop the page, or hide it, the draft fails.",
+        "I can keep or remove charts once the draft exists.",
+        "I can only drop or hide pages once a draft exists.",
+        "I can keep, drop, or hide pages any time.",
+        "I can keep, drop, or move pages any time in the editor.",
+        "I can drop pages, add charts, or change the period later in the editor.",
+        "I can leave the page out, or you can change it in the editor.",
+        "I can drop the page, or keep it empty in the editor, and the draft stays valid.",
+        "I can drop pages in the editor, or keep them, as you like.",
+        "I can drop the page, or keep it empty, any time.",
+        "I can drop pages, or keep them, any time in the editor.",
+        "I can drop the page or keep it empty, any time you like.",
+        "I can drop the page or keep it, or change the period in the editor.",
+        "I can keep the page, and it is ready to print or show to your team.",
+        "I can keep the draft, and you can print it or show it to your team.",
+        # an option after a clause with its own subject reads as part of that clause, so this offer is not read
+        "I can drop the page, it is empty, or keep it.",
+    ],
+)
+def test_an_i_can_sentence_without_an_or_option_to_act_on_or_after_a_condition_is_not_an_ask(text: str) -> None:
+    assert not _asks_for_choice(text), text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # A statement in the words of an offer: nothing short of reading the meaning tells it from one.
+        "So I can drop the page, or hide it, nothing is blocked.",
+        "I can keep going on this, or use more time.",
+        "I could not draft it. I could keep the title short or change it later.",
+        "I can keep pages and use filters, or change the layout if you like.",
+    ],
+)
+def test_a_statement_in_the_words_of_an_offer_is_a_known_false_ask(text: str) -> None:
+    assert _asks_for_choice(text), text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # An offer whose first option holds a sentence period, split over list lines, or not in English.
+        "I can leave the page out (e.g. for Q3), or try another period.",
+        "I can keep the 2.5% chart, or drop it.",
+        "I can:\n- drop the page\n- or keep it empty",
+        "Ich kann die Seite weglassen, leer lassen oder einen anderen Zeitraum wählen.",
+    ],
+)
+def test_an_offer_split_by_a_period_or_a_line_or_not_in_english_is_a_known_miss(text: str) -> None:
+    assert not _asks_for_choice(text), text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
         "First, let me check the data, then choose which charts to use.",
         "I'm going to pull the numbers, then choose which charts fit best.",
         "Let me look at the data first, then decide which pages to include.",

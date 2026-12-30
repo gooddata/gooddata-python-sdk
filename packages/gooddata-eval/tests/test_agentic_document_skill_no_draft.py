@@ -2,6 +2,8 @@
 """Items whose turn answers without a draft (``expects_no_draft``), and items run as another user (``run_as``)."""
 
 import json
+import re
+import time
 from types import SimpleNamespace
 from typing import Any
 
@@ -473,6 +475,27 @@ def test_run_as_mints_a_token_with_the_admin_and_deletes_it_after(monkeypatch: p
     assert users.deleted == users.created
 
 
+def _fixed_clock(monkeypatch: pytest.MonkeyPatch, now: list[float]) -> None:
+    """The run_as module reads the time from ``now[0]``; a test moves it on by assigning to it."""
+    monkeypatch.setattr(_run_as, "time", SimpleNamespace(time=lambda: now[0], sleep=time.sleep))
+
+
+def test_the_minted_token_id_carries_its_mint_time_in_epoch_seconds(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The API returns no time for a token, so the age of a token a killed run left is read from its id.
+    users = _FakeUsers()
+    _install_users(monkeypatch, users)
+    now = [1_798_675_200.7]
+    _fixed_clock(monkeypatch, now)
+    with run_as_token("https://host", "admin", "analyst"):
+        # a chat takes minutes: the delete still names the token minted at the start
+        now[0] += 3600
+    ((_, token_id),) = users.created
+    minted = re.fullmatch(r"gd-eval-run-as-(?P<minted>[0-9]+)-[0-9a-f]{12}", token_id)
+    assert minted is not None, f"token id {token_id!r} is not gd-eval-run-as-<epoch seconds>-<hex12>"
+    assert minted["minted"] == "1798675200", f"{token_id!r} does not carry the mint time 1798675200"
+    assert users.deleted == [("analyst", token_id)]
+
+
 def test_the_minted_token_is_deleted_when_the_run_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     users = _FakeUsers()
     _install_users(monkeypatch, users)
@@ -488,12 +511,15 @@ def test_a_token_that_cannot_be_minted_is_a_harness_error_and_is_deleted_in_case
     _install_users(monkeypatch, users)
     with (
         pytest.raises(
-            RuntimeError, match=r"run_as 'ghost': minting API token 'gd-eval-run-as-\w+' failed: LookupError"
-        ),
+            RuntimeError,
+            match=r"run_as 'ghost': minting API token 'gd-eval-run-as-[0-9]+-[0-9a-f]{12}' failed: LookupError",
+        ) as raised,
         run_as_token("https://host", "admin", "ghost"),
     ):
         pytest.fail("the block must not run without a token")
-    assert len(users.deleted) == 1 and users.deleted[0][1].startswith("gd-eval-run-as-")
+    # the server may have stored the token: the delete names the id the error names
+    named = re.search(r"minting API token '([^']+)'", str(raised.value))
+    assert named is not None and users.deleted == [("ghost", named[1])], (users.deleted, str(raised.value))
 
 
 @pytest.mark.parametrize(

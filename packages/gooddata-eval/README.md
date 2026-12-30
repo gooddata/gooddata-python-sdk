@@ -935,7 +935,11 @@ One optional key reads the text in code instead of asking the judge:
     words ("Gross-Profit-Trend"); list a translated name ("Bruttogewinn") as its own measure.
     A label must start and end with a letter or digit ("sales:" is rejected).
   - Not flagged: bold inside a sentence ("stable **sales** and Gross Profit fell"); a label
-    right after a word that makes it no subject ("versus sales", "does not plot sales"); a
+    right after a word that makes it no subject ("versus sales", "does not plot sales",
+    "alongside sales", "followed the sales decline", "folgt dem Umsatz", "dem Umsatz"), unless
+    a listed adverb opens the clause before "followed" / "folgt" ("Then followed sales
+    weakness", "Then, as usual, followed sales weakness") or, in German, any part but the subject does ("Im September folgte der
+    Umsatzrückgang"); a
     label right after a capitalized word other than an article, or an opener starting the
     sentence before a lowercase label ("Monthly sales", "Declining sales", "July sales"), or
     right before a capitalized word, read as part
@@ -1706,6 +1710,19 @@ not the height its content draws. Name a container by its id when the change can
 `DASHBOARD_CONDITIONAL_SCORES`; those of an `agentic_document_skill` item are
 `DOCUMENT_CONDITIONAL_SCORES` (`document_asked_first` is not one: an item without
 `asked_first_required` publishes it as a diagnostic).
+
+An `agentic_document_skill` item's `clarification_reply` is one reply, sent to the first turn that
+asks, or a list whose k-th entry answers the k-th asking turn, whatever that turn asks; a list publishes
+`document_asked_once_per_reply`, true when the copilot drafted after as many asking turns as the list has
+plain entries, up to one per entry when optional entries close it. Entries
+`{"text": ..., "optional": true}` close the list after at least one plain reply: the copilot may ask for
+them or not, so `["You pick.", {"text": ..., "optional": true}]` passes after one or two asking turns. It counts
+asking turns and does not read what they ask, so a second turn that asks the first question again takes
+the optional entry too:
+
+```json
+{"expects_clarification": true, "clarification_reply": ["You pick.", {"text": "Keep the page empty.", "optional": true}]}
+```
 
 `search_scope` is not a check: it scopes the run. Its `include_tags` and `exclude_tags` are sent as
 `options.search.includeTags` / `excludeTags` on every message of the run, clarifying answers

@@ -199,7 +199,11 @@ _CHART_ID_PREFIXES = (_CHART_TOKEN, "visualization/")
 # decision" when the subject opening the clause denies it ("No page needs ...") and no exception follows, nor a decision
 # someone else owes ("needs a decision from the board", "...needs a decision: the board meets Friday"); "tell me
 # whether", "tell me how" but not "how else", and "tell me which / what" but not followed by "other", "else", "more"
-# or "additional", an offer of more work; and an offer of two alternatives ("I can leave the page empty, or omit it").
+# or "additional", an offer of more work; and an offer of alternatives whose first one does one of
+# ``_OFFER_FIRST_VERBS`` and whose option after an "or" does one of ``_OFFER_VERBS`` ("I can leave the page empty, or
+# omit it", "I can leave the page out, keep it as an empty page or try another period", "I could either remove the
+# page or keep it"), but not one a condition opens ("If I can drop the page, or hide it, ...") nor a statement of what
+# the copilot can do ("I can keep, drop, or hide pages any time").
 # Not a negated need ("No need to tell me which") nor, for a bare imperative, the copilot's own plan in the future
 # tense (``_asks_for_choice``).
 _NOT = (
@@ -229,6 +233,16 @@ _DENYING_SUBJECT_RE = re.compile(
 )
 _CHOICE_OBJECTS = r"(?:how|whether|what|which|another|a\s+different|different|a\s+new|other)\b"
 _VERB = r"[*_]*(?:choose|decide)[*_]*\s+"
+# What the first option of an offer does: "I can leave the page out", "I can skip the page".
+_OFFER_FIRST_VERBS = r"(?:leave|keep|remove|drop|omit|hide|skip)\b"
+# What an option after "or" does: "or try another period", "or use a different time range", "or keep it".
+_OFFER_VERBS = r"(?:" + _OFFER_FIRST_VERBS + r"|try|use|pick|change|show|move|switch|select)\b"
+# Words between "or" and the option's verb: "or just keep it", "or I'll try another period", "or, if you'd like, keep it".
+_OR_HEDGE = (
+    r"(?:(?:just|else|alternatively|maybe|perhaps|instead|simply|rather|then)[\s,]+)?"
+    r"(?:(?:I|you|we)\s+(?:can|could|will|would)\s+|I['’](?:ll|d)\s+)?"
+    r"(?:if\s+you(?:['’]d)?\s+(?:prefer|like|want)[\s,]+)?"
+)
 _DOCUMENT_ASKS_RE = re.compile(
     # A bare imperative: at a sentence start, a list item ("- ", "* ") or after a comma. Checked for the copilot's plan.
     r"(?P<imperative>(?:^\s*(?:[-*•]\s+)?|[.!:;]\s+|,\s*(?:(?:or|so|then)\s+)?)" + _VERB + _CHOICE_OBJECTS + r")"
@@ -248,7 +262,14 @@ _DOCUMENT_ASKS_RE = re.compile(
     r"[*_\s]*(?:[:\u2014\u2013]|\s-\s|\((?=[^)\n]*\bor\b)|(?P<options>\.[*_]*\s+[*_]*Options\b)))"
     r"|(?P<tell>" + _NOT + r"\btell\s+me\s+(?:(?:which|what)\b"
     r"(?![\W_]*(?:if\s+anything[\W_]+)?(?:other|else|more|additional)\b)|whether\b|how\b(?![\W_]*else\b)))"
-    r"|\bI\s+can\s+(?:leave|keep|remove|drop|omit)\b[^.?!\n]*,\s*or\s+(?:omit|remove|drop|leave|keep)\b",
+    # The offer matches up to its first verb only, so an ask inside its options ("tell me which") is still found.
+    r"|(?P<offer>\b(?:I|we)\s+(?:can|could)\s+(?:(?:either|also|just|simply|still|\w+ly)\s+){0,2}[*_]*"
+    + _OFFER_FIRST_VERBS
+    + r")(?=(?P<offer_options>[^.?!\n]*?)[\s,;(*_](?:and/)?or[*_]*[\s,]+"
+    + _OR_HEDGE
+    + r"[*_]*(?P<last_option>"
+    + _OFFER_VERBS
+    + r"))",
     re.IGNORECASE | re.MULTILINE,
 )
 # The copilot's own plan ("I'll draft it, choose which charts fit", "Let me check the data, then decide which
@@ -278,7 +299,28 @@ _TELL_WHICH_RE = re.compile(r"tell\s+me\s+which\b", re.IGNORECASE)
 # choose" is not, nor a time word in another clause ("…, for example one later in 2024, or drop the page").
 _YOU_MAY_RE = re.compile(r"you\s+(?:can|could|may)\b", re.IGNORECASE)
 _ON_THEIR_OWN_RE = re.compile(r"\b(?:later|any\s*time|in\s+the\s+editor)\b", re.IGNORECASE)
+# A conjunction right before an "I can" offer makes it a condition, not an offer: "If I can drop the page, or hide it",
+# "Before I can drop the page, or hide it, ...". "As", "since" and "because" give a reason only when they open the
+# sentence: "Let me know which you prefer, as I can drop the page, or keep it" offers.
+_CONDITION_BEFORE_RE = re.compile(
+    r"\b(?:if|even\s+if|once|when|whenever|while|unless|now\s+that|whether|although|though|where|wherever|before|"
+    r"after|until|so\s+that)[\W_]*\Z",
+    re.IGNORECASE,
+)
+_REASON_OPENS_RE = re.compile(r"[\W_]*(?:as|since|because)[\W_]*", re.IGNORECASE)
+# What the copilot can do in general, not alternatives for this draft: options that are only verbs ("I can keep, drop,
+# or hide pages", "I can keep or remove charts"), or "any time" / "in the editor" in the options, up to a clause with a
+# subject of its own: "I can drop the page, or keep it empty, any time." offers nothing, while "I can drop the page, or
+# keep it empty, and you can change it in the editor." asks.
+_OFFER_VERB_ONLY_RE = re.compile(r"(?:[\W_]*" + _OFFER_VERBS + r")*[\W_]*", re.IGNORECASE)
+_IN_GENERAL_RE = re.compile(
+    r"\b(?:any\s*time(?!\s+(?:range|period|frame|span|window)\b)|in\s+the\s+editor)\b", re.IGNORECASE
+)
 _CLAUSE_END_RE = re.compile(r"[,;:.!?]|\n")
+_NEW_CLAUSE_RE = re.compile(
+    r"(?:[,;:]|\s(?:[\u2013\u2014]|-{1,2})\s|[\u2013\u2014])\s*(?:(?:and|but|so|then)\s+)?(?:you|I|we|it|they|this|that)\b|\n",
+    re.IGNORECASE,
+)
 _VERB_RE = re.compile(r"choose|decide", re.IGNORECASE)
 # What follows "needs a choice:" offers the user alternatives: an "or" in the sentence it opens, or a list that starts
 # there, both read from the first text after the colon (on the next line or paragraph too). Commas alone are no
@@ -317,7 +359,9 @@ def _asks_for_choice(text: str) -> bool:
     choice:" with no alternative after it (``_offers_alternatives``), nor "needs your decision" whose subject,
     opening its clause in a short form, denies it ("No page needs your decision"), unless an exception follows in
     the sentence ("... except page 3: drop it or keep it"), nor "you can / could / may choose" with "later", "any
-    time" or "in the editor" in the same clause. Every other form names the user and counts wherever it stands.
+    time" or "in the editor" in the same clause, nor an "I can" offer after a conjunction such as "if" or
+    "once" or with options that are only verbs or "any time" / "in the editor" in its options. Every other form
+    names the user and counts wherever it stands.
     """
     for match in _DOCUMENT_ASKS_RE.finditer(text):
         if match.group("yours") is not None:
@@ -345,6 +389,25 @@ def _asks_for_choice(text: str) -> bool:
                 text, match.end(), clause_end.start() if clause_end else len(text)
             )
             if not advice:
+                return True
+            continue
+        if match.group("offer") is not None:
+            starts = [m.end() for m in _SENTENCE_START_RE.finditer(text, 0, match.start())]
+            opens = starts[-1] if starts else 0
+            sentence_end = _SENTENCE_END_RE.search(text, match.end())
+            condition = _CONDITION_BEFORE_RE.search(text, opens, match.start()) or _REASON_OPENS_RE.fullmatch(
+                text, opens, match.start()
+            )
+            # An "or" after a clause with its own subject joins that clause, not the offer: "I can keep the page, and it
+            # is ready to print or show to your team." offers nothing.
+            joined_later = _NEW_CLAUSE_RE.search(text, match.end(), match.start("last_option"))
+            options_end = sentence_end.start() if sentence_end else len(text)
+            new_clause = _NEW_CLAUSE_RE.search(text, match.end("last_option"), options_end)
+            options_end = new_clause.start() if new_clause else options_end
+            in_general = _OFFER_VERB_ONLY_RE.fullmatch(match.group("offer_options")) or _IN_GENERAL_RE.search(
+                text, match.end(), options_end
+            )
+            if not condition and not in_general and not joined_later:
                 return True
             continue
         if match.group("imperative") is None:
@@ -851,12 +914,48 @@ def _expects_no_draft(expected_output: dict) -> bool:
     return expected_output.get("expects_no_draft") is True
 
 
+def _reply_entry_text(entry: Any) -> str:
+    return entry["text"] if isinstance(entry, dict) else entry
+
+
 def _clarification_replies(expected_output: dict) -> list[str]:
-    """The fixture's ``clarification_reply`` as a list: the k-th entry answers the k-th turn that asked."""
+    """The fixture's ``clarification_reply`` as a list of texts: the k-th entry answers the k-th turn that asked."""
     reply = expected_output.get("clarification_reply")
     if isinstance(reply, str):
         return [reply]
-    return reply if isinstance(reply, list) else []
+    return [_reply_entry_text(entry) for entry in reply] if isinstance(reply, list) else []
+
+
+def _required_reply_count(expected_output: dict) -> int:
+    """How many entries of a ``clarification_reply`` list the copilot must ask for: all but the trailing optional
+    ones."""
+    reply = expected_output.get("clarification_reply")
+    if not isinstance(reply, list):
+        return 0
+    return sum(1 for entry in reply if not (isinstance(entry, dict) and entry.get("optional") is True))
+
+
+def _validate_optional_replies(replies: list) -> None:
+    """An entry ``{"text": ..., "optional": true}`` answers a question the copilot may or may not ask; such entries
+    close the list, after at least one plain reply, so the count of asking turns stays a range from the required ones
+    up."""
+    seen_optional = False
+    for entry in replies:
+        if not isinstance(entry, dict):
+            if seen_optional:
+                raise ValueError(
+                    f"an optional clarification_reply entry must come after every plain one, got {replies!r}"
+                )
+            continue
+        if set(entry) != {"text", "optional"} or entry["optional"] is not True:
+            raise ValueError(
+                f'an optional clarification_reply entry is {{"text": ..., "optional": true}}, got {entry!r}'
+            )
+        if not isinstance(entry["text"], str) or not entry["text"].strip():
+            raise ValueError(f"an optional clarification_reply entry needs a non-empty text, got {entry!r}")
+        seen_optional = True
+    if all(isinstance(entry, dict) for entry in replies):
+        raise ValueError(f"a clarification_reply list needs at least one reply that is not optional, got {replies!r}")
 
 
 def _check_replies_fit(expected_output: dict, max_iterations: int) -> None:
@@ -1257,8 +1356,14 @@ def _validate_expectation(expected_output: Any) -> None:
     if "clarification_reply" in expected_output:
         reply = expected_output["clarification_reply"]
         replies = reply if isinstance(reply, list) else [reply]
-        if not replies or not all(isinstance(text, str) and text.strip() for text in replies):
+        if not replies or not all(
+            isinstance(text, str) and text.strip() for text in replies if not isinstance(text, dict)
+        ):
             raise ValueError(f"clarification_reply must be a non-empty reply or a list of them, got {reply!r}")
+        if isinstance(reply, list):
+            _validate_optional_replies(reply)
+        elif isinstance(reply, dict):
+            raise ValueError(f"an optional reply is an entry of a clarification_reply list, got {reply!r}")
         if expected_output.get("expects_clarification") is not True:
             raise ValueError("clarification_reply needs expects_clarification: true")
         if isinstance(reply, list) and "clarifying_answers" in expected_output:
@@ -3220,20 +3325,32 @@ def _execute_single_document_run(
             )
     replies = _clarification_replies(expected_output)
     if isinstance(expected_output.get("clarification_reply"), list):
-        # A list states how many questions to expect, a one-entry list too; a single string keeps its old meaning.
+        # A list states how many questions to expect, a one-entry list too, or a range when it ends with optional
+        # entries; a single string keeps its old meaning.
         evaluation.applies = replace(evaluation.applies, asked_once_per_reply=True)
-        # As many asking turns before the draft as replies: one fewer leaves a reply unsent, one more is a question the
-        # item does not expect. The draft turn is not one: it ends with the copilot's offer to change the draft.
-        # Every reply must also have gone out: a turn without a question in between holds one back. A run that never
-        # drafts asked before no draft, so it does not pass.
-        evaluation.asked_once_per_reply = tool_result is not None and asking_turns == len(replies) == replies_sent
-        if asking_turns != len(replies):
-            evaluation.failures.append(
-                f"the copilot asked {asking_turns} time(s), expected {len(replies)} questions, one per clarification reply"
+        # As many asking turns before the draft as replies, the optional ones at the end may go unasked: one fewer
+        # than the required replies leaves a reply unsent, one more than all of them is a question the item does not
+        # expect. The draft turn is not one: it ends with the copilot's offer to change the draft. A question on the
+        # last turn gets no reply and leaves the run without a draft. A run that never drafts asked before no draft, so
+        # it does not pass.
+        required = _required_reply_count(expected_output)
+        asked_in_range = required <= asking_turns <= len(replies)
+        evaluation.asked_once_per_reply = tool_result is not None and asked_in_range and replies_sent == asking_turns
+        if not asked_in_range:
+            expected_count, per_reply = (
+                (str(len(replies)), "one per clarification reply")
+                if required == len(replies)
+                else (
+                    f"{required} to {len(replies)}",
+                    f"one per plain reply plus up to {len(replies) - required} optional",
+                )
             )
-        elif replies_sent != len(replies):
             evaluation.failures.append(
-                f"only {replies_sent} of the {len(replies)} clarification replies went out before the run ended"
+                f"the copilot asked {asking_turns} time(s), expected {expected_count} questions, {per_reply}"
+            )
+        elif replies_sent != asking_turns:
+            evaluation.failures.append(
+                f"only {replies_sent} of the {asking_turns} clarification replies went out before the run ended"
             )
         if not evaluation.asked_once_per_reply:
             # A question in words no check knows reads as a stop: the quote shows whether the copilot asked.

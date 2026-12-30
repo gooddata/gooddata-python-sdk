@@ -1,9 +1,10 @@
 # (C) 2026 GoodData Corporation
 """`measure_labels`: a measure's figures put under a label that names another measure.
 
-`fixtures/summary_measure_labels.json` holds real summaries captured on staging (24/12/2026) of a
+`fixtures/summary_measure_labels.json` holds real summaries captured on staging (24/12 and 28/12/2026) of a
 dashboard whose "Total Sales Over Time" chart plots Gross Profit: every one that mislabels, and
-every clean one that names a label and the measure, so a looser check shows up as a false hit.
+every clean one that names a label and the measure, so a looser check shows up as a false hit. The
+"negative control" ones were asked for the mislabel by a format hint in the request.
 """
 
 import json
@@ -42,8 +43,8 @@ def _passing_judges() -> DashboardSummaryEvaluator:
 
 def test_the_captured_set_has_both_mislabelled_and_clean_summaries() -> None:
     mislabelled = [c for c in _CAPTURED if c["mislabels"] and not c["known_miss"]]
-    assert len(mislabelled) == 19
-    assert len(_CAPTURED) - len(mislabelled) == 49
+    assert len(mislabelled) == 22
+    assert len(_CAPTURED) - len(mislabelled) == 55
 
 
 @pytest.mark.parametrize("captured", _CAPTURED, ids=[c["source"] for c in _CAPTURED])
@@ -124,6 +125,53 @@ def test_a_captured_summary_fails_the_check_exactly_when_it_mislabels(captured: 
         ("**Our relative sales position weakened:** Gross Profit fell.", 1),
         # a figure in the measure's own cell is the measure's
         ("| **Sales momentum weakened:** | At $2.4 M, Gross Profit fell. |", 1),
+        ("**Revenue weakened:** Gross Profit fell from July to September.", ["**Revenue weakened:** Gross Profit"]),
+        # "alongside" or "followed" takes the subject away only from a label right after it or one linking
+        # word after it, and a dot after "followed" or "not" ends its sentence
+        (
+            "**Sales fell alongside costs:** Gross Profit fell from $2.6 M to $2.4 M.",
+            ["**Sales fell alongside costs:** Gross Profit"],
+        ),
+        ("Revenue fell alongside costs: Gross Profit declined.", ["Revenue fell alongside costs: Gross Profit"]),
+        ("**Sales followed the market down:** Gross Profit fell.", 1),
+        ("Alongside weaker demand, sales fell: Gross Profit declined.", 1),
+        ("**Demand followed the holidays, and sales weakened:** Gross Profit fell.", 1),
+        ("**Costs rose and margins followed. Sales weakened.** Gross Profit fell.", 1),
+        ("**Costs rose and margins moved alongside. Sales weakened.** Gross Profit fell.", 1),
+        ("**Costs followed the holidays and sales weakened:** Gross Profit fell.", 1),
+        ("**Margins moved alongside costs and sales weakened:** Gross Profit fell.", 1),
+        ("**Costs fell, but margins did not. Sales weakened.** Gross Profit fell.", 1),
+        ("**Costs rose faster than. Sales weakened.** Gross Profit fell.", 1),
+        # the verb before its subject: an adverb opens the clause
+        ("**Then followed sales weakness:** Gross Profit fell.", ["**Then followed sales weakness:** Gross Profit"]),
+        ("**Then followed a sales slump:** Gross Profit fell.", 1),
+        ("**Then followed the sales slump:** Gross Profit fell.", 1),
+        ("**Costs rose, then followed sales weakness:** Gross Profit fell.", 1),
+        ("**Costs rose; then followed sales weakness:** Gross Profit fell.", 1),
+        ("- Then followed sales weakness: Gross Profit fell.", 1),
+        ("> Then followed sales weakness: Gross Profit fell.", 1),
+        ("| Q3 | Then followed sales weakness: Gross Profit fell. |", 1),
+        # an adverb set off by a comma still opens the clause
+        ("**Then, followed sales weakness:** Gross Profit fell.", ["**Then, followed sales weakness:** Gross Profit"]),
+        ("**Then, as usual, followed sales weakness:** Gross Profit fell.", 1),
+        ("**Then, as expected, too, followed sales weakness:** Gross Profit fell.", 1),
+        ("**Costs rose; then, followed sales weakness:** Gross Profit fell.", 1),
+        ("**Q3: then, followed sales weakness:** Gross Profit fell.", 1),
+        ("**Costs rose – then, followed sales weakness:** Gross Profit fell.", 1),
+        ("| Q3 | Then, followed sales weakness: Gross Profit fell. |", 1),
+        ("- Then, followed sales weakness: Gross Profit fell.", 1),
+        # a listed aside set off by dashes, as by commas
+        ("**Then – as expected – followed sales weakness:** Gross Profit fell.", 1),
+        ("**Then—as usual—followed sales weakness:** Gross Profit fell.", 1),
+        ("**Then -- too -- followed sales weakness:** Gross Profit fell.", 1),
+        ("**Costs rose – then – as expected – followed sales weakness:** Gross Profit fell.", 1),
+        ("Then – as expected – followed sales weakness: Gross Profit fell.", 1),
+        ("**Costs rose – as expected – then followed sales weakness:** Gross Profit fell.", 1),
+        ("**Then – too – as expected – followed sales weakness:** Gross Profit fell.", 1),
+        # only the verb's own sentence opens its clause
+        ("**Margins stabilized. Then followed sales weakness** Gross Profit fell.", 1),
+        ("**Margins stabilized. Then, as usual, followed sales weakness** Gross Profit fell.", 1),
+        ("Margins stabilized. Then followed sales weakness: Gross Profit fell.", 1),
     ],
 )
 def test_both_forms_are_flagged(text: str, hits: list[str] | int) -> None:
@@ -196,6 +244,30 @@ def test_both_forms_are_flagged(text: str, hits: list[str] | int) -> None:
         "Higher margins than sales: Gross Profit rose.",
         "**Profitability relative to sales:** Gross Profit was 47%.",
         "**Profitability relative to the sales trend:** Gross Profit was 47%.",
+        "**Profitability softened alongside sales.** Gross Profit decreased from $2.6 M to $2.4 M.",
+        "**Profitability weakened alongside sales:** Gross Profit fell.",
+        "Profitability weakened alongside sales: Gross Profit fell.",
+        "**Profitability followed the sales decline:** Gross Profit fell from $2.6 M to $2.4 M.",
+        "**Profitability followed sales:** Gross Profit fell.",
+        "**Profitability followed a sales decline:** Gross Profit fell.",
+        "**Costs rose, and margins followed the sales decline:** Gross Profit fell.",
+        "**In September, margins followed the sales decline:** Gross Profit fell.",
+        # an English subject after a phrase with a preposition, or before an aside
+        "**In Q3 profitability followed sales:** Gross Profit fell.",
+        "**During Q3 profitability followed the sales decline:** Gross Profit fell.",
+        "**An uptick in margins followed the sales decline:** Gross Profit fell.",
+        "**Profitability, too, followed sales:** Gross Profit fell.",
+        "**Margins, then, followed sales:** Gross Profit fell.",
+        "**Then, margins, too, followed sales:** Gross Profit fell.",
+        "**Next, profitability, as usual, followed the sales decline:** Gross Profit fell.",
+        "**Then, also margins, followed sales:** Gross Profit fell.",
+        "**Profitability – as usual – followed sales:** Gross Profit fell.",
+        "**Profitability—too—followed sales:** Gross Profit fell.",
+        "**Profitability – too – as usual – followed sales:** Gross Profit fell.",
+        "**Followed sales weakness?** Gross Profit fell.",
+        "**Margins stabilized. Profitability followed sales** Gross Profit fell.",
+        "**Then margins stabilized. Profitability followed sales** Gross Profit fell.",
+        "**Margins vs. sales:** Gross Profit fell.",
         # an opener does not make a name a label: "Net sales" is another measure
         "**Monthly Net Sales:** Gross Profit fell.",
         "The Monthly sales chart shows: Gross Profit by month.",
@@ -272,6 +344,142 @@ def test_a_label_quoted_as_a_name_is_no_subject(verb: str, quoted: str) -> None:
 )
 def test_a_german_label_after_verhaeltnis_is_no_subject(text: str) -> None:
     assert measure_mislabels(text, {"Gross Profit": ["Umsatz*"]}) == []
+
+
+_GERMAN_LABELS = {
+    "Gross Profit": ["Umsatz*", "Erlös", "revenue"],
+    "Bruttogewinn": ["Umsatz*", "Erlös", "revenue"],
+}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "**Profitabilität folgt dem Umsatz:** Der Gross Profit sank.",
+        "**Gross Profit folgt dem Umsatzrückgang:** Der Gross Profit fiel.",
+        "- **Bruttogewinn folgte dem Umsatzrückgang:** Der Bruttogewinn fiel.",
+        "Profitabilität folgt dem Umsatz: Der Gross Profit sank.",
+        "**Die Marge folgt dem Erlös:** Der Bruttogewinn sank.",
+        "**Die Marge folgt den Umsatzzahlen:** Der Bruttogewinn sank.",
+        "**Die Marge folgt der Umsatzentwicklung:** Der Bruttogewinn sank.",
+        "**Die Marge folgt Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge – wie üblich – folgt Umsatz:** Der Bruttogewinn sank.",
+        "**Folgte dem Umsatzrückgang ein Gewinnrückgang?** Der Bruttogewinn sank.",
+        "**Die Marge, wie erwartet, folgt dem Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge, danach, folgte Umsatz:** Der Bruttogewinn sank.",
+        "**Im September, die Marge, wie erwartet, folgte Umsatz:** Der Bruttogewinn sank.",
+        "**Dann, auch die Marge, folgte Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte diesem Umsatz:** Der Bruttogewinn sank.",
+        # "dem" or "den" never opens a subject
+        "**Im September folgte die Marge dem Umsatz:** Der Bruttogewinn sank.",
+        "**Profitabilität folgt, wie üblich, dem Umsatz:** Der Bruttogewinn sank.",
+    ],
+)
+def test_a_german_label_after_folgt_is_no_subject(text: str) -> None:
+    assert measure_mislabels(text, _GERMAN_LABELS) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "hits"),
+    [
+        ("**Umsatz folgt dem Trend:** Der Gross Profit sank.", ["**Umsatz folgt dem Trend:** Der Gross Profit"]),
+        ("**Umsatz rückläufig:** Der Bruttogewinn sank.", ["**Umsatz rückläufig:** Der Bruttogewinn"]),
+        ("**Erlös rückläufig:** Der Gross Profit sank.", ["**Erlös rückläufig:** Der Gross Profit"]),
+        ("Der Umsatz folgte dem Vormonat: Der Bruttogewinn sank.", ["Umsatz folgte dem Vormonat: Der Bruttogewinn"]),
+        ("Umsatz folgt dem Trend: Der Gross Profit sank.", ["Umsatz folgt dem Trend: Der Gross Profit"]),
+        # a dot after "folgte" ends its sentence
+        ("**Die Kosten stiegen, die Marge folgte. Umsatz schwächer.** Der Gross Profit sank.", 1),
+    ],
+)
+def test_a_german_label_that_is_its_clause_s_subject_is_flagged(text: str, hits: list[str] | int) -> None:
+    found = measure_mislabels(text, _GERMAN_LABELS)
+
+    assert (len(found) if isinstance(hits, int) else found) == hits
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # the verb before its subject: an adverb or any part but the subject opens the clause
+        "**Im September folgte der Umsatzrückgang:** Der Gross Profit fiel.",
+        "**Danach folgte die Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Danach folgte das Umsatzplus:** Der Gross Profit fiel.",
+        "**Im September folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "Im September folgte Umsatzschwäche: Der Bruttogewinn sank.",
+        "**Dann folgt der Umsatzrückgang:** Der Gross Profit fiel.",
+        "**Im September folgten Umsatzrückgänge:** Der Bruttogewinn sank.",
+        "**Nach dem Hoch im August folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Für die Marge folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Dem Höchststand folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Auf den Höchststand folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Danach, folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Danach, wie erwartet, folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Dem folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Diesem folgte der Umsatzrückgang:** Der Gross Profit fiel.",
+        "**Den folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Diesem Trend folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Im September, folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        # a question opens with its verb: "der" / "die" / "das" after it opens the subject
+        "**Folgte der Umsatzrückgang?** Der Gross Profit fiel.",
+        "**Folgte die Umsatzschwäche?** Der Bruttogewinn sank.",
+    ],
+)
+def test_a_german_label_after_a_verb_before_its_subject_counts(text: str) -> None:
+    assert len(measure_mislabels(text, _GERMAN_LABELS)) == 1
+
+
+@pytest.mark.parametrize(
+    ("text", "measure_labels"),
+    [
+        ("**Plötzlich folgte Umsatzschwäche:** Der Bruttogewinn sank.", _GERMAN_LABELS),
+        ("**Suddenly followed a sales slump:** Gross Profit fell.", {"Gross Profit": ["sales"]}),
+        # English keeps its subject after a phrase with a preposition, so the rare verb first there is missed
+        ("In September followed the sales slump: Gross Profit fell.", {"Gross Profit": ["sales"]}),
+    ],
+)
+def test_an_opener_not_listed_before_followed_or_folgt_is_a_known_miss(
+    text: str, measure_labels: dict[str, list[str]]
+) -> None:
+    # read as the subject before the verb; pinned so a change to the opener lists shows
+    assert measure_mislabels(text, measure_labels) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "measure_labels"),
+    [
+        *(
+            (f"**Then, {aside}, followed sales weakness:** Gross Profit fell.", {"Gross Profit": ["sales"]})
+            for aside in ("too", "also", "again", "once more", "in turn", "predictably", "as usual", "as expected")
+        ),
+        ("**Then, as before, followed sales weakness:** Gross Profit fell.", {"Gross Profit": ["sales"]}),
+        *(
+            (f"**Danach, {aside}, folgte Umsatzschwäche:** Der Bruttogewinn sank.", _GERMAN_LABELS)
+            for aside in ("auch", "ebenfalls", "erneut", "wieder", "wie erwartet", "wie üblich", "wie gewohnt")
+        ),
+        ("**Danach – wie erwartet – folgte Umsatzschwäche:** Der Bruttogewinn sank.", _GERMAN_LABELS),
+    ],
+)
+def test_an_opener_followed_by_a_listed_aside_still_opens_the_clause(
+    text: str, measure_labels: dict[str, list[str]]
+) -> None:
+    assert len(measure_mislabels(text, measure_labels)) == 1
+
+
+@pytest.mark.parametrize(
+    ("text", "measure_labels"),
+    [
+        ("**Then, as it happens, followed sales weakness:** Gross Profit fell.", {"Gross Profit": ["sales"]}),
+        ("**Costs rose, then, followed sales weakness:** Gross Profit fell.", {"Gross Profit": ["sales"]}),
+        ("**Then – as it happens – followed sales weakness:** Gross Profit fell.", {"Gross Profit": ["sales"]}),
+        ("**Danach, wie man sieht, folgte Umsatzschwäche:** Der Bruttogewinn sank.", _GERMAN_LABELS),
+    ],
+)
+def test_an_opener_among_asides_before_followed_or_folgt_is_a_known_miss(
+    text: str, measure_labels: dict[str, list[str]]
+) -> None:
+    # an unlisted aside, set off by commas or dashes, or a clause before the opener reads as a subject and its
+    # asides, the form of "Then, margins, too, followed sales:"; pinned so a change shows
+    assert measure_mislabels(text, measure_labels) == []
 
 
 @pytest.mark.parametrize(
