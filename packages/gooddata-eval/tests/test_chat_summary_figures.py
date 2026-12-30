@@ -87,6 +87,68 @@ def test_labels_dates_and_names_are_never_figures() -> None:
     assert {f.raw for f in result.figures} == {"2024", "$76.9 K", "3"}
 
 
+WEEKS = tables_from_tool_result(
+    _xtab(
+        [("Order status", "attribute"), ("# of Orders (2021-39)", "metric"), ("# of Orders (2025-29)", "metric")],
+        [["In Cart"], ["Processed"]],
+        [[5.0, 19.0], [53.0, 158.0]],
+    )
+)
+
+
+def test_a_week_or_month_of_a_pivot_column_is_no_figure() -> None:
+    text = "Processed orders rose from 53 in 2021-39 to 158 in 2025-29 (weeks 2021-39 through 2025-29)."
+    result = check_figures(text, WEEKS)
+    assert result.passed, result.reason()
+    assert {f.raw for f in result.figures} == {"53", "158"}
+    months = tables_from_tool_result(_xtab([("Net Sales (2024-09)", "metric")], [], [[76900.0]]))
+    assert check_figures("Net sales were $76.9 K in 2024-09.", months).passed
+
+
+@pytest.mark.parametrize("as_rows", [False, True])
+def test_a_full_date_in_a_month_of_the_data_is_no_figure(as_rows: bool) -> None:
+    if as_rows:
+        body = _xtab([("Date", "attribute"), ("# of Orders", "metric")], [["2024-09"], ["2024-10"]], [[53.0], [158.0]])
+    else:
+        body = _xtab([("# of Orders (2024-09)", "metric"), ("# of Orders (2024-10)", "metric")], [], [[53.0, 158.0]])
+    text = "Processed orders rose from 53 to 158 (data from 2024-09-01 to 2024-10-31)."
+    result = check_figures(text, tables_from_tool_result(body))
+    assert result.passed, result.reason()
+
+
+@pytest.mark.parametrize(
+    ("text", "known"),
+    [
+        ("The data starts on 2024-09-01.", ["01"]),
+        ("The data starts on 2024-09-01.", ["09"]),
+        ("The data starts on 2024-09-01.", ["2024-09", "01"]),
+        ("The data starts on 2024-09-01.", ["2024-09-01"]),
+        ("The data starts in week 2024-09-01.", ["week 2024-09"]),
+        ("Campaign 42 (2024-09-01) sold best.", ["Campaign 42 (2024-09-01)", "2024-09"]),
+    ],
+)
+def test_a_label_does_not_cut_a_full_date_in_two(text: str, known: list[str]) -> None:
+    assert extract_figures(text, known) == []
+
+
+def test_a_range_of_two_month_labels_is_no_figure() -> None:
+    months = [["2024-09"], ["2024-10"]]
+    for rows in (months, months[::-1]):  # the labels are cut in the order of a set, so try both
+        body = _xtab([("Date", "attribute"), ("# of Orders", "metric")], rows, [[53.0], [158.0]])
+        for text in (
+            "Orders rose from 53 to 158 in 2024-09–2024-10.",
+            "Orders fell from 158 to 53 in 2024-10–2024-09.",
+        ):
+            result = check_figures(text, tables_from_tool_result(body))
+            assert result.passed, result.reason()
+
+
+def test_a_week_outside_the_pivot_or_a_wrong_value_still_fails() -> None:
+    assert not check_figures("The chart starts in 2019-39.", WEEKS).passed
+    wrong = check_figures("Processed orders reached 157 in 2025-29.", WEEKS)
+    assert [f.raw for f in wrong.ungrounded] == ["157"]
+
+
 def test_shares_differences_and_first_rows_are_allowed() -> None:
     text = "The top two spent $150.6 K, 67.8% of the three; the leader is $3.2 K ahead of the second."
     assert check_figures(text, SPENDERS).passed
