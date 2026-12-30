@@ -122,6 +122,7 @@ _DAY_AFTER_MONTH = re.compile(  # "October 16", "October 16–23"
     rf"\b(?:{_MONTHS})\.?\s+\d{{1,2}}(?:st|nd|rd|th)?(?:\s?[–-]\s?\d{{1,2}}(?:st|nd|rd|th)?)?\b", re.IGNORECASE
 )
 _ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+_PERIOD_LABEL = re.compile(r"(?<![\w-])(?:19|20)\d{2}-W?\d{2}(?![\w-])")  # a week or a month: "2021-39", "2024-09"
 _REFERENCE_TAG = re.compile(r"\{[a-z]+/[^}]*\}")  # "{visualization/12345}": an id, never a figure
 _QUARTER = re.compile(r"\bQ[1-4]\b|\bH[12]\b", re.IGNORECASE)
 _TIME = re.compile(r"\b\d{1,2}:\d{2}\b")
@@ -662,12 +663,19 @@ def _subset_values(cells: list[tuple[int, float]], where: str, label: Any, table
 
 def _strip_known_text(text: str, known: Iterable[str]) -> str:
     """Blank out labels and dates; same length, so positions still point into the answer."""
+    dates = [m.span() for m in _ISO_DATE.finditer(text)]
+
+    def blank_label(m: re.Match[str]) -> str:
+        # the label "2024-09" or "01" must not cut "2024-09-01" in two: the rest would read as a figure
+        in_two = any(start < edge < end for start, end in dates for edge in m.span())
+        return m.group(0) if in_two else _blank(m)
+
     for s in sorted({_dashes(k) for k in known if k and len(k) >= 2 and re.search(r"\d", k)}, key=len, reverse=True):
         # a whole label only: "03" must not cut "$295,039.98"
         text = re.sub(
             rf"(?<![\w.,$€£])(?<![$€£]\s)(?<![$€£]-)(?<![$€£]\s-){re.escape(s)}"
             rf"(?![\w]|[.,]\d|\s?(?:%|percent\b|pp\b|percentage points\b))",
-            _blank,
+            blank_label,
             text,
         )
     for rx in (_REFERENCE_TAG, _ISO_DATE, _DAY_AFTER_MONTH, _QUARTER, _TIME, _ORDINAL):
@@ -1085,6 +1093,8 @@ def check_figures(
     its direction ("top 10").
     """
     labels = [lab for t in tables for lab in t.labels] + [c for t in tables for c in t.columns]
+    # a pivot names its columns "# of Orders (2021-39)"; an answer writes the week alone
+    labels += [p for t in tables for c in t.columns for p in _PERIOD_LABEL.findall(c)]
     figures = extract_figures(answer, [*known_text, *labels], filter_values)
     if not tables:
         return GroundingResult(figures, 0)
