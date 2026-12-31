@@ -1,0 +1,29 @@
+packages/gooddata-eval/README.md
+  s_96b1e1e5f9ea3d::t_4813492b0e0a14 939-943
+packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
+  s_96b1e1e5f9ea3d::t_e6484a71d537cb 206-207,237-238,240-247,276,328-332,368-375,385-386,430,952,955,3347-3348,3357
+packages/gooddata-eval/src/gooddata_eval/core/evaluators/_measure_labels.py
+  s_96b1e1e5f9ea3d::t_58f0b6bda67c02 20-24,88,91,94-98,111-115,117-121,129-130,234-240,252
+packages/gooddata-eval/tests/test_agentic_document_skill.py
+  s_96b1e1e5f9ea3d::t_7953abf6f888cd 4434-4469
+packages/gooddata-eval/tests/test_agentic_document_skill_measured_keys.py
+  s_96b1e1e5f9ea3d::t_6ba76c06892b5a 648-657,739-744,747
+packages/gooddata-eval/tests/test_summary_measure_labels.py
+  s_96b1e1e5f9ea3d::t_1918e4dab976dd 373,376-380,395-400,433-444
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cc0500e11b2197981dbe4a368871d54bdf723fe2",
+  "prompts": {},
+  "sessions": {
+    "s_96b1e1e5f9ea3d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cac2818d-d501-47b9-a74c-6c15339d6f2a",
+        "model": "unknown"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    }
+  }
+}
