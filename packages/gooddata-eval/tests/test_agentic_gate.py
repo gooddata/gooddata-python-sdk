@@ -153,7 +153,8 @@ def test_k_and_gate_ride_the_run_metadata_not_extra_scores():
 def _judged(*verdicts: bool):
     judge = MagicMock()
     judge.model = "gpt-4o"
-    judge.score.side_effect = [(v, f"reason-{i}") for i, v in enumerate(verdicts)]
+    # A failed answer is graded twice: by the strict judge, then by the second look.
+    judge.score.side_effect = [(v, f"reason-{i}") for i, v in enumerate(verdicts) for _ in range(1 if v else 2)]
     client = MagicMock()
     client.create_conversation.side_effect = [f"conv-{i}" for i in range(1, len(verdicts) + 1)]
     client.send_message.return_value = ChatResult.model_validate({"textResponse": "answer"})

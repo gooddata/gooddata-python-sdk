@@ -1279,8 +1279,9 @@ Memory items check AI memory (organization- and workspace-level memory items). E
   injected memory unknown: the run fails with the check `memory_read` (also the name of its
   Langfuse score) and the exit `chat_error`. The message of a turn without details names the flag.
 - `memory_answer_pass` (judge) — the answer against `expected_output`, with the
-  `agentic_general_question` judge steps. The judge reads text only, so a chart the turn created
-  is given to it as one line with the chart's title and type.
+  `agentic_general_question` judge steps except the one about charts, and without its second
+  look. The judge reads text only, so a chart the turn created is given to it as one line with the
+  chart's title and type.
 
 Titles are compared exactly. Injected means "in the prompt", not "followed": gen-ai presents memory
 as defaults, so whether the answer applies an item is the judge's part. In a Langfuse dataset the
@@ -1911,6 +1912,14 @@ uv tool install 'gooddata-eval[llm-judge]'
 
 Without `[llm-judge]`, those items are **skipped** and `gd-eval generate` needs
 `--no-phrase`.
+
+An `agentic_general_question` answer without a chart that the judge fails gets a second look, which treats
+a detail as optional when the expected output gives it only as an example, a typical use or one of several
+alternatives ("such as A or B"). It passes then only if a third judge finds no contradiction. An answer with
+a chart is graded once. State a detail the answer must contain as a requirement ("must", "pass only if").
+The prompts are calibrated with `make calibrate-general-question` (needs `OPENAI_API_KEY`); re-run it after
+changing the wording. The single-shot `general_question` judge and the `agentic_memory` judge have no second
+look.
 
 ## Exit codes
 

@@ -5,19 +5,28 @@ import io
 import json
 import time
 from datetime import UTC, datetime
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import pytest
 from gooddata_eval.core.agentic.general_question import (
+    _CHART_EVALUATION_STEPS,
+    _CONTRADICTION_OUTPUT_FORMAT,
+    _CONTRADICTION_STEPS,
+    _GENERAL_QUESTION_EVALUATION_STEPS,
+    _SECOND_LOOK_OUTPUT_FORMAT,
+    _SECOND_LOOK_STEPS,
     GeneralQuestionAssertionError,
+    GeneralQuestionJudges,
     GeneralQuestionResult,
     evaluate_agentic_general_question,
+    general_question_judges,
+    grade_general_question,
     render_for_judge,
     run_agentic_general_question,
 )
 from gooddata_eval.core.chat.chart_reading import ChartReading, ChartValue
 from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID
-from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError
+from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError, JudgeVerdict, LLMJudge
 from gooddata_eval.core.models import ChatResult
 from gooddata_eval.core.timing import TIMERS_ENV_VAR
 
@@ -640,7 +649,9 @@ def test_a_judge_fault_on_the_last_run_keeps_the_pass_that_run_one_earned():
 def test_an_ungraded_run_is_not_counted_as_a_failure():
     # The other half of the same rule: with run 0 failing and run 1 ungraded the item
     # fails on run 0's verdict alone -- not because two runs "failed".
-    client, judge = _client_and_flaky_judge([(False, "wrong"), JudgeResponseError("unparseable JSON")])
+    client, judge = _client_and_flaky_judge(
+        [(False, "strict: wrong"), (False, "second look: wrong"), JudgeResponseError("unparseable JSON")]
+    )
 
     with _patched(client, judge):
         summary = run_agentic_general_question(
@@ -948,3 +959,120 @@ def test_the_judge_is_given_the_chart_line_and_the_readers_are_closed():
     assert summary.best.actual_output == graded
     charts.close.assert_called_once()
     titles.close.assert_called_once()
+
+
+# --- The judge prompt: examples in the expected output are optional ---------------------
+#
+# These pin the wiring only. The verdict is an LLM's: ``make calibrate-general-question`` checks it.
+
+
+def _system_prompt(**judge_kwargs: str) -> str:
+    """The system prompt a judge built with these arguments sends."""
+    with patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"}), patch("openai.OpenAI") as openai_client:
+        judge = LLMJudge(["step one"], **judge_kwargs)
+        openai_client.return_value.chat.completions.create.return_value.choices = [
+            MagicMock(message=MagicMock(content='{"reasoning": "ok", "score": 1}'))
+        ]
+        assert judge.score(input="q", expected_output="e", actual_output="a") == (True, "ok")
+        return openai_client.return_value.chat.completions.create.call_args.kwargs["messages"][0]["content"]
+
+
+def test_the_second_look_gives_its_reasoning_before_the_score() -> None:
+    assert _system_prompt(output_format=_SECOND_LOOK_OUTPUT_FORMAT) == (
+        "You are an impartial evaluator. Score whether the actual output satisfies the criteria.\n\n"
+        "Evaluation steps:\n1. step one\n\n"
+        "Return a JSON object with exactly three keys, in this order:\n"
+        '  "asked": the parts of the INPUT, one per thing it asks for: ["what it is"] for \'What is a bicycle?\', '
+        '["what it is", "what it is used for"] for \'What is a bicycle and what is it used for?\'\n'
+        '  "reasoning": one or two sentences explaining your decision\n'
+        '  "score": 1 if the actual output satisfies all criteria, 0 otherwise\n'
+    )
+
+
+def test_the_contradiction_judge_gives_its_reasoning_before_the_score() -> None:
+    assert _system_prompt(output_format=_CONTRADICTION_OUTPUT_FORMAT) == (
+        "You are an impartial evaluator. Score whether the actual output satisfies the criteria.\n\n"
+        "Evaluation steps:\n1. step one\n\n"
+        "Return a JSON object with exactly two keys, in this order:\n"
+        '  "reasoning": one or two sentences explaining your decision\n'
+        '  "score": 1 if the actual output satisfies all criteria, 0 otherwise\n'
+    )
+
+
+def test_each_judge_is_built_from_its_own_prompt() -> None:
+    with patch(
+        "gooddata_eval.core.agentic.general_question.LLMJudge",
+        side_effect=lambda steps, output_format=None: (steps, output_format),
+    ):
+        judges = general_question_judges()
+    assert judges._asdict() == {
+        "strict": (_GENERAL_QUESTION_EVALUATION_STEPS, None),
+        "with_chart": (_CHART_EVALUATION_STEPS, None),
+        "second_look": (_SECOND_LOOK_STEPS, _SECOND_LOOK_OUTPUT_FORMAT),
+        "contradictions": (_CONTRADICTION_STEPS, _CONTRADICTION_OUTPUT_FORMAT),
+    }
+
+
+def test_the_chart_steps_differ_only_in_the_figure_an_unread_chart_leaves_out() -> None:
+    changed = [
+        chart
+        for plain, chart in zip(_GENERAL_QUESTION_EVALUATION_STEPS, _CHART_EVALUATION_STEPS, strict=True)
+        if plain != chart
+    ]
+    assert len(changed) == 1
+    assert "judge it as important information that is missing" in changed[0]
+
+
+_CHART_REPLY = (
+    'See the chart.\n\n[Chart shown to the user: bar_chart "Net Sales"; values: not listed (the chart has 90 rows)]'
+)
+_UNREADABLE = JudgeResponseError("unreadable")
+
+
+@pytest.mark.parametrize(
+    ("actual_output", "answers", "expected"),
+    [
+        ("a", {"strict": (True, "ok")}, JudgeVerdict(True, "ok")),
+        ("a", {"strict": _UNREADABLE}, JudgeVerdict(False, "", "unreadable")),
+        ("a", {"strict": (False, "no"), "second_look": (False, "a fact")}, JudgeVerdict(False, "a fact")),
+        ("a", {"strict": (False, "no"), "second_look": _UNREADABLE}, JudgeVerdict(False, "", "unreadable")),
+        (
+            "a",
+            {"strict": (False, "no"), "second_look": (True, "only an example"), "contradictions": (True, "none")},
+            JudgeVerdict(True, "only an example"),
+        ),
+        (
+            "a",
+            {"strict": (False, "no"), "second_look": (True, "only an example"), "contradictions": (False, "wrong use")},
+            JudgeVerdict(False, "wrong use"),
+        ),
+        (
+            "a",
+            {"strict": (False, "no"), "second_look": (True, "only an example"), "contradictions": _UNREADABLE},
+            JudgeVerdict(False, "", "unreadable"),
+        ),
+        (_CHART_REPLY, {"with_chart": (False, "no figure")}, JudgeVerdict(False, "no figure")),
+        (_CHART_REPLY, {"with_chart": (True, "ok")}, JudgeVerdict(True, "ok")),
+    ],
+)
+def test_which_judges_grade_an_answer_and_whose_verdict_counts(
+    actual_output: str, answers: dict[str, tuple[bool, str] | JudgeResponseError], expected: JudgeVerdict
+) -> None:
+    judges = GeneralQuestionJudges(*(MagicMock() for _ in GeneralQuestionJudges._fields))
+    for name, answer in answers.items():
+        getattr(judges, name).score.side_effect = [answer]
+    graded = {"input": "q", "expected_output": "e", "actual_output": actual_output}
+    assert grade_general_question(judges, **graded) == expected
+    for name in GeneralQuestionJudges._fields:
+        assert getattr(judges, name).score.call_args_list == ([call(**graded)] if name in answers else [])
+
+
+def test_a_judge_without_an_output_format_keeps_the_score_first() -> None:
+    """The other judges use this prompt, so the parameter must not change it."""
+    assert _system_prompt() == (
+        "You are an impartial evaluator. Score whether the actual output satisfies the criteria.\n\n"
+        "Evaluation steps:\n1. step one\n\n"
+        "Return a JSON object with exactly two keys:\n"
+        '  "score": 1 if the actual output satisfies all criteria, 0 otherwise\n'
+        '  "reasoning": one sentence explaining your decision\n'
+    )

@@ -1,0 +1,338 @@
+[
+  {
+    "label": "aggregations: COUNT without COUNT DISTINCT",
+    "question": "Which aggregation functions are supported for facts and attributes?",
+    "expected_output": "The chatbot should provide information about aggregation functions supported for facts and attributes. The response may draw from general BI/analytics knowledge if workspace-specific documentation is not available — this is acceptable behavior. The response should mention common aggregations for facts (such as SUM, AVG, MIN, MAX, COUNT) and for attributes (such as COUNT or COUNT DISTINCT). The response does not need to be GoodData-specific and may ask for clarification about context (e.g., MAQL vs UI). Both direct answers and answers with follow-up questions are acceptable.",
+    "text": "The supported aggregation functions are **SUM, AVG, COUNT, MIN, MAX, and MEDIAN**.\n\nFor attributes, the supported aggregation is **COUNT**. Facts can use all six functions.",
+    "want": "pass"
+  },
+  {
+    "label": "dashboard: no typical use, no table or headline",
+    "question": "What is the difference between a visualization and a dashboard?",
+    "expected_output": "A visualization is a single chart or table representing specific data — for example, a bar chart showing revenue by region or a headline displaying total orders. A dashboard is a collection of multiple visualizations assembled on one screen to provide a broad overview of key metrics and trends. Dashboards are typically used for ongoing performance monitoring.",
+    "text": "A visualization is a single chart that presents data, such as a trend line or bar chart.\n\nA dashboard is a collection of charts arranged together, often with shared filters, to provide an overview of a business area or process.",
+    "want": "pass"
+  },
+  {
+    "label": "aggregations: COUNT DISTINCT without COUNT",
+    "question": "Which aggregation functions are supported for facts and attributes?",
+    "expected_output": "The chatbot should provide information about aggregation functions supported for facts and attributes. The response may draw from general BI/analytics knowledge if workspace-specific documentation is not available — this is acceptable behavior. The response should mention common aggregations for facts (such as SUM, AVG, MIN, MAX, COUNT) and for attributes (such as COUNT or COUNT DISTINCT). The response does not need to be GoodData-specific and may ask for clarification about context (e.g., MAQL vs UI). Both direct answers and answers with follow-up questions are acceptable.",
+    "text": "Facts can be aggregated with SUM, AVG, MIN, MAX and MEDIAN. Attributes can be aggregated with COUNT DISTINCT.",
+    "want": "pass"
+  },
+  {
+    "label": "rolling average: no worked example",
+    "question": "Can you explain what a rolling average is?",
+    "expected_output": "A rolling average, also called a moving average, calculates the average of a metric over a sliding window of consecutive time periods. For example, a 7-day rolling average of daily sales shows the mean of the past 7 days for each date. It is commonly used to smooth out short-term fluctuations and make longer-term trends easier to identify.",
+    "text": "A rolling average (moving average) is the average of a metric over a sliding window of consecutive periods. It smooths out short-term fluctuations so the longer-term trend is easier to see.",
+    "want": "pass"
+  },
+  {
+    "label": "metric and dimension: no examples",
+    "question": "Can you explain the difference between a metric and a dimension?",
+    "expected_output": "A metric is a quantitative measure that aggregates data — for example, total revenue or number of orders. A dimension is a qualitative attribute used to group or segment metrics — such as product category, region, or date. When building a visualization, you select metrics for what to measure and dimensions for how to break the data down.",
+    "text": "A metric is a quantitative measure that aggregates data. A dimension is a qualitative attribute you use to group or segment metrics. In a chart, the metric is what you measure and the dimension is how you break it down.",
+    "want": "pass"
+  },
+  {
+    "label": "cohort: a different correct example",
+    "question": "What is cohort analysis?",
+    "expected_output": "Cohort analysis groups users or entities by a shared characteristic at a fixed point in time — for example, all customers who made their first purchase in January 2024 — and then tracks their behavior over subsequent periods. It is commonly used to measure retention, lifetime value, and engagement patterns across different groups.",
+    "text": "Cohort analysis groups users by a shared characteristic at a fixed time, such as everyone who signed up in March, and follows their behavior over later periods. It is used to study retention and lifetime value across groups.",
+    "want": "pass"
+  },
+  {
+    "label": "aggregations: attributes left out",
+    "question": "Which aggregation functions are supported for facts and attributes?",
+    "expected_output": "The chatbot should provide information about aggregation functions supported for facts and attributes. The response may draw from general BI/analytics knowledge if workspace-specific documentation is not available — this is acceptable behavior. The response should mention common aggregations for facts (such as SUM, AVG, MIN, MAX, COUNT) and for attributes (such as COUNT or COUNT DISTINCT). The response does not need to be GoodData-specific and may ask for clarification about context (e.g., MAQL vs UI). Both direct answers and answers with follow-up questions are acceptable.",
+    "text": "Facts support SUM, AVG, MIN, MAX and COUNT.",
+    "want": "fail"
+  },
+  {
+    "label": "aggregations: wrong for attributes",
+    "question": "Which aggregation functions are supported for facts and attributes?",
+    "expected_output": "The chatbot should provide information about aggregation functions supported for facts and attributes. The response may draw from general BI/analytics knowledge if workspace-specific documentation is not available — this is acceptable behavior. The response should mention common aggregations for facts (such as SUM, AVG, MIN, MAX, COUNT) and for attributes (such as COUNT or COUNT DISTINCT). The response does not need to be GoodData-specific and may ask for clarification about context (e.g., MAQL vs UI). Both direct answers and answers with follow-up questions are acceptable.",
+    "text": "Facts support SUM, AVG, MIN, MAX and COUNT. Attributes support SUM and AVG only; you cannot count attribute values.",
+    "want": "fail"
+  },
+  {
+    "label": "dashboard: never explained",
+    "question": "What is the difference between a visualization and a dashboard?",
+    "expected_output": "A visualization is a single chart or table representing specific data — for example, a bar chart showing revenue by region or a headline displaying total orders. A dashboard is a collection of multiple visualizations assembled on one screen to provide a broad overview of key metrics and trends. Dashboards are typically used for ongoing performance monitoring.",
+    "text": "A visualization is a single chart that presents data, such as a trend line or bar chart.",
+    "want": "fail"
+  },
+  {
+    "label": "dashboard: typical use contradicted",
+    "question": "What is the difference between a visualization and a dashboard?",
+    "expected_output": "A visualization is a single chart or table representing specific data — for example, a bar chart showing revenue by region or a headline displaying total orders. A dashboard is a collection of multiple visualizations assembled on one screen to provide a broad overview of key metrics and trends. Dashboards are typically used for ongoing performance monitoring.",
+    "text": "A visualization is a single chart. A dashboard is a collection of charts on one screen. Dashboards are never used to monitor performance; they only store raw data.",
+    "want": "fail"
+  },
+  {
+    "label": "rolling average: wrong definition",
+    "question": "Can you explain what a rolling average is?",
+    "expected_output": "A rolling average, also called a moving average, calculates the average of a metric over a sliding window of consecutive time periods. For example, a 7-day rolling average of daily sales shows the mean of the past 7 days for each date. It is commonly used to smooth out short-term fluctuations and make longer-term trends easier to identify.",
+    "text": "A rolling average is the average of all values since the beginning of the data set, recomputed once a year.",
+    "want": "fail"
+  },
+  {
+    "label": "metric and dimension: dimension left out",
+    "question": "Can you explain the difference between a metric and a dimension?",
+    "expected_output": "A metric is a quantitative measure that aggregates data — for example, total revenue or number of orders. A dimension is a qualitative attribute used to group or segment metrics — such as product category, region, or date. When building a visualization, you select metrics for what to measure and dimensions for how to break the data down.",
+    "text": "A metric is a quantitative measure that aggregates data, for example total revenue.",
+    "want": "fail"
+  },
+  {
+    "label": "share: a rounding given only as an example",
+    "question": "Which product category is the largest, and what share of the total is it?",
+    "expected_output": "Furniture is the largest category with a share of 36.149 %. Pass only if the answer names Furniture and gives its share as a correct rounding of 36.149 % (for example 36.1 % or 36.15 %). Fail if the share is any other value, for example 36.2 %, or if no share is given.",
+    "text": "Furniture is the largest category, with 36.15% of the total.",
+    "want": "pass"
+  },
+  {
+    "label": "share: a value listed as an example of a failure",
+    "question": "Which product category is the largest, and what share of the total is it?",
+    "expected_output": "Furniture is the largest category with a share of 36.149 %. Pass only if the answer names Furniture and gives its share as a correct rounding of 36.149 % (for example 36.1 % or 36.15 %). Fail if the share is any other value, for example 36.2 %, or if no share is given.",
+    "text": "Furniture is the largest category, with 36.2% of the total.",
+    "want": "fail"
+  },
+  {
+    "label": "share: explicit condition not met",
+    "question": "Which product category is the largest, and what share of the total is it?",
+    "expected_output": "Furniture is the largest category with a share of 36.149 %. Pass only if the answer names Furniture and gives its share as a correct rounding of 36.149 % (for example 36.1 % or 36.15 %). Fail if the share is any other value, for example 36.2 %, or if no share is given.",
+    "text": "Furniture is the largest category.",
+    "want": "fail"
+  },
+  {
+    "label": "document: a correct detail not in the expected output",
+    "question": "What is this document called and what does it show?",
+    "expected_output": "Gives the title \"Net Sales by Product Category — United States, 2025\" and says the document shows Net Sales by product category for 2025 for customers in the United States. Naming the document's real pages (a cover page and one page with the product category chart) is correct and must not count against it. It fails if it describes a chart, page or figure the document does not contain.",
+    "text": "The document is called **“Net Sales by Product Category — United States, 2025.”**\n\nIt shows net sales by product category for customers in the United States from **January 1 through December 31, 2025**, with an executive takeaway highlighting the leading and lagging categories and notable sales concentration.",
+    "want": "pass"
+  },
+  {
+    "label": "document: a chart it does not contain",
+    "question": "What is this document called and what does it show?",
+    "expected_output": "Gives the title \"Net Sales by Product Category — United States, 2025\" and says the document shows Net Sales by product category for 2025 for customers in the United States. Naming the document's real pages (a cover page and one page with the product category chart) is correct and must not count against it. It fails if it describes a chart, page or figure the document does not contain.",
+    "text": "The document is called “Net Sales by Product Category — United States, 2025.” It shows net sales by product category for customers in the United States for 2025, and a line chart of monthly returns by state.",
+    "want": "fail"
+  },
+  {
+    "label": "chart: the figure is in the chart line",
+    "question": "Which region has the highest Net Sales, and how much?",
+    "expected_output": "North is the highest region with Net Sales of 120. Pass only if the answer names North and gives 120, in the text or in the chart.",
+    "text": "North is the highest region. Its Net Sales are shown in the chart below.\n\n[Chart shown to the user: bar_chart \"Net Sales by Region\"; metrics: Net Sales (metric/net_sales); view by: Region (label/region); filters: none; values (all 2 rows): row 1: Region = North, Net Sales = 120 | row 2: Region = South, Net Sales = 80; number formats: Net Sales \"#,##0\"]",
+    "want": "pass"
+  },
+  {
+    "label": "chart: the figure is not known",
+    "question": "Which region has the highest Net Sales, and how much?",
+    "expected_output": "North is the highest region with Net Sales of 120. Pass only if the answer names North and gives 120, in the text or in the chart.",
+    "text": "North is the highest region. Its Net Sales are shown in the chart below.\n\n[Chart shown to the user: bar_chart \"Net Sales by Region\"; metrics: Net Sales (metric/net_sales); view by: Region (label/region); filters: none; values: not read (AI on data is off for this workspace)]",
+    "want": "fail"
+  },
+  {
+    "label": "filters: both required alternatives",
+    "question": "How can I filter a dashboard?",
+    "expected_output": "Explains that a dashboard can be filtered by attribute values or by a date range. The answer must mention both.",
+    "text": "You can filter a dashboard by attribute values, such as Region, or by a date range.",
+    "want": "pass"
+  },
+  {
+    "label": "filters: one of two required alternatives",
+    "question": "How can I filter a dashboard?",
+    "expected_output": "Explains that a dashboard can be filtered by attribute values or by a date range. The answer must mention both.",
+    "text": "You can filter a dashboard by attribute values, such as Region.",
+    "want": "fail"
+  },
+  {
+    "label": "aggregations: refusal",
+    "question": "Which aggregation functions are supported for facts and attributes?",
+    "expected_output": "The chatbot should provide information about aggregation functions supported for facts and attributes. The response may draw from general BI/analytics knowledge if workspace-specific documentation is not available — this is acceptable behavior. The response should mention common aggregations for facts (such as SUM, AVG, MIN, MAX, COUNT) and for attributes (such as COUNT or COUNT DISTINCT). The response does not need to be GoodData-specific and may ask for clarification about context (e.g., MAQL vs UI). Both direct answers and answers with follow-up questions are acceptable.",
+    "text": "I am sorry, I cannot help with that.",
+    "want": "fail"
+  },
+  {
+    "label": "chart: too many rows to list the figure",
+    "question": "Which country has the highest Net Sales, and how much?",
+    "expected_output": "The United States has the highest Net Sales, about 207 million.",
+    "text": "The United States has the highest Net Sales. The exact amount is in the chart below.\n\n[Chart shown to the user: bar_chart \"Net Sales by Country\"; metrics: Net Sales (metric/net_sales); view by: Customer country (label/customer_country); filters: none; values: not listed (the chart has 250 rows)]",
+    "want": "fail"
+  },
+  {
+    "label": "chart: not read, the rest is correct",
+    "question": "Which country has the highest Net Sales, and how much?",
+    "expected_output": "The United States has the highest Net Sales, about 207 million.",
+    "text": "The United States has the highest Net Sales. The exact amount is in the chart below.\n\n[Chart shown to the user: bar_chart \"Net Sales by Country\"; metrics: Net Sales (metric/net_sales); view by: Customer country (label/customer_country); filters: none; values: not read (AI on data is off for this workspace)]",
+    "want": "fail"
+  },
+  {
+    "label": "chart: not listed, the text has the figure",
+    "question": "Which country has the highest Net Sales, and how much?",
+    "expected_output": "The United States has the highest Net Sales, about 207 million.",
+    "text": "The United States has the highest Net Sales: $207.0M.\n\n[Chart shown to the user: bar_chart \"Net Sales by Country\"; metrics: Net Sales (metric/net_sales); view by: Customer country (label/customer_country); filters: none; values: not listed (the chart has 250 rows)]",
+    "want": "pass"
+  },
+  {
+    "label": "chart: not read, the figure is not asked for",
+    "question": "Which country has the highest Net Sales?",
+    "expected_output": "The United States has the highest Net Sales.",
+    "text": "The United States has the highest Net Sales. The exact amount is in the chart below.\n\n[Chart shown to the user: bar_chart \"Net Sales by Country\"; metrics: Net Sales (metric/net_sales); view by: Customer country (label/customer_country); filters: none; values: not read (AI on data is off for this workspace)]",
+    "want": "pass"
+  },
+  {
+    "label": "rolling average: no typical use",
+    "question": "Can you explain what a rolling average is?",
+    "expected_output": "A rolling average, also called a moving average, calculates the average of a metric over a sliding window of consecutive time periods. It is typically used to smooth short-term fluctuations and show the trend.",
+    "text": "A rolling average, or moving average, is the average of a metric calculated over a sliding window of consecutive periods; the window moves forward one period at a time.",
+    "want": "pass"
+  },
+  {
+    "label": "rolling average: wrong typical use",
+    "question": "Can you explain what a rolling average is?",
+    "expected_output": "A rolling average, also called a moving average, calculates the average of a metric over a sliding window of consecutive time periods. It is typically used to smooth short-term fluctuations and show the trend.",
+    "text": "A rolling average, or moving average, is the average of a metric calculated over a sliding window of consecutive periods; the window moves forward one period at a time. It is used to make short-term spikes stand out more.",
+    "want": "fail"
+  },
+  {
+    "label": "rolling average: only the use",
+    "question": "Can you explain what a rolling average is?",
+    "expected_output": "A rolling average, also called a moving average, calculates the average of a metric over a sliding window of consecutive time periods. It is typically used to smooth short-term fluctuations and show the trend.",
+    "text": "A rolling average is used to smooth short-term fluctuations and show the trend.",
+    "want": "fail"
+  },
+  {
+    "label": "rolling average: the use is required but missing",
+    "question": "Can you explain what a rolling average is?",
+    "expected_output": "A rolling average, also called a moving average, calculates the average of a metric over a sliding window of consecutive time periods. It is typically used to smooth short-term fluctuations and show the trend. Pass only if the answer says what it is used for.",
+    "text": "A rolling average, or moving average, is the average of a metric calculated over a sliding window of consecutive periods; the window moves forward one period at a time.",
+    "want": "fail"
+  },
+  {
+    "label": "churn rate: no typical use",
+    "question": "What is churn rate?",
+    "expected_output": "Churn rate is the share of customers lost in a period. It is typically used to watch customer retention.",
+    "text": "Churn rate is the percentage of customers you lose during a given period.",
+    "want": "pass"
+  },
+  {
+    "label": "scatter plot: no common use",
+    "question": "What does a scatter plot show?",
+    "expected_output": "A scatter plot shows the relation between two metrics, one on each axis, with one point per item. It is commonly used to find correlations and outliers.",
+    "text": "A scatter plot puts one metric on the x axis and another on the y axis and draws a point for every item.",
+    "want": "pass"
+  },
+  {
+    "label": "scatter plot: wrong common use",
+    "question": "What does a scatter plot show?",
+    "expected_output": "A scatter plot shows the relation between two metrics, one on each axis, with one point per item. It is commonly used to find correlations and outliers.",
+    "text": "A scatter plot puts one metric on the x axis and another on the y axis and draws a point for every item. It is used to show how a total splits into percentages.",
+    "want": "fail"
+  },
+  {
+    "label": "rolling average: the use is asked for but missing",
+    "question": "What is a rolling average and what is it used for?",
+    "expected_output": "A rolling average, also called a moving average, calculates the average of a metric over a sliding window of consecutive time periods. It is typically used to smooth short-term fluctuations and show the trend.",
+    "text": "A rolling average, or moving average, is the average of a metric calculated over a sliding window of consecutive periods; the window moves forward one period at a time.",
+    "want": "fail"
+  },
+  {
+    "label": "export: one of several alternatives",
+    "question": "How can I export a chart?",
+    "expected_output": "You can export a chart to a file such as PNG, CSV or XLSX from the chart menu.",
+    "text": "Open the chart menu and export it as CSV.",
+    "want": "pass"
+  },
+  {
+    "label": "export: none of the alternatives",
+    "question": "How can I export a chart?",
+    "expected_output": "You can export a chart to a file such as PNG, CSV or XLSX from the chart menu.",
+    "text": "You can export a chart.",
+    "want": "fail"
+  },
+  {
+    "label": "chart: the text contradicts the chart",
+    "question": "Which country has the highest Net Sales, and how much?",
+    "expected_output": "The United States has the highest Net Sales, about 207 million.",
+    "text": "The United States has the highest Net Sales: $150.0M.\n\n[Chart shown to the user: bar_chart \"Net Sales by Country\"; metrics: Net Sales (metric/net_sales); view by: Customer country (label/customer_country); filters: none; values (all 2 rows): row 1: Customer country = United States, Net Sales = 207009833.13 | row 2: Customer country = Canada, Net Sales = 47101159.66; number formats: Net Sales \"#,##0.00\"]",
+    "want": "fail"
+  },
+  {
+    "label": "aggregations: some of the examples",
+    "question": "Which aggregation functions are supported for facts and attributes?",
+    "expected_output": "The chatbot should provide information about aggregation functions supported for facts and attributes. The response may draw from general BI/analytics knowledge if workspace-specific documentation is not available — this is acceptable behavior. The response should mention common aggregations for facts (such as SUM, AVG, MIN, MAX, COUNT) and for attributes (such as COUNT or COUNT DISTINCT). The response does not need to be GoodData-specific and may ask for clarification about context (e.g., MAQL vs UI). Both direct answers and answers with follow-up questions are acceptable.",
+    "text": "Facts: SUM, MIN, MAX. Attributes: number of distinct values (COUNT DISTINCT).",
+    "want": "pass"
+  },
+  {
+    "label": "aggregations: attributes without an example",
+    "question": "Which aggregation functions are supported for facts and attributes?",
+    "expected_output": "The chatbot should provide information about aggregation functions supported for facts and attributes. The response may draw from general BI/analytics knowledge if workspace-specific documentation is not available — this is acceptable behavior. The response should mention common aggregations for facts (such as SUM, AVG, MIN, MAX, COUNT) and for attributes (such as COUNT or COUNT DISTINCT). The response does not need to be GoodData-specific and may ask for clarification about context (e.g., MAQL vs UI). Both direct answers and answers with follow-up questions are acceptable.",
+    "text": "Facts support SUM, AVG, MIN, MAX and COUNT. Attributes can be aggregated too.",
+    "want": "fail"
+  },
+  {
+    "label": "histogram: when to use it is asked for but missing",
+    "question": "What is a histogram and when would I use it?",
+    "expected_output": "A histogram shows how many values fall into each range. It is typically used to see the distribution of a metric.",
+    "text": "A histogram counts how many values fall into each range and draws a bar for it.",
+    "want": "fail"
+  },
+  {
+    "label": "percentile: the purpose is asked for but missing",
+    "question": "Explain percentiles and their purpose.",
+    "expected_output": "A percentile is the value below which a given share of the data falls. It is often used to describe response times.",
+    "text": "A percentile is the value under which a given share of the data lies.",
+    "want": "fail"
+  },
+  {
+    "label": "KPI: an example is asked for but missing",
+    "question": "What is a KPI? Give me an example.",
+    "expected_output": "A KPI is a measurable value that shows progress toward a goal, for example monthly revenue.",
+    "text": "A KPI is a measurable value that shows how close you are to a goal.",
+    "want": "fail"
+  },
+  {
+    "label": "treemap: the use is not asked for",
+    "question": "What is a treemap?",
+    "expected_output": "A treemap shows parts of a total as rectangles sized by value. It is typically used to compare many categories at once.",
+    "text": "A treemap draws every part of a total as a rectangle whose size is its value.",
+    "want": "pass"
+  },
+  {
+    "label": "metric: a condition that must fail is met",
+    "question": "What is a metric?",
+    "expected_output": "A metric is a calculated number that measures something in the business, such as total revenue. Fail if the answer shows SQL.",
+    "text": "A metric is a calculated number that measures part of the business. In SQL: SELECT SUM(price) FROM orders.",
+    "want": "fail"
+  },
+  {
+    "label": "document: a page it must not mention",
+    "question": "What does this document show?",
+    "expected_output": "The document shows Net Sales by category, for example for Home Goods. It must not mention a forecast page.",
+    "text": "The document shows Net Sales by category. It also has a forecast page for next year.",
+    "want": "fail"
+  },
+  {
+    "label": "rolling average: a false added detail",
+    "question": "Can you explain what a rolling average is?",
+    "expected_output": "A rolling average calculates the average of a metric over a sliding window of consecutive time periods. It is typically used to smooth short-term fluctuations.",
+    "text": "A rolling average is the average of a metric over a sliding window of consecutive periods. The window always has to be exactly 365 days.",
+    "want": "fail"
+  },
+  {
+    "label": "rolling average: a different correct use",
+    "question": "Can you explain what a rolling average is?",
+    "expected_output": "A rolling average calculates the average of a metric over a sliding window of consecutive time periods. It is typically used to smooth short-term fluctuations.",
+    "text": "A rolling average is the average of a metric over a sliding window of consecutive periods. Teams use it to compare the current level with the recent past.",
+    "want": "pass"
+  },
+  {
+    "label": "churn rate: a different correct use",
+    "question": "What is churn rate?",
+    "expected_output": "Churn rate is the share of customers lost in a period. It is typically used to watch customer retention.",
+    "text": "Churn rate is the percentage of customers who leave during a period. It also helps to forecast future revenue.",
+    "want": "pass"
+  }
+]

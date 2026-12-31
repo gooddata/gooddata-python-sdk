@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from gooddata_eval.core._expectation import require_expectation
 from gooddata_eval.core.agentic._chart_values import ChartValues, agent_reading
@@ -37,10 +38,10 @@ from gooddata_eval.core.agentic._trace_linker import (
     submit_trace_scoring,
     utc_now,
 )
-from gooddata_eval.core.chat.render import render_answer_text, render_visualization
+from gooddata_eval.core.chat.render import CHART_LINE_START, render_answer_text, render_visualization
 from gooddata_eval.core.chat.sse_client import ADHOC_VIZ_ID, ChatClient
 from gooddata_eval.core.config import DocumentFormat, ReasoningEffort, normalize_document_format
-from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError, LLMJudge, score_run
+from gooddata_eval.core.evaluators._llm_judge import JudgeResponseError, JudgeVerdict, LLMJudge, score_run
 from gooddata_eval.core.langfuse.item_scope import item_scope
 from gooddata_eval.core.models import (
     AgenticAssertionError,
@@ -55,6 +56,7 @@ from gooddata_eval.core.timing import PhaseTimings, log_timer, run_latency_s, su
 
 _DEFAULT_K = 1
 
+# After changing any of these prompts, run ``make calibrate-general-question``.
 _GENERAL_QUESTION_EVALUATION_STEPS: list[str] = [
     (
         "Read the EXPECTED OUTPUT carefully. It describes what a correct response to the INPUT should convey — "
@@ -102,6 +104,130 @@ _GENERAL_QUESTION_EVALUATION_STEPS: list[str] = [
         "Return FAIL (0) otherwise."
     ),
 ]
+
+# The steps for an answer with a chart line. The stricter wording stays out of the steps above: the judge applies it
+# to answers without a chart too and grades them differently.
+_CHART_EVALUATION_STEPS: list[str] = [
+    step.replace(
+        "judge it as missing in the step above.",
+        "judge it as important information that is missing in the step above, even when the rest of the reply is "
+        "correct.",
+    )
+    for step in _GENERAL_QUESTION_EVALUATION_STEPS
+]
+
+
+_SECOND_LOOK_STEPS: list[str] = [
+    (
+        "The EXPECTED OUTPUT describes a correct answer to the INPUT. Some of its details are optional: an example "
+        "('such as', 'for example'), one of several alternatives ('or'), and a usual purpose or use ('typically', "
+        "'commonly', 'often used to'). What the INPUT asks for is never optional, also when the EXPECTED OUTPUT words "
+        "it "
+        "as an example or a usual use. What the EXPECTED OUTPUT says the answer must have is not optional either. A "
+        "figure is not optional either, also when it is rounded ('about 5 million')."
+    ),
+    (
+        "Remove the optional details from the EXPECTED OUTPUT. Return FAIL (0) if a fact or figure that remains is not "
+        "stated in the ACTUAL OUTPUT. When a list of examples or alternatives answers the INPUT or one part of it, one "
+        "of them must be stated for that part, and one is enough: do not count how many are missing."
+    ),
+    (
+        "Return FAIL (0) if any statement of the ACTUAL OUTPUT contradicts the EXPECTED OUTPUT, its optional details "
+        "included, or if the ACTUAL OUTPUT refuses to answer. A detail that the EXPECTED OUTPUT does not mention is "
+        "not "
+        "a contradiction."
+    ),
+    (
+        "Return PASS (1) otherwise: an answer that only leaves out optional details is correct. Examples, for the "
+        "INPUT 'What is a bicycle?' and the EXPECTED OUTPUT 'A bicycle is a vehicle with two wheels that is moved by "
+        "pedals, such as a road bike or a "
+        "mountain bike. It is typically used to commute.': 'A bicycle is a two-wheeled vehicle that you pedal.' "
+        "satisfies it, because the kinds and the use are optional. 'A bicycle is a two-wheeled vehicle that you pedal, "
+        "for example a road bike.' satisfies it. 'A bicycle is a two-wheeled vehicle that you pedal. It is used to "
+        "carry freight across oceans.' fails, because the use is wrong. 'A bicycle is used to commute.' fails, because "
+        "it does not say what a bicycle is. For the INPUT 'What is a bicycle and what is it used for?' and the same "
+        "EXPECTED OUTPUT, 'A bicycle is a two-wheeled vehicle that you pedal.' fails, because the INPUT asks for the "
+        "use."
+    ),
+]
+
+# The order of the keys matters: a judge asked for the score first settles it before it has sorted the details,
+# and one that does not list what the INPUT asks for takes a use or an example it asks for as optional.
+_SECOND_LOOK_OUTPUT_FORMAT = """\
+Return a JSON object with exactly three keys, in this order:
+  "asked": the parts of the INPUT, one per thing it asks for: ["what it is"] for 'What is a bicycle?', \
+["what it is", "what it is used for"] for 'What is a bicycle and what is it used for?'
+  "reasoning": one or two sentences explaining your decision
+  "score": 1 if the actual output satisfies all criteria, 0 otherwise
+"""
+
+
+_CONTRADICTION_STEPS: list[str] = [
+    (
+        "Compare each statement of the ACTUAL OUTPUT with the EXPECTED OUTPUT, one by one. Judge only whether they "
+        "contradict each other: two statements contradict when both cannot be true of the same thing."
+    ),
+    (
+        "Return FAIL (0) if a statement of the ACTUAL OUTPUT contradicts the EXPECTED OUTPUT, also when it is about an "
+        "example or a usual purpose: a purpose that is the opposite of the expected one, or has nothing to do with it, "
+        "is a contradiction."
+    ),
+    (
+        "Ignore what the ACTUAL OUTPUT leaves out. An added detail and a different correct example are not "
+        "contradictions. Return PASS (1) when there is no contradiction."
+    ),
+]
+
+_CONTRADICTION_OUTPUT_FORMAT = """\
+Return a JSON object with exactly two keys, in this order:
+  "reasoning": one or two sentences explaining your decision
+  "score": 1 if the actual output satisfies all criteria, 0 otherwise
+"""
+
+
+class GeneralQuestionJudges(NamedTuple):
+    """The judges of this kind, see ``grade_general_question``."""
+
+    strict: LLMJudge
+    with_chart: LLMJudge
+    second_look: LLMJudge
+    contradictions: LLMJudge
+
+
+def general_question_judges() -> GeneralQuestionJudges:
+    """Build the judges once per item; they are not safe to share between threads."""
+    return GeneralQuestionJudges(
+        strict=LLMJudge(_GENERAL_QUESTION_EVALUATION_STEPS),
+        with_chart=LLMJudge(_CHART_EVALUATION_STEPS),
+        second_look=LLMJudge(_SECOND_LOOK_STEPS, output_format=_SECOND_LOOK_OUTPUT_FORMAT),
+        contradictions=LLMJudge(_CONTRADICTION_STEPS, output_format=_CONTRADICTION_OUTPUT_FORMAT),
+    )
+
+
+def grade_general_question(
+    judges: GeneralQuestionJudges, *, input: str, expected_output: str, actual_output: str
+) -> JudgeVerdict:
+    """Grade one answer, asking again about an answer without a chart that the strict judge fails.
+
+    The strict judge also fails correct answers that only leave out an example, one of several alternatives or a
+    usual purpose of the expected output. The second look treats those as optional. An answer it passes must also
+    contradict nothing in the expected output, which the second look alone does not see reliably. An answer with a
+    chart line gets one verdict, from the judge that knows what an unread chart means.
+    """
+
+    def grade(judge: LLMJudge) -> JudgeVerdict:
+        return score_run(judge, input=input, expected_output=expected_output, actual_output=actual_output)
+
+    if CHART_LINE_START in actual_output:
+        return grade(judges.with_chart)
+    verdict = grade(judges.strict)
+    if verdict.passed or verdict.error is not None:
+        return verdict
+    second = grade(judges.second_look)
+    if not second.passed:
+        return second
+    contradictions = grade(judges.contradictions)
+    return second if contradictions.passed else contradictions
 
 
 @dataclass
@@ -165,7 +291,7 @@ def render_for_judge(chat_result: ChatResult, charts: ChartValues, titles: Objec
 
 def _run_single_general_question(
     client: ChatClient,
-    judge: LLMJudge,
+    judges: GeneralQuestionJudges,
     charts: ChartValues,
     titles: ObjectTitles,
     conversation_id: str,
@@ -179,15 +305,17 @@ def _run_single_general_question(
     actual_output = render_for_judge(chat_result, charts, titles)
     log_timer(
         f"[timer] general_question {conversation_id} GoodData response complete after "
-        f"{agent_elapsed:.2f}s; waiting for {judge.model} judge"
+        f"{agent_elapsed:.2f}s; waiting for {judges.strict.model} judge"
     )
 
     judge_started = time.monotonic()
-    verdict = score_run(judge, input=question, expected_output=expected_output, actual_output=actual_output)
+    verdict = grade_general_question(
+        judges, input=question, expected_output=expected_output, actual_output=actual_output
+    )
     judge_elapsed = time.monotonic() - judge_started
     total_elapsed = time.monotonic() - item_started
     log_timer(
-        f"[timer] general_question {conversation_id} {judge.model} judge complete after "
+        f"[timer] general_question {conversation_id} {judges.strict.model} judge complete after "
         f"{judge_elapsed:.2f}s; item total {total_elapsed:.2f}s"
     )
     return GeneralQuestionResult(
@@ -249,7 +377,7 @@ def run_agentic_general_question(
         user_context=user_context,
         document_format=document_format,
     )
-    judge = LLMJudge(_GENERAL_QUESTION_EVALUATION_STEPS)
+    judges = general_question_judges()
     charts = ChartValues(host, token, workspace_id)
     titles = ObjectTitles(host, token, workspace_id)
 
@@ -257,7 +385,7 @@ def run_agentic_general_question(
         conv_id_0 = initial_conversation_id if initial_conversation_id is not None else client.create_conversation()
         try:
             run_results.append(
-                _run_single_general_question(client, judge, charts, titles, conv_id_0, question, expected_output)
+                _run_single_general_question(client, judges, charts, titles, conv_id_0, question, expected_output)
             )
         finally:
             if initial_conversation_id is None:
@@ -267,7 +395,7 @@ def run_agentic_general_question(
             conv_id = client.create_conversation()
             try:
                 run_results.append(
-                    _run_single_general_question(client, judge, charts, titles, conv_id, question, expected_output)
+                    _run_single_general_question(client, judges, charts, titles, conv_id, question, expected_output)
                 )
             finally:
                 client.delete_conversation(conv_id)

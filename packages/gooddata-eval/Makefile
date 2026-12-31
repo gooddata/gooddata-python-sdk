@@ -12,3 +12,7 @@ calibrate-catalog-metadata:
 .PHONY: calibrate-knowledge
 calibrate-knowledge:
 	uv run --package gooddata-eval --extra llm-judge python scripts/calibrate_knowledge_judge.py
+
+.PHONY: calibrate-general-question
+calibrate-general-question:
+	uv run --package gooddata-eval --extra llm-judge python scripts/calibrate_general_question_judge.py
