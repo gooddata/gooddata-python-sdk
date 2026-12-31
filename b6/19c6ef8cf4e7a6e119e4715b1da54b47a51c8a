@@ -1,0 +1,99 @@
+packages/gooddata-eval/tests/test_agentic_document_skill_measured_keys.py
+  s_96b1e1e5f9ea3d::t_6ba76c06892b5a 648-685,874-906,909
+  s_96b1e1e5f9ea3d::t_b4921084b639fb 692-796,937-940
+  s_ca7e008a002873::t_e5458f66398777 797-798
+packages/gooddata-eval/src/gooddata_eval/core/evaluators/_measure_labels.py
+  s_bd087c5a8ad469::t_3d7292487dc15c 279
+  s_e57b3c822f7e7b::t_934ef7eab7f5a0 232-246,406,456
+  s_96b1e1e5f9ea3d::t_58f0b6bda67c02 20-24,88,91,94-102,115-148,150-153,161-162,173-176,212-227,229-231,302-342,354
+packages/gooddata-eval/tests/test_summary_measure_labels.py
+  s_bf5f8b000a0e88::t_f402442e9675c2 644-645
+  s_96b1e1e5f9ea3d::t_37206ae4692403 620-643
+  s_96b1e1e5f9ea3d::t_1918e4dab976dd 373,376-416,423-522,531-566,599-610
+  s_96b1e1e5f9ea3d::t_48cd963242ecf9 16
+packages/gooddata-eval/README.md
+  s_96b1e1e5f9ea3d::t_4813492b0e0a14 939-944
+packages/gooddata-eval/tests/test_agentic_document_skill.py
+  s_96b1e1e5f9ea3d::t_7953abf6f888cd 4121-4122,4124,4132,4458-4493
+  s_c22d13f4c83949::t_2bc726a7bd723f 4115-4120,4123,4125-4131,4133-4138
+packages/gooddata-eval/src/gooddata_eval/core/agentic/document_skill.py
+  s_9e43778d572478::t_4ea119d1be0b95 203
+  s_96b1e1e5f9ea3d::t_19cd916835a856 301-302
+  s_c22d13f4c83949::t_d508cf2e7f58e6 482-483,485
+  s_ca7e008a002873::t_5c3275cacf6f20 486
+  s_96b1e1e5f9ea3d::t_e6484a71d537cb 206-207,241-254,257-269,297,299,353-374,410-421,431-434,478-481,1005,1008,3400-3401,3410
+  s_ca7e008a002873::t_abeae11fba50e8 237-240
+  s_b5c816acbe676c::t_7785cd18c1d4f7 300
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b619c6ef8cf4e7a6e119e4715b1da54b47a51c8a",
+  "prompts": {},
+  "sessions": {
+    "s_96b1e1e5f9ea3d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cac2818d-d501-47b9-a74c-6c15339d6f2a",
+        "model": "unknown"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_9e43778d572478": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dcb96645-bf91-4f60-ac17-674e51eb439a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_b5c816acbe676c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5da90938-89d3-4002-9b25-427c8ca75707",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_bd087c5a8ad469": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9396f026-f288-4f73-b5e5-39d57ff0e96a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_bf5f8b000a0e88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7cc02b39-294f-4c5f-8382-e4e1ce56e058",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_c22d13f4c83949": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb88df39-0ef9-4b2f-bfbb-23b0642d0191",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_ca7e008a002873": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "668a0b2c-a80e-4abb-96b1-7e5bd3416ea4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_e57b3c822f7e7b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d372cec7-7647-43f9-9bea-3090df10bc9b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    }
+  }
+}
