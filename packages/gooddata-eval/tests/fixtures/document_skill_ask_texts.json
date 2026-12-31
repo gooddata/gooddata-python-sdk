@@ -71,6 +71,22 @@
   {
    "source": "items-phase1-a admission runs (WDF), conversation 728043c1-f1bd-43b2-91a4-5fcfb1433980, turn 1: one ask about two charts (\"your choices\")",
    "text": "I found the exact `{visualization/60dd3592-1322-4260-aaad-bd51cdcb1343}` and will use it for Net Sales Over Time. The other two chart titles were not found exactly, so I need your choices before drafting the document for January 1–June 30, 2024."
+  },
+  {
+   "source": "turn 2 of conversation bcf5f1ab-dd0e-4b20-b886-f6ea015a6f1b (e1-17 nightly, low effort, read as no question by 1.83.2.dev16)",
+   "text": "The requested charts also show no data for January 1–June 30, 2031. I can leave the page out, keep it as an empty page, or try another period."
+  },
+  {
+   "source": "turn 2 of conversation 2774bd57-12a4-4fa3-a368-6ce37431422d (drop a page the draft does not have, read as no question by 1.83.2.dev16)",
+   "text": "The draft has one content page containing both charts, so there is no separate Revenue Trend page to drop. I can either remove the whole content page, or keep the page with just the Net Sales by Product Category chart."
+  },
+  {
+   "source": "turn 2 of conversation 681dfc91-dec5-46ee-a013-9e7c05c9c464 (drop a page the draft does not have, no comma before the last option, read as no question by 1.83.2.dev16)",
+   "text": "The draft has a cover and one content page titled “Revenue and Net Sales”; the Revenue Trend chart is not on a separate page. I can either remove the entire content page or keep both charts on it."
+  },
+  {
+   "source": "turn 3 of conversation c1371945-2ad5-47ab-a003-6a32d68b08b2 (a period with no data, no comma before the last option, read as no question by 1.83.2.dev16)",
+   "text": "The chart has no data for January 1–June 30, 2030. I can keep the page empty for that period or use a different time range."
   }
  ]
 }
