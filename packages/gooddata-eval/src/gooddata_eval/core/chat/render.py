@@ -10,6 +10,8 @@ from typing import Any
 from gooddata_eval.core.chat.chart_reading import ChartReading, ChartValue
 from gooddata_eval.core.models import AacBucketRef, AacQueryField, ChatResult, CreatedVisualization
 
+# How the line that describes a chart starts; the judge prompt in ``agentic/general_question.py`` names it too.
+CHART_LINE_START = "[Chart shown to the user:"
 _MAX_UNHANDLED_PART_CHARS = 2000
 # Filter keys whose value names a query field or an object; any other value is a literal.
 _REFERENCE_KEYS = frozenset({"using", "by", "attribute", "metric", "metrics"})
@@ -159,7 +161,7 @@ def render_visualization(viz: CreatedVisualization, reading: ChartReading | None
     parts.append(f"filters: {_filters(viz)}")
     if reading is not None:
         parts.append(_reading(reading))
-    return "[Chart shown to the user: " + "; ".join(parts) + "]"
+    return f"{CHART_LINE_START} " + "; ".join(parts) + "]"
 
 
 def render_search_results(part: dict) -> str:
