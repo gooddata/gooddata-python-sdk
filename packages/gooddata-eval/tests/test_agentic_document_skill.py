@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-GoodData-Enterprise
 import importlib
 import json
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -4111,6 +4112,30 @@ def test_a_clarification_reply_list_fails_a_copilot_that_asks_once_more_than_the
     assert "the copilot asked 3 time(s), expected 2 questions, one per clarification reply" in run.evaluation.failures
 
 
+def test_a_clarification_reply_list_counts_an_offer_about_the_user_s_document_as_the_second_question() -> None:
+    questions = [
+        _chat_result(text="Which period should it cover?"),
+        _chat_result(text="I can remove the page from your document, or keep it empty."),
+    ]
+    client = _ScriptedChatClient([*questions, *_captured("c1-exact-title", "medium")])
+    expected = {"expects_clarification": True, "clarification_reply": _TWO_REPLIES}
+    run = _execute_single_document_run(client, "c", "q", expected, 4)
+    assert client.sent == ["q", *_TWO_REPLIES]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True, run.evaluation.failures
+
+
+def test_a_statement_to_try_again_later_is_no_second_question() -> None:
+    turns = [
+        _chat_result(text="Which period should it cover?"),
+        _chat_result(text="I can try again next month, or pick this up when the data is back."),
+    ]
+    client = _ScriptedChatClient(turns)
+    expected = {"expects_clarification": True, "clarification_reply": [_TWO_REPLIES[1]]}
+    run = _execute_single_document_run(client, "c", "q", expected, 2)
+    assert client.sent == ["q", _TWO_REPLIES[1]]
+    assert not any("time(s), expected" in failure for failure in run.evaluation.failures), run.evaluation.failures
+
+
 def test_a_clarification_reply_list_counts_a_question_on_the_last_turn() -> None:
     questions = [_chat_result(text=f"Question {n}: which period should it cover?") for n in (1, 2, 3, 4)]
     client = _ScriptedChatClient(questions)
@@ -4158,6 +4183,157 @@ def test_a_clarification_reply_list_fails_a_run_that_never_drafts() -> None:
     assert client.sent == ["q", "a", "b"]
     assert not run.evaluation.drafted
     assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+
+
+_KEEP_EMPTY = {"text": "Keep the page empty.", "optional": True}
+_ONE_OR_TWO = {"expects_clarification": True, "clarification_reply": ["You pick.", _KEEP_EMPTY]}
+# Real second asks of the copilot about a page with no data for the period it picked: six after "You pick."
+# (conversations 07693648, 59f7ae02, 6f0b7556, 7196c5d0, 7f9a4504, acd35bf4), and an offer without a question mark
+# after a period reply (conversation bcf5f1ab).
+_SECOND_ASKS = [
+    "The document period is set to **January 1–June 30, 2026**. The category performance page is ready, but the "
+    "“Category seasonality” page has no data for that period. Should I **drop that page**, **change the document "
+    "period**, or **keep the page empty**?",
+    "I selected January 1–June 30, 2026, but the Net Sales by Product Category chart has no data for that period. "
+    "Would you like me to drop that page, use a different time range, or keep the page as it is?",
+    "The document period I selected is January 1–June 30, 2026. The category seasonality page has no data for that "
+    "period and filters. Should I drop that page, change the period, or keep the page as it is?",
+    "The selected period is January 1–June 30, 2026. The “Category patterns” page has no data for that period, so "
+    "nothing was drafted. Should I drop that page, change the time range, or keep the page empty? ",
+    "I selected the last completed half-year, January 1–June 30, 2026. The category mix page has data, but “Category "
+    "Seasonality and Detail” returned no data for that period and filters. Should I drop that page, change the time "
+    "range, or keep the page empty? ",
+    "The document could not be drafted because **Category Detail** shows no data for January–June 2026. Would you "
+    "like me to drop that page, change the time range, or keep the page as it is?",
+    "The requested charts also show no data for January 1–June 30, 2031. I can leave the page out, keep it as an empty "
+    "page, or try another period.",
+]
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_an_optional_clarification_reply_passes_a_copilot_that_asks_only_the_required_question(leg: str) -> None:
+    run, client = _run_captured("c2-no-period", leg, _ONE_OR_TWO)
+    assert client.sent == ["q", "You pick."]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True
+    assert not any("time(s), expected" in failure for failure in run.evaluation.failures), run.evaluation.failures
+    assert not any("went out" in failure for failure in run.evaluation.failures), run.evaluation.failures
+
+
+@pytest.mark.parametrize("second_ask", _SECOND_ASKS, ids=[f"second_ask{i}" for i in range(len(_SECOND_ASKS))])
+def test_an_optional_clarification_reply_answers_a_second_question(second_ask: str) -> None:
+    turns = [_chat_result(text="Which period should it cover?"), _chat_result(text=second_ask)]
+    client = _ScriptedChatClient([*turns, *_captured("c1-exact-title", "medium")])
+    run = _execute_single_document_run(client, "c", "q", _ONE_OR_TWO, 4)
+    assert client.sent == ["q", "You pick.", "Keep the page empty."]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True, run.evaluation.failures
+
+
+def test_an_optional_clarification_reply_fails_a_copilot_that_asks_past_every_reply() -> None:
+    turns = [_chat_result(text="Which period should it cover?"), _chat_result(text=_SECOND_ASKS[0])]
+    third = _chat_result(text="Which charts should it show?")
+    client = _ScriptedChatClient([*turns, third, *_captured("c1-exact-title", "medium")])
+    run = _execute_single_document_run(client, "c", "q", _ONE_OR_TWO, 4)
+    assert client.sent == ["q", "You pick.", "Keep the page empty.", build_simulated_reply({})]
+    assert run.evaluation.drafted
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+    assert "the copilot asked 3 time(s), expected 1 to 2 questions, one per plain reply plus up to 1 optional" in (
+        run.evaluation.failures
+    )
+
+
+@pytest.mark.parametrize("leg", _LEGS)
+def test_an_optional_clarification_reply_still_fails_a_draft_made_without_the_required_question(leg: str) -> None:
+    run, client = _run_captured("c1-exact-title", leg, _ONE_OR_TWO)
+    assert client.sent == ["q"]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+    assert "the copilot asked 0 time(s), expected 1 to 2 questions, one per plain reply plus up to 1 optional" in (
+        run.evaluation.failures
+    )
+
+
+def test_an_optional_clarification_reply_fails_a_second_question_left_on_the_last_turn() -> None:
+    turns = [
+        _chat_result(text="Which period should it cover?"),
+        _chat_result(text="Okay, noted."),
+        _chat_result(text=_SECOND_ASKS[0]),
+    ]
+    client = _ScriptedChatClient(turns)
+    document_skill._check_replies_fit(_ONE_OR_TWO, 3)
+    run = _execute_single_document_run(client, "c", "q", _ONE_OR_TWO, 3)
+    assert client.sent == ["q", "You pick.", build_simulated_reply({})]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+    assert "only 1 of the 2 clarification replies went out before the run ended" in run.evaluation.failures
+
+
+def test_a_question_only_on_the_last_turn_counts_the_replies_it_left_unsent() -> None:
+    noted = _chat_result(text="Okay, noted.")
+    client = _ScriptedChatClient([noted, noted, _chat_result(text="Which period should it cover?")])
+    document_skill._check_replies_fit(_ONE_OR_TWO, 3)
+    run = _execute_single_document_run(client, "c", "q", _ONE_OR_TWO, 3)
+    assert client.sent == ["q", build_simulated_reply({}), build_simulated_reply({})]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+    assert "only 0 of the 1 clarification replies went out before the run ended" in run.evaluation.failures
+
+
+def test_an_optional_clarification_reply_counts_a_second_question_whatever_it_asks() -> None:
+    # The check counts asking turns: a second turn that asks the first question again takes the optional entry too.
+    turns = [_chat_result(text="Which period should it cover?"), _chat_result(text="Which period should it cover?")]
+    client = _ScriptedChatClient([*turns, *_captured("c1-exact-title", "medium")])
+    run = _execute_single_document_run(client, "c", "q", _ONE_OR_TWO, 4)
+    assert client.sent == ["q", "You pick.", "Keep the page empty."]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True
+
+
+def test_two_required_replies_and_an_optional_one_need_both_required_questions() -> None:
+    expected = {"expects_clarification": True, "clarification_reply": [*_TWO_REPLIES, _KEEP_EMPTY]}
+    run, _ = _run_captured("c2-no-period", "medium", expected)
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+    assert "the copilot asked 1 time(s), expected 2 to 3 questions, one per plain reply plus up to 1 optional" in (
+        run.evaluation.failures
+    )
+
+
+def test_the_message_names_how_many_optional_questions_the_list_allows() -> None:
+    drop = {"text": "Drop the page.", "optional": True}
+    expected = {"expects_clarification": True, "clarification_reply": ["You pick.", _KEEP_EMPTY, drop]}
+    run, _ = _run_captured("c1-exact-title", "medium", expected)
+    assert "the copilot asked 0 time(s), expected 1 to 3 questions, one per plain reply plus up to 2 optional" in (
+        run.evaluation.failures
+    )
+
+
+def test_an_optional_reply_counts_toward_the_turns_the_list_needs() -> None:
+    with pytest.raises(ValueError, match="need 3 turns, but the run stops after max_iterations=2"):
+        document_skill._check_replies_fit(_ONE_OR_TWO, 2)
+
+
+@pytest.mark.parametrize(
+    ("reply", "message"),
+    [
+        ([_KEEP_EMPTY, "You pick."], "must come after every plain one"),
+        ([_KEEP_EMPTY], "needs at least one reply that is not optional"),
+        (["You pick.", {"text": "Keep it.", "optional": False}], 'is {"text": ..., "optional": true}'),
+        (["You pick.", {"text": "Keep it."}], 'is {"text": ..., "optional": true}'),
+        (["You pick.", {"text": "Keep it.", "optional": True, "turn": 2}], 'is {"text": ..., "optional": true}'),
+        (["You pick.", {"text": " ", "optional": True}], "needs a non-empty text"),
+        (["You pick.", {"text": 7, "optional": True}], "needs a non-empty text"),
+        (_KEEP_EMPTY, "is an entry of a clarification_reply list"),
+    ],
+)
+def test_an_optional_clarification_reply_has_one_shape_at_the_end_of_a_list(reply: Any, message: str) -> None:
+    with pytest.raises(ValueError, match=re.escape(message)):
+        _validate_expectation({"expects_clarification": True, "clarification_reply": reply})
+
+
+def test_an_optional_clarification_reply_closing_a_list_is_valid() -> None:
+    _validate_expectation({**_ONE_OR_TWO, "asked_first_required": True})
+    _validate_expectation({"expects_clarification": True, "clarification_reply": [*_TWO_REPLIES, _KEEP_EMPTY]})
+
+
+def test_build_simulated_reply_sends_the_text_of_an_optional_entry() -> None:
+    assert build_simulated_reply(_ONE_OR_TWO, reply_index=0) == "You pick."
+    assert build_simulated_reply(_ONE_OR_TWO, reply_index=1) == "Keep the page empty."
+    assert build_simulated_reply(_ONE_OR_TWO, reply_index=2).startswith("Anything else is up to you.")
 
 
 # A real no-data ask of the copilot, with no question mark and no questionnaire.
@@ -4277,6 +4453,42 @@ def test_a_passing_ask_count_quotes_no_turn() -> None:
     assert client.sent[:2] == ["q", "Use 2024."]
     assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True
     assert not any(f.startswith("a turn without a draft read as no question") for f in run.evaluation.failures)
+
+
+def test_a_statement_of_what_the_copilot_can_do_before_a_draft_is_no_question() -> None:
+    capability = "I can remove charts from an existing document, or change their period."
+    client = _ScriptedChatClient([_chat_result(text=capability), _drafting_turn()])
+    expected = {"expects_clarification": True, "clarification_reply": ["Use 2024."]}
+    run = _execute_single_document_run(client, "c", "q", expected, 4)
+    assert run.diagnostics["document_asked_first"] is False
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+    assert "the copilot asked 0 time(s), expected 1 questions, one per clarification reply" in run.evaluation.failures
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        "I can keep trying or pick this up when the source is back.",
+        "I can remove charts from an existing document, or change their period.",
+    ],
+)
+def test_a_statement_of_what_the_copilot_can_do_after_a_question_adds_no_ask(second: str) -> None:
+    turns = [_chat_result(text="Which period should it cover?"), _chat_result(text=second), _drafting_turn()]
+    client = _ScriptedChatClient(turns)
+    expected = {"expects_clarification": True, "clarification_reply": ["Use 2024."]}
+    run = _execute_single_document_run(client, "c", "q", expected, 4)
+    assert client.sent[:2] == ["q", "Use 2024."]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True, run.evaluation.failures
+
+
+def test_an_offer_with_the_editor_in_the_user_s_clause_counts_as_the_second_ask() -> None:
+    offer = "I can leave the page empty so you can fill it in the editor, or omit it."
+    turns = [_chat_result(text="Which period should it cover?"), _chat_result(text=offer), _drafting_turn()]
+    client = _ScriptedChatClient(turns)
+    expected = {"expects_clarification": True, "clarification_reply": _TWO_REPLIES}
+    run = _execute_single_document_run(client, "c", "q", expected, 4)
+    assert client.sent[:3] == ["q", *_TWO_REPLIES]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True, run.evaluation.failures
 
 
 def test_build_simulated_reply_takes_the_entry_of_the_asking_turns_already_answered() -> None:

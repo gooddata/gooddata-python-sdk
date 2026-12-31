@@ -15,7 +15,8 @@ from gooddata_sdk import GoodDataSdk
 
 logger = logging.getLogger(__name__)
 
-# The token's id names the harness, so a token a killed run leaves behind can be told apart and deleted.
+# The token's id names the harness and, after it, its mint time in epoch seconds (the API returns no time for a
+# token), so a token a killed run leaves behind can be told apart, aged and deleted.
 _TOKEN_ID_PREFIX = "gd-eval-run-as-"
 # A new token can be refused (401) for a moment until the gateway knows it; it is asked again until accepted
 # on consecutive reads, as one read may hit a replica that already knows it.
@@ -54,7 +55,7 @@ def run_as_token(host: str, admin_token: str, user_id: str | None) -> Generator[
         yield admin_token
         return
     users = GoodDataSdk.create(host, admin_token).catalog_user
-    token_id = f"{_TOKEN_ID_PREFIX}{uuid.uuid4().hex[:12]}"
+    token_id = f"{_TOKEN_ID_PREFIX}{int(time.time())}-{uuid.uuid4().hex[:12]}"
     try:
         bearer = users.create_user_api_token(user_id, token_id).bearer_token
     except Exception as exc:

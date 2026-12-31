@@ -495,6 +495,8 @@ _GROSS_PROFIT_BESIDE_SALES = [
     "over month, but the combination of lower Gross Profit and lower Orchid sales warrants monitoring.",
     "**Gross Profit eased this period** Overall revenue performance was soft: Orchid sales of $15.8 M were below "
     "the previous period’s $16.1 M, consistent with the weakening Gross Profit trend seen from August to September.",
+    "**Gross Profit eased this period** **Profitability weakened alongside sales:** Gross Profit decreased from "
+    "$2.6 M in July to $2.4 M in September, a 5.0% decline.",
 ]
 
 
