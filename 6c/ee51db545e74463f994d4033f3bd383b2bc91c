@@ -1,0 +1,50 @@
+packages/gooddata-eval/tests/test_takeaway_evaluator.py
+  s_bf5f8b000a0e88::t_54a4f5a19e680c 498-499
+packages/gooddata-eval/tests/test_summary_measure_labels.py
+  s_bf5f8b000a0e88::t_f402442e9675c2 4,6-7,46-47,128-158,231-246,325-411
+packages/gooddata-eval/README.md
+  s_bd087c5a8ad469::t_dacee62c4f59fc 938-942
+packages/gooddata-eval/src/gooddata_eval/core/agentic/_run_as.py
+  s_bf5f8b000a0e88::t_6a85315f5a5196 18-19,58
+packages/gooddata-eval/tests/test_agentic_document_skill_no_draft.py
+  s_bf5f8b000a0e88::t_86ea8a2407f852 5-6,478-498,514-515
+  s_6a93f36ffac68f::t_9b83dbc23f4b0d 516,520-522
+packages/gooddata-eval/tests/fixtures/summary_measure_labels.json
+  s_bf5f8b000a0e88::t_3920024b9a1e54 409-462
+packages/gooddata-eval/src/gooddata_eval/core/evaluators/_measure_labels.py
+  s_bf5f8b000a0e88::t_1401efc8aa3140 86-87,89
+  s_bd087c5a8ad469::t_3d7292487dc15c 90-92,94-118,184-205,212
+  s_bf5f8b000a0e88::t_a148323bebfe98 20-22,80-81,84-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6cee51db545e74463f994d4033f3bd383b2bc91c",
+  "prompts": {},
+  "sessions": {
+    "s_6a93f36ffac68f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc2d6aca-b13e-4865-bcbe-baeae559dfa1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_bd087c5a8ad469": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9396f026-f288-4f73-b5e5-39d57ff0e96a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    },
+    "s_bf5f8b000a0e88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7cc02b39-294f-4c5f-8382-e4e1ce56e058",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Oanh Nguyen <oanhca1367@gmail.com>"
+    }
+  }
+}
