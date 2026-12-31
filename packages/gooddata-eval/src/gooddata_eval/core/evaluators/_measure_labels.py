@@ -17,9 +17,11 @@ so the text is checked in code for the two forms summaries were seen to use:
 
 Bold inside a sentence ("The quarter saw stable **sales** and Gross Profit fell") is no heading, and
 a label after a word that makes it no subject ("Cost efficiency versus sales:", "The chart does not
-plot sales:", "Profitability softened alongside sales:", "Profitabilität folgt dem Umsatz:") does not count.
-After "followed", "folgt" or "folgte" it counts when an adverb opens its clause ("Then followed sales
-weakness:") or, in German, any part but the subject does ("Im September folgte der Umsatzrückgang:").
+plot sales:", "Profitability softened alongside sales:", "Profitabilität folgt dem Umsatz:", "Dem Umsatz
+folgte die Marge:") does not count. After "followed", "folgt" or "folgte" it counts when a listed adverb opens
+its clause ("Then followed sales weakness:") or, in German, a listed opener does: a time adverb, month or
+time phrase ("Zuletzt", "Ende September folgte der Umsatzrückgang:", "Zwei Monate später"), "dem" / "den" /
+"diesem", or a phrase starting with a listed preposition ("Im September folgte der Umsatzrückgang:").
 
 Only those two forms are read. Text that names a label and never the measure ("Sales improved each
 month, reaching $250.2 K") is not seen, and neither is a measure written in another language than
@@ -83,14 +85,21 @@ _LINKING = r"(?:\s+(?i:with|to|the|a|plot|plots|show|shows|include|includes|mit|
 # efficiency versus sales:", "The chart does not plot sales:", "Profitability relative to sales:", "Marge
 # im Verhältnis zum Umsatz:", "Profitability softened alongside sales:". Further back it does not count:
 # "**Lower than expected sales:**" and "No improvement in sales:" are mislabels. Only "vs." takes a dot:
-# "margins did not. Sales weakened." is two sentences. A German label right after "dem", "den" or "diesem" is
-# never its clause's subject: "Im September folgte die Marge dem Umsatz:".
+# "margins did not. Sales weakened." is two sentences.
 _NOT_SUBJECT = re.compile(
     r"\b(?i:versus|vs\.?|than|despite|unlike|against|compared|not|no|without|excluding|besides|rather|instead"
-    r"|relative\s+to|gegenüber|trotz|als|nicht|kein\w*|ohne|statt|anstatt|verglichen|verhältnis|alongside"
-    r"|dem|den|diesem)"
+    r"|relative\s+to|gegenüber|trotz|als|nicht|kein\w*|ohne|statt|anstatt|verglichen|verhältnis|alongside)"
     rf"{_LINKING}\s*[\"“'‘]?$"
 )
+# A German label right after "dem", "den" or "diesem" in a clause with "folgt" / "folgte" is what is followed, no
+# subject: "Im September folgte die Marge dem Umsatz:", "Dem Umsatz folgte die Marge:". Without that verb in its own
+# sentence it may be the topic: "Druck auf den Umsatz:", "Druck auf den Umsatz. Danach folgte eine Erholung" name sales.
+# After a preposition the label is in a phrase of the noun right before it: "Im September folgte Druck auf den Umsatz:"
+# and "Druck auf den Umsatz folgte im Oktober:" name sales. A preposition after the verb's adverbs, time words or
+# other phrases, or opening the clause, belongs to the verb: "Die Marge folgte im September auf den Umsatz:", "Die Marge
+# folgte nach wie vor dem Umsatz:", "Auf den Umsatz folgte die Marge:".
+_DATIVE = re.compile(r"(?:\b(?P<preposition>[^\W\d_]+)\s+)?\b(?i:dem|den|diesem|diesen)\s*[\"“'‘]?$")
+_FOLGT = re.compile(r"\b(?i:folgte?)\b")
 # The same for "followed" and "folgt" / "folgte" when a subject comes before the verb: "Profitability
 # followed the sales decline:", "Profitabilität folgt dem Umsatz:", "Die Marge folgt der Umsatzentwicklung:".
 _FOLLOWS = re.compile(rf"\b(?i:followed|(?P<german>folgte?)){_LINKING}\s*[\"“'‘]?$")
@@ -103,13 +112,44 @@ _ADVERBS = (
 )
 _VERB_FIRST = re.compile(rf"(?i:{_ADVERBS})")
 _NOMINATIVE_ARTICLE = re.compile(r"\b(?i:der|die|das)\s*[\"“'‘]?$")
-# German puts the verb second after any part but the subject, so "dem", "den" or "diesem", alone or opening a
-# phrase, or a phrase starting with a preposition opens such a clause as well: "Dem folgte Umsatzschwäche:",
-# "Im September folgte Umsatzschwäche:", "Dem Höchststand folgte Umsatzschwäche:". English keeps its subject
-# there: "In Q3 margins followed sales:".
+# German puts the verb second after any part but the subject; the parts read as one here: a listed time adverb, month
+# or time phrase, "dem", "den" or "diesem", alone or opening a phrase, or a phrase starting with a listed preposition or
+# "bereits" / "erst" / "schon" / "noch": "Zuletzt folgte Umsatzschwäche:", "Ende September folgte Umsatzschwäche:",
+# "Letzten Monat folgte Umsatzschwäche:", "Dem folgte Umsatzschwäche:", "Im September folgte Umsatzschwäche:", "Dem
+# Höchststand folgte Umsatzschwäche:". English keeps its subject there: "In Q3 margins followed sales:".
+_GERMAN_TIME_ADVERBS = (
+    r"zuletzt|zunächst|anfangs|seitdem|seither|kürzlich|inzwischen|mittlerweile|gestern|heute|zuvor|vorher|damals"
+    r"|kurz\s+(?:darauf|danach)"
+)
+_GERMAN_MONTHS = r"januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember"
+_GERMAN_TIME_NOUNS = (
+    r"woche|monat|quartal|halbjahr|jahr|sommer|winter|frühling|frühjahr|herbst|monatsende|quartalsende|jahresende"
+)
+_GERMAN_PREPOSITIONS = (
+    r"ende|anfang|mitte|im|am|um|in|an|nach|vor|ab|seit|bis|zum|zur|bei|auf|mit|während|für|aus|unter|über|gegen"
+    r"|durch|wegen|trotz|innerhalb|zwischen|binnen|dank"
+)
+# Prepositions before "dem" / "den" / "diesem", and the noun a preposition after it may belong to: a capitalized word
+# that is no month, time noun, "Ende" / "Anfang" / "Mitte", quarter or listed adverb, an article before it or not ("der
+# Druck für den Umsatz"). "Im September folgte die Marge auf den Umsatz" reads the same way, as on master.
+_DATIVE_PREPOSITION = re.compile(rf"(?i:{_GERMAN_PREPOSITIONS}|von|zu|hinter|neben)")
+_TIME_WORD = (
+    rf"(?:{_GERMAN_MONTHS}|jan|feb|mär|apr|jun|jul|aug|sept?|okt|nov|dez)\b"
+    rf"|[\wäöüß]*(?:{_GERMAN_TIME_NOUNS}|tag|kalenderwoche)(?:es|s|en|n|e)?\b|kw\b"
+)
+_NOT_A_NOUN = (
+    rf"(?:{_TIME_WORD}|(?:ende|anfang|mitte|q[1-4]|{_ADVERBS}|{_GERMAN_TIME_ADVERBS}|unmittelbar|direkt|gleich|sofort"
+    rf"|kurz|dicht|knapp|erst|nur|auch|wieder|erneut)\b)"
+)
+_ARTICLE = r"(?:der|die|das|den|dem|des|ein|eine|einer|einem|einen)\s+"
+_NOUN = rf"(?!(?i:{_NOT_A_NOUN}))[A-ZÄÖÜ][\w-]*"
+_NOUN_BEFORE = re.compile(rf"(?:(?i:{_ARTICLE}))?{_NOUN}")
+_TIME_START = re.compile(rf"[\W_]*(?i:{_TIME_WORD})")
 _VERB_SECOND = re.compile(
-    rf"(?i:{_ADVERBS}|dem|den|diesem|(?:im|am|um|in|an|nach|vor|ab|seit|bis|zum|zur|bei|auf|mit|während|für|aus"
-    r"|unter|über|dem|den|diesem)\s.*)"
+    rf"(?i:{_ADVERBS}|{_GERMAN_TIME_ADVERBS}|dem|den|diesem|(?:{_GERMAN_MONTHS})(?:\s+\d{{4}})?"
+    rf"|(?:letzte[nms]?|vorletzte[nms]?|vorige[nms]?|vergangene[nms]?|diese[nms]?)\s+(?:{_GERMAN_TIME_NOUNS})\b"
+    rf"|(?:\w+\s+)?(?:tage?n?|wochen?|monate?n?|quartale?n?|jahre?n?)\s+(?:später|danach|darauf)"
+    rf"|(?:bereits|erst|schon|noch)\s.*|(?:{_GERMAN_PREPOSITIONS}|dem|den|diesem)\s.*)"
 )
 # Where the clause before such a verb starts: after its last clause mark or table cell bar (a list marker and
 # bold are stripped). Nothing left means the subject stands before an aside: "Profitability, too, followed",
@@ -117,6 +157,8 @@ _VERB_SECOND = re.compile(
 _CLAUSE_START = re.compile(r".*(?:[,;:：–—(|]|\s-{1,2}\s)", re.DOTALL)
 # The same but past commas: where the run of comma-separated parts before such a verb starts.
 _ASIDES_START = re.compile(r".*(?:[;:：–—(|]|\s-{1,2}\s)", re.DOTALL)
+# Where the part holding a label ends: its next comma, clause mark, bracket or table cell bar.
+_CLAUSE_END = re.compile(r"[,;:：–—()|]|\s-{1,2}\s")
 # Asides that commas set off after an opener without being a subject: "Then, as usual, followed sales weakness:".
 # Any other part there reads as a subject: "Then, margins, too, followed sales:".
 _ASIDE = re.compile(
@@ -127,6 +169,10 @@ _ASIDE = re.compile(
 # "Then followed", "Profitability – as usual – followed sales:" as "Profitability followed".
 _DASH = r"(?:\s*[–—]\s*|\s-{1,2}\s)"
 _DASHED_ASIDE_END = re.compile(rf"{_DASH}(?:{_ASIDE.pattern}{_DASH})+$")
+# The same asides right after a label, set off by dashes or brackets: "Dem Umsatz (wie erwartet) folgte die Marge".
+# The same asides anywhere before a label: "Die Marge folgte – wie erwartet – auf den Umsatz".
+_ASIDE_BEFORE = re.compile(rf"{_DASH}(?:{_ASIDE.pattern}){_DASH}|\s*\(\s*(?:{_ASIDE.pattern})\s*\)")
+_ASIDE_AFTER = re.compile(rf"^(?:{_DASH}(?:{_ASIDE.pattern}){_DASH}|\s*\(\s*(?:{_ASIDE.pattern})\s*\))")
 # A label a text quotes as a name, after "says", "mentions", "refers to" or "titled", then punctuation or
 # a joining word: "The title says “sales” –", "The title says sales, but". Followed by its own verb, quoted
 # or not, it is the subject: "The title says sales weakened:", "said “sales” weakened:", "said sales,
@@ -162,9 +208,41 @@ def _measure_pattern(measure: str) -> re.Pattern[str]:
     return re.compile(rf"(?<!\w){spaced}(?!\w)", re.IGNORECASE)
 
 
+# Tokens whose dot ends no sentence, though a capital may follow: German abbreviations ("z. B. dem Umsatz", "ggü.
+# Vorjahr", "Q3 vs. Q2").
+_NO_SENTENCE_END = frozenset({"z", "b", "z.b", "ca", "ggü", "inkl", "exkl", "zzgl", "abzgl", "bzw", "vgl", "vs"})
+# A dot that ends no sentence only before some words: a German ordinal (after "am", "im", "zum" ...) before a month
+# or time noun ("am 31. März", "am 3. Okt.", "im 3. Quartal"), a scale before a currency or unit ("in Mio. Euro"). "They peaked in week 12. Gross Profit fell." and
+# "bei 2,4 Mio. Dem Umsatz fehlte Schwung" are two sentences each.
+_ORDINAL_END = re.compile(
+    r"\b(?i:am|im|zum|vom|bis|ab|seit|des|der|dem|den|beim|zur|ende|anfang|mitte)\s+0?(?:[1-9]|[12]\d|3[01])\.\s*$"
+)
+_SCALE_END = re.compile(r"\b(?i:mio|mrd|tsd)\.\s*$")
+_CURRENCY_START = re.compile(
+    r"[\W_]*(?i:euro|eur|usd|us-dollar|dollar|chf|franken|gbp|pfund|czk|kč|kronen?|jpy|yen|pln|zloty|sek|nok|dkk|huf"
+    r"|forint|cny|yuan|stück|einheiten)\b"
+)
+
+
 def _abbreviations_of(measure: str) -> set[str]:
-    """Words of the measure name that end with a dot ("Avg. Order Value"), so its name splits no sentence."""
-    return {word[:-1].lower() for word in measure.split() if word.endswith(".")}
+    """Words of the measure name that end with a dot ("Avg. Order Value"), so its name splits no sentence, and the
+    abbreviations of ``_NO_SENTENCE_END``."""
+    return {word[:-1].lower() for word in measure.split() if word.endswith(".")} | _NO_SENTENCE_END
+
+
+def _sentences(text: str, abbreviations: Collection[str]) -> list[str]:
+    """`text` cut into sentences as ``split_sentences`` cuts it, with a German ordinal before a month or time noun and a
+    scale before a currency kept in their sentence."""
+    pieces = split_sentences(text, abbreviations)
+    joined = pieces[:1]
+    for piece in pieces[1:]:
+        if (_ORDINAL_END.search(joined[-1]) and _TIME_START.match(piece)) or (
+            _SCALE_END.search(joined[-1]) and _CURRENCY_START.match(piece)
+        ):
+            joined[-1] += piece
+        else:
+            joined.append(piece)
+    return joined
 
 
 def _labels_in(text: str, patterns: Sequence[re.Pattern[str]]) -> list[re.Match[str]]:
@@ -197,9 +275,7 @@ def _after_its_subject(before: str, abbreviations: Collection[str]) -> bool:
 
     Only the verb's own sentence is read: "Margins stabilized. Then followed sales weakness" opens with "Then".
     """
-    if _FOLLOWS.search(before) is None:
-        return False
-    sentence = split_sentences(before, abbreviations)[-1]
+    sentence = _sentences(before, abbreviations)[-1]
     verb = _FOLLOWS.search(sentence)
     if verb is None:
         return False
@@ -222,6 +298,46 @@ def _after_its_subject(before: str, abbreviations: Collection[str]) -> bool:
     return not verb_first.fullmatch(clause)
 
 
+def _clause_of(text: str, label: re.Match[str], abbreviations: Collection[str]) -> tuple[str, str]:
+    """The clause holding `label`, before and after it, listed asides on either side skipped: "Profitabilität folgt,
+    wie üblich, dem Umsatz", "Dem Umsatz – wie erwartet – folgte die Marge", but not "Die Marge folgte, Druck auf den
+    Umsatz". Only the label's own sentence is read: not "Druck auf den Umsatz. Danach folgte eine Erholung" nor "Die
+    Marge folgte. Druck auf den Umsatz".
+    """
+    before = _ASIDE_BEFORE.sub(" ", _sentences(text[: label.start()], abbreviations)[-1])
+    sentence_end = label.end() + len(_sentences(text[label.end() :], abbreviations)[0])
+    opened = _ASIDES_START.match(before)
+    parts = before[opened.end() if opened else 0 :].split(",")
+    first = len(parts) - 1
+    while first > 1 and _ASIDE.fullmatch(_bare(parts[first - 1])):
+        first -= 1
+    if first < len(parts) - 1:
+        # the part before the asides holds the verb
+        first -= 1
+    after = _ASIDE_AFTER.sub(" ", text[label.end() : sentence_end], count=1)
+    closed = _CLAUSE_END.search(after)
+    return ",".join(parts[first:]), after[: closed.start() if closed else len(after)]
+
+
+def _followed_object(text: str, label: re.Match[str], abbreviations: Collection[str]) -> bool:
+    """Whether `label` is what "folgt" / "folgte" of its clause follows: right after "dem", "den", "diesem" or "diesen",
+    with no noun of its own before the preposition holding it."""
+    dative = _DATIVE.search(text[: label.start()])
+    if dative is None:
+        return False
+    head, tail = _clause_of(text, label, abbreviations)
+    if not _FOLGT.search(head + label.group(0) + tail):
+        return False
+    preposition = dative.group("preposition")
+    if preposition is None or not _DATIVE_PREPOSITION.fullmatch(preposition):
+        return True
+    before = head.removesuffix(dative.group(0))
+    verbs = list(_FOLGT.finditer(before))
+    # the words after the verb, or those opening the clause when the verb comes later
+    words = _bare(before[verbs[-1].end() :] if verbs else before)
+    return not _NOUN_BEFORE.fullmatch(words)
+
+
 def _bare(clause: str) -> str:
     """The clause without the list marker, bold, heading or quote marks around it."""
     return _LIST_MARKER.sub("", clause).strip(" \t*_#>\"“”'‘’")
@@ -233,6 +349,7 @@ def _subjects_in(text: str, patterns: Sequence[re.Pattern[str]], abbreviations: 
         label
         for label in _labels_in(text, patterns)
         if not _NOT_SUBJECT.search(text[: label.start()])
+        and not _followed_object(text, label, abbreviations)
         and not _after_its_subject(text[: label.start()], abbreviations)
         and not (_QUOTING.search(text[: label.start()]) and _QUOTED.match(text, label.end()))
     ]
@@ -284,7 +401,7 @@ def _mislabels_of(text: str, measure: str, labels: Sequence[str]) -> list[str]:
     abbreviations = _abbreviations_of(measure)
 
     def breaks_sentence(span: str) -> bool:
-        return len(split_sentences(span, abbreviations)) > 1
+        return len(_sentences(span, abbreviations)) > 1
 
     found: list[str] = []
     lines = [_headed(line) for line in text.splitlines()]
@@ -334,7 +451,7 @@ def _mislabels_of(text: str, measure: str, labels: Sequence[str]) -> list[str]:
             # "Sales momentum weakened:" over "- Gross Profit fell." reads as one clause
             plain += " " + _LIST_MARKER.sub("", _plain(following)).strip()
         offset = 0
-        for sentence in split_sentences(plain, abbreviations):
+        for sentence in _sentences(plain, abbreviations):
             start, offset = offset, offset + len(sentence)
             for label in _subjects_in(sentence, patterns, abbreviations):
                 if start + label.start() >= own:

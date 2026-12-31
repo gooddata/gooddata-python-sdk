@@ -936,10 +936,12 @@ One optional key reads the text in code instead of asking the judge:
     A label must start and end with a letter or digit ("sales:" is rejected).
   - Not flagged: bold inside a sentence ("stable **sales** and Gross Profit fell"); a label
     right after a word that makes it no subject ("versus sales", "does not plot sales",
-    "alongside sales", "followed the sales decline", "folgt dem Umsatz", "dem Umsatz"), unless
-    a listed adverb opens the clause before "followed" / "folgt" ("Then followed sales
-    weakness", "Then, as usual, followed sales weakness") or, in German, any part but the subject does ("Im September folgte der
-    Umsatzrückgang"); a
+    "alongside sales", "followed the sales decline", "folgt dem Umsatz", "Dem Umsatz folgte die
+    Marge"), unless a listed adverb opens the clause before "followed" / "folgt" ("Then followed
+    sales weakness", "Then, as usual, followed sales weakness") or, in German, a listed opener
+    does: a listed time adverb, month or time phrase ("Zuletzt", "September", "Ende September",
+    "Letzten Monat", "Zwei Monate später"), "dem" / "den" / "diesem", or a phrase starting with a
+    listed preposition or "bereits" / "erst" ("Im September folgte der Umsatzrückgang"); a
     label right after a capitalized word other than an article, or an opener starting the
     sentence before a lowercase label ("Monthly sales", "Declining sales", "July sales"), or
     right before a capitalized word, read as part

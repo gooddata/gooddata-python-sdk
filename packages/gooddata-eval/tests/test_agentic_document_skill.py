@@ -4112,6 +4112,30 @@ def test_a_clarification_reply_list_fails_a_copilot_that_asks_once_more_than_the
     assert "the copilot asked 3 time(s), expected 2 questions, one per clarification reply" in run.evaluation.failures
 
 
+def test_a_clarification_reply_list_counts_an_offer_about_the_user_s_document_as_the_second_question() -> None:
+    questions = [
+        _chat_result(text="Which period should it cover?"),
+        _chat_result(text="I can remove the page from your document, or keep it empty."),
+    ]
+    client = _ScriptedChatClient([*questions, *_captured("c1-exact-title", "medium")])
+    expected = {"expects_clarification": True, "clarification_reply": _TWO_REPLIES}
+    run = _execute_single_document_run(client, "c", "q", expected, 4)
+    assert client.sent == ["q", *_TWO_REPLIES]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True, run.evaluation.failures
+
+
+def test_a_statement_to_try_again_later_is_no_second_question() -> None:
+    turns = [
+        _chat_result(text="Which period should it cover?"),
+        _chat_result(text="I can try again next month, or pick this up when the data is back."),
+    ]
+    client = _ScriptedChatClient(turns)
+    expected = {"expects_clarification": True, "clarification_reply": [_TWO_REPLIES[1]]}
+    run = _execute_single_document_run(client, "c", "q", expected, 2)
+    assert client.sent == ["q", _TWO_REPLIES[1]]
+    assert not any("time(s), expected" in failure for failure in run.evaluation.failures), run.evaluation.failures
+
+
 def test_a_clarification_reply_list_counts_a_question_on_the_last_turn() -> None:
     questions = [_chat_result(text=f"Question {n}: which period should it cover?") for n in (1, 2, 3, 4)]
     client = _ScriptedChatClient(questions)
@@ -4429,6 +4453,42 @@ def test_a_passing_ask_count_quotes_no_turn() -> None:
     assert client.sent[:2] == ["q", "Use 2024."]
     assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True
     assert not any(f.startswith("a turn without a draft read as no question") for f in run.evaluation.failures)
+
+
+def test_a_statement_of_what_the_copilot_can_do_before_a_draft_is_no_question() -> None:
+    capability = "I can remove charts from an existing document, or change their period."
+    client = _ScriptedChatClient([_chat_result(text=capability), _drafting_turn()])
+    expected = {"expects_clarification": True, "clarification_reply": ["Use 2024."]}
+    run = _execute_single_document_run(client, "c", "q", expected, 4)
+    assert run.diagnostics["document_asked_first"] is False
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is False
+    assert "the copilot asked 0 time(s), expected 1 questions, one per clarification reply" in run.evaluation.failures
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        "I can keep trying or pick this up when the source is back.",
+        "I can remove charts from an existing document, or change their period.",
+    ],
+)
+def test_a_statement_of_what_the_copilot_can_do_after_a_question_adds_no_ask(second: str) -> None:
+    turns = [_chat_result(text="Which period should it cover?"), _chat_result(text=second), _drafting_turn()]
+    client = _ScriptedChatClient(turns)
+    expected = {"expects_clarification": True, "clarification_reply": ["Use 2024."]}
+    run = _execute_single_document_run(client, "c", "q", expected, 4)
+    assert client.sent[:2] == ["q", "Use 2024."]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True, run.evaluation.failures
+
+
+def test_an_offer_with_the_editor_in_the_user_s_clause_counts_as_the_second_ask() -> None:
+    offer = "I can leave the page empty so you can fill it in the editor, or omit it."
+    turns = [_chat_result(text="Which period should it cover?"), _chat_result(text=offer), _drafting_turn()]
+    client = _ScriptedChatClient(turns)
+    expected = {"expects_clarification": True, "clarification_reply": _TWO_REPLIES}
+    run = _execute_single_document_run(client, "c", "q", expected, 4)
+    assert client.sent[:3] == ["q", *_TWO_REPLIES]
+    assert run.evaluation.strict_checks["document_asked_once_per_reply"] is True, run.evaluation.failures
 
 
 def test_build_simulated_reply_takes_the_entry_of_the_asking_turns_already_answered() -> None:

@@ -13,7 +13,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-from gooddata_eval.core.evaluators._measure_labels import measure_mislabels
+from gooddata_eval.core.evaluators._measure_labels import _NO_SENTENCE_END, measure_mislabels
 from gooddata_eval.core.evaluators.summary import DashboardSummaryEvaluator
 from gooddata_eval.core.models import ChatResult, DatasetItem, SummaryInput
 
@@ -370,13 +370,153 @@ _GERMAN_LABELS = {
         "**Im September, die Marge, wie erwartet, folgte Umsatz:** Der Bruttogewinn sank.",
         "**Dann, auch die Marge, folgte Umsatz:** Der Bruttogewinn sank.",
         "**Die Marge folgte diesem Umsatz:** Der Bruttogewinn sank.",
-        # "dem" or "den" never opens a subject
+        # after "dem" / "den" / "diesem" in a clause with "folgt" / "folgte", the label is what is followed
         "**Im September folgte die Marge dem Umsatz:** Der Bruttogewinn sank.",
         "**Profitabilität folgt, wie üblich, dem Umsatz:** Der Bruttogewinn sank.",
+        "**Dem Umsatz folgte die Marge:** Der Bruttogewinn sank.",
+        "**Auf den Umsatzrückgang folgte die Margenschwäche:** Der Bruttogewinn sank.",
+        "Dem Umsatz folgte die Marge: Der Bruttogewinn sank.",
+        "**Dem Umsatz – wie erwartet – folgte die Marge:** Der Bruttogewinn sank.",
+        "**Dem Umsatz (wie erwartet) folgte die Marge:** Der Bruttogewinn sank.",
+        "**Profitabilität folgt, wie üblich, auch, dem Umsatz:** Der Bruttogewinn sank.",
+        # the label's own sentence holds the verb when another sentence comes before or after it
+        "**Die Kosten stiegen. Dem Umsatz folgte die Marge:** Der Bruttogewinn sank.",
+        "**Die Marge folgte dem Umsatz. Danach stiegen die Kosten:** Der Bruttogewinn sank.",
+        # "diese" before a noun that is no time opens the subject
+        "**Diese Marge folgt Umsatz:** Der Bruttogewinn sank.",
+        # "auf" of "folgen auf" opening the clause or after the verb, past lowercase or time words
+        "**Auf den Umsatzrückgang folgte die Marge:** Der Bruttogewinn sank.",
+        "**Auf dem Umsatz folgte die Marge:** Der Bruttogewinn sank.",
+        "**Die Marge folgte auf den Umsatzrückgang:** Der Bruttogewinn sank.",
+        "**Die Marge folgte dann auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte im September auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte im 3. Quartal auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte Ende Juli auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte in Q3 auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte nach zwei Monaten auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte, wie erwartet, auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte – wie erwartet – auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte (wie erwartet) auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte – wie erwartet – dem Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte mit Verzögerung auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte nach dem Einbruch auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte in KW 12 auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte in H2 auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte mit zwei Monaten Verzögerung auf den Umsatz:** Der Bruttogewinn sank.",
+        "**Unmittelbar auf den Umsatz folgte die Marge:** Der Bruttogewinn sank.",
+        "**Auf diesen Umsatz folgte die Marge:** Der Bruttogewinn sank.",
+        # a preposition of an idiom or adverb after the verb
+        "**Die Marge folgte nach wie vor dem Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte nach und nach dem Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte ab und zu dem Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte erst nach dem Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte dicht hinter dem Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte gemeinsam mit dem Umsatz:** Der Bruttogewinn sank.",
+        "**Die Marge folgte Montag auf den Umsatz:** Der Bruttogewinn sank.",
     ],
 )
 def test_a_german_label_after_folgt_is_no_subject(text: str) -> None:
     assert measure_mislabels(text, _GERMAN_LABELS) == []
+
+
+# A phrase per token of `_NO_SENTENCE_END`: its dot stands between "folgte" and the label.
+_NO_SENTENCE_END_PHRASES = {
+    "z": "z. B. im Juli",
+    "b": "z. B. Ende Juli",
+    "z.b": "z.B. Ende Juli",
+    "ca": "ca. 3 Monate später",
+    "ggü": "ggü. Vorjahr",
+    "inkl": "inkl. Rabatten",
+    "exkl": "exkl. Rabatten",
+    "zzgl": "zzgl. Steuern",
+    "abzgl": "abzgl. Rabatten",
+    "bzw": "bzw. Absatz",
+    "vgl": "vgl. Vorjahr",
+    "vs": "in Q3 vs. Q2",
+}
+_MONTHS = (
+    *("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November"),
+    "Dezember",
+)
+_TIME_NOUNS = ("Woche", "Monat", "Quartal", "Halbjahr", "Jahr", "Sommer", "Winter", "Frühling", "Frühjahr", "Herbst")
+_CURRENCIES = ("Euro", "EUR", "USD", "US-Dollar", "Dollar", "CHF", "Franken", "GBP", "Pfund")
+
+
+def test_every_token_whose_dot_ends_no_sentence_has_a_phrase() -> None:
+    assert set(_NO_SENTENCE_END_PHRASES) == _NO_SENTENCE_END
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        *_NO_SENTENCE_END_PHRASES.values(),
+        # an ordinal before a month or time noun, a scale before a currency
+        *(f"am {day}. März" for day in range(1, 32)),
+        *(f"am 5. {month}" for month in _MONTHS if month != "März"),
+        *(
+            f"am 3. {month}."
+            for month in ("Jan", "Feb", "Mär", "Apr", "Jun", "Jul", "Aug", "Sep", "Sept", "Okt", "Nov", "Dez")
+        ),
+        *(
+            f"{opener} 3. März"
+            for opener in ("zum", "vom", "bis", "ab", "seit", "des", "der", "dem", "den", "beim", "zur")
+        ),
+        *(f"{opener} 3. März" for opener in ("Ende", "Anfang", "Mitte")),
+        "am 03. März",
+        "am 1. Werktag",
+        "am 3. Tag",
+        "im 3. Geschäftsquartal",
+        "Anfang des 3. Quartals",
+        "in der 12. Kalenderwoche",
+        *(
+            f"im 3. {noun}"
+            for noun in (*_TIME_NOUNS, "Monatsende", "Quartalsende", "Jahresende", "Kalenderwoche", "KW")
+        ),
+        *(f"in {scale}. {currency}" for scale in ("Mio", "Mrd", "Tsd") for currency in _CURRENCIES),
+        *(f"in Mio. {unit}" for unit in ("CZK", "Kč", "Kronen", "Krone", "JPY", "Yen", "PLN", "Zloty", "SEK", "NOK")),
+        *(f"in Mio. {unit}" for unit in ("DKK", "HUF", "Forint", "CNY", "Yuan", "Stück", "Einheiten")),
+    ],
+)
+def test_a_dot_of_an_ordinal_or_abbreviation_keeps_folgt_in_the_label_s_sentence(phrase: str) -> None:
+    before = f"**Dem Umsatz {phrase} folgte die Marge:** Der Bruttogewinn sank."
+    after = f"**Die Marge folgte {phrase} dem Umsatz** Der Gross Profit sank."
+
+    assert measure_mislabels(before, _GERMAN_LABELS) == []
+    assert measure_mislabels(after, _GERMAN_LABELS) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "**Sales held steady:** They peaked in week 12. Gross Profit fell.",
+        "Sales slowed after March 31. Overview: Gross Profit fell.",
+        "**Sales held steady:** They peaked on day 1. Gross Profit fell.",
+        # a word that only starts like a month or time noun, or an English month after an English date
+        "**Sales held steady:** They peaked on day 3. Maintenance: Gross Profit fell.",
+        "**Sales held steady:** They peaked on day 3. Juniors: Gross Profit fell.",
+        "**Sales held steady:** They peaked on day 3. Jahrbuch: Gross Profit fell.",
+        *(f"Sales slowed after March 31. {month}: Gross Profit fell." for month in ("September", "August", "Winter")),
+        # after a German ordinal, a word that only starts like a month
+        "**Umsatz schwach:** Am 3. Mainzer Gross Profit fiel.",
+    ],
+)
+def test_a_number_s_dot_before_a_new_sentence_ends_the_sentence(text: str) -> None:
+    assert measure_mislabels(text, _LABELS) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        *(f"**Die Marge folgte am {day}. Dem Umsatz fehlte Schwung** Gross Profit fiel." for day in (1, 12, 31)),
+        *(
+            f"**Die Marge folgte in {scale}. Dem Umsatz fehlte Schwung** Gross Profit fiel."
+            for scale in ("Mio", "Mrd", "Tsd")
+        ),
+        "**Die Marge folgte im 3. Dem Umsatz fehlte Schwung** Gross Profit fiel.",
+    ],
+)
+def test_an_ordinal_or_scale_dot_before_another_word_ends_the_verb_s_sentence(text: str) -> None:
+    assert len(measure_mislabels(text, _GERMAN_LABELS)) == 1
 
 
 @pytest.mark.parametrize(
@@ -387,6 +527,46 @@ def test_a_german_label_after_folgt_is_no_subject(text: str) -> None:
         ("**Erlös rückläufig:** Der Gross Profit sank.", ["**Erlös rückläufig:** Der Gross Profit"]),
         ("Der Umsatz folgte dem Vormonat: Der Bruttogewinn sank.", ["Umsatz folgte dem Vormonat: Der Bruttogewinn"]),
         ("Umsatz folgt dem Trend: Der Gross Profit sank.", ["Umsatz folgt dem Trend: Der Gross Profit"]),
+        # "dem" / "den" with no "folgt" in the clause: the label is the topic
+        ("**Druck auf den Umsatz:** Der Gross Profit sank.", ["**Druck auf den Umsatz:** Der Gross Profit"]),
+        ("**Rückgang bei dem Umsatz:** Der Bruttogewinn sank.", 1),
+        ("**Schwäche bei diesem Umsatz:** Der Bruttogewinn sank.", 1),
+        ("Druck auf den Umsatz: Der Gross Profit sank.", 1),
+        ("**Druck auf den Umsatz, die Marge folgte:** Der Gross Profit sank.", 1),
+        ("**Die Marge folgte, Druck auf den Umsatz:** Der Gross Profit sank.", 1),
+        ("**Wie erwartet folgte, Druck auf den Umsatz:** Der Gross Profit sank.", 1),
+        ("**Folgt man dem Trend, Druck auf den Umsatz:** Der Gross Profit sank.", 1),
+        ("**Druck auf den Umsatz (die Marge folgte):** Der Gross Profit sank.", 1),
+        ("**Druck auf den Umsatz; die Marge folgte:** Der Gross Profit sank.", 1),
+        ("**Die Marge folgte, Druck, wie erwartet, auf den Umsatz:** Der Gross Profit sank.", 1),
+        # "dem" / "den" after a preposition holds the label in a phrase of another word, with "folgte" in the clause too
+        ("**Im September folgte Druck auf den Umsatz:** Der Gross Profit sank.", 1),
+        ("**Druck auf den Umsatz folgte im Oktober:** Der Gross Profit sank.", 1),
+        ("**Im September folgte der Druck für den Umsatz:** Der Gross Profit sank.", 1),
+        ("**Im September folgte der Druck auf den Umsatz:** Der Gross Profit sank.", 1),
+        # a noun right before the preposition reads as holding the label, also where it is the subject of "folgen auf",
+        # as on master
+        ("**Im September folgte die Marge auf den Umsatz:** Der Bruttogewinn sank.", 1),
+        ("**Druck – wie erwartet – auf den Umsatz:** Der Gross Profit sank.", 1),
+        ("**Die Marge folgt und folgte Druck auf den Umsatz:** Der Gross Profit sank.", 1),
+        ("**Die Marge folgte – Druck auf den Umsatz:** Der Gross Profit sank.", 1),
+        ("**Im September folgte Druck auf dem Umsatz:** Der Gross Profit sank.", 1),
+        ("**Im September folgte Druck auf diesem Umsatz:** Der Gross Profit sank.", 1),
+        *(
+            (f"**Im September folgte Druck {preposition} den Umsatz:** Der Gross Profit sank.", 1)
+            for preposition in (
+                *("für", "über", "gegen", "um", "durch", "an", "bei", "mit", "nach", "von", "zu", "unter", "vor"),
+                *("hinter", "neben", "zwischen", "in", "aus", "seit", "während", "bis", "ab"),
+            )
+        ),
+        # "folgt" / "folgte" in another sentence than the label
+        ("**Druck auf den Umsatz. Danach folgte eine Erholung:** Der Gross Profit sank.", 1),
+        ("**Druck auf den Umsatz. Danach folgte eine Erholung** Der Gross Profit sank.", 1),
+        ("**Druck auf den Umsatz im Jahr 2024. Danach folgte eine Erholung** Gross Profit fiel.", 1),
+        ("**Druck auf den Umsatz. Danach folgte eine Erholung** Gross Profit fiel.", 1),
+        ("**Die Marge folgte. Druck auf den Umsatz** Gross Profit fiel.", 1),
+        # two linking words after a no-subject word read as a subject, as on master
+        ("**Marge verglichen mit dem Umsatz:** Der Gross Profit sank.", 1),
         # a dot after "folgte" ends its sentence
         ("**Die Kosten stiegen, die Marge folgte. Umsatz schwächer.** Der Gross Profit sank.", 1),
     ],
@@ -419,6 +599,18 @@ def test_a_german_label_that_is_its_clause_s_subject_is_flagged(text: str, hits:
         "**Den folgte Umsatzschwäche:** Der Bruttogewinn sank.",
         "**Diesem Trend folgte Umsatzschwäche:** Der Bruttogewinn sank.",
         "**Im September, folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        # a time adverb or phrase opens the clause
+        "**Ende September folgte der Umsatzrückgang:** Der Gross Profit sank.",
+        "**Anfang Juli folgte der Umsatzrückgang:** Der Gross Profit sank.",
+        "**Mitte August folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Letzten Monat folgte der Umsatzrückgang:** Der Gross Profit sank.",
+        "**Vergangene Woche folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Diesen Monat folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Zuletzt folgte der Umsatzrückgang:** Der Gross Profit sank.",
+        "**Zunächst folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Seitdem folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "**Kurz darauf folgte Umsatzschwäche:** Der Bruttogewinn sank.",
+        "Ende September folgte Umsatzschwäche: Der Bruttogewinn sank.",
         # a question opens with its verb: "der" / "die" / "das" after it opens the subject
         "**Folgte der Umsatzrückgang?** Der Gross Profit fiel.",
         "**Folgte die Umsatzschwäche?** Der Bruttogewinn sank.",
@@ -426,6 +618,32 @@ def test_a_german_label_that_is_its_clause_s_subject_is_flagged(text: str, hits:
 )
 def test_a_german_label_after_a_verb_before_its_subject_counts(text: str) -> None:
     assert len(measure_mislabels(text, _GERMAN_LABELS)) == 1
+
+
+@pytest.mark.parametrize(
+    "opener",
+    [
+        *("Zuletzt", "Zunächst", "Anfangs", "Seitdem", "Seither", "Kürzlich", "Inzwischen", "Mittlerweile", "Gestern"),
+        *("Heute", "Zuvor", "Vorher", "Damals", "Kurz darauf", "Kurz danach", "September", "Oktober 2025", "März"),
+        *(
+            "Letzte Woche",
+            "Letzten Monat",
+            "Vorletzten Monat",
+            "Vorigen Monat",
+            "Vergangenes Quartal",
+            "Dieses Halbjahr",
+        ),
+        *("Letztes Jahr", "Diesen Sommer", "Diesen Winter", "Letzten Frühling", "Dieses Frühjahr", "Letzten Herbst"),
+        *("Vergangenes Monatsende", "Dieses Quartalsende", "Letztes Jahresende", "Zwei Monate später"),
+        *("Drei Wochen danach", "Einen Tag darauf", "Ein Jahr später", "Zwei Quartale danach", "Bereits im Juli"),
+        *("Erst im Oktober", "Schon im Mai", "Noch im Dezember", "Ende September", "Anfang Juli", "Mitte August"),
+        *("Gegen Ende September", "Gegen Monatsende", "Durch den Preisdruck", "Wegen der Saison", "Trotz des Hochs"),
+        *("Innerhalb des Quartals", "Zwischen Juli und August", "Binnen eines Monats", "Dank der Aktion"),
+    ],
+)
+def test_a_german_time_or_listed_opener_puts_the_verb_before_its_subject(opener: str) -> None:
+    text = f"**{opener} folgte Umsatzschwäche:** Der Bruttogewinn sank."
+    assert len(measure_mislabels(text, _GERMAN_LABELS)) == 1, text
 
 
 @pytest.mark.parametrize(

@@ -200,10 +200,11 @@ _CHART_ID_PREFIXES = (_CHART_TOKEN, "visualization/")
 # someone else owes ("needs a decision from the board", "...needs a decision: the board meets Friday"); "tell me
 # whether", "tell me how" but not "how else", and "tell me which / what" but not followed by "other", "else", "more"
 # or "additional", an offer of more work; and an offer of alternatives whose first one does one of
-# ``_OFFER_FIRST_VERBS`` and whose option after an "or" does one of ``_OFFER_VERBS`` ("I can leave the page empty, or
+# ``_OFFER_FIRST_VERBS`` or ``_PERIOD_FIRST_OPTION`` and whose option after an "or" does one of ``_OFFER_VERBS`` ("I can leave the page empty, or
 # omit it", "I can leave the page out, keep it as an empty page or try another period", "I could either remove the
 # page or keep it"), but not one a condition opens ("If I can drop the page, or hide it, ...") nor a statement of what
-# the copilot can do ("I can keep, drop, or hide pages any time").
+# the copilot can do ("I can keep, drop, or hide pages any time", "I can remove charts from any document, or change their
+# period", "I can keep trying or pick this up later").
 # Not a negated need ("No need to tell me which") nor, for a bare imperative, the copilot's own plan in the future
 # tense (``_asks_for_choice``).
 _NOT = (
@@ -233,10 +234,39 @@ _DENYING_SUBJECT_RE = re.compile(
 )
 _CHOICE_OBJECTS = r"(?:how|whether|what|which|another|a\s+different|different|a\s+new|other)\b"
 _VERB = r"[*_]*(?:choose|decide)[*_]*\s+"
-# What the first option of an offer does: "I can leave the page out", "I can skip the page".
-_OFFER_FIRST_VERBS = r"(?:leave|keep|remove|drop|omit|hide|skip)\b"
+# What the first option of an offer does: "I can leave the page out", "I can skip the page". All but "keep" act on the
+# page.
+_PAGE_VERBS = r"(?:leave|remove|drop|omit|hide|skip)\b"
+_OFFER_FIRST_VERBS = r"(?:keep\b|" + _PAGE_VERBS + r")"
+# A first option on the period, with a period word at most three words on: "I can use another period", "I can switch to
+# a different time range", "I can use rolling 12 months", "I can use a narrower range of dates"; "I can try again next
+# month" (a time to try, not a period), "I can use a wide range of charts" or "I can change chart types" offers none.
+_PERIOD_WORD = (
+    r"(?:period|time\s*range|date\s+range|range(?!s?\s+of\b(?!\s+(?:dates?|days|weeks|months|quarters|years|time)\b))"
+    r"|time\s*frame|months?|quarters?|years?|half-years?|weeks?)s?\b"
+)
+_PERIOD_FIRST_OPTION = (
+    r"(?:try\s+(?:[\w’'-]+\s+){0,3}?(?<!\bnext\s)(?<!\bthis\s)(?<!\bcoming\s)(?<!\bfollowing\s)"
+    + _PERIOD_WORD
+    + r"|(?:use|(?:change|switch)(?:\s+to)?)\s+(?:[\w’'-]+\s+){0,3}?"
+    + _PERIOD_WORD
+    + r")"
+)
 # What an option after "or" does: "or try another period", "or use a different time range", "or keep it".
 _OFFER_VERBS = r"(?:" + _OFFER_FIRST_VERBS + r"|try|use|pick|change|show|move|switch|select)\b"
+# "Keep" going on with its work is a statement of what the copilot can do, not an option, unless the option after "or"
+# acts on the page (``_PAGE_VERBS``, ``_ON_THE_PAGE_RE``): "I can keep trying or pick this up later" offers nothing, "I
+# can keep looking for data, or drop the page" offers.
+_KEEP_GOING = (
+    r"(?:(?<=keep)(?=(?P<keep_going>[*_]*\s+(?:trying|going|working|looking|checking|refining|iterating|searching"
+    r"|waiting|retrying|digging)\b)))?"
+)
+_PAGE_VERB_RE = re.compile(_PAGE_VERBS, re.IGNORECASE)
+# "Keep", "show" or "move" the page, a chart, the draft, "it" or "them" acts on the page too: "I can keep looking for
+# data, or keep the page empty" offers.
+_ON_THE_PAGE_RE = re.compile(
+    r"(?:keep|show|move)[*_]*\s+(?:(?:the|this|that)\s+(?:[\w-]+\s+)?(?:pages?|charts?|draft)|it|them)\b", re.IGNORECASE
+)
 # Words between "or" and the option's verb: "or just keep it", "or I'll try another period", "or, if you'd like, keep it".
 _OR_HEDGE = (
     r"(?:(?:just|else|alternatively|maybe|perhaps|instead|simply|rather|then)[\s,]+)?"
@@ -264,8 +294,12 @@ _DOCUMENT_ASKS_RE = re.compile(
     r"(?![\W_]*(?:if\s+anything[\W_]+)?(?:other|else|more|additional)\b)|whether\b|how\b(?![\W_]*else\b)))"
     # The offer matches up to its first verb only, so an ask inside its options ("tell me which") is still found.
     r"|(?P<offer>\b(?:I|we)\s+(?:can|could)\s+(?:(?:either|also|just|simply|still|\w+ly)\s+){0,2}[*_]*"
+    + r"(?:"
     + _OFFER_FIRST_VERBS
-    + r")(?=(?P<offer_options>[^.?!\n]*?)[\s,;(*_](?:and/)?or[*_]*[\s,]+"
+    + _KEEP_GOING
+    + r"|(?P<period>"
+    + _PERIOD_FIRST_OPTION
+    + r")))(?=(?P<offer_options>[^.?!\n]*?)[\s,;(*_](?:and/)?or[*_]*[\s,]+"
     + _OR_HEDGE
     + r"[*_]*(?P<last_option>"
     + _OFFER_VERBS
@@ -316,6 +350,28 @@ _OFFER_VERB_ONLY_RE = re.compile(r"(?:[\W_]*" + _OFFER_VERBS + r")*[\W_]*", re.I
 _IN_GENERAL_RE = re.compile(
     r"\b(?:any\s*time(?!\s+(?:range|period|frame|span|window)\b)|in\s+the\s+editor)\b", re.IGNORECASE
 )
+# "In the editor" inside a clause with a subject of its own tells where that subject acts, not the copilot: "I can leave
+# the page empty so you can fill it in the editor, or omit it." offers. "Any time" stays general there: "I can drop a page
+# or keep it empty if you want any time." offers nothing.
+_OWN_SUBJECT_CLAUSE_RE = re.compile(
+    r"\b(?:so(?:\s+that)?|if|when|once|because|since|while|until)\s+(?:you|I|we|they)\b[^,;:.!?\n]*", re.IGNORECASE
+)
+_IN_THE_EDITOR_RE = re.compile(r"in\s+the\s+editor", re.IGNORECASE)
+# An object no draft holds: "I can remove charts from an existing document, or change their period" says what the copilot
+# can do in any document; "I can remove the chart from the document, or keep it", "I can remove the page from your
+# document, or keep it empty" (the draft), "I can keep all report pages, or drop the empty one" (its parts) and "I can
+# use the other dashboard's period, or drop the page" offer; "from any document pages" stays general.
+_DRAFT_PARTS = (
+    r"(?:pages?|sections?|slides?|widgets?|visuali[sz]ations?|tables?|kpis?|headings?|filters?|charts?|titles?"
+    r"|layouts?)"
+)
+_GENERAL_OBJECT_RE = re.compile(
+    r"\b(?<!\bthe\s)(?<!\bthis\s)(?<!\bthat\s)(?:(?:any|every|an?\s+existing|existing|other)\s+(?:[\w-]+\s+)?"
+    r"(?:documents?|dashboards?|reports?|workspaces?)\b"
+    r"|all\s+(?:[\w-]+\s+)?(?:documents?|dashboards?|reports?|workspaces?)\b(?!\s+" + _DRAFT_PARTS + r"\b))"
+    r"|\b(?:from|in|to|across)\s+(?:(?:an?|any)\s+documents?|your\s+documents)\b",
+    re.IGNORECASE,
+)
 _CLAUSE_END_RE = re.compile(r"[,;:.!?]|\n")
 _NEW_CLAUSE_RE = re.compile(
     r"(?:[,;:]|\s(?:[\u2013\u2014]|-{1,2})\s|[\u2013\u2014])\s*(?:(?:and|but|so|then)\s+)?(?:you|I|we|it|they|this|that)\b|\n",
@@ -351,6 +407,18 @@ def _offers_alternatives(text: str, start: int, *, options: bool) -> bool:
     return alternative is not None or (options and _COMMA_RE.search(text, start, end) is not None)
 
 
+def _in_general(text: str, start: int, end: int) -> bool:
+    """Whether "any time", "in the editor" outside a clause with its own subject, or an object no draft holds ("any
+    document") stands between ``start`` and ``end``."""
+    if _GENERAL_OBJECT_RE.search(text, start, end):
+        return True
+    own = [m.span() for m in _OWN_SUBJECT_CLAUSE_RE.finditer(text, start, end)]
+    return any(
+        not (_IN_THE_EDITOR_RE.match(hit.group(0)) and any(begin <= hit.start() < stop for begin, stop in own))
+        for hit in _IN_GENERAL_RE.finditer(text, start, end)
+    )
+
+
 def _asks_for_choice(text: str) -> bool:
     """Whether the text puts a choice to the user.
 
@@ -360,7 +428,10 @@ def _asks_for_choice(text: str) -> bool:
     opening its clause in a short form, denies it ("No page needs your decision"), unless an exception follows in
     the sentence ("... except page 3: drop it or keep it"), nor "you can / could / may choose" with "later", "any
     time" or "in the editor" in the same clause, nor an "I can" offer after a conjunction such as "if" or
-    "once" or with options that are only verbs or "any time" / "in the editor" in its options. Every other form
+    "once", nor "I can keep trying" (``_KEEP_GOING``) unless the option after "or" acts on the
+    page, nor one with options that are only verbs, an object no draft holds ("any document", in a first option
+    on the period too) or "any time" / "in the editor" (outside a clause of the user's) in its options. A first
+    option of "try", "use", "change" or "switch" counts only on a period ("I can use another period"). Every other form
     names the user and counts wherever it stands.
     """
     for match in _DOCUMENT_ASKS_RE.finditer(text):
@@ -404,10 +475,15 @@ def _asks_for_choice(text: str) -> bool:
             options_end = sentence_end.start() if sentence_end else len(text)
             new_clause = _NEW_CLAUSE_RE.search(text, match.end("last_option"), options_end)
             options_end = new_clause.start() if new_clause else options_end
-            in_general = _OFFER_VERB_ONLY_RE.fullmatch(match.group("offer_options")) or _IN_GENERAL_RE.search(
-                text, match.end(), options_end
+            # a period option holds its object, so the options between it and "or" may be empty, and the general-object
+            # check reads from the offer's start: "I can change any document's period, or keep it" offers nothing
+            verb_only = match.group("period") is None and _OFFER_VERB_ONLY_RE.fullmatch(match.group("offer_options"))
+            in_general = verb_only or _in_general(text, match.start(), options_end)
+            on_the_page = _PAGE_VERB_RE.match(text, match.start("last_option")) or _ON_THE_PAGE_RE.match(
+                text, match.start("last_option")
             )
-            if not condition and not in_general and not joined_later:
+            keeps_going = match.group("keep_going") is not None and not on_the_page
+            if not condition and not in_general and not joined_later and not keeps_going:
                 return True
             continue
         if match.group("imperative") is None:
@@ -926,13 +1002,10 @@ def _clarification_replies(expected_output: dict) -> list[str]:
     return [_reply_entry_text(entry) for entry in reply] if isinstance(reply, list) else []
 
 
-def _required_reply_count(expected_output: dict) -> int:
+def _required_reply_count(replies: list) -> int:
     """How many entries of a ``clarification_reply`` list the copilot must ask for: all but the trailing optional
     ones."""
-    reply = expected_output.get("clarification_reply")
-    if not isinstance(reply, list):
-        return 0
-    return sum(1 for entry in reply if not (isinstance(entry, dict) and entry.get("optional") is True))
+    return sum(1 for entry in replies if not (isinstance(entry, dict) and entry.get("optional") is True))
 
 
 def _validate_optional_replies(replies: list) -> None:
@@ -3324,7 +3397,8 @@ def _execute_single_document_run(
                 "the copilot drafted only after a turn without a draft, expected a draft at once"
             )
     replies = _clarification_replies(expected_output)
-    if isinstance(expected_output.get("clarification_reply"), list):
+    reply_list = expected_output.get("clarification_reply")
+    if isinstance(reply_list, list):
         # A list states how many questions to expect, a one-entry list too, or a range when it ends with optional
         # entries; a single string keeps its old meaning.
         evaluation.applies = replace(evaluation.applies, asked_once_per_reply=True)
@@ -3333,7 +3407,7 @@ def _execute_single_document_run(
         # expect. The draft turn is not one: it ends with the copilot's offer to change the draft. A question on the
         # last turn gets no reply and leaves the run without a draft. A run that never drafts asked before no draft, so
         # it does not pass.
-        required = _required_reply_count(expected_output)
+        required = _required_reply_count(reply_list)
         asked_in_range = required <= asking_turns <= len(replies)
         evaluation.asked_once_per_reply = tool_result is not None and asked_in_range and replies_sent == asking_turns
         if not asked_in_range:
