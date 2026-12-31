@@ -148,6 +148,9 @@ You are an impartial evaluator. Score whether the actual output satisfies the cr
 Evaluation steps:
 {steps}
 
+{output_format}"""
+
+_OUTPUT_FORMAT = """\
 Return a JSON object with exactly two keys:
   "score": 1 if the actual output satisfies all criteria, 0 otherwise
   "reasoning": one sentence explaining your decision
@@ -163,7 +166,8 @@ ACTUAL OUTPUT: {actual_output}
 class LLMJudge:
     """Binary LLM judge (score 0 or 1) for text-answer evaluators."""
 
-    def __init__(self, evaluation_steps: list[str], model: str | None = None):
+    def __init__(self, evaluation_steps: list[str], model: str | None = None, output_format: str = _OUTPUT_FORMAT):
+        """``output_format`` ends the system prompt; it must ask for the ``score`` and ``reasoning`` keys."""
         try:
             from openai import OpenAI  # noqa: PLC0415
         except ImportError as _err:
@@ -184,7 +188,8 @@ class LLMJudge:
         # provider quirk silently reconfigure every later one.
         self._supports_temperature = True
         self._system_prompt = _SYSTEM_TEMPLATE.format(
-            steps="\n".join(f"{i + 1}. {s}" for i, s in enumerate(evaluation_steps))
+            steps="\n".join(f"{i + 1}. {s}" for i, s in enumerate(evaluation_steps)),
+            output_format=output_format,
         )
 
     def _create_completion(self, messages: list[dict]) -> object:
